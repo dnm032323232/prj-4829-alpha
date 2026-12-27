@@ -30,7 +30,7 @@ com.povrax.aicompanion
 │   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri, clamped goal ve maliyetleri
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
-│   └── CompanionTargets.java    # word argument, custom selector çözümü + ownership filtreleri
+│   └── CompanionTargets.java    # özel selector argument + filtreli öneriler + ownership filtreleri
 └── mixin
     ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
@@ -55,7 +55,7 @@ com.povrax.aicompanion
 - **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
 - **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop, tek blok çukur geçişleri, clamped goal ve maliyetlerini tanımlar.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
-- **CompanionTargets** — `StringArgumentType.word()` ile isim ve `@a/@e/@p/@n/@r/@s` çözümü yapar; canlı companion'ları `CompanionManager.INSTANCE.all()` üzerinden owner UUID veya `hasPermission(2)` ile filtreler.
+- **CompanionTargets** — Özel `ArgumentType<String>` ile tırnaksız `@a/@e/@p/@n/@r/@s` ve quoted isim çözümü yapar; canlı companion'ları `CompanionManager.INSTANCE.all()` üzerinden owner UUID veya `hasPermission(2)` ile filtreler.
 - **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
 
 ## Önemli Tasarım Kararları
@@ -111,7 +111,7 @@ com.povrax.aicompanion
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar `StringArgumentType.word()`
+  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar özel `targetArgument()`
   ve canlı companion adı/seçici önerileri kullanır. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını,
   `@r` rastgele birini, `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme
   işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
