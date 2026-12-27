@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Follow with hybrid Theta*/flow navigation, Pure Pursuit and swarm separation. */
+/** Follow with hybrid Theta-star/flow navigation, Pure Pursuit and swarm separation. */
 public class FollowModule implements CompanionModule {
     private static final float TURN_LIMIT = 45f;
     private static final double SPRINT_BEYOND = 4.0;
