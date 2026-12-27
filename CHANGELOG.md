@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## v0.2.1 phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `VoxelWorldCache` ile immutable 2-bit voxel snapshots, `KinodynamicMovementGraph` ile 3D/parkour transitions.
+- `ThetaStarSearch`/`ThetaStarPathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
+- `PurePursuitSteering` ile whiskers/unstuck recovery; `SwarmFlowField` ve 0.8-block `BoidsSeparation`.
+- Hybrid navigation `FollowModule` içine bağlandı; vanilla travel, knockback, owner ve water davranışı korunuyor.
+
+### Düzeltilenler (Fixed)
+- unsafe direct-route fallback'i hybrid path/flow direction yokken doğrudan hedefe hareket etmiyor.
+- CI build step'i compiler ve JUnit failure satırlarını step summary ve Check Run annotations'a yazıyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, Fabric ve resmi Mojang mappings korunuyor; ek loader dependency eklenmedi.
+
+### Doğrulama (Verification)
+- Phase 3 code CI run `52191519306` / job `161392126996`: `build pass` (43s).
+- In-game hybrid path/parkour/swarm doğrulaması bekleniyor; GameTest kurulumu ayrı onayda.
+
 ## v0.2.1 follow-up (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
