@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
@@ -17,11 +18,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Budgeted local A* over immutable server-thread snapshots. */
+/** Budgeted full-follow-range A* over immutable server-thread snapshots. */
 public final class LocalAStarPathfinder {
 
-    private static final int MAX_NODES = 1_200;
-    private static final int MAX_SNAPSHOT_BLOCKS = 22_000;
+    private static final int MAX_NODES = 8_000;
+    private static final int HORIZONTAL_RADIUS = 36;
+    private static final int VERTICAL_RADIUS = 16;
+    // Enough for the complete 32-block 3D follow-range window, including its margins.
+    private static final int MAX_SNAPSHOT_BLOCKS = 750_000;
     private static final int REQUEST_COOLDOWN_TICKS = 20;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "aicompanion-pathfinder");
@@ -48,7 +52,7 @@ public final class LocalAStarPathfinder {
         boolean moved = lastStart == null || distanceSqr(lastStart, start) > 4.0;
         boolean cooldownElapsed = now - lastRequestTick >= REQUEST_COOLDOWN_TICKS;
         if (!pending && (goalChanged || moved || (currentPath.isEmpty() && cooldownElapsed))) {
-            Snapshot snapshot = capture(level, start, goal);
+            AStarMovementCosts.Snapshot snapshot = capture(level, start, goal);
             if (snapshot != null) {
                 long id = ++requestSerial;
                 lastStart = start.immutable();
@@ -82,7 +86,7 @@ public final class LocalAStarPathfinder {
         }
     }
 
-    private void complete(long id, Snapshot snapshot, BlockPos start, BlockPos goal) {
+    private void complete(long id, AStarMovementCosts.Snapshot snapshot, BlockPos start, BlockPos goal) {
         List<BlockPos> result;
         try {
             result = search(snapshot, start, goal);
@@ -95,19 +99,13 @@ public final class LocalAStarPathfinder {
     }
 
     /** Captures world data on the calling server thread; no Level is captured for async work. */
-    private static Snapshot capture(ServerLevel level, BlockPos start, BlockPos goal) {
-        int radius = 4;
-        int minX = Math.min(start.getX(), goal.getX()) - radius;
-        int maxX = Math.max(start.getX(), goal.getX()) + radius;
-        int minZ = Math.min(start.getZ(), goal.getZ()) - radius;
-        int maxZ = Math.max(start.getZ(), goal.getZ()) + radius;
-        int minY = Math.min(start.getY(), goal.getY()) - 4;
-        int maxY = Math.max(start.getY(), goal.getY()) + 4;
-        if (maxY - minY > 12) {
-            int center = (start.getY() + goal.getY()) / 2;
-            minY = center - 6;
-            maxY = center + 6;
-        }
+    private static AStarMovementCosts.Snapshot capture(ServerLevel level, BlockPos start, BlockPos goal) {
+        int minX = Math.min(start.getX(), goal.getX()) - HORIZONTAL_RADIUS;
+        int maxX = Math.max(start.getX(), goal.getX()) + HORIZONTAL_RADIUS;
+        int minZ = Math.min(start.getZ(), goal.getZ()) - HORIZONTAL_RADIUS;
+        int maxZ = Math.max(start.getZ(), goal.getZ()) + HORIZONTAL_RADIUS;
+        int minY = Math.min(start.getY(), goal.getY()) - VERTICAL_RADIUS;
+        int maxY = Math.max(start.getY(), goal.getY()) + VERTICAL_RADIUS;
         long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         if (volume > MAX_SNAPSHOT_BLOCKS) {
             return null;
@@ -115,6 +113,7 @@ public final class LocalAStarPathfinder {
         Set<BlockPos> loaded = new HashSet<>();
         Set<BlockPos> solid = new HashSet<>();
         Set<BlockPos> hazards = new HashSet<>();
+        Set<BlockPos> water = new HashSet<>();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
@@ -127,16 +126,20 @@ public final class LocalAStarPathfinder {
                     if (HazardEvaluator.isHazard(state)) {
                         hazards.add(pos);
                     }
+                    if (state.is(Blocks.WATER)) {
+                        water.add(pos);
+                    }
                     if (!state.getCollisionShape(level, pos).isEmpty()) {
                         solid.add(pos);
                     }
                 }
             }
         }
-        return new Snapshot(Set.copyOf(loaded), Set.copyOf(solid), Set.copyOf(hazards));
+        return new AStarMovementCosts.Snapshot(Set.copyOf(loaded), Set.copyOf(solid),
+                Set.copyOf(hazards), Set.copyOf(water));
     }
 
-    private static List<BlockPos> search(Snapshot snapshot, BlockPos start, BlockPos goal) {
+    private static List<BlockPos> search(AStarMovementCosts.Snapshot snapshot, BlockPos start, BlockPos goal) {
         if (!snapshot.loaded().contains(start) || !snapshot.loaded().contains(goal)) {
             return List.of();
         }
@@ -144,7 +147,7 @@ public final class LocalAStarPathfinder {
         Map<BlockPos, Integer> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
         Set<BlockPos> closed = new HashSet<>();
-        open.add(new Node(start, heuristic(start, goal), 0));
+        open.add(new Node(start, AStarMovementCosts.heuristic(start, goal), 0));
         costs.put(start, 0);
         int expanded = 0;
         while (!open.isEmpty() && expanded < MAX_NODES) {
@@ -156,61 +159,20 @@ public final class LocalAStarPathfinder {
                 return reconstruct(parents, start, goal);
             }
             expanded++;
-            for (BlockPos next : neighbours(current.pos())) {
-                if (closed.contains(next) || !isStandable(snapshot, next)) {
+            for (BlockPos next : AStarMovementCosts.neighbours(snapshot, current.pos())) {
+                if (closed.contains(next)) {
                     continue;
                 }
-                int dy = next.getY() - current.pos().getY();
-                int stepCost = 1 + Math.abs(dy) * 2 + Math.max(0, -dy);
-                int newCost = current.g() + stepCost;
+                int newCost = current.g() + AStarMovementCosts.cost(current.pos(), next);
                 if (newCost >= costs.getOrDefault(next, Integer.MAX_VALUE)) {
                     continue;
                 }
                 costs.put(next, newCost);
                 parents.put(next, current.pos());
-                open.add(new Node(next, newCost + heuristic(next, goal), newCost));
+                open.add(new Node(next, newCost + AStarMovementCosts.heuristic(next, goal), newCost));
             }
         }
         return List.of();
-    }
-
-    private static List<BlockPos> neighbours(BlockPos pos) {
-        List<BlockPos> result = new ArrayList<>(12);
-        int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (int[] direction : directions) {
-            BlockPos base = pos.offset(direction[0], 0, direction[1]);
-            result.add(base.above());
-            result.add(base);
-            result.add(base.below());
-        }
-        return result;
-    }
-
-    private static boolean isStandable(Snapshot snapshot, BlockPos pos) {
-        return isOpen(snapshot, pos) && isOpen(snapshot, pos.above()) && hasSupport(snapshot, pos);
-    }
-
-    private static boolean isOpen(Snapshot snapshot, BlockPos pos) {
-        return snapshot.loaded().contains(pos) && !snapshot.solid().contains(pos)
-                && !snapshot.hazards().contains(pos);
-    }
-
-    private static boolean hasSupport(Snapshot snapshot, BlockPos pos) {
-        for (int distance = 1; distance <= 4; distance++) {
-            BlockPos below = pos.below(distance);
-            if (snapshot.hazards().contains(below) || !snapshot.loaded().contains(below)) {
-                return false;
-            }
-            if (snapshot.solid().contains(below)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static int heuristic(BlockPos pos, BlockPos goal) {
-        return Math.abs(pos.getX() - goal.getX()) + Math.abs(pos.getZ() - goal.getZ())
-                + Math.abs(pos.getY() - goal.getY()) * 2;
     }
 
     private static List<BlockPos> reconstruct(Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos goal) {
@@ -219,7 +181,7 @@ public final class LocalAStarPathfinder {
         while (!current.equals(start)) {
             path.add(current);
             current = parents.get(current);
-            if (current == null || path.size() > 256) {
+            if (current == null || path.size() > MAX_NODES) {
                 return List.of();
             }
         }
@@ -232,9 +194,6 @@ public final class LocalAStarPathfinder {
         double dx = a.getX() - b.getX();
         double dz = a.getZ() - b.getZ();
         return dx * dx + dz * dz;
-    }
-
-    private record Snapshot(Set<BlockPos> loaded, Set<BlockPos> solid, Set<BlockPos> hazards) {
     }
 
     private record Node(BlockPos pos, int f, int g) {

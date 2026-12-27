@@ -9,12 +9,21 @@
 - MAIN_HAND attack/interaction swing, companion-only non-empty equipment broadcast ve water surfacing.
 - `PreJumpController`, hitbox-margin `HazardEvaluator`, budgeted asynchronous `LocalAStarPathfinder`.
 - Owner'a ait `/companion followdistance` (default 1.8) ve `/companion followrange` (default 32.0),
-  her ikisi için maksimum 32.0.
+  her ikisi için maksimum 32.0; hedef isim/seçici ile toplu kullanım ve 3D mesafe kontrolü.
+- `/companion changeskin <hedef> <oyuncu_ismi>` ve `/companion changemodel <hedef> <wide|slim>`;
+  companion ismi/UUID'si korunur, yalnızca textures/model görünümü güncellenir.
+- EntityArgument tabanlı hedef seçicileri, owner-only `/companion list`, ownership korumalı
+  `/companion kill <hedef>` ve 20 tick ölüm/temizleme akışı.
+- Genişletilmiş asenkron A* penceresi, 8 yönlü/corner-safe parkur maliyetleri, hızla ölçeklenen
+  pre-jump ve 15 tick stuck recovery.
 - Knockback, sprint ve follow kararları için JUnit unit testleri.
 
 ### Düzeltilenler (Fixed)
 - Follow hareketi knockback sırasında horizontal velocity'yi overwrite etmiyor; vanilla `travel()`
-  collision, friction, gravity ve wall sliding yolu korunuyor.
+  collision, friction, gravity ve wall sliding yolu korunuyor. Mevcut delta movement ezilmez.
+- Spawn'da `invulnerableTime=0`; snowball/egg projectile hit'inde knockback ve hurt işareti uygulanır.
+- Owner çıkış/giriş veya başka oyuncu varken followTarget owner UUID üzerinden yeniden bağlanır.
+- Skin/model değişiminde PlayerInfo ve entity tracking yenilenir; companion ismi/UUID'si değişmez.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, Fabric API `0.102.0+1.21.1`; resmî Mojang mappings korunuyor.

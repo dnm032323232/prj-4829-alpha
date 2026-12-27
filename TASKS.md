@@ -27,6 +27,17 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] Gerçek server GameTest: kullanıcı ayrı onay istediği için EULA/gametest source set kurulumu yapılmadı.
 - [ ] Gerekli `gradlew.bat build` ve in-game follow-up doğrulaması; sandbox'ta wrapper/Gradle bulunmuyor.
 
+## v0.2.0 patch — kaynak uygulaması tamam; CI/runtime bekleniyor
+- [x] Tam menzilli asenkron A*: ±36 yatay/±16 dikey pencere, 8.000 node, 8 yönlü/corner-safe parkur maliyetleri.
+- [x] PreJump jumping reset'i ve hızla ölçeklenen look-ahead; FollowModule 3D takip mesafeleri.
+- [x] 15 tick ilerlemeyen waypoint için recalculate ve yerinde dönme yerine input durdurma.
+- [x] Spawn `invulnerableTime=0`, ThrowableItemProjectile knockback ve mevcut delta vektörünü koruyan travel yolu.
+- [x] Owner UUID ile her tick followTarget yeniden bağlama.
+- [x] `changeskin`, `changemodel wide|slim`, hedef seçicili follow/kill, owner-only `list` ve ownership filtreleri.
+- [x] Appearance-only PlayerInfo/entity refresh; companion isim ve UUID değiştirilmiyor.
+- [ ] GitHub Actions gerçek Gradle build ve oyun içi skin/model/knockback/pathfinding doğrulaması.
+- [ ] GameTest kurulumu hâlâ ayrı onayda; EULA/source set eklenmedi.
+
 ## Milestone 2 (daha geniş sonraki kapsam)
 - [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)
 - [ ] Durum makinesi (`state`/`player-state`), `sit`/`stand`, `attack <isim> <gercek_oyuncu>`

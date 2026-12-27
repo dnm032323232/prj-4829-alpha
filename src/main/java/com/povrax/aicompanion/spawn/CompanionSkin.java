@@ -5,16 +5,28 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
+import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Builds an independent profile and best-effort copies a real player's texture properties. */
-final class CompanionSkin {
+/** Builds independent profiles and changes appearance without changing name or UUID. */
+public final class CompanionSkin {
+    private static final ExecutorService SKIN_EXECUTOR = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable, "companion-skin-lookup");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private CompanionSkin() {
     }
@@ -31,6 +43,84 @@ final class CompanionSkin {
         return profile;
     }
 
+    /** Copy an online player's textures immediately, or fetch the Mojang profile asynchronously. */
+    public static boolean changeSkin(CompanionPlayer companion, String playerName) {
+        MinecraftServer server = companion.getServer();
+        if (server == null || companion.isRemoved()) {
+            return false;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.getName().getString().equalsIgnoreCase(playerName)
+                    && copyTextures(companion, player.getGameProfile())) {
+                return true;
+            }
+        }
+        SKIN_EXECUTOR.submit(() -> {
+            GameProfile profile = fetchRealProfile(playerName);
+            if (profile != null) {
+                server.execute(() -> copyTextures(companion, profile));
+            }
+        });
+        return true;
+    }
+
+    /** Change only the skin model metadata in the existing texture property. */
+    public static boolean changeModel(CompanionPlayer companion, boolean slim) {
+        Property property = texture(companion.getGameProfile());
+        if (property == null || companion.isRemoved()) {
+            return false;
+        }
+        try {
+            String json = new String(Base64.getDecoder().decode(property.getValue()), StandardCharsets.UTF_8);
+            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+            JsonObject textures = root.getAsJsonObject("textures");
+            JsonObject skin = textures == null ? null : textures.getAsJsonObject("SKIN");
+            if (skin == null) {
+                return false;
+            }
+            if (slim) {
+                JsonObject metadata = skin.has("metadata") && skin.get("metadata").isJsonObject()
+                        ? skin.getAsJsonObject("metadata") : new JsonObject();
+                metadata.addProperty("model", "slim");
+                skin.add("metadata", metadata);
+            } else {
+                skin.remove("metadata");
+            }
+            String value = Base64.getEncoder().encodeToString(
+                    root.toString().getBytes(StandardCharsets.UTF_8));
+            setTexture(companion, new Property("textures", value, property.getSignature()));
+            CompanionAppearance.refresh(companion);
+            return true;
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    private static boolean copyTextures(CompanionPlayer companion, GameProfile source) {
+        if (companion.isRemoved()) {
+            return false;
+        }
+        Property property = texture(source);
+        if (property == null) {
+            return false;
+        }
+        setTexture(companion, property);
+        CompanionAppearance.refresh(companion);
+        return true;
+    }
+
+    private static Property texture(GameProfile profile) {
+        for (Property property : profile.getProperties().get("textures")) {
+            return property;
+        }
+        return null;
+    }
+
+    private static void setTexture(CompanionPlayer companion, Property property) {
+        companion.getGameProfile().getProperties().removeAll("textures");
+        companion.getGameProfile().getProperties().put("textures", property);
+    }
+
     /** Async Mojang lookup (api.mojang.com + sessionserver). Returns null on any failure. */
     private static GameProfile fetchRealProfile(String name) {
         try {
@@ -45,7 +135,6 @@ final class CompanionSkin {
             JsonObject idObject = JsonParser.parseString(idResponse.body()).getAsJsonObject();
             String dashed = dashUuid(idObject.get("id").getAsString());
             UUID uuid = UUID.fromString(dashed);
-
             HttpRequest profileRequest = HttpRequest.newBuilder()
                     .uri(URI.create("https://sessionserver.mojang.com/session/minecraft/profile/"
                             + dashed + "?unsigned=false"))
