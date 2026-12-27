@@ -145,6 +145,6 @@ public class CompanionPlayer extends ServerPlayer {
             return;
         }
         super.travel(movement);
-        if (horizontalCollision) setSprinting(false);
+        if (horizontalCollision && !jumping) setSprinting(false);
     }
 }

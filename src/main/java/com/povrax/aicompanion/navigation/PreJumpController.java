@@ -10,8 +10,8 @@ import net.minecraft.world.phys.Vec3;
 /** Early, collision-checked jumping for one-block steps. */
 public final class PreJumpController {
 
-    private static final double MIN_LOOK_AHEAD = 0.65;
-    private static final double LOOK_AHEAD_TICKS = 3.5;
+    private static final double MIN_LOOK_AHEAD = 0.85;
+    private static final double LOOK_AHEAD_TICKS = 4.2;
 
     public void tick(CompanionPlayer self, Vec3 desiredDirection) {
         // Vanilla may leave this flag set after a previous jump; never accumulate jumps.
