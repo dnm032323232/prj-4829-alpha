@@ -2,82 +2,50 @@ package com.povrax.aicompanion.core;
 
 import com.mojang.authlib.GameProfile;
 import com.povrax.aicompanion.navigation.FollowModule;
-
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-/** A real {@link ServerPlayer} whose AI pipeline is driven by the independent companion ticker. */
+/** A real ServerPlayer whose AI pipeline is driven by the independent companion ticker. */
 public class CompanionPlayer extends ServerPlayer {
-
     private static final byte ALL_SKIN_LAYERS = 0x7F;
-
     private final CompanionBlackboard blackboard = new CompanionBlackboard();
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
 
-    // 1.21.1 Mojang signature: ServerPlayer(MinecraftServer, ServerLevel, GameProfile, ClientInformation).
     public CompanionPlayer(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation clientInfo) {
         super(server, level, profile, clientInfo);
-        // Cape, hat, jacket, sleeves and legs are all enabled for the independent profile.
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
     }
-
-    private void registerDefaultModules() {
-        addModule(new FollowModule());
-    }
-
+    private void registerDefaultModules() { addModule(new FollowModule()); }
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
     }
+    public CompanionBlackboard getBlackboard() { return blackboard; }
+    public void setOwner(UUID owner) { ownerUuid = owner; }
+    public UUID getOwner() { return ownerUuid; }
 
-    public CompanionBlackboard getBlackboard() {
-        return blackboard;
-    }
-
-    public void setOwner(UUID owner) {
-        this.ownerUuid = owner;
-    }
-
-    public UUID getOwner() {
-        return ownerUuid;
-    }
-
-    /** Run AI once; a dying companion can never act or attack. */
     public void companionTick() {
-        if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) {
-            return;
-        }
-        for (CompanionModule module : modules) {
-            module.tick(blackboard, this);
-        }
+        if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
+        for (CompanionModule module : modules) module.tick(blackboard, this);
+        blackboard.tickKnockback();
     }
-
-    /** Called by {@code CompanionSpawner.serverTick}, exactly once per server tick. */
-    public void tickCompanionDeath() {
-        lifeCycle.tick();
-    }
-
-    public boolean isDying() {
-        return lifeCycle.isDying();
-    }
-
-    /** Protected vanilla hooks are exposed only to the companion lifecycle helper. */
-    public void markCompanionHurt() {
-        markHurt();
-    }
-
+    public void tickCompanionDeath() { lifeCycle.tick(); }
+    public boolean isDying() { return lifeCycle.isDying(); }
+    public void markCompanionHurt() { markHurt(); }
     public void stopCompanionMotion() {
         zza = 0.0F;
         xxa = 0.0F;
@@ -85,50 +53,74 @@ public class CompanionPlayer extends ServerPlayer {
         setSprinting(false);
         setDeltaMovement(Vec3.ZERO);
     }
+    private void recordKnockback() {
+        blackboard.recordKnockback(getDeltaMovement());
+        zza = 0.0F;
+        xxa = 0.0F;
+        yya = 0.0F;
+        jumping = false;
+        setSprinting(false);
+    }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (lifeCycle.isLocked()) {
-            return false;
-        }
+        if (lifeCycle.isLocked()) return false;
         boolean hurt = super.hurt(source, amount);
+        if (hurt) recordKnockback();
         lifeCycle.afterHurt(hurt);
         return hurt;
     }
-
     @Override
     public void knockback(double strength, double x, double z) {
-        if (lifeCycle.isLocked()) {
-            return;
-        }
-        // Vanilla applies resistance, ground rules and deltaMovement; reassert the server state.
+        if (lifeCycle.isLocked()) return;
         super.knockback(strength, x, z);
+        recordKnockback();
         lifeCycle.afterKnockback();
     }
-
+    @Override
+    public void attack(Entity target) {
+        if (isDying()) return;
+        super.attack(target);
+        swing(InteractionHand.MAIN_HAND);
+    }
+    @Override
+    public InteractionResult interactOn(Entity target, InteractionHand hand) {
+        if (isDying()) return InteractionResult.PASS;
+        InteractionResult result = super.interactOn(target, hand);
+        swing(InteractionHand.MAIN_HAND);
+        return result;
+    }
     @Override
     public void die(DamageSource source) {
-        if (lifeCycle.beginDeath()) {
-            // ServerPlayer.die() in 1.21.1 broadcasts entity event (byte) 3.
-            super.die(source);
-        }
+        if (lifeCycle.beginDeath()) super.die(source);
     }
-
     @Override
     public void aiStep() {
         if (lifeCycle.isLocked()) {
             lifeCycle.stop();
-        } else {
-            super.aiStep();
+            return;
         }
+        if (isInWater()) {
+            setJumping(true);
+        }
+        if (blackboard.isKnockbackActive()) {
+            zza = 0.0F;
+            xxa = 0.0F;
+        }
+        super.aiStep();
     }
-
     @Override
     public void travel(Vec3 movement) {
         if (lifeCycle.isLocked()) {
             lifeCycle.stop();
-        } else {
-            super.travel(movement);
+            return;
         }
+        if (blackboard.isKnockbackActive()) {
+            zza = 0.0F;
+            xxa = 0.0F;
+            movement = Vec3.ZERO;
+        }
+        super.travel(movement);
+        if (horizontalCollision) setSprinting(false);
     }
 }

@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## v0.2.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `mod_version=0.2.0` ile `aicompanion-0.2.0.jar` build çıktısı.
+- Knockback velocity/tick state'i, doğal friction/gravity ve hit/collision sprint interruption ile
+  düz, açık rota ve target >4.0 blok koşullarında doğal sprint resume.
+- MAIN_HAND attack/interaction swing, companion-only non-empty equipment broadcast ve water surfacing.
+- `PreJumpController`, hitbox-margin `HazardEvaluator`, budgeted asynchronous `LocalAStarPathfinder`.
+- Owner'a ait `/companion followdistance` (default 1.8) ve `/companion followrange` (default 32.0),
+  her ikisi için maksimum 32.0.
+- Knockback, sprint ve follow kararları için JUnit unit testleri.
+
+### Düzeltilenler (Fixed)
+- Follow hareketi knockback sırasında horizontal velocity'yi overwrite etmiyor; vanilla `travel()`
+  collision, friction, gravity ve wall sliding yolu korunuyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, Fabric API `0.102.0+1.21.1`; resmî Mojang mappings korunuyor.
+
+### Doğrulama (Verification)
+- Production kaynakları ECJ 3.39.0/Java 21 named-classpath derlemesini exit 0 ve diagnostic olmadan
+  geçti; gerçek JUnit 4.13.2 runner ile 3 unit test geçti.
+- Yerel `gradlew.bat build` sandbox'ta komut/wrapper bulunmadığı için exit 127 ile çalıştırılamadı;
+  gerçek server GameTest de çalıştırılmadı. GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi.
+- GitHub Actions PR CI ve `aicompanion-0.2.0.jar` upload sonucu PR sayfasında izlenecek.
+
 ## v0.1.1 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
@@ -15,6 +41,8 @@
 
 ### Doğrulama (Verification)
 - PR #2 GitHub Actions run `52156080216`: gerçek Gradle build ve mod JAR upload başarılı.
+- PR #2'nin önceki HEAD `77777b8` için Actions run `52156337935`: gerçek Gradle build ve mod JAR upload
+  başarılıydı.
 
 ## v0.1.0 (MC 1.21.1) - 2026-12-27
 

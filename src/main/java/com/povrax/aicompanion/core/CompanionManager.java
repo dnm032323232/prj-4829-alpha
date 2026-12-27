@@ -47,6 +47,12 @@ public final class CompanionManager {
         return Optional.ofNullable(byUuid.get(uuid));
     }
 
+    public Optional<CompanionPlayer> getByOwner(UUID owner) {
+        return all().stream()
+                .filter(companion -> companion.getOwner() != null && companion.getOwner().equals(owner))
+                .findFirst();
+    }
+
     public boolean hasName(String name) {
         return byName.containsKey(name.toLowerCase(Locale.ROOT));
     }

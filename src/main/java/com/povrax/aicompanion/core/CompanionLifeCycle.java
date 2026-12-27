@@ -39,11 +39,10 @@ public final class CompanionLifeCycle {
         }
     }
 
-    /** Keep the server-side velocity produced by vanilla knockback and mark it for tracking. */
+    /** Mark damage after vanilla knockback without reapplying its delta movement. */
     public void afterKnockback() {
         if (!isDying()) {
             player.markCompanionHurt();
-            player.setDeltaMovement(player.getDeltaMovement());
         }
     }
 

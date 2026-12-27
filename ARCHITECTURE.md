@@ -19,13 +19,18 @@ com.povrax.aicompanion
 ├── spawn
 │   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
 │   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
-│   └── CompanionSkin.java       # Mojang profil/texture lookup
+│   ├── CompanionSkin.java       # Mojang profil/texture lookup
+│   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
-│   └── FollowModule.java        # pasif takip (vanilla player tick/travel)
+│   ├── FollowModule.java        # pasif takip + sprint/knockback kararları
+│   ├── PreJumpController.java   # erken one-block step jump kontrolü
+│   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
+│   └── LocalAStarPathfinder.java# budgeted async lokal A* snapshot'ları
 ├── command
-│   └── CompanionCommand.java    # /companion spawn <isim>
+│   └── CompanionCommand.java    # spawn + owner'a ait followdistance/followrange
 └── mixin
-    └── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
+    ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
+    └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
 ```
 
 ## Sınıf Sorumlulukları (1 satır)
@@ -40,8 +45,12 @@ com.povrax.aicompanion
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
 - **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
 - **CompanionSkin** — Bağımsız UUID profili ve best-effort Mojang texture kopyasını hazırlar.
-- **FollowModule** — Hedef oyuncuyu vanilla player tick/`travel()` ile takip eder; `busyWithCombat` durumunda durur.
-- **CompanionCommand** — `/companion spawn <isim>` komutu (async skin entegrasyonu).
+- **FollowModule** — Hedef oyuncuyu vanilla player tick/`travel()` ile takip eder; knockback sırasında AI input vermez, düz rota ve >4 blok koşullarında sprint’i doğal olarak yeniden açar.
+- **PreJumpController** — Hız/istenen yön doğrultusunda, çarpışmadan önce one-block step için jump input'u üretir.
+- **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
+- **LocalAStarPathfinder** — Server-thread snapshot'ları üzerinde budgeted, asynchronous lokal A* çalıştırır; world access async thread'e taşımaz.
+- **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
+- **CompanionCommand** — `/companion spawn <isim>` yanında sender'ın companion'ı için `/companion followdistance` ve `/companion followrange` komutlarını sağlar.
 
 ## Önemli Tasarım Kararları
 - Companion global **`PlayerList.players` / `playersByUUID`'a eklenmez**. `ServerLevel.addNewPlayer(...)`
@@ -80,16 +89,37 @@ com.povrax.aicompanion
 - Async skin lookup'ından sonra owner'ın hâlâ canlı olduğu ve ismin hâlâ serbest olduğu yeniden kontrol edilir.
 - Follow yaw'ı vanilla `Entity.calculateViewVector` ile eşleşir: yatay forward `(-sin(yaw), cos(yaw))`,
   hedefe bakış `atan2(-dx, dz)`; pitch `-atan2(dy, horizontalDistance)`.
+- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. Başarılı
+  `hurt()`/`knockback()` vanilla delta movement'ı snapshot'lar; counter pozitifken `FollowModule`
+  input yazmaz. `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel()` üzerinden
+  friction, gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
+- Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
+  destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
+  vanilla interruption'ı iptal etmez.
+- `PreJumpController`, `HazardEvaluator` ve `LocalAStarPathfinder` hareketi `setPos()` ile teleport etmez;
+  tüm hareket vanilla player tick/`travel()` collision ve wall-slide yolundan geçer. A* yalnız immutable
+  block snapshot'ları üzerinde çalışır, node ve snapshot bütçeleri vardır; >3 blok düşüşler kabul edilmez.
+- Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
+  içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
+- `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
+  de maksimum 32.0'ı Brigadier ile sınırlar ve sender UUID'siyle owner'a ait companion'ı seçer.
 
 ## Doğrulama Durumu
 - Resmî 1.21.1 server JAR ve Mojang mappings SHA-1 değerleri doğrulandı; ilgili sınıfların bytecode'u incelendi.
-- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. ECJ 3.39.0/Java 21 kaynak kontrolü,
-  tüm mod kaynakları + compile-only Fabric/Mixin stubs ile exit 0 ve hiçbir diagnostic üretmeden geçti.
-  Bu gerçek Fabric/Gradle build veya runtime testi değildir; named server ve bundled library classpath'i kullanıldı.
+- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Mevcut follow-up production kaynakları,
+  ECJ 3.39.0/Java 21 ile named server + bundled libraries + compile-only Fabric/Mixin stubs kullanılarak
+  exit 0 ve diagnostic olmadan derlendi. Bu gerçek Fabric/Gradle build veya runtime testi değildir.
+- `src/test/java` unit testleri de derlendi; gerçek JUnit 4.13.2 runner ile **3 test geçti**.
+  Kapsam: knockback counter/reset/default değerleri ve sprint'in strict >4.0, collision, safe-route,
+  flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
-- PR #2 GitHub Actions run `52156080216`, Java 21 + Gradle 8.10.2 ile gerçek Fabric/Loom build'i ve mod JAR
-  upload'ını başarılı tamamladı; artifact adı `aicompanion-mod`. Yerel artifact indirme sandbox'ın Azure storage
-  redirect'inde TLS EOF verdi; in-game test hâlâ bekleniyor.
+- PR #2'nin önceki HEAD `77777b8` için GitHub Actions run `52156337935` başarılıydı. v0.2.0 follow-up için
+  yerel Gradle/GameTest doğrulaması eksiktir; GitHub Actions sonucu yeni PR sayfasından izlenir.
+- Gerekli `gradlew.bat build` bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı. Gerçek
+  server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest source set
+  eklenmedi.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
-  takip ve inventory tick'i, late join, ölüm/removal cleanup ve copied skin rendering.
+  takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
+  gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, hazard/drop avoidance
+  ve async pathfinding.
