@@ -21,7 +21,8 @@
   companion veya referans gerçek oyuncunun ismi/UUID'si/profile'ı değiştirilmez.
 
 ### Doğrulama (Verification)
-- PR #5 GitHub Actions Gradle `build` ve JAR upload sonucu PR checks sayfasında izlenir.
+- PR #5 code revision `24c4093`: Actions run `52176236328` / job `161342807027`, Gradle `build` ve JAR
+  upload başarılı (`build pass`, 33s).
 - Yerel gerekli komut: `gradlew.bat build`. Sandbox'ta wrapper/Gradle bulunmadığı için yerel çalışma
   yapılamadı (exit 127); gerçek build GitHub Actions'dadır.
 - In-game doğrulama bekleniyor. GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.

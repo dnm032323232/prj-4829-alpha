@@ -133,7 +133,7 @@ com.povrax.aicompanion
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
-- PR #5 için GitHub Actions Gradle `build` ve JAR upload sonucu PR checks sayfasında doğrulanır.
+- PR #5 code revision `24c4093` için Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
 - Yerel gerekli komut `gradlew.bat build`; bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı.
   Gerçek server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest
   source set eklenmedi.

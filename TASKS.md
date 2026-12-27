@@ -51,8 +51,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] Owner-UUID rebinding, owner-only `list`, targeted follow, 20 tick cleanup ve `changeskin`/`changemodel`
   isim-UUID koruma davranışı korunur.
 - [x] `ARCHITECTURE.md`, `TASKS.md` ve `CHANGELOG.md` güncellendi; Java sınıfı satır sınırları sağlandı.
-- [x] GitHub Actions Gradle `build` ve JAR upload PR #5 checks üzerinden doğrulanır.
-- [ ] Yerel `gradlew.bat build`: sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamıyor; gerçek build CI'dadır.
+- [x] PR #5 Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
+- [ ] Yerel `gradlew.bat build`: sandbox'ta wrapper/Gradle bulunmadığı için exit 127 ile çalıştırılamıyor; gerçek build CI'dadır.
 - [ ] In-game spawn/follow/water/knockback/pathfinding/target/skin/model doğrulaması bekleniyor.
 - [ ] GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
 
@@ -79,7 +79,7 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - `Connection.channel()` kullanılmaz; Forge/NeoForge-only accessor'a dayanılmaz.
 
 ## Hâlâ In-Game/Build Doğrulaması Gerekenler
-- Yerel `gradlew.bat build` için sandbox'ta wrapper/Gradle bulunmuyor; gerçek Java 21/Fabric Loom build PR #5 GitHub Actions üzerinden doğrulanır. ECJ named-classpath kaynak kontrolü önceki revizyon için geçti.
+- Yerel `gradlew.bat build` için sandbox'ta wrapper/Gradle bulunmuyor; gerçek Java 21/Fabric Loom build PR #5 Actions run `52176236328` ile doğrulandı. ECJ named-classpath kaynak kontrolü önceki revizyon için geçti.
 - Mixin'in production refmap ile uygulanması, equipment packet'ının gerçek viewer'lara ulaştığı ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
 - Knockback friction/gravity, hit/collision sprint interruption/resume, water surfacing, pre-jump, hazard/drop avoidance ve async pathfinding'in in-game davranışı.
 - Companion'ın level `tick()` + explicit `doTick()` ile hareket/inventory update yaptığı.
@@ -105,6 +105,6 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
   source set eklenmedi. Gerekli `gradlew.bat build` sandbox'ta wrapper/Gradle olmadığı için exit 127 ile
   çalıştırılamadı; v0.2.0 sürümü hazırlandı ve CI/PR doğrulaması bekleniyor.
 - 2026-12-27 v0.2.1: Kullanıcı onaylı düzeltmeler uygulandı; lokal A* bütçeleri/segment hedefleri, su yüzmesi,
-  standart hurt/knockback yolu ve word-based hedef çözümü eklendi. `gradlew.bat build` komutu belgeleyin;
-  sandbox yerel çalıştıramıyor, PR #5 Actions build sonucu PR checks'tedir. In-game/GameTest bekleniyor.
+  standart hurt/knockback yolu ve word-based hedef çözümü eklendi. Gerekli komut `gradlew.bat build`;
+  sandbox yerel çalıştıramıyor (exit 127), PR #5 Actions run `52176236328` başarılı. In-game/GameTest bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.
