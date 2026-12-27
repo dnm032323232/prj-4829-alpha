@@ -132,8 +132,8 @@ com.povrax.aicompanion
   flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
-- v0.2.1 follow-up 1. faz selector parser/regresyon testleri Actions run `52187593441` ile geçti; knockback,
-  changemodel ve PreJump değişikliklerinin tam faz CI/in-game doğrulaması bekleniyor.
+- v0.2.1 follow-up 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s)
+  aldı; in-game selector/knockback/model/sprint doğrulaması bekleniyor.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
 - PR #5 code revision `24c4093` için Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
