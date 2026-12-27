@@ -1,0 +1,30 @@
+# CHANGELOG
+
+## v0.1.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Proje iskelesi: Fabric Loom `build.gradle`, `gradle.properties`, `settings.gradle`, `fabric.mod.json`.
+- Çekirdek çatı: `CompanionModule` arayüzü, `CompanionBlackboard` (ortak durum), `CompanionManager` (kayıt/arama), `CompanionPlayer` (`ServerPlayer` alt sınıfı + pipeline conductor).
+- Pasif takip: `FollowModule` (`navigation/`) — vanilla `travel()`, `followdistance`/`followrange`, doğrulanmış pitch/yaw.
+- Spawn güvenliği: `CompanionSpawner` — bağımsız UUID, async Mojang skin/UUID çekimi, owner/name recheck, `PlayerInfoUpdate`→`addNewPlayer` sıralaması, blok-içine-girme kontrolü.
+- Yaşam döngüsü: no-socket packet-discarding listener, level `tick()` + explicit `doTick()`, Fabric JOIN late-join PlayerInfo, death/removal cleanup ve `SERVER_STOPPING` registry/entity cleanup.
+- Companion-only `PlayerListMixin` ve `CompanionPersistentState`: global player/stats/advancement registries'e companion kaydı yapılmaz; kalıcı dosya/paket side effect'leri engellenir.
+- `/companion spawn <isim>` komutu.
+
+### Düzeltilenler (Fixed)
+- 1.21.1 `ClientInformation` importları ve `ServerPlayer` constructor imzası düzeltildi.
+- Companion için private non-socket connection eklendi; spawn `PlayerList` player kaydı dışında `addNewPlayer` ile yapılıyor.
+- Constructor sırasında `PlayerList` stats/advancement map'lerine yazılan companion state'i izole edildi.
+- Follow yaw formülü vanilla view/input vektörleriyle düzeltildi (`atan2(-dx, dz)`).
+- Async spawn'da owner/name kontrolü, identity-safe registry cleanup ve advancement listener cleanup eklendi.
+- Spawn sırasında inventory menu listener/synchronizer initialization'ı eklendi; server stop sırasında tüm companion'lar temizleniyor.
+- Global `PlayerList`te olmayan companion'lar için pending chunk queue'su public `dropChunk` API'siyle discard ediliyor.
+- Loom 1.7 mixin refmap yapılandırması (`useLegacyMixinAp`) ve unused import temizlendi.
+- Build mapping'i resmî Mojang mappings'e geçirildi.
+
+### Doğrulama (Verification)
+- ECJ 3.45.0/Java 21 stub-assisted kaynak kontrolü tüm mod kaynakları için exit 0 ve zero warnings verdi.
+- Gerçek Fabric API binary, full Gradle build, mod JAR ve in-game runtime testi henüz doğrulanmadı; ayrıntılar `TASKS.md` → "Hâlâ In-Game/Build Doğrulaması Gerekenler".
+
+### Sürüm Uyumluluğu (Porting/API)
+- Hedef: MC 1.21.1, Java 21, tek modül Fabric. Mojang mappings ile yazıldı.

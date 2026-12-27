@@ -1,0 +1,53 @@
+# TASKS.md — AI Companion Mod
+
+Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · Tek modül Fabric
+
+Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
+
+## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
+- [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
+- [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)
+- [x] **T3** `CompanionManager` (isim/UUID kayıt/arama ve AI pipeline)
+- [x] **T4** `CompanionPlayer` (`ServerPlayer` alt sınıfı + pipeline conductor)
+- [x] **T5** Spawn/lifecycle: async Mojang skin, private no-socket connection/listener, PlayerInfo→`addNewPlayer`, late-join sync, blok-içine-girme kontrolü, bağımsız UUID, death/removal/server-stop cleanup
+- [x] **T5b** Global `PlayerList` stats/advancement map'lerine companion kaydı yok: `PlayerListMixin` + `CompanionPersistentState`
+- [x] **T6** Pasif takip modülü (`navigation/`): vanilla player tick/`travel()`, `followdistance`/`followrange`, doğrulanmış yaw/pitch
+- [x] **T7** `/companion spawn <isim>` komutu (async owner/name recheck dahil)
+- [x] **T8** `CHANGELOG.md`, `TASKS.md` ve `ARCHITECTURE.md` güncellemesi
+- [ ] **T9** Java 21/Gradle build + in-game spawn/follow/late-join/death/skin doğrulaması
+
+## Milestone 2 (sonraki turlar — henüz başlanmadı)
+- [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)
+- [ ] Durum makinesi (`state`/`player-state`), `sit`/`stand`, `attack <isim> <gercek_oyuncu>`
+- [ ] Combat modülü (`combat/`): hedef seçimi, saldırı, pre-jump, duvar kayması
+- [ ] Envanter GUI + sıkı slot filtrelemesi + sıfır duplication
+- [ ] Async pathfinding (`ExecutorService`): 3 katmanlı hibrit (breadcrumb/raycast → flow field/boids → HPA*/JPS)
+- [ ] GameTest otomatik testleri
+
+## 1.21.1 İmzaları — Resmî JAR/Mappings Kontrolü
+Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata ile eşleşti.
+İlgili bytecode ve access flags kontrol edildi:
+- `Connection(PacketFlow)`, public `send`, `tick`, `setupInboundProtocol`, `isConnected`, `isConnecting`, `isMemoryConnection`.
+- `CommonListenerCookie(GameProfile, int, ClientInformation, boolean)` ve `createInitial(GameProfile, boolean)` referansı.
+- `ServerGamePacketListenerImpl(MinecraftServer, Connection, ServerPlayer, CommonListenerCookie)`.
+- `ServerPlayer.doTick()`, `hasDisconnected()`, `ServerLevel.addNewPlayer(ServerPlayer)` ve `removePlayerImmediately(...)`.
+- `PlayerList.placeNewPlayer(Connection, ServerPlayer, CommonListenerCookie)`; bu path'in `setupInboundProtocol` çağırdığı ve null channel'ı dereference ettiği doğrulandı.
+- `PlayerList.getPlayerStats(Player)` ve `getPlayerAdvancements(ServerPlayer)` public/non-final; companion constructor path'i için mixin injection noktası doğrulandı.
+- `Player.isAlwaysTicking()` true; level entity callback'leri `ServerPlayer.tick()`, listener ise `doTick()` çağırır.
+- `ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(Collection<ServerPlayer>)` ve `ClientboundPlayerInfoRemovePacket(List<UUID>)`.
+- `Connection.channel()` kullanılmaz; Forge/NeoForge-only accessor'a dayanılmaz.
+
+## Hâlâ In-Game/Build Doğrulaması Gerekenler
+- Java 21 + Fabric Loom derlemesi ve bağımlılık çözümü (sandbox'ta full JDK/Gradle wrapper/dependency cache yok).
+- Mixin'in production refmap ile uygulanması ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
+- Companion'ın level `tick()` + explicit `doTick()` ile hareket/inventory update yaptığı.
+- Late joiner'ın companion body'den önce PlayerInfo aldığı; removal/death sonrası ghost/profile kalmadığı.
+- Random UUID ile kopyalanan signed texture'ların klient tarafından nasıl işlendiği; default skin iddiası yapılmaz.
+
+## İlerleme Notları
+- 2026-12-27: Resmî 1.21.1 JAR/mappings doğrulandı; direct no-socket tasarımın eksikleri bytecode ile belirlendi.
+- 2026-12-27: Kullanıcı `independent_safe` seçimini onayladı. Global `PlayerList` player kaydı kullanılmıyor; late-join ve cleanup hook'ları eklendi.
+- 2026-12-27: Constructor'ın global stats/advancement map side effect'i için companion-only mixin/factory eklendi; ECJ kaynak kontrolü zero warning ile geçti.
+- 2026-12-27: Follow yaw'ı vanilla view/input vektörleriyle düzeltildi; async spawn recheck ve identity-safe cleanup eklendi.
+- 2026-12-27: Inventory menu initialization, `SERVER_STOPPING` cleanup ve companion chunk-queue discard eklendi; ECJ tüm kaynaklar için exit 0/zero warning verdi.
+- Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.

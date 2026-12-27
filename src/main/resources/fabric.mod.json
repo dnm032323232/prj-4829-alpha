@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "aicompanion",
+  "version": "${version}",
+  "name": "AI Companion",
+  "description": "An AI companion that is a real ServerPlayer: follows the player, fights like one, and lives (and dies) like a real player.",
+  "authors": [
+    "povrax"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.povrax.aicompanion.AiCompanionMod"
+    ]
+  },
+  "mixins": [
+    "aicompanion.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
