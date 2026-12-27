@@ -11,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class CompanionBlackboard {
 
+    public static final int KNOCKBACK_DURATION = 8;
+
     /** Attitude toward hostile mobs. */
     public enum State { PASSIVE, NEUTRAL, AGGRESSIVE }
 
@@ -23,6 +25,12 @@ public final class CompanionBlackboard {
     public double followRange = 32.0;
     /** Last seen target position, used by the breadcrumb / raycast follow shortcut. */
     public Vec3 lastKnownTargetPos = null;
+
+    // ---- Knockback physics ----
+    /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
+    public Vec3 knockbackVelocity = Vec3.ZERO;
+    /** Remaining ticks during which AI movement input must yield to vanilla physics. */
+    public int knockbackTicks = 0;
 
     // ---- Behaviour ----
     /** Attitude toward mobs. */
@@ -38,6 +46,25 @@ public final class CompanionBlackboard {
     /** AI pipeline stops the instant this becomes false (death / removal). */
     public boolean alive = true;
 
+    public void recordKnockback(Vec3 velocity) {
+        knockbackVelocity = velocity == null ? Vec3.ZERO : velocity;
+        knockbackTicks = KNOCKBACK_DURATION;
+    }
+
+    public void tickKnockback() {
+        if (knockbackTicks <= 0) {
+            return;
+        }
+        knockbackTicks--;
+        if (knockbackTicks == 0) {
+            knockbackVelocity = Vec3.ZERO;
+        }
+    }
+
+    public boolean isKnockbackActive() {
+        return knockbackTicks > 0;
+    }
+
     public boolean isFollowing() {
         return followTarget != null && !sitting && !busyWithCombat && alive;
     }
@@ -46,6 +73,8 @@ public final class CompanionBlackboard {
     public void reset() {
         followTarget = null;
         lastKnownTargetPos = null;
+        knockbackVelocity = Vec3.ZERO;
+        knockbackTicks = 0;
         state = State.PASSIVE;
         playerState = State.PASSIVE;
         sitting = false;

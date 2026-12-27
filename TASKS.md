@@ -16,13 +16,25 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **T8** `CHANGELOG.md`, `TASKS.md` ve `ARCHITECTURE.md` güncellemesi
 - [ ] **T9** Java 21/Gradle build + in-game spawn/follow/late-join/death/skin doğrulaması
 
-## Milestone 2 (sonraki turlar — henüz başlanmadı)
+## v0.2.0 follow-up — kaynak ve unit doğrulaması tamam; CI/runtime bekleniyor
+- [x] **B1** `PreJumpController`: hız/istenen yön doğrultusunda erken one-block step jumping.
+- [x] **B2** `HazardEvaluator`: lava/fire/magma/cactus hitbox-margin, düz rota ve >3 blok drop kontrolü.
+- [x] **B3** `LocalAStarPathfinder`: budgeted asynchronous snapshot-based lokal A*; vanilla `travel()` collision/wall sliding korunur.
+- [x] **B4** Owner'a ait `/companion followdistance` (default 1.8) ve `/companion followrange` (default 32.0), maksimum 32.0.
+- [x] Knockback state/counter, natural friction/gravity, hit/collision sprint interruption ve strict >4.0 flat-route resume.
+- [x] MAIN_HAND swing, non-empty equipment broadcast ve water surfacing entegrasyonu.
+- [x] JUnit 4 unit testleri: **3 test geçti**; production ECJ/Java 21 derlemesi exit 0.
+- [ ] Gerçek server GameTest: kullanıcı ayrı onay istediği için EULA/gametest source set kurulumu yapılmadı.
+- [ ] Gerekli `gradlew.bat build` ve in-game follow-up doğrulaması; sandbox'ta wrapper/Gradle bulunmuyor.
+
+## Milestone 2 (daha geniş sonraki kapsam)
 - [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)
 - [ ] Durum makinesi (`state`/`player-state`), `sit`/`stand`, `attack <isim> <gercek_oyuncu>`
 - [ ] Combat modülü (`combat/`): hedef seçimi, saldırı, pre-jump, duvar kayması
 - [ ] Envanter GUI + sıkı slot filtrelemesi + sıfır duplication
-- [ ] Async pathfinding (`ExecutorService`): 3 katmanlı hibrit (breadcrumb/raycast → flow field/boids → HPA*/JPS)
-- [ ] GameTest otomatik testleri
+- [ ] Async pathfinding (`ExecutorService`): 3 katmanlı hibrit (breadcrumb/raycast → flow field/boids → HPA*/JPS);
+  follow-up'taki budgeted lokal A* bu daha geniş hibritin tamamı değildir.
+- [ ] GameTest otomatik testleri — follow-up kurulumu ayrı kullanıcı onayı bekliyor.
 
 ## 1.21.1 İmzaları — Resmî JAR/Mappings Kontrolü
 Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata ile eşleşti.
@@ -38,8 +50,9 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - `Connection.channel()` kullanılmaz; Forge/NeoForge-only accessor'a dayanılmaz.
 
 ## Hâlâ In-Game/Build Doğrulaması Gerekenler
-- Java 21 + Fabric Loom derlemesi ve bağımlılık çözümü (ECJ named-classpath kaynak kontrolü geçti; full Gradle wrapper/dependency cache yok).
-- Mixin'in production refmap ile uygulanması ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
+- Mevcut follow-up için Java 21 + Fabric Loom/`gradlew.bat build` ve bağımlılık çözümü; ECJ named-classpath kaynak kontrolü geçti, full Gradle wrapper/dependency cache yok.
+- Mixin'in production refmap ile uygulanması, equipment packet'ının gerçek viewer'lara ulaştığı ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
+- Knockback friction/gravity, hit/collision sprint interruption/resume, water surfacing, pre-jump, hazard/drop avoidance ve async pathfinding'in in-game davranışı.
 - Companion'ın level `tick()` + explicit `doTick()` ile hareket/inventory update yaptığı.
 - Late joiner'ın companion body'den önce PlayerInfo aldığı; removal/death sonrası ghost/profile kalmadığı.
 - Random UUID ile kopyalanan signed texture'ların klient tarafından nasıl işlendiği; default skin iddiası yapılmaz.
@@ -55,4 +68,11 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - 2026-12-27: ECJ 3.39.0/Java 21, named 1.21.1 server + bundled libraries + compile-only Fabric/Mixin stubs ile tüm kaynakları exit 0 ve diagnostic olmadan derledi. Gerçek Gradle/Fabric build ve in-game test hâlâ bekleniyor.
 - 2026-12-27: Sürüm `0.1.1` yapıldı; PR #2 açıldı ve GitHub Actions run `52156080216` gerçek Gradle build + JAR upload ile başarılı tamamlandı. Actions artifact adı `aicompanion-mod`.
 - 2026-12-27: Sandbox, Actions artifact'ının Azure storage redirect'ini TLS EOF ile karşılayıp yerel JAR indirmeyi tamamlayamadı; CI artifact'ı PR #2 Actions sayfasında mevcuttur. In-game test hâlâ bekleniyor.
+- 2026-12-27 follow-up: B1–B4 kaynakları ve owner command'ları eklendi; knockback/hit/collision sprint state'i,
+  equipment broadcast, water surfacing ve vanilla travel korunumu entegre edildi. ECJ production derlemesi
+  exit 0; gerçek JUnit 4.13.2 runner ile 3 unit test geçti. `CompanionPlayer` 126 satır, en uzun Java sınıfı
+  `LocalAStarPathfinder` 245 satır; 150/250 satır sınırları sağlanıyor.
+- 2026-12-27 follow-up: Kullanıcı gerçek GameTest kurulumunu ayrı onaya erteledi; EULA veya ayrı gametest
+  source set eklenmedi. Gerekli `gradlew.bat build` sandbox'ta wrapper/Gradle olmadığı için exit 127 ile
+  çalıştırılamadı; v0.2.0 sürümü hazırlandı ve CI/PR doğrulaması bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.
