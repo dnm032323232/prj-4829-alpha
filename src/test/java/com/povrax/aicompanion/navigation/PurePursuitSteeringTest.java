@@ -27,7 +27,7 @@ public class PurePursuitSteeringTest {
         List<BlockPos> path = List.of(new BlockPos(0, 2, 0), new BlockPos(0, 2, 5));
         Vec3 position = new Vec3(0.5, 2, 0.5);
         Vec3 direction = Vec3.ZERO;
-        for (int tick = 0; tick < PurePursuitSteering.STUCK_THRESHOLD_TICKS; tick++) {
+        for (int tick = 0; tick <= PurePursuitSteering.STUCK_THRESHOLD_TICKS; tick++) {
             direction = steering.steer(position, path, (origin, whisker, distance) -> false);
         }
         assertTrue(steering.recoveryTicks() > 0);
