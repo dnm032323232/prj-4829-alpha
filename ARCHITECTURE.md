@@ -19,15 +19,18 @@ com.povrax.aicompanion
 ├── spawn
 │   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
 │   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
-│   ├── CompanionSkin.java       # Mojang profil/texture lookup
+│   ├── CompanionSkin.java       # Mojang profil/texture lookup + appearance-only updates
+│   ├── CompanionAppearance.java # PlayerInfo remove/update ve entity re-tracking
 │   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
-│   ├── FollowModule.java        # pasif takip + sprint/knockback kararları
+│   ├── FollowModule.java        # pasif takip + owner rebind + sprint/knockback kararları
 │   ├── PreJumpController.java   # erken one-block step jump kontrolü
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
-│   └── LocalAStarPathfinder.java# budgeted async lokal A* snapshot'ları
+│   ├── LocalAStarPathfinder.java# full-range budgeted async lokal A* snapshot'ları
+│   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri ve maliyetleri
 ├── command
-│   └── CompanionCommand.java    # spawn + owner'a ait followdistance/followrange
+│   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
+│   └── CompanionTargets.java    # EntityArgument çözümü + ownership filtreleri
 └── mixin
     ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
@@ -44,13 +47,16 @@ com.povrax.aicompanion
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
 - **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
-- **CompanionSkin** — Bağımsız UUID profili ve best-effort Mojang texture kopyasını hazırlar.
-- **FollowModule** — Hedef oyuncuyu vanilla player tick/`travel()` ile takip eder; knockback sırasında AI input vermez, düz rota ve >4 blok koşullarında sprint’i doğal olarak yeniden açar.
-- **PreJumpController** — Hız/istenen yön doğrultusunda, çarpışmadan önce one-block step için jump input'u üretir.
+- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changeskin` ve `changemodel` sırasında yalnızca textures property'sini günceller, isim/UUID değiştirmez.
+- **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
+- **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
+- **PreJumpController** — Her tick jumping'i sıfırlar; hızla ölçeklenen look-ahead ile one-block step için erken jump input'u üretir.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
-- **LocalAStarPathfinder** — Server-thread snapshot'ları üzerinde budgeted, asynchronous lokal A* çalıştırır; world access async thread'e taşımaz.
+- **LocalAStarPathfinder** — ±36 yatay/±16 dikey pencerede 8.000 node bütçesiyle asynchronous A* çalıştırır; world access async thread'e taşımaz.
+- **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop ve tek blok çukur geçişlerinin maliyetlerini tanımlar.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
-- **CompanionCommand** — `/companion spawn <isim>` yanında sender'ın companion'ı için `/companion followdistance` ve `/companion followrange` komutlarını sağlar.
+- **CompanionTargets** — EntityArgument ile isim/seçici çözümü yapar ve owner/permission 2 kontrolü uygular.
+- **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
 
 ## Önemli Tasarım Kararları
 - Companion global **`PlayerList.players` / `playersByUUID`'a eklenmez**. `ServerLevel.addNewPlayer(...)`
@@ -102,11 +108,17 @@ com.povrax.aicompanion
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve sender UUID'siyle owner'a ait companion'ı seçer.
+  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar EntityArgument
+  kullanır; değiştirme işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
+- `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; `changemodel` mevcut
+  texture JSON'ındaki model metadata'sını wide/slim olarak değiştirir. Her iki yol da companion'ın
+  adını ve UUID'sini korur; appearance refresh PlayerInfo remove/update ve entity re-tracking kullanır.
+- FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
+  owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
 
 ## Doğrulama Durumu
 - Resmî 1.21.1 server JAR ve Mojang mappings SHA-1 değerleri doğrulandı; ilgili sınıfların bytecode'u incelendi.
-- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Mevcut follow-up production kaynakları,
+- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Önceki follow-up production kaynakları,
   ECJ 3.39.0/Java 21 ile named server + bundled libraries + compile-only Fabric/Mixin stubs kullanılarak
   exit 0 ve diagnostic olmadan derlendi. Bu gerçek Fabric/Gradle build veya runtime testi değildir.
 - `src/test/java` unit testleri de derlendi; gerçek JUnit 4.13.2 runner ile **3 test geçti**.
@@ -114,8 +126,8 @@ com.povrax.aicompanion
   flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
-- PR #2'nin önceki HEAD `77777b8` için GitHub Actions run `52156337935` başarılıydı. v0.2.0 follow-up için
-  yerel Gradle/GameTest doğrulaması eksiktir; GitHub Actions sonucu yeni PR sayfasından izlenir.
+- PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
+  (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
 - Gerekli `gradlew.bat build` bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı. Gerçek
   server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest source set
   eklenmedi.

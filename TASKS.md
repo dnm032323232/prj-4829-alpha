@@ -25,7 +25,19 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] MAIN_HAND swing, non-empty equipment broadcast ve water surfacing entegrasyonu.
 - [x] JUnit 4 unit testleri: **3 test geçti**; production ECJ/Java 21 derlemesi exit 0.
 - [ ] Gerçek server GameTest: kullanıcı ayrı onay istediği için EULA/gametest source set kurulumu yapılmadı.
-- [ ] Gerekli `gradlew.bat build` ve in-game follow-up doğrulaması; sandbox'ta wrapper/Gradle bulunmuyor.
+- [x] Gerçek Gradle build GitHub Actions üzerinden tamamlandı; yerel `gradlew.bat build` sandbox'ta mevcut değil.
+
+## v0.2.0 patch — CI tamam; in-game/runtime bekleniyor
+- [x] Tam menzilli asenkron A*: ±36 yatay/±16 dikey pencere, 8.000 node, 8 yönlü/corner-safe parkur maliyetleri.
+- [x] PreJump jumping reset'i ve hızla ölçeklenen look-ahead; FollowModule 3D takip mesafeleri.
+- [x] 15 tick ilerlemeyen waypoint için recalculate ve yerinde dönme yerine input durdurma.
+- [x] Spawn `invulnerableTime=0`, ThrowableItemProjectile knockback ve mevcut delta vektörünü koruyan travel yolu.
+- [x] Owner UUID ile her tick followTarget yeniden bağlama.
+- [x] `changeskin`, `changemodel wide|slim`, hedef seçicili follow/kill, owner-only `list` ve ownership filtreleri.
+- [x] Appearance-only PlayerInfo/entity refresh; companion isim ve UUID değiştirilmiyor.
+- [x] GitHub Actions gerçek Gradle build ve JAR upload: run `52172236837`, artifact ID `18001281273`.
+- [ ] Oyun içi skin/model/knockback/pathfinding ve owner-rebind doğrulaması.
+- [ ] GameTest kurulumu hâlâ ayrı onayda; EULA/source set eklenmedi.
 
 ## Milestone 2 (daha geniş sonraki kapsam)
 - [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)

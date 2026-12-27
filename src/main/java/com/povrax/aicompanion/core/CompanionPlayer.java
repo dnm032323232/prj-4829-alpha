@@ -8,9 +8,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,10 +28,12 @@ public class CompanionPlayer extends ServerPlayer {
 
     public CompanionPlayer(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation clientInfo) {
         super(server, level, profile, clientInfo);
+        this.invulnerableTime = 0;
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
     }
     private void registerDefaultModules() { addModule(new FollowModule()); }
+
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
@@ -37,7 +41,6 @@ public class CompanionPlayer extends ServerPlayer {
     public CompanionBlackboard getBlackboard() { return blackboard; }
     public void setOwner(UUID owner) { ownerUuid = owner; }
     public UUID getOwner() { return ownerUuid; }
-
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         for (CompanionModule module : modules) module.tick(blackboard, this);
@@ -46,6 +49,7 @@ public class CompanionPlayer extends ServerPlayer {
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
     public void markCompanionHurt() { markHurt(); }
+
     public void stopCompanionMotion() {
         zza = 0.0F;
         xxa = 0.0F;
@@ -53,6 +57,7 @@ public class CompanionPlayer extends ServerPlayer {
         setSprinting(false);
         setDeltaMovement(Vec3.ZERO);
     }
+
     private void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
         zza = 0.0F;
@@ -65,11 +70,21 @@ public class CompanionPlayer extends ServerPlayer {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (lifeCycle.isLocked()) return false;
+        if (source.getDirectEntity() instanceof ThrowableItemProjectile projectile) {
+            this.invulnerableTime = 0;
+            boolean hurt = super.hurt(source, amount);
+            if (!lifeCycle.isLocked()) {
+                knockback(0.4D, projectile.getX() - getX(), projectile.getZ() - getZ());
+            }
+            markHurt();
+            return hurt;
+        }
         boolean hurt = super.hurt(source, amount);
         if (hurt) recordKnockback();
         lifeCycle.afterHurt(hurt);
         return hurt;
     }
+
     @Override
     public void knockback(double strength, double x, double z) {
         if (lifeCycle.isLocked()) return;
@@ -77,12 +92,14 @@ public class CompanionPlayer extends ServerPlayer {
         recordKnockback();
         lifeCycle.afterKnockback();
     }
+
     @Override
     public void attack(Entity target) {
         if (isDying()) return;
         super.attack(target);
         swing(InteractionHand.MAIN_HAND);
     }
+
     @Override
     public InteractionResult interactOn(Entity target, InteractionHand hand) {
         if (isDying()) return InteractionResult.PASS;
@@ -90,10 +107,12 @@ public class CompanionPlayer extends ServerPlayer {
         swing(InteractionHand.MAIN_HAND);
         return result;
     }
+
     @Override
     public void die(DamageSource source) {
         if (lifeCycle.beginDeath()) super.die(source);
     }
+
     @Override
     public void aiStep() {
         if (lifeCycle.isLocked()) {
@@ -109,6 +128,7 @@ public class CompanionPlayer extends ServerPlayer {
         }
         super.aiStep();
     }
+
     @Override
     public void travel(Vec3 movement) {
         if (lifeCycle.isLocked()) {
@@ -118,7 +138,10 @@ public class CompanionPlayer extends ServerPlayer {
         if (blackboard.isKnockbackActive()) {
             zza = 0.0F;
             xxa = 0.0F;
-            movement = Vec3.ZERO;
+            // Keep the current delta movement: vanilla travel applies friction and gravity to it.
+            super.travel(Vec3.ZERO);
+            if (horizontalCollision) setSprinting(false);
+            return;
         }
         super.travel(movement);
         if (horizontalCollision) setSprinting(false);
