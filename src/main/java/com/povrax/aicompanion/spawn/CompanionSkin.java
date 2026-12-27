@@ -88,7 +88,7 @@ public final class CompanionSkin {
             }
             String value = Base64.getEncoder().encodeToString(
                     root.toString().getBytes(StandardCharsets.UTF_8));
-            setTexture(companion, new Property("textures", value, property.signature()));
+            setTexture(companion, new Property("textures", value));
             CompanionAppearance.refresh(companion);
             return true;
         } catch (RuntimeException exception) {
