@@ -1,0 +1,152 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Set;
+
+/** Theta* search with any-angle line-of-sight parent relaxation over a voxel snapshot. */
+public final class ThetaStarSearch {
+    private static final int MAX_NODES = 4_000;
+    private static final double EPSILON = 1.0E-6;
+    private final KinodynamicMovementGraph graph;
+
+    public ThetaStarSearch() {
+        this(new KinodynamicMovementGraph());
+    }
+
+    ThetaStarSearch(KinodynamicMovementGraph graph) {
+        this.graph = graph;
+    }
+
+    public Result search(VoxelWorldCache cache, BlockPos start, BlockPos goal) {
+        if (!graph.isStandable(cache, start) || !graph.isStandable(cache, goal)) {
+            return new Result(List.of(), start);
+        }
+        PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f));
+        Map<BlockPos, Double> costs = new HashMap<>();
+        Map<BlockPos, BlockPos> parents = new HashMap<>();
+        Set<BlockPos> closed = new HashSet<>();
+        open.add(new Node(start, heuristic(start, goal), 0.0));
+        costs.put(start, 0.0);
+        BlockPos bestSoFar = start;
+        double bestHeuristic = heuristic(start, goal);
+        int expanded = 0;
+        while (!open.isEmpty() && expanded < MAX_NODES) {
+            Node current = open.poll();
+            if (closed.contains(current.pos())
+                    || current.g() > costs.getOrDefault(current.pos(), Double.MAX_VALUE) + EPSILON) {
+                continue;
+            }
+            closed.add(current.pos());
+            if (current.pos().equals(goal)) {
+                return new Result(smooth(cache, reconstruct(parents, start, goal)), goal);
+            }
+            double heuristic = heuristic(current.pos(), goal);
+            if (heuristic < bestHeuristic) {
+                bestSoFar = current.pos();
+                bestHeuristic = heuristic;
+            }
+            expanded++;
+            for (KinodynamicMovementGraph.Move move : graph.neighbours(cache, current.pos())) {
+                BlockPos next = move.to();
+                if (closed.contains(next)) {
+                    continue;
+                }
+                BlockPos losParent = parents.getOrDefault(current.pos(), current.pos());
+                BlockPos parent = current.pos();
+                double tentative = current.g() + move.cost();
+                if (hasLineOfSight(cache, losParent, next)) {
+                    parent = losParent;
+                    tentative = costs.get(losParent) + distance(losParent, next);
+                }
+                if (tentative >= costs.getOrDefault(next, Double.MAX_VALUE) - EPSILON) {
+                    continue;
+                }
+                costs.put(next, tentative);
+                parents.put(next, parent);
+                open.add(new Node(next, tentative + heuristic(next, goal), tentative));
+            }
+        }
+        List<BlockPos> partial = bestSoFar.equals(start) ? List.of()
+                : smooth(cache, reconstruct(parents, start, bestSoFar));
+        return new Result(partial, bestSoFar);
+    }
+
+    /** Samples the two-block-high body volume; no world or entity is captured. */
+    public boolean hasLineOfSight(VoxelWorldCache cache, BlockPos from, BlockPos to) {
+        double distance = distance(from, to);
+        int steps = Math.max(1, (int) Math.ceil(distance * 4.0));
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            BlockPos pos = BlockPos.containing(from.getX() + (to.getX() - from.getX()) * t,
+                    from.getY() + (to.getY() - from.getY()) * t,
+                    from.getZ() + (to.getZ() - from.getZ()) * t);
+            if (!cache.isOpen(pos) || !cache.isOpen(pos.above())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<BlockPos> reconstruct(Map<BlockPos, BlockPos> parents,
+                                               BlockPos start, BlockPos goal) {
+        List<BlockPos> path = new ArrayList<>();
+        BlockPos current = goal;
+        while (!current.equals(start)) {
+            path.add(current);
+            current = parents.get(current);
+            if (current == null || path.size() > MAX_NODES) {
+                return List.of();
+            }
+        }
+        path.add(start);
+        Collections.reverse(path);
+        return path;
+    }
+
+    private List<BlockPos> smooth(VoxelWorldCache cache, List<BlockPos> path) {
+        if (path.size() <= 2) {
+            return List.copyOf(path);
+        }
+        List<BlockPos> result = new ArrayList<>();
+        result.add(path.get(0));
+        int anchor = 0;
+        while (anchor < path.size() - 1) {
+            int next = anchor + 1;
+            for (int candidate = path.size() - 1; candidate > anchor + 1; candidate--) {
+                if (hasLineOfSight(cache, path.get(anchor), path.get(candidate))) {
+                    next = candidate;
+                    break;
+                }
+            }
+            result.add(path.get(next));
+            anchor = next;
+        }
+        return List.copyOf(result);
+    }
+
+    private static double heuristic(BlockPos from, BlockPos to) {
+        return distance(from, to);
+    }
+
+    private static double distance(BlockPos from, BlockPos to) {
+        double dx = to.getX() - from.getX();
+        double dy = to.getY() - from.getY();
+        double dz = to.getZ() - from.getZ();
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    public record Result(List<BlockPos> path, BlockPos bestSoFar) {
+    }
+
+    private record Node(BlockPos pos, double f, double g) {
+    }
+}
