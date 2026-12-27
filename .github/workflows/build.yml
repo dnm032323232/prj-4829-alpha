@@ -28,7 +28,17 @@ jobs:
           gradle-version: 8.10.2
 
       - name: Build mod
-        run: gradle build --no-daemon
+        run: |
+          set +e
+          gradle build --no-daemon --console=plain > /tmp/aicompanion-build.log 2>&1
+          code=$?
+          cat /tmp/aicompanion-build.log
+          if [ "$code" -ne 0 ]; then
+            grep -E 'error:|\.java:[0-9]+|FAILURE:|What went wrong|Execution failed' /tmp/aicompanion-build.log | head -100 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit "$code"
 
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
