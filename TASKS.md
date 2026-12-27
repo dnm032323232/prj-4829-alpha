@@ -38,7 +38,7 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - `Connection.channel()` kullanılmaz; Forge/NeoForge-only accessor'a dayanılmaz.
 
 ## Hâlâ In-Game/Build Doğrulaması Gerekenler
-- Java 21 + Fabric Loom derlemesi ve bağımlılık çözümü (sandbox'ta full JDK/Gradle wrapper/dependency cache yok).
+- Java 21 + Fabric Loom derlemesi ve bağımlılık çözümü (ECJ named-classpath kaynak kontrolü geçti; full Gradle wrapper/dependency cache yok).
 - Mixin'in production refmap ile uygulanması ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
 - Companion'ın level `tick()` + explicit `doTick()` ile hareket/inventory update yaptığı.
 - Late joiner'ın companion body'den önce PlayerInfo aldığı; removal/death sonrası ghost/profile kalmadığı.
@@ -50,4 +50,7 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - 2026-12-27: Constructor'ın global stats/advancement map side effect'i için companion-only mixin/factory eklendi; ECJ kaynak kontrolü zero warning ile geçti.
 - 2026-12-27: Follow yaw'ı vanilla view/input vektörleriyle düzeltildi; async spawn recheck ve identity-safe cleanup eklendi.
 - 2026-12-27: Inventory menu initialization, `SERVER_STOPPING` cleanup ve companion chunk-queue discard eklendi; ECJ tüm kaynaklar için exit 0/zero warning verdi.
+- 2026-12-27: `CompanionLifeCycle` ölüm zamanlaması public `MinecraftServer.getTickCount()` tabanına alındı; 20 tam server tick sonra `DISCARDED` removal/cleanup path'i çağrılıyor (in-game doğrulama bekleniyor). `busyWithCombat` takip modülünü artık otomatik durduruyor.
+- 2026-12-27: `CompanionSpawner` 216 satıra indirildi; no-socket ağı `CompanionNetwork`, Mojang skin lookup'ı `CompanionSkin` içine ayrıldı. Tüm Java sınıfları 250 satır altında; `CompanionPlayer` 134 satır.
+- 2026-12-27: ECJ 3.39.0/Java 21, named 1.21.1 server + bundled libraries + compile-only Fabric/Mixin stubs ile tüm kaynakları exit 0 ve diagnostic olmadan derledi. Gerçek Gradle/Fabric build ve in-game test hâlâ bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.

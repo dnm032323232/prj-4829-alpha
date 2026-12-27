@@ -14,9 +14,12 @@ com.povrax.aicompanion
 │   ├── CompanionModule.java     # modül arayüzü: tick(blackboard, player)
 │   ├── CompanionBlackboard.java # ortak durum (busyWithCombat, state, hedef, ...)
 │   ├── CompanionManager.java    # isim/UUID kaydı ve AI pipeline
+│   ├── CompanionLifeCycle.java # hasar/ölüm durumu ve kesin server-tick kaldırımı
 │   └── CompanionPersistentState.java # companion-only stats/advancements
 ├── spawn
-│   └── CompanionSpawner.java    # async skin, no-socket listener, spawn ve yaşam döngüsü
+│   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
+│   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
+│   └── CompanionSkin.java       # Mojang profil/texture lookup
 ├── navigation
 │   └── FollowModule.java        # pasif takip (vanilla player tick/travel)
 ├── command
@@ -30,11 +33,14 @@ com.povrax.aicompanion
 - **CompanionModule** — `tick(blackboard, player)` sözleşmesi; her modül tek yetenek.
 - **CompanionBlackboard** — Modüller arası paylaşılan durum (busyWithCombat, state, target, followRange…).
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.
+- **CompanionLifeCycle** — Hasar işaretini, ölüm kilidini ve 20 server-tick'lik kaldırım zamanlamasını yönetir.
 - **CompanionPlayer** — `ServerPlayer` alt sınıfı; her AI tick'inde modülleri sırayla çağırır.
 - **CompanionPersistentState** — Companion için kalıcı dosya yazmayan stats/advancement nesneleri üretir.
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
-- **CompanionSpawner** — Mojang'dan async skin çeker; private no-socket connection, spawn paketi, blok çarpışması ve cleanup yönetir.
-- **FollowModule** — Hedef oyuncuyu vanilla player tick/`travel()` ile takip eder.
+- **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
+- **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
+- **CompanionSkin** — Bağımsız UUID profili ve best-effort Mojang texture kopyasını hazırlar.
+- **FollowModule** — Hedef oyuncuyu vanilla player tick/`travel()` ile takip eder; `busyWithCombat` durumunda durur.
 - **CompanionCommand** — `/companion spawn <isim>` komutu (async skin entegrasyonu).
 
 ## Önemli Tasarım Kararları
@@ -56,9 +62,12 @@ com.povrax.aicompanion
 - `ServerPlayConnectionEvents.JOIN`, Fabric API source ve vanilla `placeNewPlayer` sırası incelendiğinde
   player-abilities paketi construction sırasında, global/level player registration'dan önce çalışır.
   Hook yalnızca joining player'a canlı companion PlayerInfo paketleri gönderir.
-- `END_SERVER_TICK` lifecycle hook'u ölü, removed veya disconnected companion'ları
-  `removePlayerImmediately(..., DISCARDED)` ile siler, advancement listener'larını kapatır,
-  `ClientboundPlayerInfoRemovePacket` gönderir ve manager kaydını identity-safe şekilde temizler.
+- `CompanionLifeCycle` ölüm anında public `MinecraftServer.getTickCount()` değerini kaydeder.
+  `END_SERVER_TICK` hook'u `CompanionSpawner.serverTick` üzerinden her tick'te bir kez çağrı yapar;
+  20 tam server tick sonra entity `removePlayerImmediately(..., DISCARDED)` ile silinir. Vanilla
+  `LivingEntity.tickDeath()` bu `ServerPlayer` subclass'ında reliable bir hook değildir; explicit path kullanılır.
+- Aynı cleanup path'i advancement listener'larını kapatır, `ClientboundPlayerInfoRemovePacket` gönderir
+  ve manager kaydını identity-safe şekilde temizler; removed/disconnected companion'lar da temizlenir.
 - `SERVER_STOPPING` hook'u dünyalar hâlâ varken aynı cleanup path'ini tüm companion'lara uygular;
   böylece integrated-server restart'ında registry'de companion kalmaz.
 - Spawn sırasında private listener kurulduktan sonra vanilla'nın `initInventoryMenu()` çağrısı da
@@ -74,12 +83,12 @@ com.povrax.aicompanion
 
 ## Doğrulama Durumu
 - Resmî 1.21.1 server JAR ve Mojang mappings SHA-1 değerleri doğrulandı; ilgili sınıfların bytecode'u incelendi.
-- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. ECJ 3.45.0/Java 21 kaynak kontrolü,
-  tüm mod kaynakları + compile-only Fabric/Mixin stubs ile exit 0 ve **zero warnings** verdi
-  (`.cache/arena-tools/ecj-latest.log`). Bu gerçek Fabric/Gradle build veya runtime testi değildir.
+- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. ECJ 3.39.0/Java 21 kaynak kontrolü,
+  tüm mod kaynakları + compile-only Fabric/Mixin stubs ile exit 0 ve hiçbir diagnostic üretmeden geçti.
+  Bu gerçek Fabric/Gradle build veya runtime testi değildir; named server ve bundled library classpath'i kullanıldı.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
 - Gerçek Fabric API binary indirme GitHub asset redirect'inde TLS EOF verdi; Gradle wrapper/dependency cache
-  ve tam JDK compiler mevcut değil. Full Gradle build, mod JAR ve in-game test henüz çalıştırılmadı.
+  mevcut değil. ECJ kaynak derlemesi başarılı olsa da full Gradle build, mod JAR ve in-game test henüz çalıştırılmadı.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup ve copied skin rendering.

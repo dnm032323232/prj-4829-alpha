@@ -20,10 +20,13 @@
 - Spawn sırasında inventory menu listener/synchronizer initialization'ı eklendi; server stop sırasında tüm companion'lar temizleniyor.
 - Global `PlayerList`te olmayan companion'lar için pending chunk queue'su public `dropChunk` API'siyle discard ediliyor.
 - Loom 1.7 mixin refmap yapılandırması (`useLegacyMixinAp`) ve unused import temizlendi.
+- Ölüm kaldırım zamanı `MinecraftServer.getTickCount()` ile ölçülüyor; 20 tam server tick sonra `DISCARDED` removal/cleanup path'i ekleniyor (in-game doğrulama bekleniyor).
+- `busyWithCombat` durumdayken pasif takip artık otomatik olarak duruyor.
+- `CompanionSpawner` sorumluluklara göre `CompanionNetwork` ve `CompanionSkin` sınıflarına bölündü; Java sınıfı satır sınırları sağlandı.
 - Build mapping'i resmî Mojang mappings'e geçirildi.
 
 ### Doğrulama (Verification)
-- ECJ 3.45.0/Java 21 stub-assisted kaynak kontrolü tüm mod kaynakları için exit 0 ve zero warnings verdi.
+- ECJ 3.39.0/Java 21, named 1.21.1 server + bundled libraries + compile-only Fabric/Mixin stubs ile tüm mod kaynaklarını exit 0 ve diagnostic olmadan derledi.
 - Gerçek Fabric API binary, full Gradle build, mod JAR ve in-game runtime testi henüz doğrulanmadı; ayrıntılar `TASKS.md` → "Hâlâ In-Game/Build Doğrulaması Gerekenler".
 
 ### Sürüm Uyumluluğu (Porting/API)

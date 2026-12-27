@@ -1,6 +1,7 @@
 name: Build mod
 
 on:
+  pull_request:
   push:
     branches:
       - main

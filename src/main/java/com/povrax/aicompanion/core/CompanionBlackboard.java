@@ -39,7 +39,7 @@ public final class CompanionBlackboard {
     public boolean alive = true;
 
     public boolean isFollowing() {
-        return followTarget != null && !sitting && alive;
+        return followTarget != null && !sitting && !busyWithCombat && alive;
     }
 
     /** Restore sensible defaults (used on (re)spawn). */
