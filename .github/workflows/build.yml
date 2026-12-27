@@ -28,7 +28,35 @@ jobs:
           gradle-version: 8.10.2
 
       - name: Build mod
-        run: gradle build --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          build_log="$(mktemp)"
+          trap 'rm -f "$build_log"' EXIT
+          if gradle build --no-daemon 2>&1 | tee "$build_log"; then
+            exit 0
+          fi
+
+          error_lines="$(grep -E 'error:' "$build_log" || true)"
+          error_details="$(grep -E -A 4 'error:' "$build_log" || true)"
+          {
+            echo '## Gradle build failed'
+            echo '### Compiler errors'
+            echo '```text'
+            printf '%s\n' "$error_details"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo 'Compiler error lines:'
+          printf '%s\n' "$error_lines"
+          if [ -n "$error_lines" ]; then
+            while IFS= read -r line; do
+              echo "::error::${line}"
+            done <<< "$error_lines"
+          else
+            echo 'No compiler error: lines were found.'
+          fi
+          exit 1
 
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
