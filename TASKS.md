@@ -64,6 +64,16 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] In-game spawn/follow/water/knockback/pathfinding/target/skin/model doğrulaması bekleniyor.
 - [ ] GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
 
+## Phase 3 — Hibrit Baritone + Theta* 3D Voxel Pathfinding (kod ve CI)
+- [x] `VoxelWorldCache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
+- [x] `KinodynamicMovementGraph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
+- [x] `ThetaStarSearch` + `ThetaStarPathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.
+- [x] `PurePursuitSteering`: lookahead, center/left/right whiskers ve 15-tick stuck → 20-tick recovery.
+- [x] `SwarmFlowField` + `BoidsSeparation`: voxel BFS fallback ve 0.8-block horizontal separation.
+- [x] `FollowModule`: hybrid path/steering/flow integration; vanilla travel, knockback, owner and water behavior korunuyor.
+- [x] JUnit regression tests for cache, graph, Theta*, Pure Pursuit, Boids and flow field; code CI run `52191519306` / job `161392126996` build pass (43s).
+- [ ] In-game hybrid path/parkour/swarm validation; real GameTest remains subject to separate approval.
+
 ## Milestone 2 (daha geniş sonraki kapsam)
 - [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)
 - [ ] Durum makinesi (`state`/`player-state`), `sit`/`stand`, `attack <isim> <gercek_oyuncu>`

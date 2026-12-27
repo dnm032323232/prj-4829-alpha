@@ -27,7 +27,14 @@ com.povrax.aicompanion
 │   ├── PreJumpController.java   # erken one-block step jump kontrolü
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
 │   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
-│   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri, clamped goal ve maliyetleri
+│   ├── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri, clamped goal ve maliyetleri
+│   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
+│   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
+│   ├── ThetaStarSearch.java     # any-angle LOS parent relaxation ve bestSoFar
+│   ├── ThetaStarPathfinder.java # async 14–16-block segment istekleri
+│   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
+│   ├── SwarmFlowField.java      # voxel BFS flow field fallback'i
+│   └── BoidsSeparation.java     # 0.8-block horizontal swarm separation
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
 │   └── CompanionTargets.java    # özel selector argument + filtreli öneriler + ownership filtreleri
@@ -54,6 +61,11 @@ com.povrax.aicompanion
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
 - **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
 - **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop, tek blok çukur geçişleri, clamped goal ve maliyetlerini tanımlar.
+- **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler; async search Level referansı tutmaz.
+- **KinodynamicMovementGraph** — 3D standable nodes, rise/drop/corner/column checks ve bounded parkour moves üretir.
+- **ThetaStarSearch / ThetaStarPathfinder** — LOS parent relaxation ve smoothing ile any-angle yol; async 14/15/16-block segment goals ve bestSoFar propagasyonu.
+- **PurePursuitSteering** — Path lookahead, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
+- **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
 - **CompanionTargets** — Özel `ArgumentType<String>` ile tırnaksız `@a/@e/@p/@n/@r/@s` ve quoted isim çözümü yapar; canlı companion'ları `CompanionManager.INSTANCE.all()` üzerinden owner UUID veya `hasPermission(2)` ile filtreler.
 - **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
