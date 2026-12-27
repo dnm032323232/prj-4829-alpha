@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -32,7 +33,6 @@ public class CompanionPlayer extends ServerPlayer {
         registerDefaultModules();
     }
     private void registerDefaultModules() { addModule(new FollowModule()); }
-
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
@@ -48,7 +48,6 @@ public class CompanionPlayer extends ServerPlayer {
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
     public void markCompanionHurt() { markHurt(); }
-
     public void stopCompanionMotion() {
         zza = 0.0F;
         xxa = 0.0F;
@@ -56,7 +55,6 @@ public class CompanionPlayer extends ServerPlayer {
         setSprinting(false);
         setDeltaMovement(Vec3.ZERO);
     }
-
     private void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
         zza = 0.0F;
@@ -65,12 +63,20 @@ public class CompanionPlayer extends ServerPlayer {
         jumping = false;
         setSprinting(false);
     }
-
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (lifeCycle.isLocked()) return false;
+        int previousInvulnerableTime = this.invulnerableTime;
+        boolean projectileHit = source.getDirectEntity() instanceof ThrowableItemProjectile;
         boolean hurt = super.hurt(source, amount);
-        if (hurt) recordKnockback();
+        Entity attacker = source.getEntity();
+        if (!lifeCycle.isLocked() && attacker != null
+                && (hurt || projectileHit && previousInvulnerableTime == 0)) {
+            knockback(0.4D, attacker.getX() - getX(), attacker.getZ() - getZ());
+            blackboard.recordKnockback(getDeltaMovement());
+        } else if (hurt) {
+            recordKnockback();
+        }
         lifeCycle.afterHurt(hurt);
         return hurt;
     }
