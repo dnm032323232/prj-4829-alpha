@@ -39,7 +39,7 @@ public final class CompanionCommand {
                         .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                 .executes(ctx -> followingOwner(ctx, false,
                                         DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(Commands.argument("targets", StringArgumentType.word())
+                        .then(Commands.argument("targets", CompanionTargets.targetArgument())
                                 .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                         .executes(ctx -> followingTargets(ctx, false,
@@ -49,23 +49,23 @@ public final class CompanionCommand {
                         .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                 .executes(ctx -> followingOwner(ctx, true,
                                         DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(Commands.argument("targets", StringArgumentType.word())
+                        .then(Commands.argument("targets", CompanionTargets.targetArgument())
                                 .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                         .executes(ctx -> followingTargets(ctx, true,
                                                 DoubleArgumentType.getDouble(ctx, "value"))))))
                 .then(Commands.literal("changeskin")
-                        .then(Commands.argument("targets", StringArgumentType.word())
+                        .then(Commands.argument("targets", CompanionTargets.targetArgument())
                                 .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .executes(CompanionCommand::changeSkin))))
                 .then(Commands.literal("changemodel")
-                        .then(Commands.argument("targets", StringArgumentType.word())
+                        .then(Commands.argument("targets", CompanionTargets.targetArgument())
                                 .suggests(CompanionTargets.suggestions())
                                 .then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false)))
                                 .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true)))))
                 .then(Commands.literal("kill")
-                        .then(Commands.argument("targets", StringArgumentType.word())
+                        .then(Commands.argument("targets", CompanionTargets.targetArgument())
                                 .suggests(CompanionTargets.suggestions())
                                 .executes(CompanionCommand::kill))));
     }

@@ -1,5 +1,7 @@
 package com.povrax.aicompanion.command;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -9,6 +11,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -21,8 +24,42 @@ final class CompanionTargets {
     private CompanionTargets() {
     }
 
+    /** Reads unquoted selector characters such as '@' without consuming the next argument. */
+    static ArgumentType<String> targetArgument() {
+        return new ArgumentType<>() {
+            @Override
+            public String parse(StringReader reader) throws CommandSyntaxException {
+                if (!reader.canRead()) {
+                    return "";
+                }
+                if (StringReader.isQuotedStringStart(reader.peek())) {
+                    return reader.readString();
+                }
+                int start = reader.getCursor();
+                while (reader.canRead() && !Character.isWhitespace(reader.peek())) {
+                    reader.skip();
+                }
+                return reader.getString().substring(start, reader.getCursor());
+            }
+
+            @Override
+            public Collection<String> getExamples() {
+                return SELECTORS;
+            }
+        };
+    }
+
     static SuggestionProvider<CommandSourceStack> suggestions() {
         return (context, builder) -> {
+            String remaining = builder.getRemaining();
+            if (remaining.startsWith("@")) {
+                for (String selector : SELECTORS) {
+                    if (selector.startsWith(remaining)) {
+                        builder.suggest(selector);
+                    }
+                }
+                return builder.buildFuture();
+            }
             ServerPlayer owner = context.getSource().getPlayer();
             if (owner != null) {
                 boolean elevated = context.getSource().hasPermission(2);
