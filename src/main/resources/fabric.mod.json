@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "com.povrax.aicompanion.AiCompanionMod"
+    ],
+    "client": [
+      "com.povrax.aicompanion.client.AiCompanionClientMod"
     ]
   },
   "mixins": [
