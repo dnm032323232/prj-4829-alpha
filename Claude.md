@@ -45,3 +45,11 @@
 ## 8. Multiloader
 - **Multi-Loader İzolasyonu (`common/`):** Tüm oyun mantığı, yapay zeka, fizik ve komutlar `common/` modülüne yazılır. `common/` içinde `net.fabricmc.*` veya `net.neoforged.*` importu kullanmak KESİNLİKLE YASAKTIR; loader'a özel işlemler küçük bir `PlatformHelper` arayüzü üzerinden `fabric/` ve `neoforge/` modüllerine bağlanır.
 
+
+## 9. ## CI Failure & Log Recovery Protocol (Mandatory)
+1. **Never Guess API Signatures:** Do not guess Minecraft/Mojang 1.21.1 mappings or imports when a build fails. Always read the exact `error:` lines first.
+2. **TLS/EOF Log Download Fallback:** If downloading raw GitHub Actions `.zip` logs fails with a TLS/EOF or network error:
+   - Wait for a short cooldown (`sleep 10` to `15` seconds) and retry once.
+   - Immediately fall back to querying the GitHub **Check Runs & Annotations API** (`GET /repos/{owner}/{repo}/commits/{sha}/check-runs` and `GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations`), which returns JSON compiler errors directly from `https://github.com` without hitting raw log blob servers.
+3. **Self-Healing CI Output (`.github/workflows/build.yml`):** Ensure the build workflow captures compiler `error:` lines on failure and writes them into `$GITHUB_STEP_SUMMARY` so error diagnostics are always readable via API without raw log downloads.
+4. **User Escalation Only as Last Resort:** Only ask the user for local `gradlew.bat build` error lines or source files if both the cooldown retry and Check Runs/Annotations API fail to return the compiler output.
