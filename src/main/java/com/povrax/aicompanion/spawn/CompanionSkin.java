@@ -71,7 +71,7 @@ public final class CompanionSkin {
             return false;
         }
         try {
-            String json = new String(Base64.getDecoder().decode(property.getValue()), StandardCharsets.UTF_8);
+            String json = new String(Base64.getDecoder().decode(property.value()), StandardCharsets.UTF_8);
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             JsonObject textures = root.getAsJsonObject("textures");
             JsonObject skin = textures == null ? null : textures.getAsJsonObject("SKIN");
@@ -88,7 +88,7 @@ public final class CompanionSkin {
             }
             String value = Base64.getEncoder().encodeToString(
                     root.toString().getBytes(StandardCharsets.UTF_8));
-            setTexture(companion, new Property("textures", value, property.getSignature()));
+            setTexture(companion, new Property("textures", value, property.signature()));
             CompanionAppearance.refresh(companion);
             return true;
         } catch (RuntimeException exception) {
