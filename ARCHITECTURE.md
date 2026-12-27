@@ -47,10 +47,10 @@ com.povrax.aicompanion
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
 - **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
-- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changeskin` ve `changemodel` sırasında yalnızca textures property'sini günceller, isim/UUID değiştirmez.
+- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` texture URL/metadata'sını koruyup imzasız property üretir, isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
-- **PreJumpController** — Her tick jumping'i sıfırlar; hızla ölçeklenen look-ahead ile one-block step için erken jump input'u üretir.
+- **PreJumpController** — 0.85 blok minimum ve `horizontalSpeed * 4.2` look-ahead ile one-block step için erken jump üretir; zıplama sırasında sprint collision kesintisi uygulanmaz.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
 - **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
 - **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop, tek blok çukur geçişleri, clamped goal ve maliyetlerini tanımlar.
@@ -95,10 +95,11 @@ com.povrax.aicompanion
 - Async skin lookup'ından sonra owner'ın hâlâ canlı olduğu ve ismin hâlâ serbest olduğu yeniden kontrol edilir.
 - Follow yaw'ı vanilla `Entity.calculateViewVector` ile eşleşir: yatay forward `(-sin(yaw), cos(yaw))`,
   hedefe bakış `atan2(-dx, dz)`; pitch `-atan2(dy, horizontalDistance)`.
-- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. Başarılı
-  `hurt()`/`knockback()` vanilla delta movement'ı snapshot'lar; counter pozitifken `FollowModule`
-  input yazmaz. `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel()` üzerinden
-  friction, gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
+- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. `hurt()` entity
+  kaynaklı ana hedef/sweep ve önceki i-frame'i sıfır olan ilk `ThrowableItemProjectile` isabetinde standart
+  knockback uygular; delta movement'ı blackboard'a snapshot'lar. Counter pozitifken `FollowModule` input yazmaz.
+  `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel(Vec3.ZERO)` üzerinden friction,
+  gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
 - Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
   destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
   vanilla interruption'ı iptal etmez.
@@ -131,6 +132,8 @@ com.povrax.aicompanion
   flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
+- v0.2.1 follow-up 1. faz selector parser/regresyon testleri Actions run `52187593441` ile geçti; knockback,
+  changemodel ve PreJump değişikliklerinin tam faz CI/in-game doğrulaması bekleniyor.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
 - PR #5 code revision `24c4093` için Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
