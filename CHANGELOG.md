@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## v0.1.1 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Pull request için Gradle CI tetikleyicisi ve `mod_version=0.1.1` ile `aicompanion-0.1.1.jar` build çıktısı.
+- `CompanionLifeCycle`, `CompanionNetwork` ve `CompanionSkin` ile sorumluluk ayrımı.
+
+### Düzeltilenler (Fixed)
+- Ölüm kaldırım zamanı `MinecraftServer.getTickCount()` ile ölçülüyor; 20 tam server tick sonra `DISCARDED` removal/cleanup path'i çağrılıyor.
+- `busyWithCombat` durumdayken pasif takip artık otomatik olarak duruyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, Fabric API `0.102.0+1.21.1`; resmî Mojang mappings korunuyor.
+
+### Doğrulama (Verification)
+- PR #2 GitHub Actions run `52156080216`: gerçek Gradle build ve mod JAR upload başarılı.
+
 ## v0.1.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

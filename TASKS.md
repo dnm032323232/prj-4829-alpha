@@ -53,4 +53,6 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - 2026-12-27: `CompanionLifeCycle` ölüm zamanlaması public `MinecraftServer.getTickCount()` tabanına alındı; 20 tam server tick sonra `DISCARDED` removal/cleanup path'i çağrılıyor (in-game doğrulama bekleniyor). `busyWithCombat` takip modülünü artık otomatik durduruyor.
 - 2026-12-27: `CompanionSpawner` 216 satıra indirildi; no-socket ağı `CompanionNetwork`, Mojang skin lookup'ı `CompanionSkin` içine ayrıldı. Tüm Java sınıfları 250 satır altında; `CompanionPlayer` 134 satır.
 - 2026-12-27: ECJ 3.39.0/Java 21, named 1.21.1 server + bundled libraries + compile-only Fabric/Mixin stubs ile tüm kaynakları exit 0 ve diagnostic olmadan derledi. Gerçek Gradle/Fabric build ve in-game test hâlâ bekleniyor.
+- 2026-12-27: Sürüm `0.1.1` yapıldı; PR #2 açıldı ve GitHub Actions run `52156080216` gerçek Gradle build + JAR upload ile başarılı tamamlandı. Actions artifact adı `aicompanion-mod`.
+- 2026-12-27: Sandbox, Actions artifact'ının Azure storage redirect'ini TLS EOF ile karşılayıp yerel JAR indirmeyi tamamlayamadı; CI artifact'ı PR #2 Actions sayfasında mevcuttur. In-game test hâlâ bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.

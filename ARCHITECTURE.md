@@ -88,7 +88,8 @@ com.povrax.aicompanion
   Bu gerçek Fabric/Gradle build veya runtime testi değildir; named server ve bundled library classpath'i kullanıldı.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
-- Gerçek Fabric API binary indirme GitHub asset redirect'inde TLS EOF verdi; Gradle wrapper/dependency cache
-  mevcut değil. ECJ kaynak derlemesi başarılı olsa da full Gradle build, mod JAR ve in-game test henüz çalıştırılmadı.
+- PR #2 GitHub Actions run `52156080216`, Java 21 + Gradle 8.10.2 ile gerçek Fabric/Loom build'i ve mod JAR
+  upload'ını başarılı tamamladı; artifact adı `aicompanion-mod`. Yerel artifact indirme sandbox'ın Azure storage
+  redirect'inde TLS EOF verdi; in-game test hâlâ bekleniyor.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup ve copied skin rendering.
