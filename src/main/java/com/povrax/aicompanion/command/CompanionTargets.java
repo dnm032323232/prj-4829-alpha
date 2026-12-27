@@ -25,7 +25,8 @@ final class CompanionTargets {
         return (context, builder) -> {
             ServerPlayer owner = context.getSource().getPlayer();
             if (owner != null) {
-                for (CompanionPlayer companion : owned(owner)) {
+                boolean elevated = context.getSource().hasPermission(2);
+                for (CompanionPlayer companion : ownedForResolution(owner, elevated)) {
                     builder.suggest(companion.getName().getString());
                 }
             }

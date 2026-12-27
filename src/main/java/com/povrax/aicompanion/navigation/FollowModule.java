@@ -64,12 +64,8 @@ public class FollowModule implements CompanionModule {
         if (self.isInWater()) {
             cancelPath();
             if (distance > board.followDistance + 0.05) {
-                if (horizontalDistance > 0.1) {
-                    faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
-                    self.zza = 1.0F;
-                } else {
-                    self.zza = 0.0F;
-                }
+                faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+                self.zza = 1.0F;
                 self.xxa = 0.0F;
                 self.setJumping(true);
                 self.setSprinting(false);

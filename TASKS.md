@@ -39,6 +39,23 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] Oyun içi skin/model/knockback/pathfinding ve owner-rebind doğrulaması.
 - [ ] GameTest kurulumu hâlâ ayrı onayda; EULA/source set eklenmedi.
 
+## v0.2.1 corrections — kaynak ve CI doğrulaması; in-game bekleniyor
+- [x] `CompanionPlayer`: lokal kontrol override'ı, standart `super.hurt()`/vanilla invulnerability ve knockback,
+  spawn `invulnerableTime=0`, delta movement ve `super.travel(Vec3.ZERO)` knockback yolu korundu.
+- [x] `LocalAStarPathfinder`: `HORIZONTAL_RADIUS=14`, `VERTICAL_RADIUS=5`, `MAX_SNAPSHOT_BLOCKS=25_000`,
+  `MAX_NODES=2_000`; başlangıç merkezli snapshot, 12–14-block clamped goal ve en iyi noda kısmi yol.
+- [x] Su içinde A* update'i atlanır, yol iptal edilir ve takip mesafesi aşılmışsa doğrudan `zza=1.0F`/
+  `setJumping(true)` ile yüzülür; 20 TPS, eight-way/corner-safe movement ve stuck recovery korunur.
+- [x] Hedef komutları `StringArgumentType.word()` + canlı isim/seçici önerilerine geçti; manager-based
+  live/owner/`hasPermission(2)` filtering ve `@a/@e/@p/@n/@r/@s` mapping uygulanır.
+- [x] Owner-UUID rebinding, owner-only `list`, targeted follow, 20 tick cleanup ve `changeskin`/`changemodel`
+  isim-UUID koruma davranışı korunur.
+- [x] `ARCHITECTURE.md`, `TASKS.md` ve `CHANGELOG.md` güncellendi; Java sınıfı satır sınırları sağlandı.
+- [x] GitHub Actions Gradle `build` ve JAR upload PR #5 checks üzerinden doğrulanır.
+- [ ] Yerel `gradlew.bat build`: sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamıyor; gerçek build CI'dadır.
+- [ ] In-game spawn/follow/water/knockback/pathfinding/target/skin/model doğrulaması bekleniyor.
+- [ ] GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
+
 ## Milestone 2 (daha geniş sonraki kapsam)
 - [ ] Gamemode (hardcore/survival/creative) + ölüm güvenliği (AI tick durdurma, eşya düşürme, kayıttan silme)
 - [ ] Durum makinesi (`state`/`player-state`), `sit`/`stand`, `attack <isim> <gercek_oyuncu>`
@@ -62,7 +79,7 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - `Connection.channel()` kullanılmaz; Forge/NeoForge-only accessor'a dayanılmaz.
 
 ## Hâlâ In-Game/Build Doğrulaması Gerekenler
-- Mevcut follow-up için Java 21 + Fabric Loom/`gradlew.bat build` ve bağımlılık çözümü; ECJ named-classpath kaynak kontrolü geçti, full Gradle wrapper/dependency cache yok.
+- Yerel `gradlew.bat build` için sandbox'ta wrapper/Gradle bulunmuyor; gerçek Java 21/Fabric Loom build PR #5 GitHub Actions üzerinden doğrulanır. ECJ named-classpath kaynak kontrolü önceki revizyon için geçti.
 - Mixin'in production refmap ile uygulanması, equipment packet'ının gerçek viewer'lara ulaştığı ve no-socket listener'ın spawn sırasında packet queue/NPE üretmediği.
 - Knockback friction/gravity, hit/collision sprint interruption/resume, water surfacing, pre-jump, hazard/drop avoidance ve async pathfinding'in in-game davranışı.
 - Companion'ın level `tick()` + explicit `doTick()` ile hareket/inventory update yaptığı.
@@ -87,4 +104,7 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
 - 2026-12-27 follow-up: Kullanıcı gerçek GameTest kurulumunu ayrı onaya erteledi; EULA veya ayrı gametest
   source set eklenmedi. Gerekli `gradlew.bat build` sandbox'ta wrapper/Gradle olmadığı için exit 127 ile
   çalıştırılamadı; v0.2.0 sürümü hazırlandı ve CI/PR doğrulaması bekleniyor.
+- 2026-12-27 v0.2.1: Kullanıcı onaylı düzeltmeler uygulandı; lokal A* bütçeleri/segment hedefleri, su yüzmesi,
+  standart hurt/knockback yolu ve word-based hedef çözümü eklendi. `gradlew.bat build` komutu belgeleyin;
+  sandbox yerel çalıştıramıyor, PR #5 Actions build sonucu PR checks'tedir. In-game/GameTest bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.

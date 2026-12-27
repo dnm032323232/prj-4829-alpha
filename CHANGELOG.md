@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## v0.2.1 corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- `CompanionPlayer.isControlledByLocalInstance()` true döndürür; projectile-specific `hurt()` branch'i
+  kaldırıldı. Standart `super.hurt()`, vanilla invulnerability/knockback, spawn `invulnerableTime=0`,
+  delta movement ve `super.travel(Vec3.ZERO)` yolu korunur.
+- Lokal A* başlangıç merkezli snapshot'lara geçti: yatay/dikey yarıçap 14/5, snapshot bütçesi 25.000,
+  node bütçesi 2.000. Uzak hedef için geçerli 12–14-block temporary goal ve en iyi noda kısmi yol kullanılır.
+- Su içinde A* update'i atlanır, yol iptal edilir ve takip mesafesi aşılmışsa doğrudan `zza=1.0F` ile
+  `setJumping(true)` kullanılarak yüzülür.
+- Hedef argümanları `EntityArgument.entities()` yerine `StringArgumentType.word()` ve canlı companion
+  adı/`@a`, `@e`, `@p`, `@n`, `@r`, `@s` önerileri kullanır. Manager-based live/owner/`hasPermission(2)`
+  filtering; `@a/@e` all, `@p/@n` nearest, `@r` random, `@s` first ve case-insensitive exact name mapping.
+
+### Korunanlar (Retained)
+- Asynchronous `ExecutorService` A*, 20 TPS, eight-way/corner-safe movement, water-to-shore climbing,
+  one-block pit jumps, 15-tick stuck recovery, pre-jump look-ahead ve 3D follow defaults/max değerleri.
+- Owner-UUID rebinding, owner-only `list`, targeted follow, 20-tick kill cleanup ve `changeskin`/`changemodel`;
+  companion veya referans gerçek oyuncunun ismi/UUID'si/profile'ı değiştirilmez.
+
+### Doğrulama (Verification)
+- PR #5 GitHub Actions Gradle `build` ve JAR upload sonucu PR checks sayfasında izlenir.
+- Yerel gerekli komut: `gradlew.bat build`. Sandbox'ta wrapper/Gradle bulunmadığı için yerel çalışma
+  yapılamadı (exit 127); gerçek build GitHub Actions'dadır.
+- In-game doğrulama bekleniyor. GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
+
 ## v0.2.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

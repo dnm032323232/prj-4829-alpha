@@ -26,11 +26,11 @@ com.povrax.aicompanion
 │   ├── FollowModule.java        # pasif takip + owner rebind + sprint/knockback kararları
 │   ├── PreJumpController.java   # erken one-block step jump kontrolü
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
-│   ├── LocalAStarPathfinder.java# full-range budgeted async lokal A* snapshot'ları
-│   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri ve maliyetleri
+│   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
+│   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri, clamped goal ve maliyetleri
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
-│   └── CompanionTargets.java    # EntityArgument çözümü + ownership filtreleri
+│   └── CompanionTargets.java    # word argument, custom selector çözümü + ownership filtreleri
 └── mixin
     ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
@@ -52,10 +52,10 @@ com.povrax.aicompanion
 - **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
 - **PreJumpController** — Her tick jumping'i sıfırlar; hızla ölçeklenen look-ahead ile one-block step için erken jump input'u üretir.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
-- **LocalAStarPathfinder** — ±36 yatay/±16 dikey pencerede 8.000 node bütçesiyle asynchronous A* çalıştırır; world access async thread'e taşımaz.
-- **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop ve tek blok çukur geçişlerinin maliyetlerini tanımlar.
+- **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
+- **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop, tek blok çukur geçişleri, clamped goal ve maliyetlerini tanımlar.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
-- **CompanionTargets** — EntityArgument ile isim/seçici çözümü yapar ve owner/permission 2 kontrolü uygular.
+- **CompanionTargets** — `StringArgumentType.word()` ile isim ve `@a/@e/@p/@n/@r/@s` çözümü yapar; canlı companion'ları `CompanionManager.INSTANCE.all()` üzerinden owner UUID veya `hasPermission(2)` ile filtreler.
 - **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
 
 ## Önemli Tasarım Kararları
@@ -105,11 +105,16 @@ com.povrax.aicompanion
 - `PreJumpController`, `HazardEvaluator` ve `LocalAStarPathfinder` hareketi `setPos()` ile teleport etmez;
   tüm hareket vanilla player tick/`travel()` collision ve wall-slide yolundan geçer. A* yalnız immutable
   block snapshot'ları üzerinde çalışır, node ve snapshot bütçeleri vardır; >3 blok düşüşler kabul edilmez.
+- Companion su içindeyken `LocalAStarPathfinder.update()` çağrılmaz ve aktif yol iptal edilir. Takip
+  mesafesi aşılmışsa hedefe doğrudan yüzmek için `zza=1.0F` ve `setJumping(true)` kullanılır; knockback
+  önceliği ve follow-distance durdurma davranışı korunur.
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar EntityArgument
-  kullanır; değiştirme işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
+  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar `StringArgumentType.word()`
+  ve canlı companion adı/seçici önerileri kullanır. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını,
+  `@r` rastgele birini, `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme
+  işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
 - `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; `changemodel` mevcut
   texture JSON'ındaki model metadata'sını wide/slim olarak değiştirir. Her iki yol da companion'ın
   adını ve UUID'sini korur; appearance refresh PlayerInfo remove/update ve entity re-tracking kullanır.
@@ -128,9 +133,10 @@ com.povrax.aicompanion
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
-- Gerekli `gradlew.bat build` bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı. Gerçek
-  server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest source set
-  eklenmedi.
+- PR #5 için GitHub Actions Gradle `build` ve JAR upload sonucu PR checks sayfasında doğrulanır.
+- Yerel gerekli komut `gradlew.bat build`; bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı.
+  Gerçek server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest
+  source set eklenmedi.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
   gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, hazard/drop avoidance
