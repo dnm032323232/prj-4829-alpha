@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v0.2.1 follow-up (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Selector target parsing için JUnit regresyon testleri.
+
+### Düzeltilenler (Fixed)
+- `/companion` hedef argümanları tırnaksız `@a/@e/@p/@n/@r/@s` girdilerini ve quoted isimleri destekler;
+  `@` yazıldığında yalnızca eşleşen selector önerileri listelenir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1 ve resmi Mojang mappings korunur; hedef parser'ı Brigadier `ArgumentType<String>` kullanır.
+
+### Doğrulama (Verification)
+- Yeni selector testlerinin CI sonucu bekleniyor; in-game doğrulaması ve diğer 1. faz bug'ları devam ediyor.
+
 ## v0.2.1 corrections (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
