@@ -29,11 +29,13 @@
 - MC 1.21.1, Java 21, Fabric API `0.102.0+1.21.1`; resmî Mojang mappings korunuyor.
 
 ### Doğrulama (Verification)
-- Production kaynakları ECJ 3.39.0/Java 21 named-classpath derlemesini exit 0 ve diagnostic olmadan
-  geçti; gerçek JUnit 4.13.2 runner ile 3 unit test geçti.
+- Önceki v0.2.0 follow-up kaynakları ECJ 3.39.0/Java 21 named-classpath derlemesini exit 0 ve diagnostic
+  olmadan geçti; gerçek JUnit 4.13.2 runner ile 3 unit test geçti. Bu patch'in yeni kaynakları için
+  doğrulama GitHub Actions üzerinden yapıldı.
 - Yerel `gradlew.bat build` sandbox'ta komut/wrapper bulunmadığı için exit 127 ile çalıştırılamadı;
   gerçek server GameTest de çalıştırılmadı. GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi.
-- GitHub Actions PR CI ve `aicompanion-0.2.0.jar` upload sonucu PR sayfasında izlenecek.
+- PR #4 / Actions run `52172236837`: gerçek Gradle `Build mod` ve `Upload mod JAR` başarılı (48s).
+  Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayt; in-game doğrulama bekleniyor.
 
 ## v0.1.1 (MC 1.21.1) - 2026-12-27
 

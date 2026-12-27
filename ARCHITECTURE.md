@@ -118,7 +118,7 @@ com.povrax.aicompanion
 
 ## Doğrulama Durumu
 - Resmî 1.21.1 server JAR ve Mojang mappings SHA-1 değerleri doğrulandı; ilgili sınıfların bytecode'u incelendi.
-- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Mevcut follow-up production kaynakları,
+- Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Önceki follow-up production kaynakları,
   ECJ 3.39.0/Java 21 ile named server + bundled libraries + compile-only Fabric/Mixin stubs kullanılarak
   exit 0 ve diagnostic olmadan derlendi. Bu gerçek Fabric/Gradle build veya runtime testi değildir.
 - `src/test/java` unit testleri de derlendi; gerçek JUnit 4.13.2 runner ile **3 test geçti**.
@@ -126,8 +126,8 @@ com.povrax.aicompanion
   flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
-- PR #2'nin önceki HEAD `77777b8` için GitHub Actions run `52156337935` başarılıydı. v0.2.0 follow-up için
-  yerel Gradle/GameTest doğrulaması eksiktir; GitHub Actions sonucu yeni PR sayfasından izlenir.
+- PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
+  (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
 - Gerekli `gradlew.bat build` bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı. Gerçek
   server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest source set
   eklenmedi.
