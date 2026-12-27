@@ -15,7 +15,7 @@ public class PurePursuitSteeringTest {
     public void blockedCenterWhiskerSelectsClearSide() {
         PurePursuitSteering steering = new PurePursuitSteering();
         List<BlockPos> path = List.of(new BlockPos(0, 2, 0), new BlockPos(0, 2, 5));
-        Vec3 direction = steering.steer(new Vec3(0, 2, 0), path,
+        Vec3 direction = steering.steer(new Vec3(0.5, 2, 0.5), path,
                 (origin, whisker, distance) -> whisker.z > 0.5);
         assertTrue(direction.x < -0.99);
         assertEquals(0.0, direction.z, 0.001);
@@ -25,7 +25,7 @@ public class PurePursuitSteeringTest {
     public void fifteenTicksWithoutProgressStartsRecovery() {
         PurePursuitSteering steering = new PurePursuitSteering();
         List<BlockPos> path = List.of(new BlockPos(0, 2, 0), new BlockPos(0, 2, 5));
-        Vec3 position = new Vec3(0, 2, 0);
+        Vec3 position = new Vec3(0.5, 2, 0.5);
         Vec3 direction = Vec3.ZERO;
         for (int tick = 0; tick < PurePursuitSteering.STUCK_THRESHOLD_TICKS; tick++) {
             direction = steering.steer(position, path, (origin, whisker, distance) -> false);
