@@ -17,8 +17,8 @@
 - MC 1.21.1 ve resmi Mojang mappings korunur; hedef parser'ı Brigadier `ArgumentType<String>` kullanır.
 
 ### Doğrulama (Verification)
-- Selector parser ve regresyon testleri Actions run `52187593441` ile geçti. 1. fazın tamamı için CI ve
-  in-game knockback/model/sprint doğrulaması bekleniyor.
+- 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s) aldı;
+  in-game selector/knockback/model/sprint doğrulaması bekleniyor.
 
 ## v0.2.1 corrections (MC 1.21.1) - 2026-12-27
 

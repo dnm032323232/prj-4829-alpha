@@ -39,12 +39,13 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] Oyun içi skin/model/knockback/pathfinding ve owner-rebind doğrulaması.
 - [ ] GameTest kurulumu hâlâ ayrı onayda; EULA/source set eklenmedi.
 
-## v0.2.1 follow-up — 1. faz kod tamam; CI/in-game bekleniyor
+## v0.2.1 follow-up — 1. faz kod ve CI tamam; in-game bekleniyor
 - [x] Selector target parser'ı: tırnaksız `@a/@e/@p/@n/@r/@s`, quoted isim ve filtreli öneriler; JUnit regresyon testi eklendi. Actions run `52187593441` geçti.
 - [x] `CompanionPlayer`: ana hedef/sweep/projectile knockback, önceki i-frame kontrolü ve delta movement travel yolu uygulandı (150 satır).
 - [x] `CompanionSkin.changeModel`: texture URL/metadata korunarak imzasız property ile wide/slim güncellemesi uygulandı.
 - [x] `PreJumpController`: 0.85/4.2 look-ahead; zıplama sırasında horizontal collision sprint kesintisi istisnası eklendi.
-- [ ] 1. fazın tamamı için CI ve in-game knockback/model/sprint doğrulaması.
+- [x] 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s) aldı.
+- [ ] In-game selector/knockback/model/sprint doğrulaması.
 
 ## v0.2.1 corrections — kaynak ve CI doğrulaması; in-game bekleniyor
 - [x] `CompanionPlayer`: lokal kontrol override'ı, standart `super.hurt()`/vanilla invulnerability ve knockback,
