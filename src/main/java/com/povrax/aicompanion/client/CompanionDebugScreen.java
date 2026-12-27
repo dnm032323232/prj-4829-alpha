@@ -1,0 +1,192 @@
+package com.povrax.aicompanion.client;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.List;
+
+/** Draggable, edge/corner-resizable client debug window. */
+public final class CompanionDebugScreen extends Screen {
+    private static final int MIN_W = 280;
+    private static final int MIN_H = 190;
+    private static final int TITLE_H = 22;
+    private static final int EDGE = 6;
+
+    public static boolean companion3d;
+    public static boolean player3d;
+
+    private int winX = 40;
+    private int winY = 40;
+    private int winW = 380;
+    private int winH = 280;
+    private boolean dragging;
+    private int resizeMask;
+
+    public CompanionDebugScreen() {
+        super(Component.literal("Companion Debug"));
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        super.render(graphics, mouseX, mouseY, delta);
+        graphics.fill(winX, winY, winX + winW, winY + winH, 0xF0101010);
+        graphics.fill(winX, winY, winX + winW, winY + TITLE_H, 0xF0303030);
+        graphics.drawString(font, "Companion Debug", winX + 8, winY + 7, 0xFFFFFFFF, false);
+        for (int i = 0; i < 4; i++) {
+            drawButton(graphics, i);
+        }
+        int logTop = winY + 96;
+        graphics.fill(winX + 8, logTop, winX + winW - 8, winY + winH - 8, 0xF0081018);
+        List<String> lines = CompanionDebugLog.snapshot();
+        int visible = Math.max(1, (winH - 108) / 10);
+        int first = Math.max(0, lines.size() - visible);
+        for (int i = first; i < lines.size(); i++) {
+            graphics.drawString(font, lines.get(i), winX + 12, logTop + 4 + (i - first) * 10,
+                    0xFF80FF80, false);
+        }
+    }
+
+    private void drawButton(GuiGraphics graphics, int index) {
+        int[] rect = buttonRect(index);
+        boolean active = index == 2 ? companion3d : index == 3 && player3d;
+        int color = active ? 0xF0207040 : 0xF0505050;
+        graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], color);
+        String label = switch (index) {
+            case 0 -> "Copy Log";
+            case 1 -> "Clear Log";
+            case 2 -> "3D Companion DEBUG: " + (companion3d ? "ON" : "OFF");
+            default -> "Player 3D DEBUG: " + (player3d ? "ON" : "OFF");
+        };
+        graphics.drawString(font, label, rect[0] + 4, rect[1] + 5, 0xFFFFFFFF, false);
+    }
+
+    private int[] buttonRect(int index) {
+        int buttonW = (winW - 24) / 2;
+        int column = index % 2;
+        int row = index / 2;
+        return new int[]{winX + 8 + column * (buttonW + 8), winY + 42 + row * 24,
+                buttonW, 18};
+    }
+
+    private void activate(int index) {
+        switch (index) {
+            case 0 -> CompanionDebugLog.copy();
+            case 1 -> CompanionDebugLog.clear();
+            case 2 -> {
+                companion3d = !companion3d;
+                CompanionDebugLog.add("3D Companion DEBUG: " + (companion3d ? "ON" : "OFF"));
+            }
+            case 3 -> {
+                player3d = !player3d;
+                CompanionDebugLog.add("Player 3D DEBUG: " + (player3d ? "ON" : "OFF"));
+            }
+            default -> {
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            for (int i = 0; i < 4; i++) {
+                if (inside(buttonRect(i), mouseX, mouseY)) {
+                    activate(i);
+                    return true;
+                }
+            }
+            if (mouseX >= winX && mouseX <= winX + winW && mouseY >= winY
+                    && mouseY <= winY + TITLE_H) {
+                dragging = true;
+                return true;
+            }
+            resizeMask = resizeMask(mouseX, mouseY);
+            if (resizeMask != 0) {
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (dragging) {
+            winX = clamp(winX + (int) Math.round(deltaX), 0, Math.max(0, this.width - winW));
+            winY = clamp(winY + (int) Math.round(deltaY), 0, Math.max(0, this.height - winH));
+            return true;
+        }
+        if (resizeMask != 0) {
+            resize(deltaX, deltaY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    private void resize(double deltaX, double deltaY) {
+        if ((resizeMask & 1) != 0) {
+            int newX = clamp(winX + (int) Math.round(deltaX), 0, winX + winW - MIN_W);
+            winW += winX - newX;
+            winX = newX;
+        }
+        if ((resizeMask & 2) != 0) {
+            winW = clamp(winW + (int) Math.round(deltaX), MIN_W,
+                    Math.max(MIN_W, this.width - winX));
+        }
+        if ((resizeMask & 4) != 0) {
+            int newY = clamp(winY + (int) Math.round(deltaY), 0, winY + winH - MIN_H);
+            winH += winY - newY;
+            winY = newY;
+        }
+        if ((resizeMask & 8) != 0) {
+            winH = clamp(winH + (int) Math.round(deltaY), MIN_H,
+                    Math.max(MIN_H, this.height - winY));
+        }
+    }
+
+    private int resizeMask(double mouseX, double mouseY) {
+        if (mouseX < winX - EDGE || mouseX > winX + winW + EDGE
+                || mouseY < winY - EDGE || mouseY > winY + winH + EDGE) {
+            return 0;
+        }
+        int mask = 0;
+        if (mouseX <= winX + EDGE) mask |= 1;
+        if (mouseX >= winX + winW - EDGE) mask |= 2;
+        if (mouseY <= winY + EDGE) mask |= 4;
+        if (mouseY >= winY + winH - EDGE) mask |= 8;
+        return mask;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dragging || resizeMask != 0) {
+            dragging = false;
+            resizeMask = 0;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_F9 || keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            DebugKeyHandler.close(minecraft);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void onClose() {
+        DebugKeyHandler.close(minecraft);
+    }
+
+    private static boolean inside(int[] rect, double mouseX, double mouseY) {
+        return mouseX >= rect[0] && mouseX <= rect[0] + rect[2]
+                && mouseY >= rect[1] && mouseY <= rect[1] + rect[3];
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
