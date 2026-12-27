@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -70,15 +69,6 @@ public class CompanionPlayer extends ServerPlayer {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (lifeCycle.isLocked()) return false;
-        if (source.getDirectEntity() instanceof ThrowableItemProjectile projectile) {
-            this.invulnerableTime = 0;
-            boolean hurt = super.hurt(source, amount);
-            if (!lifeCycle.isLocked()) {
-                knockback(0.4D, projectile.getX() - getX(), projectile.getZ() - getZ());
-            }
-            markHurt();
-            return hurt;
-        }
         boolean hurt = super.hurt(source, amount);
         if (hurt) recordKnockback();
         lifeCycle.afterHurt(hurt);
@@ -127,6 +117,11 @@ public class CompanionPlayer extends ServerPlayer {
             xxa = 0.0F;
         }
         super.aiStep();
+    }
+
+    @Override
+    public boolean isControlledByLocalInstance() {
+        return true;
     }
 
     @Override

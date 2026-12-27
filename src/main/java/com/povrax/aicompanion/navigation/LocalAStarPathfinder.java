@@ -21,11 +21,10 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Budgeted full-follow-range A* over immutable server-thread snapshots. */
 public final class LocalAStarPathfinder {
 
-    private static final int MAX_NODES = 8_000;
-    private static final int HORIZONTAL_RADIUS = 36;
-    private static final int VERTICAL_RADIUS = 16;
-    // Enough for the complete 32-block 3D follow-range window, including its margins.
-    private static final int MAX_SNAPSHOT_BLOCKS = 750_000;
+    private static final int MAX_NODES = 2_000;
+    private static final int HORIZONTAL_RADIUS = 14;
+    private static final int VERTICAL_RADIUS = 5;
+    private static final int MAX_SNAPSHOT_BLOCKS = 25_000;
     private static final int REQUEST_COOLDOWN_TICKS = 20;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "aicompanion-pathfinder");
@@ -52,15 +51,17 @@ public final class LocalAStarPathfinder {
         boolean moved = lastStart == null || distanceSqr(lastStart, start) > 4.0;
         boolean cooldownElapsed = now - lastRequestTick >= REQUEST_COOLDOWN_TICKS;
         if (!pending && (goalChanged || moved || (currentPath.isEmpty() && cooldownElapsed))) {
-            AStarMovementCosts.Snapshot snapshot = capture(level, start, goal);
-            if (snapshot != null) {
+            AStarMovementCosts.Snapshot snapshot = capture(level, start);
+            BlockPos segmentGoal = snapshot == null ? null
+                    : AStarMovementCosts.clampedGoal(snapshot, start, goal);
+            lastRequestTick = now;
+            if (segmentGoal != null) {
                 long id = ++requestSerial;
                 lastStart = start.immutable();
                 lastGoal = goal.immutable();
-                lastRequestTick = now;
                 pending = true;
                 try {
-                    EXECUTOR.execute(() -> complete(id, snapshot, start.immutable(), goal.immutable()));
+                    EXECUTOR.execute(() -> complete(id, snapshot, start.immutable(), segmentGoal.immutable()));
                 } catch (RuntimeException rejected) {
                     pending = false;
                 }
@@ -99,13 +100,13 @@ public final class LocalAStarPathfinder {
     }
 
     /** Captures world data on the calling server thread; no Level is captured for async work. */
-    private static AStarMovementCosts.Snapshot capture(ServerLevel level, BlockPos start, BlockPos goal) {
-        int minX = Math.min(start.getX(), goal.getX()) - HORIZONTAL_RADIUS;
-        int maxX = Math.max(start.getX(), goal.getX()) + HORIZONTAL_RADIUS;
-        int minZ = Math.min(start.getZ(), goal.getZ()) - HORIZONTAL_RADIUS;
-        int maxZ = Math.max(start.getZ(), goal.getZ()) + HORIZONTAL_RADIUS;
-        int minY = Math.min(start.getY(), goal.getY()) - VERTICAL_RADIUS;
-        int maxY = Math.max(start.getY(), goal.getY()) + VERTICAL_RADIUS;
+    private static AStarMovementCosts.Snapshot capture(ServerLevel level, BlockPos start) {
+        int minX = start.getX() - HORIZONTAL_RADIUS;
+        int maxX = start.getX() + HORIZONTAL_RADIUS;
+        int minZ = start.getZ() - HORIZONTAL_RADIUS;
+        int maxZ = start.getZ() + HORIZONTAL_RADIUS;
+        int minY = start.getY() - VERTICAL_RADIUS;
+        int maxY = start.getY() + VERTICAL_RADIUS;
         long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         if (volume > MAX_SNAPSHOT_BLOCKS) {
             return null;
@@ -147,8 +148,10 @@ public final class LocalAStarPathfinder {
         Map<BlockPos, Integer> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
         Set<BlockPos> closed = new HashSet<>();
-        open.add(new Node(start, AStarMovementCosts.heuristic(start, goal), 0));
+        Node best = new Node(start, AStarMovementCosts.heuristic(start, goal), 0);
+        open.add(best);
         costs.put(start, 0);
+        int bestHeuristic = best.f();
         int expanded = 0;
         while (!open.isEmpty() && expanded < MAX_NODES) {
             Node current = open.poll();
@@ -157,6 +160,11 @@ public final class LocalAStarPathfinder {
             }
             if (current.pos().equals(goal)) {
                 return reconstruct(parents, start, goal);
+            }
+            int heuristic = AStarMovementCosts.heuristic(current.pos(), goal);
+            if (heuristic < bestHeuristic) {
+                best = current;
+                bestHeuristic = heuristic;
             }
             expanded++;
             for (BlockPos next : AStarMovementCosts.neighbours(snapshot, current.pos())) {
@@ -172,7 +180,7 @@ public final class LocalAStarPathfinder {
                 open.add(new Node(next, newCost + AStarMovementCosts.heuristic(next, goal), newCost));
             }
         }
-        return List.of();
+        return best.pos().equals(start) ? List.of() : reconstruct(parents, start, best.pos());
     }
 
     private static List<BlockPos> reconstruct(Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos goal) {

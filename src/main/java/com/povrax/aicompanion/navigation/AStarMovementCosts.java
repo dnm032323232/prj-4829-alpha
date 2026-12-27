@@ -16,6 +16,9 @@ final class AStarMovementCosts {
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
     private static final int[][] CARDINALS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    private static final int SEGMENT_DISTANCE = 14;
+    private static final int MIN_SEGMENT_DISTANCE = 12;
+    private static final int MAX_SEGMENT_Y = 4;
 
     private AStarMovementCosts() {
     }
@@ -116,6 +119,63 @@ final class AStarMovementCosts {
 
     private static boolean isWater(Snapshot snapshot, BlockPos pos) {
         return snapshot.water().contains(pos);
+    }
+
+    /** Clamp a distant goal to a small, passable segment inside the captured snapshot. */
+    static BlockPos clampedGoal(Snapshot snapshot, BlockPos start, BlockPos goal) {
+        if (!snapshot.loaded().contains(start)) {
+            return null;
+        }
+        double dx = goal.getX() - start.getX();
+        double dy = goal.getY() - start.getY();
+        double dz = goal.getZ() - start.getZ();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (horizontal <= SEGMENT_DISTANCE && Math.abs(dy) <= MAX_SEGMENT_Y && isNode(snapshot, goal)) {
+            return goal;
+        }
+        double scale = horizontal > SEGMENT_DISTANCE ? SEGMENT_DISTANCE / horizontal : 1.0;
+        int desiredY = start.getY() + (int) Math.round(dy * scale);
+        desiredY = start.getY() + Math.max(-MAX_SEGMENT_Y,
+                Math.min(MAX_SEGMENT_Y, desiredY - start.getY()));
+        BlockPos desired = new BlockPos(start.getX() + (int) Math.round(dx * scale), desiredY,
+                start.getZ() + (int) Math.round(dz * scale));
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int ox = -2; ox <= 2; ox++) {
+            for (int oy = -1; oy <= 1; oy++) {
+                for (int oz = -2; oz <= 2; oz++) {
+                    BlockPos candidate = desired.offset(ox, oy, oz);
+                    if (!isNode(snapshot, candidate)) {
+                        continue;
+                    }
+                    double fromStart = horizontalDistanceSqr(start, candidate);
+                    if (horizontal > SEGMENT_DISTANCE
+                            && (fromStart < MIN_SEGMENT_DISTANCE * MIN_SEGMENT_DISTANCE
+                            || fromStart > SEGMENT_DISTANCE * SEGMENT_DISTANCE)) {
+                        continue;
+                    }
+                    double score = distanceSqr(candidate, desired);
+                    if (score < bestDistance) {
+                        best = candidate;
+                        bestDistance = score;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double distanceSqr(BlockPos a, BlockPos b) {
+        double dx = a.getX() - b.getX();
+        double dy = a.getY() - b.getY();
+        double dz = a.getZ() - b.getZ();
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    private static double horizontalDistanceSqr(BlockPos a, BlockPos b) {
+        double dx = a.getX() - b.getX();
+        double dz = a.getZ() - b.getZ();
+        return dx * dx + dz * dz;
     }
 
     /** Integer costs keep the priority queue deterministic without floating-point ties. */

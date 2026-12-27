@@ -11,7 +11,6 @@ import com.povrax.aicompanion.spawn.CompanionSpawner;
 import com.povrax.aicompanion.spawn.CompanionSkin;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -40,7 +39,8 @@ public final class CompanionCommand {
                         .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                 .executes(ctx -> followingOwner(ctx, false,
                                         DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(Commands.argument("targets", EntityArgument.entities())
+                        .then(Commands.argument("targets", StringArgumentType.word())
+                                .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                         .executes(ctx -> followingTargets(ctx, false,
                                                 DoubleArgumentType.getDouble(ctx, "value"))))))
@@ -49,20 +49,24 @@ public final class CompanionCommand {
                         .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                 .executes(ctx -> followingOwner(ctx, true,
                                         DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(Commands.argument("targets", EntityArgument.entities())
+                        .then(Commands.argument("targets", StringArgumentType.word())
+                                .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
                                         .executes(ctx -> followingTargets(ctx, true,
                                                 DoubleArgumentType.getDouble(ctx, "value"))))))
                 .then(Commands.literal("changeskin")
-                        .then(Commands.argument("targets", EntityArgument.entities())
+                        .then(Commands.argument("targets", StringArgumentType.word())
+                                .suggests(CompanionTargets.suggestions())
                                 .then(Commands.argument("player", StringArgumentType.word())
                                         .executes(CompanionCommand::changeSkin))))
                 .then(Commands.literal("changemodel")
-                        .then(Commands.argument("targets", EntityArgument.entities())
+                        .then(Commands.argument("targets", StringArgumentType.word())
+                                .suggests(CompanionTargets.suggestions())
                                 .then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false)))
                                 .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true)))))
                 .then(Commands.literal("kill")
-                        .then(Commands.argument("targets", EntityArgument.entities())
+                        .then(Commands.argument("targets", StringArgumentType.word())
+                                .suggests(CompanionTargets.suggestions())
                                 .executes(CompanionCommand::kill))));
     }
 
@@ -92,11 +96,16 @@ public final class CompanionCommand {
 
     private static int followingTargets(CommandContext<CommandSourceStack> context, boolean range, double value)
             throws CommandSyntaxException {
-        List<CompanionPlayer> targets = CompanionTargets.resolve(context);
+        List<CompanionPlayer> targets = resolveTargets(context);
         if (targets.isEmpty()) {
             return noTargets(context);
         }
         return applyFollowing(targets, range, value, context.getSource().getPlayerOrException());
+    }
+
+    private static List<CompanionPlayer> resolveTargets(CommandContext<CommandSourceStack> context)
+            throws CommandSyntaxException {
+        return CompanionTargets.resolve(context, StringArgumentType.getString(context, "targets"));
     }
 
     private static int applyFollowing(List<CompanionPlayer> targets, boolean range, Double value,
@@ -121,7 +130,7 @@ public final class CompanionCommand {
     }
 
     private static int changeSkin(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        List<CompanionPlayer> targets = CompanionTargets.resolve(context);
+        List<CompanionPlayer> targets = resolveTargets(context);
         if (targets.isEmpty()) {
             return noTargets(context);
         }
@@ -139,7 +148,7 @@ public final class CompanionCommand {
 
     private static int changeModel(CommandContext<CommandSourceStack> context, boolean slim)
             throws CommandSyntaxException {
-        List<CompanionPlayer> targets = CompanionTargets.resolve(context);
+        List<CompanionPlayer> targets = resolveTargets(context);
         if (targets.isEmpty()) {
             return noTargets(context);
         }
@@ -155,7 +164,7 @@ public final class CompanionCommand {
     }
 
     private static int kill(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        List<CompanionPlayer> targets = CompanionTargets.resolve(context);
+        List<CompanionPlayer> targets = resolveTargets(context);
         if (targets.isEmpty()) {
             return noTargets(context);
         }
