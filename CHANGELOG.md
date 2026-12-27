@@ -8,12 +8,17 @@
 ### Düzeltilenler (Fixed)
 - `/companion` hedef argümanları tırnaksız `@a/@e/@p/@n/@r/@s` girdilerini ve quoted isimleri destekler;
   `@` yazıldığında yalnızca eşleşen selector önerileri listelenir.
+- `CompanionPlayer.hurt()` entity kaynaklı ana hedef/sweep ve ilk projectile isabetinde standart knockback
+  uygular; önceki i-frame değerini korur ve delta movement'ı mevcut `travel(Vec3.ZERO)` yoluyla kullanır.
+- `changemodel wide|slim`, texture URL'sini ve model metadata'sını korurken imzasız texture property'si üretir.
+- `PreJumpController` look-ahead değerleri 0.85/4.2 oldu; basamak zıplaması sırasında sprint collision kesintisi uygulanmaz.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1 ve resmi Mojang mappings korunur; hedef parser'ı Brigadier `ArgumentType<String>` kullanır.
 
 ### Doğrulama (Verification)
-- Yeni selector testlerinin CI sonucu bekleniyor; in-game doğrulaması ve diğer 1. faz bug'ları devam ediyor.
+- Selector parser ve regresyon testleri Actions run `52187593441` ile geçti. 1. fazın tamamı için CI ve
+  in-game knockback/model/sprint doğrulaması bekleniyor.
 
 ## v0.2.1 corrections (MC 1.21.1) - 2026-12-27
 
