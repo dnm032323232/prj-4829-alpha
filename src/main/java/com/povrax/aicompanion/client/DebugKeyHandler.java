@@ -8,14 +8,12 @@ import net.minecraft.client.gui.screens.Screen;
 /** Client-only F9 overlay/focus state machine; visibility survives Screen removal. */
 public final class DebugKeyHandler {
     private static final long DOUBLE_PRESS_MS = 400;
-    private static final long DUPLICATE_EVENT_MS = 120;
     private static Overlay overlay = Overlay.HIDDEN;
     private static boolean focused;
     private static boolean pending;
     private static long pendingAt;
     private static Overlay initialOverlay = Overlay.HIDDEN;
     private static boolean initialFocused;
-    private static long lastHandledAt;
 
     private DebugKeyHandler() {
     }
@@ -35,10 +33,6 @@ public final class DebugKeyHandler {
     /** Apply a single cycle, or complete a double from the gesture's initial state. */
     public static void toggle(Minecraft minecraft) {
         long now = System.currentTimeMillis();
-        if (now - lastHandledAt < DUPLICATE_EVENT_MS) {
-            return;
-        }
-        lastHandledAt = now;
         if (pending && now - pendingAt <= DOUBLE_PRESS_MS) {
             pending = false;
             State initial = new State(initialOverlay, initialFocused);
@@ -80,7 +74,6 @@ public final class DebugKeyHandler {
     public static void close(Minecraft minecraft) {
         hide(minecraft);
         pending = false;
-        lastHandledAt = 0;
     }
 
     /** Keep a live HUD after its focused Screen is removed. */
