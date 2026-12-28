@@ -51,42 +51,46 @@ public final class DebugKeyHandler {
         single(minecraft);
     }
 
+    /** Single F9 cycles DEBUG focus; CONSOLE retains the same focus toggle. */
     private static void single(Minecraft minecraft) {
         if (overlay == Overlay.HIDDEN) {
             if (minecraft.screen == null) {
-                overlay = Overlay.DEBUG;
-                open(minecraft);
+                transition(minecraft, Overlay.DEBUG, true);
             }
         } else if (focused) {
-            focused = false;
-            if (isOverlayScreen(minecraft.screen)) {
-                minecraft.setScreen(null);
-            }
+            transition(minecraft, overlay, false);
         } else if (minecraft.screen == null) {
-            open(minecraft);
+            transition(minecraft, overlay, true);
         }
     }
 
-    /** The first press already acted; the second press completes the same initial transition. */
+    /** The first press already acted; the second press completes the requested gesture. */
     private static void completeDouble(Minecraft minecraft) {
-        if (initialOverlay == Overlay.HIDDEN) {
-            if (minecraft.screen != null && !isOverlayScreen(minecraft.screen)) {
-                return;
-            }
-            overlay = Overlay.CONSOLE;
-            open(minecraft);
-        } else if (initialFocused) {
-            overlay = initialOverlay;
-            focused = false;
-            if (isOverlayScreen(minecraft.screen)) {
-                minecraft.setScreen(null);
-            }
+        if (minecraft.screen != null && !isOverlayScreen(minecraft.screen)) {
+            return;
+        }
+        if (initialOverlay == Overlay.CONSOLE) {
+            transition(minecraft, Overlay.CONSOLE, !initialFocused);
         } else {
-            if (minecraft.screen != null && !isOverlayScreen(minecraft.screen)) {
-                return;
+            transition(minecraft, Overlay.CONSOLE, true);
+        }
+    }
+
+    /** Change visibility/focus without letting Screen removal close the live HUD. */
+    private static void transition(Minecraft minecraft, Overlay target, boolean focus) {
+        overlay = target;
+        focused = focus;
+        boolean correctScreen = target == Overlay.CONSOLE
+                ? minecraft.screen instanceof CompanionConsoleScreen
+                : target == Overlay.DEBUG && minecraft.screen instanceof CompanionDebugScreen;
+        if (focus) {
+            if (!correctScreen) {
+                Screen screen = target == Overlay.CONSOLE
+                        ? new CompanionConsoleScreen() : new CompanionDebugScreen();
+                minecraft.setScreen(screen);
             }
-            overlay = initialOverlay;
-            open(minecraft);
+        } else if (isOverlayScreen(minecraft.screen)) {
+            minecraft.setScreen(null);
         }
     }
 
@@ -106,12 +110,6 @@ public final class DebugKeyHandler {
         if (focused) {
             close(minecraft);
         }
-    }
-
-    private static void open(Minecraft minecraft) {
-        focused = true;
-        Screen screen = overlay == Overlay.CONSOLE ? new CompanionConsoleScreen() : new CompanionDebugScreen();
-        minecraft.setScreen(screen);
     }
 
     private static boolean isOverlayScreen(Screen screen) {
