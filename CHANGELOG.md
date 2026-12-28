@@ -1,5 +1,230 @@
 # CHANGELOG
 
+## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Ayrı `aicompanion.client.mixins.json` ile client-only `PlayerInfoMixin` kaydı korunur.
+- Client-tick 64 tick trail, companion hitbox/3-block view ray, renkli route çizimleri ve `3D DEBUG: ON` HUD etiketi.
+- `AirControlController` ile take-off yaw kilidi, reverse-throttle hava freni ve landing/water release policy;
+  `FollowRotation` ayrıştırması ve air-lock regression testleri.
+
+### Düzeltilenler (Fixed)
+- Geniş mixin kök paketi kaldırıldı; ortak mixin'ler `com.povrax.aicompanion.mixin`, client mixin'i
+  `com.povrax.aicompanion.client.mixin` altında ayrı config'lerle yüklenir.
+- Debug renderer'da depth/blend/depthMask state'i korunur; normal çizgiler 3.0, route'lar 4.0 width ile çizilir.
+- Snowball/egg `0.0F` dalında hurt animation, nearby packet, hurt sound, velocity-directed knockback ve
+  blackboard kaydı uygulanır; pozitif hasar vanilla yolunda kalır ve i-frame sınırı `>10` olur.
+- Zıplama sırasında FollowModule dış yön/input yazmaz; aktif controller sabit yaw + `throttle = -1` uygular.
+
+### Sürüm Uyumluluğu (Porting/API)
+- `fabric.mod.json` her iki mixin config'ini de kaydeder; MC 1.21.1 / Java 21 ve Mojang mappings korunur.
+- `CompanionPlayer.java` 149 satır, `FollowModule.java` 239 satır, `PreJumpController.java` 242 satırdır.
+
+### Doğrulama (Verification)
+- Kod head `f5def17`: Actions run `52220804191` / job `161486046383`, build pass (39s), JAR upload başarılı.
+- In-game startup, client model uygulaması, 3D çizim, projectile/knockback ve hava kilidi doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 clean-room navigation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Exact 20 TPS `AStarMovementCosts` tablosu, `distanceToTicks`, water/climbable/magma cost snapshot'ları.
+- Yedi coefficient için ayrı `bestSoFar[i]`, `MIN_IMPROVEMENT` ve coefficient-scaled Theta* score'ları.
+- 2–3 blok parkour/ascent, landing safety, wall penalty ve jump decision kontrolleri.
+- Tick-based `SprintJumpSimulator`: exact physics constants, speed margins, bonk/fall checks, air brake
+  ve 1–2 tick run-up simülasyonu.
+- Su için sabit sprint+jump, waterline pitch stabilization, `horizontalSpeed * 5.0` erken dönüş ve
+  açık gökyüzünde chest elytra gliding.
+
+### Düzeltilenler (Fixed)
+- Unsafe-route geçişinde önceki geçerli direct route'un temizlenmesi ve su dönüşünde overshoot look-ahead.
+- `PreJumpController`, simulator safe result'ını ve pending 1–2 tick run-up'ı kullanır; route/input stop'ta
+  pending jump iptal edilir. Simulator body collision query'si tam player bounding box'ını kullanır.
+- Signed Mojang texture property'si model değişikliğinde yeniden encode edilmiyor; model-only client
+  record alanları korunuyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; yeni navigation sistemleri original clean-room implementasyonudur.
+- `CompanionPlayer.java` 149 satır, `FollowModule.java` 250 satır ve diğer yeni Java sınıfları 250 satır sınırının altındadır.
+
+### Doğrulama (Verification)
+- Kaynak commit `88d866e`: Actions run `52216903108` / job `161473518975`, gerçek Gradle `build` ve JAR
+  upload başarılı (`build pass`, 48s); ilgili JUnit regression testleri derlendi ve CI'dan geçti.
+- In-game navigation/water/parkour/simulator/elytra doğrulaması bekleniyor. GameTest ayrı kullanıcı onayı gerektirir;
+  runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 slim/wide model sync (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionModelPreference` ile companion-only `aicompanion:slim` profil tercihi ve `slimModel` state'i.
+- Client-only `PlayerInfoMixin`: yalnız `PlayerSkin.Model` değerini SLIM/WIDE yapar; texture, cape,
+  elytra ve secure kayıtlarını korur.
+- Signed-texture preservation ve read-only metadata parsing için `CompanionModelPreferenceTest`.
+
+### Düzeltilenler (Fixed)
+- `changemodel` artık Mojang imzalı `textures` property'sinin `value` ve `signature` verisini
+  decode/re-encode veya yeniden yazmaz; model tercihi mevcut PlayerInfo update ile senkronize edilir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; client mixin'i `client` mixin bölümünde kayıtlıdır.
+
+### Doğrulama (Verification)
+- Step 4 code commit `62fde5e`: Actions run `52214172730` / job `161464794186`, gerçek Gradle `build`
+  ve JAR upload başarılı (`build pass`, 43s). In-game skin/model ve mixin application doğrulaması
+  bekleniyor; runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 server fall damage (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionFallController` ile `travel()` çevresinde başlangıç pozisyonu snapshot'ı ve gerçek hareket delta'sı.
+- Canlı server companion için `doCheckFallDamage(dx, dy, dz, onGround())` çağrısı; gerçek ServerPlayer
+  move-packet fall-damage yolunun companion karşılığı.
+- Live-server guard için `CompanionFallControllerTest`.
+
+### Düzeltilenler (Fixed)
+- `ServerPlayer.checkFallDamage()` entity move sırasında boş kaldığı için explicit ikinci hasar çağrısı veya
+  suppression kullanılmadı; fall-distance accumulation, landing reset ve damage vanilla yolundan çalışıyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; `CompanionPlayer.java` 145 satır ve vanilla travel yolu korundu.
+
+### Doğrulama (Verification)
+- Commit `9e49f24`: Actions run `52212994790` / job `161460997985`, gerçek Gradle `build` ve JAR upload
+  başarılı (`build pass`, 35s). In-game fall-damage doğrulaması bekleniyor. GameTest ayrı kullanıcı onayı
+  gerektirir; runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 projectile i-frame fix (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionDamageController` ile `ThrowableItemProjectile` real-hit gate'i ve geçici vanilla effect suppression.
+- Önceki `invulnerableTime == 0` ve başarılı hit koşulunda `invulnerableTime = 20`, `markCompanionHurt()`
+  ve tek attacker-directed knockback; aktif i-frame projectile spam'ında hit/knockback efekti yok.
+- Clear/active i-frame ve successful/failed hit policy için `CompanionDamageControllerTest`.
+
+### Düzeltilenler (Fixed)
+- `super.hurt()` sonrası duplicate projectile knockback ve active-i-frame partial-hit'te hurt marking önlendi.
+- Non-projectile vanilla `>10` cooldown branch'i korundu; projectile `20` full-hit sayacı ayrı belgeledi.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; `CompanionPlayer.java` 142 satır ve client/core ayrımı korundu.
+
+### Doğrulama (Verification)
+- Commit `89cf095`: Actions run `52212548130` / job `161459583227`, gerçek Gradle `build` ve
+  JAR upload başarılı (`build pass`, 42s); policy unit testleri build kapsamındaydı.
+  In-game projectile spam/knockback doğrulaması bekleniyor. GameTest ayrı onayda;
+  runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 debug UI / 3D (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Non-pausing `CompanionDebugScreen` ve çift F9 (400 ms) ile açılan translucent `CompanionConsoleScreen`;
+  pencere geometrisi screen örnekleri arasında korunur, perde alt kenarından sürüklenebilir.
+- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `ThetaStarPathfinder`,
+  `CompanionPlayer` kaynaklı canlı log event'leri.
+- Loader-neutral `CompanionDebugEvents` ve client-only `CompanionDebugBridge`; common/navigation
+  kodunda client import'u yoktur.
+- `WorldRenderEvents.AFTER_TRANSLUCENT` ile kamera-relative companion/player hitbox, rota, trail
+  ve view-ray çizimi; player modu client world oyuncularını kullanır.
+
+### Düzeltilenler (Fixed)
+- Vanilla `Screen.renderBackground()` blur/menu karartması devre dışı bırakılarak dünya görünürlüğü
+  ve non-pausing davranış korunur.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings ve mevcut Fabric API bağımlılıkları korunur;
+  client/core ayrımı ve 250/150 satır sınırları gözetilir.
+
+### Doğrulama (Verification)
+- Commit `0400e87`: Actions run `52212160883` / job `161458352636`, gerçek Gradle `build` ve
+  JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması bekleniyor;
+  GameTest ayrı kullanıcı onayı gerektirir ve runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 command + knockback fix (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Unquoted selector ve quoted-name için ayrı JUnit regresyon vakaları eklendi.
+
+### Düzeltilenler (Fixed)
+- Anonim `ArgumentType` kaldırıldı; kayıtlı vanilla string argument ve selector literal sibling dalları
+  ile `@a/@e/@p/@n/@r/@s`, quoted isim ve filtreli öneriler korundu.
+- `CompanionPlayer` vanilla cooldown/i-frame sayacını korur; damage ve `ThrowableItemProjectile`
+  isabetlerinde attacker-directed knockback snapshot'ı tutar. `hurtMarked` temizlendikten sonra
+  `companionTick()` ve `aiStep()` başında kayıtlı velocity tek seferlik `setDeltaMovement` ile restore edilir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings ve client/server ayrımı korunur; loader dependency eklenmedi.
+
+### Doğrulama (Verification)
+- Kod revision `6312d42` Actions run `52203608715` / job `161430868392`: `build pass` (31s);
+  selector regression testleri geçti.
+- In-game login/selector/knockback/i-frame/travel doğrulaması ve ayrı onaylı GameTest hâlâ bekleniyor;
+  Phase 2/Phase 3 functional/runtime tamamlama iddiası yapılmıyor.
+
+## v0.2.1 phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `VoxelWorldCache` ile immutable 2-bit voxel snapshots, `KinodynamicMovementGraph` ile 3D/parkour transitions.
+- `ThetaStarSearch`/`ThetaStarPathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
+- `PurePursuitSteering` ile whiskers/unstuck recovery; `SwarmFlowField` ve 0.8-block `BoidsSeparation`.
+- Hybrid navigation `FollowModule` içine bağlandı; vanilla travel, knockback, owner ve water davranışı korunuyor.
+
+### Düzeltilenler (Fixed)
+- unsafe direct-route fallback'i hybrid path/flow direction yokken doğrudan hedefe hareket etmiyor.
+- CI build step'i compiler ve JUnit failure satırlarını step summary ve Check Run annotations'a yazıyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, Fabric ve resmi Mojang mappings korunuyor; ek loader dependency eklenmedi.
+
+### Doğrulama (Verification)
+- Phase 3 code CI run `52191519306` / job `161392126996`: `build pass` (43s).
+- In-game hybrid path/parkour/swarm doğrulaması bekleniyor; GameTest kurulumu ayrı onayda.
+
+## v0.2.1 follow-up (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Selector target parsing için JUnit regresyon testleri.
+
+### Düzeltilenler (Fixed)
+- `/companion` hedef argümanları tırnaksız `@a/@e/@p/@n/@r/@s` girdilerini ve quoted isimleri destekler;
+  `@` yazıldığında yalnızca eşleşen selector önerileri listelenir.
+- `CompanionPlayer.hurt()` entity kaynaklı ana hedef/sweep ve ilk projectile isabetinde standart knockback
+  uygular; önceki i-frame değerini korur ve delta movement'ı mevcut `travel(Vec3.ZERO)` yoluyla kullanır.
+- `changemodel wide|slim`, texture URL'sini ve model metadata'sını korurken imzasız texture property'si üretir.
+- `PreJumpController` look-ahead değerleri 0.85/4.2 oldu; basamak zıplaması sırasında sprint collision kesintisi uygulanmaz.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1 ve resmi Mojang mappings korunur; hedef parser'ı Brigadier `ArgumentType<String>` kullanır.
+
+### Doğrulama (Verification)
+- 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s) aldı;
+  in-game selector/knockback/model/sprint doğrulaması bekleniyor.
+
+## v0.2.1 corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- `CompanionPlayer.isControlledByLocalInstance()` true döndürür; projectile-specific `hurt()` branch'i
+  kaldırıldı. Standart `super.hurt()`, vanilla invulnerability/knockback, spawn `invulnerableTime=0`,
+  delta movement ve `super.travel(Vec3.ZERO)` yolu korunur.
+- Lokal A* başlangıç merkezli snapshot'lara geçti: yatay/dikey yarıçap 14/5, snapshot bütçesi 25.000,
+  node bütçesi 2.000. Uzak hedef için geçerli 12–14-block temporary goal ve en iyi noda kısmi yol kullanılır.
+- Su içinde A* update'i atlanır, yol iptal edilir ve takip mesafesi aşılmışsa doğrudan `zza=1.0F` ile
+  `setJumping(true)` kullanılarak yüzülür.
+- Hedef argümanları `EntityArgument.entities()` yerine `StringArgumentType.word()` ve canlı companion
+  adı/`@a`, `@e`, `@p`, `@n`, `@r`, `@s` önerileri kullanır. Manager-based live/owner/`hasPermission(2)`
+  filtering; `@a/@e` all, `@p/@n` nearest, `@r` random, `@s` first ve case-insensitive exact name mapping.
+
+### Korunanlar (Retained)
+- Asynchronous `ExecutorService` A*, 20 TPS, eight-way/corner-safe movement, water-to-shore climbing,
+  one-block pit jumps, 15-tick stuck recovery, pre-jump look-ahead ve 3D follow defaults/max değerleri.
+- Owner-UUID rebinding, owner-only `list`, targeted follow, 20-tick kill cleanup ve `changeskin`/`changemodel`;
+  companion veya referans gerçek oyuncunun ismi/UUID'si/profile'ı değiştirilmez.
+
+### Doğrulama (Verification)
+- PR #5 code revision `24c4093`: Actions run `52176236328` / job `161342807027`, Gradle `build` ve JAR
+  upload başarılı (`build pass`, 33s).
+- Yerel gerekli komut: `gradlew.bat build`. Sandbox'ta wrapper/Gradle bulunmadığı için yerel çalışma
+  yapılamadı (exit 127); gerçek build GitHub Actions'dadır.
+- In-game doğrulama bekleniyor. GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
+
 ## v0.2.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

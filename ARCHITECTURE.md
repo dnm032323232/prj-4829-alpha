@@ -15,7 +15,21 @@ com.povrax.aicompanion
 │   ├── CompanionBlackboard.java # ortak durum (busyWithCombat, state, hedef, ...)
 │   ├── CompanionManager.java    # isim/UUID kaydı ve AI pipeline
 │   ├── CompanionLifeCycle.java # hasar/ölüm durumu ve kesin server-tick kaldırımı
-│   └── CompanionPersistentState.java # companion-only stats/advancements
+│   ├── CompanionPersistentState.java # companion-only stats/advancements
+│   ├── CompanionDamageController.java # projectile real-hit/i-frame gate and effect suppression
+│   ├── CompanionFallController.java # server-player fall-damage movement bridge
+│   ├── CompanionModelPreference.java # loader-neutral slim preference and read-only texture metadata
+│   └── CompanionDebugEvents.java # loader-neutral log/frame events; no client imports
+├── client
+│   ├── AiCompanionClientMod.java # F9 keybinding + AFTER_TRANSLUCENT registration
+│   ├── CompanionDebugScreen.java # persistent, non-pausing draggable debug window
+│   ├── CompanionConsoleScreen.java # double-F9 translucent curtain + Copy/Clear
+│   ├── CompanionDebugLog.java # bounded thread-safe client log buffer
+│   ├── CompanionDebugBridge.java # immutable client snapshots and 64-point trails
+│   ├── DebugKeyHandler.java # single/double-F9 state machine (400 ms)
+│   ├── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
+│   └── mixin
+│       └── PlayerInfoMixin.java # client-only PlayerSkin model override
 ├── spawn
 │   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
 │   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
@@ -23,40 +37,86 @@ com.povrax.aicompanion
 │   ├── CompanionAppearance.java # PlayerInfo remove/update ve entity re-tracking
 │   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
-│   ├── FollowModule.java        # pasif takip + owner rebind + sprint/knockback kararları
-│   ├── PreJumpController.java   # erken one-block step jump kontrolü
+│   ├── FollowModule.java        # pasif takip + su/elytra + sprint/knockback kararları
+│   ├── FollowTraversal.java     # waterline pitch, erken su dönüşü ve elytra decisions
+│   ├── PreJumpController.java   # step/parkour jump ve sprint kararları
+│   ├── AirControlController.java # take-off yaw kilidi + reverse-throttle air braking
+│   ├── FollowRotation.java      # bounded follow yaw/pitch rotation
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
-│   ├── LocalAStarPathfinder.java# full-range budgeted async lokal A* snapshot'ları
-│   └── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri ve maliyetleri
+│   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
+│   ├── AStarMovementCosts.java  # exact 20 TPS cost table + distanceToTicks + clamped goal
+│   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
+│   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
+│   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + any-angle LOS
+│   ├── ThetaStarPathfinder.java # async 14–16-block segment istekleri
+│   ├── SprintJumpSimulator.java # tick-based sprint/jump/air-brake simulation
+│   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
+│   ├── SwarmFlowField.java      # voxel BFS flow field fallback'i
+│   └── BoidsSeparation.java     # 0.8-block horizontal swarm separation
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
-│   └── CompanionTargets.java    # EntityArgument çözümü + ownership filtreleri
+│   └── CompanionTargets.java    # kayıtlı string target + selector çözümü + filtreli öneriler
 └── mixin
     ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
 ```
 
+Mixin resources: `aicompanion.mixins.json` common mixin'leri, `aicompanion.client.mixins.json`
+ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
+
 ## Sınıf Sorumlulukları (1 satır)
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
+- **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.
+- **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding,
+  `AFTER_TRANSLUCENT` renderer ve client-only HUD callback kaydını yönetir.
+- **CompanionDebugScreen / CompanionConsoleScreen** — Non-pausing pencere ve yarı saydam üst perde; geometri screen örnekleri arasında korunur, perde alt kenarından yeniden boyutlanır.
+- **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot ve client-tick 64 tick trail kopya;
+  kamera-relative hitbox, rota, trail ve view-ray çizimi yapar. Companion UUID'leriyle client world entity'lerini
+  eşleştirir; depth/blend state'ini restore eder, route'ları 4.0 width ile çizer. Oyuncu modu yerel oyuncuyu kullanır.
 - **CompanionModule** — `tick(blackboard, player)` sözleşmesi; her modül tek yetenek.
 - **CompanionBlackboard** — Modüller arası paylaşılan durum (busyWithCombat, state, target, followRange…).
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.
 - **CompanionLifeCycle** — Hasar işaretini, ölüm kilidini ve 20 server-tick'lik kaldırım zamanlamasını yönetir.
 - **CompanionPlayer** — `ServerPlayer` alt sınıfı; her AI tick'inde modülleri sırayla çağırır.
+- **CompanionDamageController** — `ThrowableItemProjectile` için önceki i-frame `>10` ise reddeder; `<=10` ise
+  positive-damage vanilla yolunu korur. `Player.hurt()`'un reddettiği `0.0F` snowball/egg dalında yalnız hurt
+  animation, nearby packet, `PLAYER_HURT` sound, velocity-directed knockback ve blackboard kaydı uygulanır.
+  Non-projectile vanilla cooldown branch'i değişmez.
+- **CompanionFallController** — `travel()` etrafında başlangıç pozisyonunu snapshot'lar ve canlı server
+  companion için gerçek hareket delta'sıyla `doCheckFallDamage(...)` çağrısı yapar. `ServerPlayer.checkFallDamage()`
+  entity move sırasında boş olduğu için fall-distance accumulation, landing reset ve damage aynı vanilla
+  server-player yolundan geçer; explicit ikinci hasar çağrısı yoktur.
+- **CompanionModelPreference** — `aicompanion:slim` profil tercihini loader-safe biçimde okur/yazar ve
+  Mojang texture metadata'sını yalnızca okur; imzalı texture `value`/`signature` alanlarını değiştirmez.
+- **PlayerInfoMixin** — Client-only `PlayerInfo.getSkin()` dönüşünde yalnız `PlayerSkin.Model` değerini
+  SLIM/WIDE yapar; texture, cape, elytra ve secure kayıtlarını aynı record alanlarıyla korur.
 - **CompanionPersistentState** — Companion için kalıcı dosya yazmayan stats/advancement nesneleri üretir.
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
 - **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
-- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changeskin` ve `changemodel` sırasında yalnızca textures property'sini günceller, isim/UUID değiştirmez.
+- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
+  imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
-- **PreJumpController** — Her tick jumping'i sıfırlar; hızla ölçeklenen look-ahead ile one-block step için erken jump input'u üretir.
+- **FollowTraversal** — Waterline'da `0.15` depth band'ında pitch'i stabilize eder, su dönüşünü `horizontalSpeed * 5.0` look-ahead ile yapar ve >8 blok açık gökyüzü koşulunda chest elytra için `startFallFlying()` çağırır.
+- **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
+  `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
+  Jump decision'larında `AirControlController` take-off yaw kilidini başlatır.
+- **AirControlController** — Hava ve su dışındaki locked state'te sabit yaw + `throttle = -1` input uygular;
+  landing/water/cancel durumunda kilidi kaldırır. **FollowRotation** bounded follow rotation'ını ayrı tutar.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
-- **LocalAStarPathfinder** — ±36 yatay/±16 dikey pencerede 8.000 node bütçesiyle asynchronous A* çalıştırır; world access async thread'e taşımaz.
-- **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop ve tek blok çukur geçişlerinin maliyetlerini tanımlar.
+- **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
+- **AStarMovementCosts** — Verilen yedi 20 TPS hareket maliyetini, `WALK_OFF_EDGE`, `JUMP_PENALTY` ve
+  verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
+- **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler; async search Level referansı tutmaz.
+- **KinodynamicMovementGraph** — 3D standable nodes, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
+- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; LOS smoothing ve async segment goals korur.
+- **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
+- **PurePursuitSteering** — Path lookahead, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
+- **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
-- **CompanionTargets** — EntityArgument ile isim/seçici çözümü yapar ve owner/permission 2 kontrolü uygular.
-- **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
+- **CompanionTargets** — Anonim `ArgumentType` yerine kayıtlı `StringArgumentType.string()` girdisi ve selector tablosuyla tırnaksız `@a/@e/@p/@n/@r/@s`, quoted isim ve ownership/permission filtreli çözüm/öneri sağlar.
+- **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar; selector literal'ları target argument'ın sibling'idir.
 
 ## Önemli Tasarım Kararları
 - Companion global **`PlayerList.players` / `playersByUUID`'a eklenmez**. `ServerLevel.addNewPlayer(...)`
@@ -95,24 +155,42 @@ com.povrax.aicompanion
 - Async skin lookup'ından sonra owner'ın hâlâ canlı olduğu ve ismin hâlâ serbest olduğu yeniden kontrol edilir.
 - Follow yaw'ı vanilla `Entity.calculateViewVector` ile eşleşir: yatay forward `(-sin(yaw), cos(yaw))`,
   hedefe bakış `atan2(-dx, dz)`; pitch `-atan2(dy, horizontalDistance)`.
-- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. Başarılı
-  `hurt()`/`knockback()` vanilla delta movement'ı snapshot'lar; counter pozitifken `FollowModule`
-  input yazmaz. `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel()` üzerinden
-  friction, gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
+- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. `CompanionDamageController`
+  entity kaynaklı ana hedef/sweep ve önceki i-frame'i sıfır olan başarılı ilk `ThrowableItemProjectile` isabetinde
+  standart knockback uygular; delta movement'ı blackboard'a snapshot'lar. Aktif i-frame projectile spam'ı
+  vanilla partial-hit veya custom hit/knockback efekti üretmez. Counter pozitifken `FollowModule` input yazmaz.
+  `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel(Vec3.ZERO)` üzerinden friction,
+  gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
+  Non-projectile vanilla cooldown sayacı (`>10` eşiği) korunur; projectile real hit full-hit sayacı `20`'dir.
+  Bu iki değer aynı davranış iddiası değildir. `hurtMarked` temizlendikten sonra `companionTick()`/`aiStep()`
+  başında kayıtlı velocity yalnızca bir kez `setDeltaMovement` ile restore edilir.
+- `CompanionFallController`, vanilla `travel()` sonrasında `doCheckFallDamage(dx, dy, dz, onGround())`
+  çağırır; gerçek oyuncunun move packet handler'ındaki server-player fall path'ini taklit eder. Böylece
+  `fallDistance` birikimi, block `fallOn()`/`causeFallDamage()` ve landing reset'i vanilla kurallarıyla
+  çalışır. `ServerPlayer.checkFallDamage()` entity move sırasında boş kaldığı için aynı inişte ikinci
+  automatic hasar çağrısı oluşmaz.
 - Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
   destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
   vanilla interruption'ı iptal etmez.
 - `PreJumpController`, `HazardEvaluator` ve `LocalAStarPathfinder` hareketi `setPos()` ile teleport etmez;
   tüm hareket vanilla player tick/`travel()` collision ve wall-slide yolundan geçer. A* yalnız immutable
   block snapshot'ları üzerinde çalışır, node ve snapshot bütçeleri vardır; >3 blok düşüşler kabul edilmez.
+- Companion su içindeyken `LocalAStarPathfinder.update()` çağrılmaz ve aktif yol iptal edilir. Takip
+  mesafesi aşılmışsa hedefe doğrudan yüzmek için `zza=1.0F` ve `setJumping(true)` kullanılır; knockback
+  önceliği ve follow-distance durdurma davranışı korunur.
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar EntityArgument
-  kullanır; değiştirme işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
-- `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; `changemodel` mevcut
-  texture JSON'ındaki model metadata'sını wide/slim olarak değiştirir. Her iki yol da companion'ın
-  adını ve UUID'sini korur; appearance refresh PlayerInfo remove/update ve entity re-tracking kullanır.
+  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar kayıtlı string
+  argument ve canlı companion adı/seçici önerileri kullanır; unquoted selector'lar sibling literal
+  dallarıyla parse edilir. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını, `@r` rastgele birini,
+  `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme işlemleri owner UUID'si
+  veya `source.hasPermission(2)` kontrolünden geçer.
+- `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; kaynak skin'in model
+  metadata'sı salt-okunur olarak tercihe çevrilir. `changemodel` texture JSON'unu decode/re-encode
+  etmez; yalnız `aicompanion:slim` unsigned profil property'sini ve companion'ın `slimModel` alanını
+  günceller. Existing PlayerInfo remove/update paketi bu property'yi client'a taşır; client mixin'i
+  yalnız model alanını değiştirir. Her iki yol da companion'ın adını ve UUID'sini korur.
 - FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
   owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
 
@@ -126,11 +204,29 @@ com.povrax.aicompanion
   flat-route koşulları. Bu unit testler in-game GameTest'in yerini tutmaz.
 - Loom 1.7 source'ü `useLegacyMixinAp = true` + `defaultRefmapName` gereksinimini doğruladı;
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
+- v0.2.1 follow-up 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s)
+  aldı; in-game selector/knockback/model/sprint doğrulaması bekleniyor.
+- Güncel command/knockback revision `6312d42` Actions run `52203608715` / job `161430868392` ile
+  `build pass` (31s) aldı; selector regression testleri geçti. In-game login/selector/knockback/i-frame/travel
+  doğrulaması ve ayrı onaylı GameTest hâlâ bekleniyor.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
-- Gerekli `gradlew.bat build` bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı. Gerçek
-  server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest source set
-  eklenmedi.
+- PR #5 code revision `24c4093` için Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
+- Yerel gerekli komut `gradlew.bat build`; bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı.
+  Gerçek server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest
+  source set eklenmedi.
+- Projectile Step 2 revision `89cf095`: Actions run `52212548130` / job `161459583227` ile gerçek
+  Gradle `build` ve JAR upload başarılı (`build pass`, 42s); policy unit testleri build kapsamındaydı.
+  In-game projectile spam/knockback ve ayrı onaylı GameTest hâlâ bekleniyor.
+- Fall-damage correction `9e49f24`: Actions run `52212994790` / job `161460997985` ile gerçek Gradle
+  `build` ve JAR upload başarılı (`build pass`, 35s). In-game fall-damage doğrulaması ve ayrı onaylı
+  GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Step 4 code revision `62fde5e`: Actions run `52214172730` / job `161464794186` ile gerçek Gradle
+  `build` ve JAR upload başarılı (`build pass`, 43s). In-game slim/wide, signed-texture ve client
+  mixin application doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Debug UI/3D revision `0400e87`: Actions run `52212160883` / job `161458352636` ile gerçek
+  Gradle `build` ve JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması
+  ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
   gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, hazard/drop avoidance
