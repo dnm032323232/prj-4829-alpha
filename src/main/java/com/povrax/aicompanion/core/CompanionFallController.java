@@ -1,31 +1,29 @@
 package com.povrax.aicompanion.core;
 
-/** Tracks landing transitions and serializes the companion's explicit fall-damage call. */
+/** Drives the server-player fall-damage path that a real connection would drive from move packets. */
 final class CompanionFallController {
-    private boolean wasOnGround;
-    private boolean suppressVanillaFallDamage;
+    private double startX;
+    private double startY;
+    private double startZ;
 
-    float beforeTravel(CompanionPlayer player) {
-        suppressVanillaFallDamage = true;
-        return player.fallDistance;
+    void beforeTravel(CompanionPlayer player) {
+        startX = player.getX();
+        startY = player.getY();
+        startZ = player.getZ();
     }
 
-    void afterTravel(CompanionPlayer player, float fallDistance) {
-        try {
-            if (shouldCauseFallDamage(fallDistance, player.onGround(), wasOnGround)) {
-                player.causeFallDamageVanilla(fallDistance);
-            }
-        } finally {
-            wasOnGround = player.onGround();
-            suppressVanillaFallDamage = false;
+    void afterTravel(CompanionPlayer player) {
+        if (!shouldCheckFallDamage(player.level().isClientSide, player.isRemoved())) {
+            return;
         }
+        player.doCheckFallDamage(
+                player.getX() - startX,
+                player.getY() - startY,
+                player.getZ() - startZ,
+                player.onGround());
     }
 
-    boolean allowVanillaFallDamage() {
-        return !suppressVanillaFallDamage;
-    }
-
-    static boolean shouldCauseFallDamage(float fallDistance, boolean onGround, boolean wasOnGround) {
-        return fallDistance > 3.0F && onGround && !wasOnGround;
+    static boolean shouldCheckFallDamage(boolean clientSide, boolean removed) {
+        return !clientSide && !removed;
     }
 }

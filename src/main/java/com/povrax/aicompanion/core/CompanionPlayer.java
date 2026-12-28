@@ -56,10 +56,6 @@ public class CompanionPlayer extends ServerPlayer {
     }
     void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
     boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
-    @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
-        return fall.allowVanillaFallDamage() ? super.causeFallDamage(distance, multiplier, source) : false;
-    }
-    boolean causeFallDamageVanilla(float fallDistance) { return super.causeFallDamage(fallDistance, 1.0F, damageSources().fall()); }
     public void stopCompanionMotion() {
         zza = 0.0F; xxa = 0.0F; jumping = false;
         setSprinting(false); setDeltaMovement(Vec3.ZERO);
@@ -125,8 +121,9 @@ public class CompanionPlayer extends ServerPlayer {
     @Override
     public boolean isControlledByLocalInstance() { return true; }
     private void travelVanilla(Vec3 movement) {
-        float fallDistance = fall.beforeTravel(this);
-        try { super.travel(movement); } finally { fall.afterTravel(this, fallDistance); }
+        fall.beforeTravel(this);
+        super.travel(movement);
+        fall.afterTravel(this);
     }
     @Override
     public void travel(Vec3 movement) {

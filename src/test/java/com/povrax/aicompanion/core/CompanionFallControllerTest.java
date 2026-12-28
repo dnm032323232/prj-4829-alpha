@@ -7,15 +7,9 @@ import static org.junit.Assert.assertTrue;
 
 public class CompanionFallControllerTest {
     @Test
-    public void fallDamageRequiresStrictlyMoreThanThreeBlocks() {
-        assertFalse(CompanionFallController.shouldCauseFallDamage(3.0F, true, false));
-        assertTrue(CompanionFallController.shouldCauseFallDamage(3.01F, true, false));
-    }
-
-    @Test
-    public void fallDamageRequiresLandingTransition() {
-        assertFalse(CompanionFallController.shouldCauseFallDamage(8.0F, false, false));
-        assertFalse(CompanionFallController.shouldCauseFallDamage(8.0F, true, true));
-        assertTrue(CompanionFallController.shouldCauseFallDamage(8.0F, true, false));
+    public void fallDamagePathRunsOnlyForLiveServerEntities() {
+        assertTrue(CompanionFallController.shouldCheckFallDamage(false, false));
+        assertFalse(CompanionFallController.shouldCheckFallDamage(true, false));
+        assertFalse(CompanionFallController.shouldCheckFallDamage(false, true));
     }
 }
