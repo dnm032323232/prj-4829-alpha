@@ -10,8 +10,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Asynchronous Theta* requests over immutable snapshots with bounded segment goals. */
 public final class ThetaStarPathfinder {
-    public static final int MIN_SEGMENT_BLOCKS = 14;
-    public static final int MAX_SEGMENT_BLOCKS = 16;
+    public static final int DIRECT_GOAL_BLOCKS = 40;
+    public static final int SEGMENT_BLOCKS = 24;
+    public static final int MIN_SEGMENT_BLOCKS = SEGMENT_BLOCKS;
+    public static final int MAX_SEGMENT_BLOCKS = SEGMENT_BLOCKS;
     private static final int REQUEST_COOLDOWN_TICKS = 20;
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, runnable -> {
         Thread thread = new Thread(runnable, "aicompanion-theta-star");
@@ -25,13 +27,21 @@ public final class ThetaStarPathfinder {
     private volatile boolean pending;
     private volatile BlockPos bestSoFar;
     private long requestSerial;
+    private long completedSerial = -1;
     private long lastRequestTick = -REQUEST_COOLDOWN_TICKS;
     private BlockPos lastStart;
     private BlockPos lastGoal;
+    private BlockPos requestedSegmentGoal;
     private List<BlockPos> currentPath = List.of();
 
     /** Called on the server thread; the cache must be an immutable snapshot. */
     public List<BlockPos> update(VoxelWorldCache cache, BlockPos start, BlockPos goal, long tick) {
+        return update(cache, start, goal, tick, false);
+    }
+
+    /** A forced request is still rate-limited and is used only by the executor's thresholds. */
+    public List<BlockPos> update(VoxelWorldCache cache, BlockPos start, BlockPos goal, long tick,
+                                 boolean force) {
         pollCompleted();
         if (cache == null) {
             return currentPath;
@@ -39,15 +49,17 @@ public final class ThetaStarPathfinder {
         boolean goalChanged = lastGoal == null || !lastGoal.equals(goal);
         boolean moved = lastStart == null || distanceSqr(lastStart, start) > 4.0;
         boolean cooldownElapsed = tick - lastRequestTick >= REQUEST_COOLDOWN_TICKS;
-        if (!pending && (goalChanged || moved || (currentPath.isEmpty() && cooldownElapsed))) {
-            int segmentLength = MIN_SEGMENT_BLOCKS + (int) (requestSerial % 3);
-            BlockPos segmentGoal = segmentGoal(cache, start, goal, segmentLength);
-            lastRequestTick = tick;
+        boolean requested = force ? cooldownElapsed
+                : goalChanged || moved || (currentPath.isEmpty() && cooldownElapsed);
+        if (!pending && requested) {
+            BlockPos segmentGoal = segmentGoal(cache, start, goal);
             if (segmentGoal != null) {
+                lastRequestTick = tick;
                 CompanionDebugEvents.log("ThetaStarPathfinder", "request start=" + start + " goal=" + segmentGoal);
                 long id = ++requestSerial;
                 lastStart = start.immutable();
                 lastGoal = goal.immutable();
+                requestedSegmentGoal = segmentGoal.immutable();
                 pending = true;
                 try {
                     EXECUTOR.execute(() -> complete(id, cache, start.immutable(), segmentGoal.immutable()));
@@ -59,14 +71,42 @@ public final class ThetaStarPathfinder {
         return currentPath;
     }
 
+    /** Poll a completed result without opening another route request. */
+    public List<BlockPos> poll() {
+        pollCompleted();
+        return currentPath;
+    }
+
+    public List<BlockPos> currentPath() {
+        return currentPath;
+    }
+
+    public long requestSerial() {
+        return requestSerial;
+    }
+
+    public long completedSerial() {
+        return completedSerial;
+    }
+
+    public BlockPos requestedTarget() {
+        return lastGoal;
+    }
+
+    public BlockPos requestedGoal() {
+        return requestedSegmentGoal;
+    }
+
     public void cancel() {
         requestSerial++;
         pending = false;
         currentPath = List.of();
         completed.set(null);
+        completedSerial = -1;
         bestSoFar = null;
         lastStart = null;
         lastGoal = null;
+        requestedSegmentGoal = null;
     }
 
     public BlockPos bestSoFar() {
@@ -77,34 +117,34 @@ public final class ThetaStarPathfinder {
         return pending;
     }
 
-    /** Select a standable 14–16 block splice point, or the nearby goal for short routes. */
-    public BlockPos segmentGoal(VoxelWorldCache cache, BlockPos start, BlockPos goal, int requestedLength) {
+    /** Use the actual standable goal through 40 blocks; use a standable 24-block splice beyond it. */
+    public BlockPos segmentGoal(VoxelWorldCache cache, BlockPos start, BlockPos goal) {
         if (!graph.isStandable(cache, start)) {
             return null;
         }
-        double dx = goal.getX() - start.getX();
-        double dy = goal.getY() - start.getY();
-        double dz = goal.getZ() - start.getZ();
-        double horizontal = Math.sqrt(dx * dx + dz * dz);
-        if (horizontal <= MAX_SEGMENT_BLOCKS && Math.abs(dy) <= 4) {
+        double fullDistance = Math.sqrt(fullDistanceSqr(start, goal));
+        if (fullDistance <= DIRECT_GOAL_BLOCKS) {
             return graph.isStandable(cache, goal) ? goal : null;
         }
+        double dx = goal.getX() - start.getX();
+        double dz = goal.getZ() - start.getZ();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
         if (horizontal < 1.0) {
             return null;
         }
-        int length = Math.max(MIN_SEGMENT_BLOCKS, Math.min(MAX_SEGMENT_BLOCKS, requestedLength));
-        double scale = length / horizontal;
-        int desiredY = start.getY() + Math.max(-4, Math.min(4, (int) Math.round(dy * scale)));
+        double dy = goal.getY() - start.getY();
+        double scale = SEGMENT_BLOCKS / horizontal;
+        int desiredY = start.getY() + (int) Math.max(-6, Math.min(6, Math.round(dy * scale)));
         BlockPos desired = new BlockPos(start.getX() + (int) Math.round(dx * scale), desiredY,
                 start.getZ() + (int) Math.round(dz * scale));
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
-        for (int ox = -2; ox <= 2; ox++) {
+        for (int ox = -3; ox <= 3; ox++) {
             for (int oy = -6; oy <= 6; oy++) {
-                for (int oz = -2; oz <= 2; oz++) {
+                for (int oz = -3; oz <= 3; oz++) {
                     BlockPos candidate = desired.offset(ox, oy, oz);
                     double segmentDistance = Math.sqrt(distanceSqr(start, candidate));
-                    if (segmentDistance < MIN_SEGMENT_BLOCKS || segmentDistance > MAX_SEGMENT_BLOCKS
+                    if (Math.abs(segmentDistance - SEGMENT_BLOCKS) > 1.0
                             || !graph.isStandable(cache, candidate)) {
                         continue;
                     }
@@ -119,11 +159,17 @@ public final class ThetaStarPathfinder {
         return best;
     }
 
+    /** Retained for callers of the earlier helper signature; route requests always use 24 blocks. */
+    public BlockPos segmentGoal(VoxelWorldCache cache, BlockPos start, BlockPos goal, int requestedLength) {
+        return segmentGoal(cache, start, goal);
+    }
+
     private void pollCompleted() {
         PathResult result = completed.getAndSet(null);
         if (result != null && result.id() == requestSerial) {
             currentPath = result.path();
             bestSoFar = result.bestSoFar();
+            completedSerial = result.id();
             pending = false;
             CompanionDebugEvents.log("ThetaStarPathfinder", "completed nodes=" + currentPath.size());
         }
@@ -145,6 +191,13 @@ public final class ThetaStarPathfinder {
         double dx = a.getX() - b.getX();
         double dz = a.getZ() - b.getZ();
         return dx * dx + dz * dz;
+    }
+
+    private static double fullDistanceSqr(BlockPos a, BlockPos b) {
+        double dx = a.getX() - b.getX();
+        double dy = a.getY() - b.getY();
+        double dz = a.getZ() - b.getZ();
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private record PathResult(long id, List<BlockPos> path, BlockPos bestSoFar) {
