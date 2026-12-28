@@ -63,7 +63,12 @@ final class FollowNarrowPassage {
         if (!level.isLoaded(pos) || !FollowDoorController.isOpenable(level.getBlockState(pos))) {
             return null;
         }
-        return FollowDoorController.withinRange(self.position(), pos, DISTANCE) ? pos : null;
+        return suppressesMovement(self.position(), pos) ? pos : null;
+    }
+
+    /** The same guard suppresses both jump and sprint in FollowModule. */
+    static boolean suppressesMovement(Vec3 playerPos, BlockPos pos) {
+        return FollowDoorController.withinRange(playerPos, pos, DISTANCE);
     }
 
     private static boolean hasSolidFront(ServerLevel level, BlockPos pos) {
