@@ -40,6 +40,8 @@ com.povrax.aicompanion
 │   ├── FollowModule.java        # pasif takip + su/elytra + sprint/knockback kararları
 │   ├── FollowTraversal.java     # waterline pitch, erken su dönüşü ve elytra decisions
 │   ├── PreJumpController.java   # step/parkour jump ve sprint kararları
+│   ├── AirControlController.java # take-off yaw kilidi + reverse-throttle air braking
+│   ├── FollowRotation.java      # bounded follow yaw/pitch rotation
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
 │   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
 │   ├── AStarMovementCosts.java  # exact 20 TPS cost table + distanceToTicks + clamped goal
@@ -99,6 +101,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowTraversal** — Waterline'da `0.15` depth band'ında pitch'i stabilize eder, su dönüşünü `horizontalSpeed * 5.0` look-ahead ile yapar ve >8 blok açık gökyüzü koşulunda chest elytra için `startFallFlying()` çağırır.
 - **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
   `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
+  Jump decision'larında `AirControlController` take-off yaw kilidini başlatır.
+- **AirControlController** — Hava ve su dışındaki locked state'te sabit yaw + `throttle = -1` input uygular;
+  landing/water/cancel durumunda kilidi kaldırır. **FollowRotation** bounded follow rotation'ını ayrı tutar.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
 - **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
 - **AStarMovementCosts** — Verilen yedi 20 TPS hareket maliyetini, `WALK_OFF_EDGE`, `JUMP_PENALTY` ve

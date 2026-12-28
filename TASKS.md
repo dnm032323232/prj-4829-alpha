@@ -11,8 +11,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **D6** Client-tick 64-point trails, UUID-matched companion hitboxes/3-block rays, colored routes and
   render-state restoration are implemented in the client debug bridge/renderer.
 - [x] **D7** `3D DEBUG: ON` HUD label is registered through the client HUD callback.
-- [x] Code CI for commit `bbb0c37`: run `52219573179` / job `161482063712`, build pass (51s), JAR uploaded.
-- [ ] In-game startup, client model application and 3D/debug/runtime validation remain separate.
+- [x] **R1** `FollowRotation` extraction keeps `FollowModule` at 239 lines; `PreJumpController` is 242 lines.
+- [x] **R2** `AirControlController` holds take-off yaw and applies `throttle = -1` until landing/water/cancel;
+  `FollowModule` yields air inputs while locked and `PreJumpController` starts/ends the lock with jump decisions.
+- [x] **R3** `AirControlControllerTest` covers yaw, zero direction, cancel and landing/water hold policy.
+- [x] Code CI for commit `f5def17`: run `52220804191` / job `161486046383`, build pass (39s), JAR uploaded.
+- [ ] In-game startup, client model application, 3D/debug, projectile and air-lock runtime validation remain separate.
 
 ## v0.2.1 debug UI / 3D — Step 1 implementation; CI/runtime pending
 - [x] **D1** Non-pausing debug window and curtain; static window geometry, single-F9 toggle and double-F9 within 400 ms.
