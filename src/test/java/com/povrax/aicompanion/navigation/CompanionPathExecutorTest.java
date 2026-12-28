@@ -50,4 +50,17 @@ public class CompanionPathExecutorTest {
         assertTrue(PathExecutorGeometry.shouldRequestNewRoute(origin, origin,
                 new Vec3(5.5, 0.0, 3.0001), route));
     }
+
+    @Test
+    public void finishedRouteRequestsAgainOnlyBeyondFollowDistance() {
+        double followDistance = 1.8;
+        double threshold = followDistance + 0.35;
+        Vec3 origin = Vec3.ZERO;
+        assertFalse(CompanionPathExecutor.finishedRouteNeedsPath(origin,
+                new Vec3(threshold - 0.01, 0.0, 0.0), followDistance, false));
+        assertTrue(CompanionPathExecutor.finishedRouteNeedsPath(origin,
+                new Vec3(threshold + 0.01, 0.0, 0.0), followDistance, false));
+        assertFalse(CompanionPathExecutor.finishedRouteNeedsPath(origin,
+                new Vec3(10.0, 0.0, 0.0), followDistance, true));
+    }
 }

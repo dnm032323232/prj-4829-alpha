@@ -27,9 +27,7 @@ public final class CompanionPathExecutor {
     public boolean setPath(CompanionPlayer self, List<BlockPos> newPath, ServerPlayer target) { return target != null && setPath(self, newPath, target.blockPosition(), target.position()); }
     private boolean setPath(CompanionPlayer self, List<BlockPos> newPath, BlockPos newGoal,
                             Vec3 newTargetPosition) {
-        if (newPath == null || newPath.isEmpty() || newGoal == null || newTargetPosition == null) {
-            return false;
-        }
+        if (newPath == null || newPath.isEmpty() || newGoal == null || newTargetPosition == null) { return false; }
         if (newPath.equals(path) && newGoal.equals(goal)) {
             return true;
         }
@@ -49,22 +47,23 @@ public final class CompanionPathExecutor {
     /** Request only after the target or the companion crosses the approved route thresholds. */
     public boolean needsNewPath(CompanionPlayer self, ServerPlayer target) {
         if (target == null) { return false; }
+        if (finishedRouteNeedsPath(self.position(), target.position(), self.getBlackboard().followDistance, hasPath())) { return true; }
         if (targetPosition == null) { return true; }
         int first = pathIndex == 0 ? 0 : Math.max(0, pathIndex - 1);
         List<BlockPos> remaining = first >= path.size() ? path : path.subList(first, path.size());
         return PathExecutorGeometry.shouldRequestNewRoute(targetPosition, target.position(),
                 self.position(), remaining);
     }
+    static boolean finishedRouteNeedsPath(Vec3 position, Vec3 target, double followDistance, boolean hasPath) {
+        return !hasPath && position.distanceTo(target) > followDistance + 0.35;
+    }
     /** Airborne jumping, climbing and air control always retain the active route. */
     public boolean safeToCancel(CompanionPlayer self) {
-        return self.onGround() && !self.isInWater() && !self.isFallFlying()
-                && activeTransition == null && !preJump.isPending()
-                && !self.getBlackboard().airLocked;
+        return self.onGround() && !self.isInWater() && !self.isFallFlying() && activeTransition == null && !preJump.isPending() && !self.getBlackboard().airLocked;
     }
     public boolean cancel(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
-        if ((hasRoute() || activeTransition != null || preJump.isPending() || preJump.isAirLocked(board))
-                && !safeToCancel(self)) {
+        if ((hasRoute() || activeTransition != null || preJump.isPending() || preJump.isAirLocked(board)) && !safeToCancel(self)) {
             return false;
         }
         path = List.of();
@@ -79,9 +78,7 @@ public final class CompanionPathExecutor {
     }
     /** Execute one tick; the returned direction is for debug/fallback consumers only. */
     public Vec3 execute(CompanionPlayer self, ServerPlayer target) {
-        if (!hasPath()) {
-            return Vec3.ZERO;
-        }
+        if (!hasPath()) { return Vec3.ZERO; }
         CompanionBlackboard board = self.getBlackboard();
         if (preJump.isAirLocked(board)) {
             preJump.tick(self, null);
@@ -149,6 +146,13 @@ public final class CompanionPathExecutor {
     }
     private Vec3 traverse(CompanionPlayer self, BlockPos current, BlockPos next,
                           ServerPlayer target) {
+        if (self.horizontalCollision && pathIndex < path.size()) {
+            Vec3 direction = walk(self, next.getBottomCenter());
+            PreJumpController.JumpDecision decision = preJump.tick(self, direction);
+            self.setSprinting(decision != null ? decision.sprint() : preJump.isPending());
+            self.setJumping(decision != null && decision.jump());
+            return direction;
+        }
         if (self.onGround() && !PathExecutorGeometry.nearNode(self.position(), current)) {
             self.setJumping(false);
             self.setSprinting(false);
@@ -225,13 +229,10 @@ public final class CompanionPathExecutor {
     }
     private static Vec3 directionTo(CompanionPlayer self, Vec3 point) {
         Vec3 delta = point.subtract(self.position());
-        return delta.horizontalDistanceSqr() > 1.0E-6
-                ? new Vec3(delta.x, 0.0, delta.z).normalize() : Vec3.ZERO;
+        return delta.horizontalDistanceSqr() > 1.0E-6 ? new Vec3(delta.x, 0.0, delta.z).normalize() : Vec3.ZERO;
     }
     private static boolean frontClear(CompanionPlayer self, Vec3 direction) {
-        if (direction.horizontalDistanceSqr() < 1.0E-6 || self.horizontalCollision) {
-            return false;
-        }
+        if (direction.horizontalDistanceSqr() < 1.0E-6 || self.horizontalCollision) { return false; }
         Vec3 flat = new Vec3(direction.x, 0.0, direction.z).normalize();
         return self.serverLevel().noCollision(self,
                 self.getBoundingBox().move(flat.x * 0.65, 0.0, flat.z * 0.65));
@@ -241,8 +242,6 @@ public final class CompanionPathExecutor {
         self.xxa = 0.0F;
         self.setJumping(false);
         self.setSprinting(false);
-        if (self.onGround() && !self.getBlackboard().airLocked) {
-            preJump.cancel(self.getBlackboard());
-        }
+        if (self.onGround() && !self.getBlackboard().airLocked) { preJump.cancel(self.getBlackboard()); }
     }
 }
