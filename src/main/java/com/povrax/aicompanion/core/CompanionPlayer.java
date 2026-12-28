@@ -80,7 +80,7 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !lifeCycle.isLocked() && damage.hurt(source, amount, this::vanillaHurt);
+        return !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
     }
     @Override
     public void knockback(double strength, double x, double z) {
