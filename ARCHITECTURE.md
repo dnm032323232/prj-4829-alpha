@@ -51,7 +51,8 @@ com.povrax.aicompanion
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
 │   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
-│   ├── FollowLadderController.java # resolved-goal ladder approach, timeout and platform exit
+│   ├── FollowLadderController.java # resolved-goal ladder approach, debug, timeout and platform exit
+│   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
 │   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
 │   ├── FollowNarrowPassage.java   # 3.0-block block/2×1 center and jump/sprint guard
 │   ├── FollowRouteState.java      # passed-node, sprint-height and bounded recovery policy
@@ -144,12 +145,15 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries
   this door-aware route first and retains an open-only retry for an empty route. `FollowDoorController` performs
   `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for the resulting route nodes.
-- **FollowLadderController** — After a reachable-route failure for a resolved `groundGoal` strictly more than
-  `selfY + 1.5`, searches the `followRange` cube for the nearest climbable base and routes to it as an intermediate
-  goal. While attached, `FollowModule.climb` corrects horizontal velocity toward `ladderPos.x + 0.5`/`z + 0.5` and
-  writes `zza=1.0F`, `xxa=0.0F`, `jumping=true` without player-relative strafing. Approach, climb and exit reset
-  after 30 ticks without progress, or when `findPlatform()` is null, returning control to normal routing. Closed
-  wooden trapdoors at `ladderPos.above()` and `above(2)` are opened before the supported platform exit and route restart.
+- **FollowLadderController / FollowLadderSearch** — After a reachable-route failure for a resolved `groundGoal`
+  strictly more than `selfY + 1.5`, searches the `followRange` cube for the nearest climbable base and routes to it
+  as an intermediate goal. Approach and climb ticks publish loader-neutral debug frames so the route remains visible.
+  While attached, `FollowModule.climb` corrects horizontal velocity toward `ladderPos.x + 0.5`/`z + 0.5` and writes
+  `zza=1.0F`, `xxa=0.0F`, `jumping=true` without player-relative strafing. Approach, climb and exit reset after 30
+  ticks without progress, or when `findPlatform()` is null. The failed `ladderPos` is then ignored for exactly 60
+  ticks, including across controller resets. `FollowLadderSearch` can select a nearby second climbable base within
+  two blocks of the top for consecutive ladders instead of locking onto the same column. Closed wooden trapdoors at
+  `ladderPos.above()` and `above(2)` are opened before the supported platform exit and route restart.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
   progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
   is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps

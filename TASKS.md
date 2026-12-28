@@ -16,7 +16,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **B3** Scan only `nodeIndex..nodeIndex+2` route passages, open hand-openable blocks at 1.0–2.2 blocks before
   entry, track only blocks opened by the controller, and close them after the inflated hitbox is fully clear and
   the block center is at least 1.2 blocks away. Ladder trapdoor interaction remains direct.
-- [ ] **B4** Keep ladder debug frames visible, blacklist failed ladders for 60 ticks, and support consecutive ladders.
+- [x] **B4** Publish ladder approach/climb debug frames, ignore a failed `ladderPos` for 60 ticks after timeout or
+  a missing platform, and search for a new climbable base within two blocks of the top for consecutive ladders.
+  The cooldown survives controller resets; normal routing resumes after cancellation.
 - [ ] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
 
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
@@ -92,6 +94,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   1.0–2.2 blocks; it faces the block, calls `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem`
   with a horizontal-faced `BlockHitResult`. Upper door halves resolve to the lower half, and tracked blocks are
   closed only after the B3 hitbox/distance safeguards pass.
+- [x] **F19** `FollowLadderController` publishes approach/climb debug frames through the loader-neutral debug
+  event path. `FollowLadderSearch` ignores a failed ladder for exactly 60 ticks after a 30-tick timeout or missing
+  platform, preserves that cooldown across resets, and can select a nearby second climbable base before platform
+  exit. Consecutive ladders no longer reuse the failed column as the same ladder.
 - [x] **F15** Stair/slab support disables sprint. `FollowTraversal.stairJumpAllowed` permits jumping only when
   `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
 - [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch
