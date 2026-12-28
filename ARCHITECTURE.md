@@ -132,11 +132,13 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
   `>25°` disables sprint and multiplies horizontal velocity by `0.65` while preserving vertical velocity.
-- **FollowDoorController** — Finds closed hand-openable wooden `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock`
-  instances on the next/forward route node within 2.2 blocks; only iron doors/trapdoors are excluded. It normalizes
-  an upper door half to its lower half, faces the block, calls `swing(InteractionHand.MAIN_HAND, true)`, and invokes
-  vanilla `BlockState.useWithoutItem` with a horizontal-faced `BlockHitResult`. The interaction cooldown prevents
-  repeated clicks; no client class or silent state-only toggle is used.
+- **FollowDoorController** — Scans only `nodeIndex..nodeIndex+2` route passages for closed hand-openable wooden
+  `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. It opens them at 1.0–2.2 blocks before entry, outside
+  the block hitbox, normalizes an upper door half to its lower half, faces the block, calls
+  `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a horizontal-faced
+  `BlockHitResult`. Only blocks opened by this controller are tracked for closing: after the inflated (`0.2`) hitbox
+  is fully clear and the block center is at least 1.2 blocks away, it turns back and closes them. Ladder trapdoor
+  interaction retains its direct close-range path; no client class or silent state-only toggle is used.
 - **FollowPathEvaluator / VanillaPathfinder door routing** — `FollowPathEvaluator` explicitly maps closed
   hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
   trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries

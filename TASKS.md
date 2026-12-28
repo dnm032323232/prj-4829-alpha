@@ -13,8 +13,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
   exclusions and trapdoor-top clearance. Door-aware routing runs first so the shortest passable route can use a
   closed door directly; an empty route retains the open-only fallback.
-- [ ] **B3** Open route doors/gates at 1.0–2.2 blocks before entry and close them only after the inflated hitbox is
-  fully clear and the block center is at least 1.2 blocks away.
+- [x] **B3** Scan only `nodeIndex..nodeIndex+2` route passages, open hand-openable blocks at 1.0–2.2 blocks before
+  entry, track only blocks opened by the controller, and close them after the inflated hitbox is fully clear and
+  the block center is at least 1.2 blocks away. Ladder trapdoor interaction remains direct.
 - [ ] **B4** Keep ladder debug frames visible, blacklist failed ladders for 60 ticks, and support consecutive ladders.
 - [ ] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
 
@@ -87,9 +88,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   disables jump and sprint and replaces look-ahead/separation steering with the exact next-node `x + 0.5, z + 0.5`
   center direction; this guard takes precedence over the other jump/sprint policies.
 - [x] **F14** `FollowDoorController` handles closed hand-openable wooden doors, trapdoors and fence gates
-  (iron doors/trapdoors excluded) on the next/forward route node within 2.2 blocks. It faces the block, calls
-  `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem` with a horizontal-faced `BlockHitResult`;
-  upper door halves resolve to the lower half and the interaction cooldown prevents repeats.
+  (iron doors/trapdoors excluded). B3 limits route opening to the current/next-two-node passage window at
+  1.0–2.2 blocks; it faces the block, calls `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem`
+  with a horizontal-faced `BlockHitResult`. Upper door halves resolve to the lower half, and tracked blocks are
+  closed only after the B3 hitbox/distance safeguards pass.
 - [x] **F15** Stair/slab support disables sprint. `FollowTraversal.stairJumpAllowed` permits jumping only when
   `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
 - [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch
