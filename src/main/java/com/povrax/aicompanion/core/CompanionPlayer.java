@@ -75,12 +75,14 @@ public class CompanionPlayer extends ServerPlayer {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (lifeCycle.isLocked()) return false;
+        int previousInvulnerableTime = this.invulnerableTime;
         boolean projectileHit = source.getDirectEntity() instanceof ThrowableItemProjectile;
         boolean hurt = super.hurt(source, amount);
-        // Keep vanilla's cooldown counter: its >10 threshold provides the ten-tick i-frame.
-        Entity attacker = projectileHit ? source.getDirectEntity() : source.getEntity();
-        if (!lifeCycle.isLocked() && hurt && attacker != null) {
+        Entity attacker = source.getEntity();
+        if (!lifeCycle.isLocked() && attacker != null
+                && (hurt || projectileHit && previousInvulnerableTime == 0)) {
             knockback(0.4D, attacker.getX() - getX(), attacker.getZ() - getZ());
+            blackboard.recordKnockback(getDeltaMovement());
         } else if (hurt) {
             recordKnockback();
         }
