@@ -126,8 +126,8 @@ final class FollowDoorController {
         int end = Math.min(route.size() - 1, nodeIndex + 2);
         for (int index = start; index <= end; index++) {
             BlockPos node = route.get(index);
-            Vec3 delta = node.getBottomCenter().subtract(self.position());
-            BlockPos front = front(self.blockPosition(), node, delta);
+            BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1);
+            BlockPos front = front(previous, node, node.getBottomCenter().subtract(previous.getBottomCenter()));
             BlockPos[] candidates = {node, front};
             for (BlockPos candidate : candidates) {
                 BlockPos pos = interactionPosition(level, candidate);
