@@ -15,7 +15,6 @@ import java.util.UUID;
 
 /** Follow with hybrid Theta-star/flow navigation, Pure Pursuit and swarm separation. */
 public class FollowModule implements CompanionModule {
-    private static final float TURN_LIMIT = 45f;
     private static final double SPRINT_BEYOND = 4.0;
     private static final boolean SPRINT = true;
     private static final boolean JUMP = true;
@@ -66,14 +65,15 @@ public class FollowModule implements CompanionModule {
         publishDebug(self, target);
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             cancelPath();
-            faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+            FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             return;
         }
         if (self.isInWater()) {
             cancelPath();
             if (distance > board.followDistance + 0.05) {
                 Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
-                faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z, waterDirection.horizontalDistance());
+                FollowRotation.faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z,
+                        waterDirection.horizontalDistance());
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
@@ -110,7 +110,7 @@ public class FollowModule implements CompanionModule {
         double moveDz = moveTarget.z - selfPos.z;
         double moveHorizontal = Math.sqrt(moveDx * moveDx + moveDz * moveDz);
         if (distance > board.followDistance + 0.05 && moveHorizontal > 0.1) {
-            faceTarget(self, moveDx, moveDy, moveDz, moveHorizontal);
+            FollowRotation.faceTarget(self, moveDx, moveDy, moveDz, moveHorizontal);
             self.zza = 1.0F;
             self.xxa = 0.0F;
             PreJumpController.JumpDecision jumpDecision = preJump.tick(self,
@@ -229,22 +229,4 @@ public class FollowModule implements CompanionModule {
         self.setSprinting(false);
     }
 
-    private static void faceTarget(CompanionPlayer self, double dx, double dy, double dz, double horizontal) {
-        float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
-        float yawStep = clampDeg(wrapDeg(desiredYaw - self.getYRot()), TURN_LIMIT);
-        float pitchStep = clampDeg(desiredPitch - self.getXRot(), TURN_LIMIT);
-        self.setYRot(wrapDeg(self.getYRot() + yawStep));
-        self.setXRot(clampDeg(self.getXRot() + pitchStep, 90.0F));
-    }
-
-    private static float wrapDeg(float value) {
-        while (value > 180.0F) value -= 360.0F;
-        while (value < -180.0F) value += 360.0F;
-        return value;
-    }
-
-    private static float clampDeg(float value, float maxAbsolute) {
-        return Math.max(-maxAbsolute, Math.min(maxAbsolute, value));
-    }
 }
