@@ -6,8 +6,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
-
 /** Draggable debug window that can also render as a persistent client HUD. */
 public final class CompanionDebugScreen extends Screen {
     private static final int MIN_W = 280;
@@ -21,6 +19,7 @@ public final class CompanionDebugScreen extends Screen {
     private static int winY = 40;
     private static int winW = 380;
     private static int winH = 280;
+    private static int scrollOffset;
     private boolean dragging;
     private int resizeMask;
 
@@ -65,14 +64,10 @@ public final class CompanionDebugScreen extends Screen {
             drawButton(graphics, i);
         }
         int logTop = winY + 96;
-        graphics.fill(winX + 8, logTop, winX + winW - 8, winY + winH - 8, 0xF0081018);
-        List<String> lines = CompanionDebugLog.snapshot();
-        int visible = Math.max(1, (winH - 108) / 10);
-        int first = Math.max(0, lines.size() - visible);
-        for (int i = first; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), winX + 12, logTop + 4 + (i - first) * 10,
-                    0xFF80FF80, false);
-        }
+        int logBottom = winY + winH - 8;
+        graphics.fill(winX + 8, logTop, winX + winW - 8, logBottom, 0xF0081018);
+        scrollOffset = CompanionLogView.render(graphics, font, CompanionDebugLog.snapshot(),
+                winX + 8, logTop, winX + winW - 8, logBottom, scrollOffset);
     }
 
     private static void drawClose(GuiGraphics graphics) {
@@ -208,6 +203,20 @@ public final class CompanionDebugScreen extends Screen {
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int logTop = winY + 96;
+        int logBottom = winY + winH - 8;
+        if (mouseX >= winX + 8 && mouseX <= winX + winW - 8
+                && mouseY >= logTop && mouseY <= logBottom) {
+            int visible = CompanionLogView.visibleLines(logTop, logBottom);
+            scrollOffset = CompanionLogView.scroll(scrollOffset, scrollY,
+                    CompanionDebugLog.snapshot().size(), visible);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
