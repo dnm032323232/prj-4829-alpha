@@ -4,9 +4,8 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Holds the take-off yaw in shared state and applies reverse throttle until landing or water. */
+/** Tracks take-off yaw and air-lock state; FollowModule owns the resulting inputs. */
 public final class AirControlController {
-    private static final float AIR_THROTTLE = -1.0F;
 
     public void lock(CompanionBlackboard board, Vec3 direction) {
         if (direction.horizontalDistanceSqr() < 1.0E-6) {
@@ -21,17 +20,12 @@ public final class AirControlController {
         return board.airLocked;
     }
 
-    /** Returns true while the active controller owns air inputs. */
+    /** Returns true while air control remains active; FollowModule applies its inputs. */
     public boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         if (!shouldHold(board.airLocked, self.onGround(), self.isInWater())) {
             cancel(board);
             return false;
         }
-        self.setYRot(board.airLockedYaw);
-        self.xxa = 0.0F;
-        self.yya = 0.0F;
-        self.zza = AIR_THROTTLE;
-        self.setSprinting(false);
         return true;
     }
 
