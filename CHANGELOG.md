@@ -32,7 +32,8 @@
 ### Doğrulama (Verification)
 - Exact-head Actions build/test runs passed for `2f26445`/`52349167704`, `d27b8d2`/`52349415595`,
   `60af442`/`52349657697`, `2d537de`/`52349836478`, `9b712b1`/`52350080790`, `a87bf99`/`52350305828`,
-  `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, and `fd69766`/`52351314232`.
+  `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, `fd69766`/`52351314232`,
+  and `21cc100`/`52352023224` (including air-control head tracking).
   Documentation heads are verified separately. CI does not establish GameTest, dedicated-server runtime, or in-game
   approval; those validations remain separate.
 
