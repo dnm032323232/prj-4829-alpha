@@ -33,7 +33,7 @@ public final class CompanionPathExecutor {
         if (newPath.equals(path) && newGoal.equals(goal)) {
             return true;
         }
-        if (hasPath() && !safeToCancel(self)) {
+        if (hasRoute() && !safeToCancel(self)) {
             return false;
         }
         path = List.copyOf(newPath);
@@ -63,7 +63,7 @@ public final class CompanionPathExecutor {
     }
     public boolean cancel(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
-        if ((hasPath() || activeTransition != null || preJump.isPending() || preJump.isAirLocked(board))
+        if ((hasRoute() || activeTransition != null || preJump.isPending() || preJump.isAirLocked(board))
                 && !safeToCancel(self)) {
             return false;
         }
