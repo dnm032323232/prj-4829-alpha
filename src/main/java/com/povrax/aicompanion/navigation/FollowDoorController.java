@@ -7,16 +7,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Performs one vanilla player-like interaction for a closed door on the follow route. */
+/** Performs one vanilla player-like interaction for an openable block on the follow route. */
 final class FollowDoorController {
     static final long COOLDOWN_TICKS = 20;
-    private static final float HEAD_YAW_LIMIT = 55.0F;
+    static final double INTERACTION_DISTANCE = 2.2;
     private BlockPos lastInteraction;
     private long lastInteractionTick = Long.MIN_VALUE;
 
@@ -28,9 +29,10 @@ final class FollowDoorController {
         }
         BlockState state = self.serverLevel().getBlockState(pos);
         Vec3 center = pos.getCenter();
-        faceDoor(self, center);
+        faceBlock(self, center);
         self.swing(InteractionHand.MAIN_HAND, true);
-        state.useWithoutItem(self.serverLevel(), self, new BlockHitResult(center, Direction.UP, pos, false));
+        Direction face = horizontalFace(center, self.position());
+        state.useWithoutItem(self.serverLevel(), self, new BlockHitResult(center, face, pos, false));
         lastInteraction = pos.immutable();
         lastInteractionTick = tick;
         return true;
@@ -42,7 +44,7 @@ final class FollowDoorController {
         BlockPos[] candidates = {next, front};
         for (BlockPos candidate : candidates) {
             BlockPos pos = interactionPosition(level, candidate);
-            if (pos != null && canInteract(level, pos)) {
+            if (pos != null && canInteract(self, level, pos)) {
                 return pos;
             }
         }
@@ -64,18 +66,47 @@ final class FollowDoorController {
         return candidate;
     }
 
-    private static boolean canInteract(ServerLevel level, BlockPos pos) {
-        if (!level.isLoaded(pos)) {
+    private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && withinRange(self.position(), pos, INTERACTION_DISTANCE)
+                && isClosedOpenable(level.getBlockState(pos));
+    }
+
+    static boolean isClosedOpenable(BlockState state) {
+        if (!isOpenable(state)) {
             return false;
         }
-        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof DoorBlock) {
+            return !state.getValue(DoorBlock.OPEN);
+        }
+        if (state.getBlock() instanceof TrapDoorBlock) {
+            return !state.getValue(TrapDoorBlock.OPEN);
+        }
+        return !state.getValue(FenceGateBlock.OPEN);
+    }
+
+    /** Iron doors/trapdoors are excluded; all other supported types use vanilla hand interaction. */
+    static boolean isOpenable(BlockState state) {
         if (state.is(Blocks.IRON_DOOR) || state.is(Blocks.IRON_TRAPDOOR)) {
             return false;
         }
         if (state.getBlock() instanceof DoorBlock door) {
-            return !state.getValue(DoorBlock.OPEN) && door.type().canOpenByHand();
+            return door.type().canOpenByHand();
         }
-        return state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN);
+        return state.getBlock() instanceof TrapDoorBlock || state.getBlock() instanceof FenceGateBlock;
+    }
+
+    static boolean withinRange(Vec3 playerPos, BlockPos pos, double range) {
+        return playerPos.distanceToSqr(pos.getCenter()) <= range * range;
+    }
+
+    /** The hit face points from the block toward the player and is always horizontal. */
+    static Direction horizontalFace(Vec3 center, Vec3 playerPos) {
+        double dx = playerPos.x - center.x;
+        double dz = playerPos.z - center.z;
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            return dx >= 0.0 ? Direction.EAST : Direction.WEST;
+        }
+        return dz >= 0.0 ? Direction.SOUTH : Direction.NORTH;
     }
 
     static BlockPos front(BlockPos self, BlockPos next, Vec3 direction) {
@@ -102,7 +133,7 @@ final class FollowDoorController {
         return elapsed >= 0 && elapsed < COOLDOWN_TICKS;
     }
 
-    private static void faceDoor(CompanionPlayer self, Vec3 center) {
+    private static void faceBlock(CompanionPlayer self, Vec3 center) {
         Vec3 delta = center.subtract(self.getEyePosition());
         double horizontal = Math.hypot(delta.x, delta.z);
         if (horizontal <= 1.0E-6) {
@@ -110,15 +141,9 @@ final class FollowDoorController {
         }
         float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
         float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
-        float relative = wrapDeg(yaw - self.yBodyRot);
-        relative = Math.max(-HEAD_YAW_LIMIT, Math.min(HEAD_YAW_LIMIT, relative));
-        self.setYHeadRot(wrapDeg(self.yBodyRot + relative));
-        self.setXRot(Math.max(-55.0F, Math.min(55.0F, pitch)));
-    }
-
-    private static float wrapDeg(float value) {
-        while (value > 180.0F) value -= 360.0F;
-        while (value < -180.0F) value += 360.0F;
-        return value;
+        self.setYRot(yaw);
+        self.yBodyRot = yaw;
+        self.yHeadRot = yaw;
+        self.setXRot(pitch);
     }
 }
