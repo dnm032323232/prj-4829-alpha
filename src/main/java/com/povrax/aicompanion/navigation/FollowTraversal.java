@@ -138,9 +138,10 @@ public final class FollowTraversal {
         BlockPos origin = self.blockPosition();
         Vec3 direction = next.getBottomCenter().subtract(self.position());
         BlockPos front = FollowDoorController.front(origin, next, direction);
-        // Include both the front block and its collision-backed ceiling for 2×1 entries.
+        // Include a solid front block (not a traversable step) and its ceiling for 2×1 entries.
         if (hasLowCeiling(level, origin) || hasLowCeiling(level, next)
-                || hasCollision(level, front) || hasCollision(level, front.above(2))) {
+                || (next.getY() <= self.getY() + 0.1 && hasSolidFront(level, front))
+                || hasCollision(level, front.above(2))) {
             return true;
         }
         for (BlockPos candidate : new BlockPos[]{origin, next, front}) {
@@ -155,6 +156,10 @@ public final class FollowTraversal {
 
     private static boolean isDoorway(BlockState state) {
         return state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock;
+    }
+
+    private static boolean hasSolidFront(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos) && !isStairOrSlab(level.getBlockState(pos));
     }
 
     static boolean isStairOrSlab(ServerLevel level, BlockPos pos) {
