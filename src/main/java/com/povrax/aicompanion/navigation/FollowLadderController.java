@@ -20,6 +20,7 @@ final class FollowLadderController {
     private final FollowLadderProgress progress = new FollowLadderProgress();
     private final FollowLadderSearch ladderSearch = new FollowLadderSearch();
     private BlockPos ladderPos;
+    private BlockPos previousLadderPos;
     private BlockPos platformPos;
     private boolean climbing;
     private boolean restart;
@@ -42,8 +43,9 @@ final class FollowLadderController {
         if (climbing) return tickClimb(self, target);
         if (ladderPos != null) return tickApproach(self, target);
         BlockPos attached = attachedLadder(self);
-        if (attached != null && isHigherTarget(self.getY(), groundGoal.getY())) {
+        if (attached != null && canAttach(self, attached) && isHigherTarget(self.getY(), groundGoal.getY())) {
             ladderPos = attached;
+            previousLadderPos = null;
             climbing = true;
             progress.reset();
             route = pathfinder.calculate(self, groundGoal);
@@ -58,6 +60,7 @@ final class FollowLadderController {
                 board.followRange, null, tick);
         if (base == null) return false;
         ladderPos = base;
+        previousLadderPos = null;
         resetApproach();
         progress.reset();
         return tickApproach(self, target);
@@ -65,8 +68,9 @@ final class FollowLadderController {
 
     private boolean tickApproach(CompanionPlayer self, ServerPlayer target) {
         BlockPos attached = attachedLadder(self);
-        if (attached != null && FollowLadderSearch.isSameLadder(self.serverLevel(), attached, ladderPos)) {
+        if (attached != null && canAttach(self, attached)) {
             ladderPos = attached;
+            previousLadderPos = null;
             climbing = true;
             progress.reset();
             return tickClimb(self, target);
@@ -124,13 +128,21 @@ final class FollowLadderController {
 
     private boolean tickClimb(CompanionPlayer self, ServerPlayer target) {
         BlockPos attached = attachedLadder(self);
-        if (attached != null) ladderPos = attached;
+        if (attached != null && canAttach(self, attached)) ladderPos = attached;
         doorController.tickTrapdoorAt(self, ladderPos.above());
         doorController.tickTrapdoorAt(self, ladderPos.above(2));
         if (!FollowLadderSearch.isClimbable(self.serverLevel(), ladderPos.above())) {
+            BlockPos platform = ladderSearch.findPlatform(self, target, ladderPos);
+            if (platform != null) {
+                platformPos = platform;
+                climbing = false;
+                progress.reset();
+                return tickExit(self);
+            }
             long tick = self.serverLevel().getServer().getTickCount();
             BlockPos nextBase = ladderSearch.findNextBase(self.serverLevel(), ladderPos, self.position(), tick);
             if (nextBase != null) {
+                previousLadderPos = ladderPos;
                 ladderPos = nextBase;
                 climbing = false;
                 platformPos = null;
@@ -138,16 +150,9 @@ final class FollowLadderController {
                 resetApproach();
                 return tickApproach(self, target);
             }
-            BlockPos platform = ladderSearch.findPlatform(self, target, ladderPos);
-            if (platform == null) {
-                ignoreLadder(self);
-                reset();
-                return false;
-            }
-            platformPos = platform;
-            climbing = false;
-            progress.reset();
-            return tickExit(self);
+            ignoreLadder(self);
+            reset();
+            return false;
         }
         FollowModule.climb(self, ladderPos);
         return true;
@@ -162,6 +167,7 @@ final class FollowLadderController {
                 && Math.abs(self.getY() - platformPos.getY()) <= 0.65) {
             restart = true;
             ladderPos = null;
+            previousLadderPos = null;
             platformPos = null;
             climbing = false;
             resetApproach();
@@ -169,6 +175,13 @@ final class FollowLadderController {
             return false;
         }
         return true;
+    }
+
+    private boolean canAttach(CompanionPlayer self, BlockPos attached) {
+        long tick = self.serverLevel().getServer().getTickCount();
+        if (ladderSearch.isIgnored(attached, tick)) return false;
+        return previousLadderPos == null
+                || !FollowLadderSearch.isSameLadder(self.serverLevel(), attached, previousLadderPos);
     }
 
     private static BlockPos attachedLadder(CompanionPlayer self) {
@@ -223,6 +236,7 @@ final class FollowLadderController {
         progress.reset();
         pathfinder.cancel();
         ladderPos = null;
+        previousLadderPos = null;
         platformPos = null;
         climbing = false;
         restart = false;
