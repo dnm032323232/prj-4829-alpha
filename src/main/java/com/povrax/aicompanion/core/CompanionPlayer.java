@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -23,6 +22,7 @@ public class CompanionPlayer extends ServerPlayer {
     private static final byte ALL_SKIN_LAYERS = 0x7F;
     private final CompanionBlackboard blackboard = new CompanionBlackboard();
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
+    private final CompanionDamageController damage = new CompanionDamageController(this);
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
@@ -49,6 +49,12 @@ public class CompanionPlayer extends ServerPlayer {
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
     public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
+    @Override
+    protected void markHurt() {
+        if (damage.allowEffects()) super.markHurt();
+    }
+    void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
+    boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
     public void stopCompanionMotion() {
         zza = 0.0F;
         xxa = 0.0F;
@@ -56,7 +62,7 @@ public class CompanionPlayer extends ServerPlayer {
         setSprinting(false);
         setDeltaMovement(Vec3.ZERO);
     }
-    private void recordKnockback() {
+    void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
         knockbackRestorePending = true;
         zza = 0.0F;
@@ -74,24 +80,11 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (lifeCycle.isLocked()) return false;
-        int previousInvulnerableTime = this.invulnerableTime;
-        boolean projectileHit = source.getDirectEntity() instanceof ThrowableItemProjectile;
-        boolean hurt = super.hurt(source, amount);
-        Entity attacker = source.getEntity();
-        if (!lifeCycle.isLocked() && attacker != null
-                && (hurt || projectileHit && previousInvulnerableTime == 0)) {
-            knockback(0.4D, attacker.getX() - getX(), attacker.getZ() - getZ());
-            blackboard.recordKnockback(getDeltaMovement());
-        } else if (hurt) {
-            recordKnockback();
-        }
-        lifeCycle.afterHurt(hurt);
-        return hurt;
+        return !lifeCycle.isLocked() && damage.hurt(source, amount, this::vanillaHurt);
     }
     @Override
     public void knockback(double strength, double x, double z) {
-        if (lifeCycle.isLocked()) return;
+        if (lifeCycle.isLocked() || !damage.allowEffects()) return;
         super.knockback(strength, x, z);
         recordKnockback();
         lifeCycle.afterKnockback();
