@@ -41,6 +41,7 @@ public class FollowModule implements CompanionModule {
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
+            preJump.cancel();
             return;
         }
         ServerPlayer target = board.followTarget;
@@ -63,6 +64,12 @@ public class FollowModule implements CompanionModule {
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
         publishDebug(self, target);
+        if (preJump.isAirLocked()) {
+            preJump.tick(self, null);
+            if (preJump.isAirLocked()) {
+                return;
+            }
+        }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             cancelPath();
             FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
