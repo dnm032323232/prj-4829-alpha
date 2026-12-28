@@ -16,7 +16,7 @@ public class FollowRouteStateTest {
         Vec3 ahead = new Vec3(0.5, 0.0, 0.0);
         assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2, passed, ahead));
         assertFalse(FollowRouteState.shouldAdvancePassedNode(1, 2, passed, ahead));
-        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2, ahead, passed));
+        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2, passed, passed));
         assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2,
                 new Vec3(-1.8, 0.0, 0.0), ahead));
     }
