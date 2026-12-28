@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Synchronous vanilla pathfinding over a live server region, with immutable route snapshots. */
 public final class VanillaPathfinder {
@@ -23,6 +24,7 @@ public final class VanillaPathfinder {
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     static final int MAX_VISITED_NODES = 4000;
     private static final int REACH_RANGE = 1;
+    private static final int GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
 
     private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
@@ -32,6 +34,7 @@ public final class VanillaPathfinder {
     private Mob proxy;
     private List<BlockPos> route = List.of();
     private boolean routeReachable;
+    private BlockPos lastGoal;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
 
@@ -51,14 +54,16 @@ public final class VanillaPathfinder {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
             routeLevel = level;
+            lastGoal = null;
             lastTargetPosition = null;
             lastRefreshTick = Long.MIN_VALUE;
         }
         long tick = level.getServer().getTickCount();
-        BlockPos goal = target.blockPosition();
+        BlockPos goal = resolveGroundGoal(level, target);
         Vec3 targetPosition = target.position();
-        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick)) {
+        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick) || !goal.equals(lastGoal)) {
             route = calculate(self, goal);
+            lastGoal = goal;
             lastTargetPosition = targetPosition;
             lastRefreshTick = tick;
             CompanionDebugEvents.log("VanillaPathfinder",
@@ -66,6 +71,27 @@ public final class VanillaPathfinder {
         }
         publish(self, target);
         return route;
+    }
+
+    /** Resolve an airborne player to the standing position above the first collidable support below. */
+    public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
+        BlockPos targetPos = target.blockPosition();
+        boolean airborne = !target.onGround() && !target.isInWater();
+        return resolveGroundGoal(targetPos, airborne, pos -> level.isLoaded(pos)
+                && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+    }
+
+    static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
+        if (!airborne) {
+            return target;
+        }
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
+            BlockPos candidate = target.below(distance);
+            if (solidGround.apply(candidate)) {
+                return candidate.above();
+            }
+        }
+        return target;
     }
 
     /** Calculate one path on the server thread; the proxy is deliberately never added to the level. */
@@ -129,6 +155,7 @@ public final class VanillaPathfinder {
     public void cancel() {
         route = List.of();
         routeReachable = false;
+        lastGoal = null;
         lastTargetPosition = null;
         lastRefreshTick = Long.MIN_VALUE;
         proxy = null;

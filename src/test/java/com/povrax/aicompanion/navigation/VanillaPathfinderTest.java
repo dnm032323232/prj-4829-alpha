@@ -47,6 +47,23 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void airborneGoalResolvesToFirstSolidGroundAbove() {
+        BlockPos target = new BlockPos(4, 80, -2);
+        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 72);
+        assertEquals(new BlockPos(4, 73, -2), goal);
+    }
+
+    @Test
+    public void groundGoalHonorsDepthAndLeavesGroundedOrMissingGoalsUnchanged() {
+        BlockPos target = new BlockPos(0, 40, 0);
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, false, pos -> true));
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> false));
+        BlockPos deepest = VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 8);
+        assertEquals(new BlockPos(0, 9, 0), deepest);
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 7));
+    }
+
+    @Test
     public void routeSnapshotCopiesMutablePositionsAndCannotBeChanged() {
         BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
         List<BlockPos> source = new ArrayList<>();
