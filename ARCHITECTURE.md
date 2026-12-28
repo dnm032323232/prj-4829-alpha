@@ -6,9 +6,9 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
 > **Güncel durum — 2026-12-27:** Paket ağacındaki navigation listesi ve sınıf sorumluluklarındaki
-> `FollowModule`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir. Aşağıdaki eski
-> executor/Theta*/A* ve `>4.0` sprint / collision-jump / hız ölçekli su look-ahead anlatımları tarihsel kayıttır;
-> güncel davranış için bu dosyadaki güncel navigation kurallarını kullanın.
+> `FollowModule`/`FollowSteering`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir.
+> Aşağıdaki eski executor/Theta*/A* ve `>4.0` sprint / collision-jump / hız ölçekli su look-ahead
+> anlatımları tarihsel kayıttır; güncel davranış için bu dosyadaki güncel navigation kurallarını kullanın.
 
 ## Paket Yapısı
 ```
@@ -45,6 +45,7 @@ com.povrax.aicompanion
 │   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
 │   ├── FollowModule.java        # synchronous route ownership and every movement input
+│   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── VanillaPathfinder.java   # synchronous vanilla PathFinder and immutable route snapshots
 │   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
 │   ├── FollowProximityController.java # close-range hysteresis and damping
@@ -108,6 +109,13 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous `VanillaPathfinder` route, `nodeIndex`,
   proximity holding, stuck recovery and all movement inputs. The pathfinder uses vanilla `PathFinder` on the server
   thread and publishes immutable route snapshots; cross-level changes cancel the old route.
+- **FollowSteering** — Selects the farthest same-plane, collision-clear node in the `nodeIndex..nodeIndex+3`
+  window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
+  owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
+  `>25°` disables sprint and multiplies horizontal velocity by `0.65` while preserving vertical velocity.
+- **HazardEvaluator edge guard** — `isNearDropEdge(CompanionPlayer)` checks the forward and left/right support
+  columns one block away for drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), a nearby
+  edge suppresses jump and sprint; the check is stateless, so normal movement resumes after the edge.
 - **AirControlController** — Stores take-off yaw and air-lock state only. `FollowModule.applyAirControl` writes forward
   `zza = 1.0F`; there is no reverse-throttle/air-brake input path. The separate stuck `recover` backward input is
   intentionally unchanged.
@@ -117,6 +125,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
   higher than `selfY + 0.1` OR within the `1.25`-block pre-jump range. Sprint requires an active route, target horizontal
   distance `>4.5`, `onGround()`, not in water, no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables it.
+  The sharp-turn and flat-route edge guards can additionally disable sprint, and the edge guard can disable jump.
 - **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
   bounded facing, hazard/drop checks and 0.8-block horizontal separation respectively.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
@@ -204,8 +213,11 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 ## Doğrulama Durumu
 - Güncel navigation/debug code head'leri: `d784ad8` run `52314727182`, `3e505f4` run `52314935798`,
   `4d6ae2d` run `52315175257`, `4c14bb5` run `52315936809`, `eacdee0` run `52316217717`,
-  `56eb525` run `52316557320`, `e9e0712` run `52316738686`, `3684e10` run `52317021891` ve
+  `56eb525` run `52316557320`, `e9e0712` run `52316738686`, `3684e10` run `52317021891`,
   `5da5fc1` run `52317188475` ve `c693eb3` run `52317876273`; her biri exact-head Actions `build`/`test` başarılıydı.
+- Follow look-ahead/edge-safety head'leri: `54ac225` run `52326971936`, `792dcda` run `52327212985`,
+  `80d4052` run `52327467899`, `30049d8` run `52327937272` ve `0fad963` run `52328102577`;
+  her biri exact-head Actions `build`/`test` başarılıydı. Documentation-only heads ayrıca exact-head CI'da doğrulanır.
 - CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
 - Aşağıdaki eski graph/executor kayıtları tarihseldir; kaldırılan sınıfların güncel mimariyi temsil ettiğini göstermez.
 - Graph-only route `2f76cc9`: Actions run `52243548646` / job `161558321208`, build pass (42s).
@@ -251,5 +263,5 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
-  gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, hazard/drop avoidance
-  ve async pathfinding.
+  gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, look-ahead target choice,
+  sharp-turn braking, cliff-edge jump/sprint suppression and recovery, hazard/drop avoidance ve async pathfinding.

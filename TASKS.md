@@ -18,13 +18,24 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   A double starting at `HIDDEN` opens Debug without a special console mode.
 - [x] **F5** `DebugWorldRenderer` uses `ROUTE_WIDTH = 7.0F`, bright magenta/cyan routes, a bright box at every route
   `BlockPos.getCenter()`, a bright yellow active-goal frame, and a thin companion-eye-to-target-player line.
+- [x] **F6** `FollowSteering` inspects `nodeIndex..min(route.size()-1, nodeIndex+3)`, considers only nodes within
+  `0.1` of `selfY` with a collision-clear direct line, and selects the farthest clear node's `getBottomCenter()`
+  as the steering target. `nodeIndex` advancement remains tied to the active/next route node.
+- [x] **F7** The shortest wrapped requested-yaw/current-yaw difference `>25°` disables sprint and damps `vx` and
+  `vz` by `0.65` for that tick; vertical velocity and the separate backward stuck-recovery input remain unchanged.
+- [x] **F8** `HazardEvaluator.isNearDropEdge(CompanionPlayer)` checks forward/left/right support columns one block
+  away for drops `>2` blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are suppressed near the
+  edge; the stateless guard restores normal flow after the edge.
 - [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
   `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
-  `c693eb3`/`52317876273`.
-- [ ] In-game movement, water exit, F9 focus, and 3D rendering validation remains separate. CI is not GameTest,
-  dedicated-server runtime, or user in-game approval.
+  `c693eb3`/`52317876273`. Follow look-ahead/edge-safety exact-head runs also passed for `54ac225`/`52326971936`,
+  `792dcda`/`52327212985`, `80d4052`/`52327467899`, `30049d8`/`52327937272`, and `0fad963`/`52328102577`.
+  `HazardEvaluatorTest` and the new look-ahead/brake cases cover the pure policy boundaries.
+- [ ] In-game movement, look-ahead target choice, sharp-turn braking, cliff-edge suppression/recovery, water exit,
+  F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime, or
+  user in-game approval.
 
 > **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
