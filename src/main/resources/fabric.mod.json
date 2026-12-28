@@ -18,7 +18,8 @@
     ]
   },
   "mixins": [
-    "aicompanion.mixins.json"
+    "aicompanion.mixins.json",
+    "aicompanion.client.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.5",

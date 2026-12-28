@@ -1,14 +1,11 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "com.povrax.aicompanion",
+  "package": "com.povrax.aicompanion.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "mixin.PlayerListMixin",
-    "mixin.LivingEntityMixin"
-  ],
-  "client": [
-    "client.mixin.PlayerInfoMixin"
+    "PlayerListMixin",
+    "LivingEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
