@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
@@ -25,7 +26,9 @@ public class FollowModule implements CompanionModule {
     private SwarmFlowField.FlowField flow;
     private int cacheCooldown;
     private int flowCooldown;
+    private int debugTick;
     private boolean pathActive;
+    private List<BlockPos> debugPath = List.of();
 
     @Override
     public int priority() {
@@ -57,6 +60,7 @@ public class FollowModule implements CompanionModule {
         double dz = targetPos.z - selfPos.z;
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
+        publishDebug(self, target);
         if (self.isInWater()) {
             cancelPath();
             if (distance > board.followDistance + 0.05) {
@@ -118,6 +122,7 @@ public class FollowModule implements CompanionModule {
         }
         long tick = self.serverLevel().getServer().getTickCount();
         List<BlockPos> path = pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick);
+        debugPath = path;
         pathActive = true;
         Vec3 direction = steering.steer(self.position(), path, this::whiskerBlocked);
         if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
@@ -128,6 +133,17 @@ public class FollowModule implements CompanionModule {
             direction = flow.direction(self.blockPosition());
         }
         return addSeparation(self, direction);
+    }
+
+    private void publishDebug(CompanionPlayer self, ServerPlayer target) {
+        Vec3 eye = self.getEyePosition();
+        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
+                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
+                target.position(), debugPath, eye, eye.add(self.getLookAngle().scale(8.0))));
+        if (debugTick++ % 20 == 0) {
+            CompanionDebugEvents.log("FollowModule", "route=" + debugPath.size()
+                    + " pathActive=" + pathActive);
+        }
     }
 
     private boolean whiskerBlocked(Vec3 origin, Vec3 direction, double distance) {
@@ -164,6 +180,7 @@ public class FollowModule implements CompanionModule {
             pathActive = false;
         }
         flow = null;
+        debugPath = List.of();
         cache = null;
         cacheCooldown = 0;
         flowCooldown = 0;

@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import net.minecraft.core.BlockPos;
 
 import java.util.List;
@@ -43,6 +44,7 @@ public final class ThetaStarPathfinder {
             BlockPos segmentGoal = segmentGoal(cache, start, goal, segmentLength);
             lastRequestTick = tick;
             if (segmentGoal != null) {
+                CompanionDebugEvents.log("ThetaStarPathfinder", "request start=" + start + " goal=" + segmentGoal);
                 long id = ++requestSerial;
                 lastStart = start.immutable();
                 lastGoal = goal.immutable();
@@ -119,6 +121,7 @@ public final class ThetaStarPathfinder {
             currentPath = result.path();
             bestSoFar = result.bestSoFar();
             pending = false;
+            CompanionDebugEvents.log("ThetaStarPathfinder", "completed nodes=" + currentPath.size());
         }
     }
 

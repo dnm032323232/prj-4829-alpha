@@ -17,15 +17,25 @@ public final class CompanionDebugScreen extends Screen {
     public static boolean companion3d;
     public static boolean player3d;
 
-    private int winX = 40;
-    private int winY = 40;
-    private int winW = 380;
-    private int winH = 280;
+    private static int winX = 40;
+    private static int winY = 40;
+    private static int winW = 380;
+    private static int winH = 280;
     private boolean dragging;
     private int resizeMask;
 
     public CompanionDebugScreen() {
-        super(Component.literal("Companion Debug"));
+        super(Component.literal("3D Companion DEBUG"));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // Keep the world visible behind the non-pausing debug window.
     }
 
     @Override
@@ -33,7 +43,7 @@ public final class CompanionDebugScreen extends Screen {
         super.render(graphics, mouseX, mouseY, delta);
         graphics.fill(winX, winY, winX + winW, winY + winH, 0xF0101010);
         graphics.fill(winX, winY, winX + winW, winY + TITLE_H, 0xF0303030);
-        graphics.drawString(font, "Companion Debug", winX + 8, winY + 7, 0xFFFFFFFF, false);
+        graphics.drawString(font, "3D Companion DEBUG", winX + 8, winY + 7, 0xFFFFFFFF, false);
         for (int i = 0; i < 4; i++) {
             drawButton(graphics, i);
         }
@@ -169,7 +179,11 @@ public final class CompanionDebugScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_F9 || keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == GLFW.GLFW_KEY_F9) {
+            DebugKeyHandler.toggle(minecraft);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             DebugKeyHandler.close(minecraft);
             return true;
         }

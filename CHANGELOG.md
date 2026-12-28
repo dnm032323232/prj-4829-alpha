@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## v0.2.1 debug UI / 3D (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Non-pausing `CompanionDebugScreen` ve çift F9 (400 ms) ile açılan translucent `CompanionConsoleScreen`;
+  pencere geometrisi screen örnekleri arasında korunur, perde alt kenarından sürüklenebilir.
+- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `ThetaStarPathfinder`,
+  `CompanionPlayer` kaynaklı canlı log event'leri.
+- Loader-neutral `CompanionDebugEvents` ve client-only `CompanionDebugBridge`; common/navigation
+  kodunda client import'u yoktur.
+- `WorldRenderEvents.AFTER_TRANSLUCENT` ile kamera-relative companion/player hitbox, rota, trail
+  ve view-ray çizimi; player modu client world oyuncularını kullanır.
+
+### Düzeltilenler (Fixed)
+- Vanilla `Screen.renderBackground()` blur/menu karartması devre dışı bırakılarak dünya görünürlüğü
+  ve non-pausing davranış korunur.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings ve mevcut Fabric API bağımlılıkları korunur;
+  client/core ayrımı ve 250/150 satır sınırları gözetilir.
+
+### Doğrulama (Verification)
+- Yerel source/API kontrolleri yapıldı; bu revision için gerçek Gradle/CI build ve in-game
+  F9/drag/log/3D doğrulaması henüz tamamlanmadı. GameTest ayrı kullanıcı onayı gerektirir;
+  runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 command + knockback fix (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

@@ -48,7 +48,7 @@ public class CompanionPlayer extends ServerPlayer {
     }
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
-    public void markCompanionHurt() { markHurt(); }
+    public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
     public void stopCompanionMotion() {
         zza = 0.0F;
         xxa = 0.0F;

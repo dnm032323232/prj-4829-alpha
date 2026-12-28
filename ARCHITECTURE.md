@@ -15,7 +15,16 @@ com.povrax.aicompanion
 │   ├── CompanionBlackboard.java # ortak durum (busyWithCombat, state, hedef, ...)
 │   ├── CompanionManager.java    # isim/UUID kaydı ve AI pipeline
 │   ├── CompanionLifeCycle.java # hasar/ölüm durumu ve kesin server-tick kaldırımı
-│   └── CompanionPersistentState.java # companion-only stats/advancements
+│   ├── CompanionPersistentState.java # companion-only stats/advancements
+│   └── CompanionDebugEvents.java # loader-neutral log/frame events; no client imports
+├── client
+│   ├── AiCompanionClientMod.java # F9 keybinding + AFTER_TRANSLUCENT registration
+│   ├── CompanionDebugScreen.java # persistent, non-pausing draggable debug window
+│   ├── CompanionConsoleScreen.java # double-F9 translucent curtain + Copy/Clear
+│   ├── CompanionDebugLog.java # bounded thread-safe client log buffer
+│   ├── CompanionDebugBridge.java # immutable client snapshots and 64-point trails
+│   ├── DebugKeyHandler.java # single/double-F9 state machine (400 ms)
+│   └── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
 ├── spawn
 │   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
 │   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
@@ -45,6 +54,10 @@ com.povrax.aicompanion
 
 ## Sınıf Sorumlulukları (1 satır)
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
+- **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.
+- **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding ve `AFTER_TRANSLUCENT` renderer kaydını yönetir.
+- **CompanionDebugScreen / CompanionConsoleScreen** — Non-pausing pencere ve yarı saydam üst perde; geometri screen örnekleri arasında korunur, perde alt kenarından yeniden boyutlanır.
+- **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot/trail kopya; kamera-relative hitbox, rota, trail ve view-ray çizimi yapar. Oyuncu modu client world oyuncularını kullanır.
 - **CompanionModule** — `tick(blackboard, player)` sözleşmesi; her modül tek yetenek.
 - **CompanionBlackboard** — Modüller arası paylaşılan durum (busyWithCombat, state, target, followRange…).
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.

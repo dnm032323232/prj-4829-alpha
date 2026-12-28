@@ -4,6 +4,15 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## v0.2.1 debug UI / 3D — Step 1 implementation; CI/runtime pending
+- [x] **D1** Non-pausing debug window and curtain; static window geometry, single-F9 toggle and double-F9 within 400 ms.
+- [x] **D2** Curtain bottom-edge resizing plus Copy/Clear; vanilla menu background is suppressed so the world stays visible.
+- [x] **D3** Loader-neutral `CompanionDebugEvents` + client-only `CompanionDebugBridge`; no client imports in core/navigation/command/spawn.
+- [x] **D4** Live logs from `FollowModule`, `ThetaStarPathfinder`, and `CompanionPlayer`; bounded log buffer.
+- [x] **D5** `WorldRenderEvents.AFTER_TRANSLUCENT` camera-relative hitboxes, routes, trails, and view rays for companion/player modes.
+- [ ] Real Gradle/CI build for this revision; in-game F9, dragging, log, and 3D rendering validation remain separate.
+- [ ] GameTest remains subject to separate user approval; no runtime completion is claimed.
+
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
 - [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
 - [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)
