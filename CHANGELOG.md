@@ -17,6 +17,9 @@
   `<1.8`. Sprint is suppressed when either of the next two nodes differs in height by more than `0.1`.
 - Stair/drop recovery steers to the next node center with jumping enabled; after 10 stationary recovery ticks it
   advances an available node or clears the route.
+- Normal one-block front obstacles no longer suppress jumping as false narrow passages. Near-player movement now
+  disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
+  routes use automatic sprint-jump.
 - Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks, with a
   main-hand swing and horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. Closed trapdoors
   and fence gates retain the open-route-first fallback, and the 3.0-block passage guard suppresses jump/sprint and
