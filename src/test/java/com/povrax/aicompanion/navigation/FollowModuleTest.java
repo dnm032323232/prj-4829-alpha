@@ -56,6 +56,15 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void softPitchLooksUpAndDownWithBoundedSteps() {
+        assertEquals(-18.0F, FollowRotation.softPitch(0.0F, 2.0, 1.0), 0.001F);
+        assertEquals(18.0F, FollowRotation.softPitch(0.0F, -2.0, 1.0), 0.001F);
+        assertEquals(-45.0F, FollowRotation.softPitch(-40.0F, 10.0, 0.0), 0.001F);
+        assertEquals(45.0F, FollowRotation.softPitch(40.0F, -10.0, 0.0), 0.001F);
+        assertTrue(FollowRotation.CLOSE_RANGE_PITCH_STEP == 18.0F);
+    }
+
+    @Test
     public void lookAheadUsesFarthestCleanNodeWithinThreeNodes() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0), new BlockPos(4, 64, 0),
