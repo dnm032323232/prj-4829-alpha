@@ -34,6 +34,14 @@ public final class FollowTraversal {
         return waterDepth > 0.0 && waterDepth <= WATERLINE_DEPTH ? 0.0F : desiredPitch;
     }
 
+    /** Whether this water tick must hold jump to reach the surface or clear a collision. */
+    public static boolean shouldSurface(CompanionPlayer self, boolean waterExit) {
+        return self.isUnderWater()
+                || self.getFluidHeight(FluidTags.WATER) > WATERLINE_DEPTH
+                || waterExit
+                || self.horizontalCollision;
+    }
+
     /** Aim from a speed-scaled look-ahead point so water turns start before overshoot. */
     public static Vec3 waterTurnDirection(CompanionPlayer self, Vec3 targetPos) {
         return waterTurnDirection(self.position(), self.getDeltaMovement(), targetPos);

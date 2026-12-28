@@ -85,7 +85,8 @@ public class FollowModule implements CompanionModule {
         }
         if (self.isInWater()) {
             cancelPath(board);
-            if (FollowTraversal.canWaterExit(self, target)) {
+            boolean waterExit = FollowTraversal.canWaterExit(self, target);
+            if (waterExit) {
                 FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
@@ -103,8 +104,11 @@ public class FollowModule implements CompanionModule {
             } else {
                 stopInputs(self);
             }
-            if (self.horizontalCollision) {
+            if (FollowTraversal.shouldSurface(self, waterExit)) {
+                self.zza = 1.0F;
                 self.setJumping(true);
+            } else {
+                self.setJumping(false);
             }
             return;
         }
