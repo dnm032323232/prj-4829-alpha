@@ -11,8 +11,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   jumping no longer uses `horizontalCollision`.
 - [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
   no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
-- [x] **F3** Water steering uses `targetPos.subtract(selfPos)` for horizontal target distance `<4.5` or active
-  `waterExit`; `waterExit` is passed into `waterTurnDirection`. Forward `zza = 1.0F` and `shouldSurface` remain.
+- [x] **F3** Valid `waterExit` and the water-target fallback use direct `targetPos.subtract(selfPos)` steering when
+  horizontal target distance is `<4.5`; forward `zza = 1.0F` and `shouldSurface` remain. The no-exit shore route is
+  handled by `FollowWaterController` as described in F12.
 - [x] **F4** F9 single cycle is `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within
   `400 ms` toggles focus on the initial non-hidden overlay while retaining its live HUD; another double refocuses it.
   A double starting at `HIDDEN` opens Debug without a special console mode.
@@ -26,16 +27,31 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **F8** `HazardEvaluator.isNearDropEdge(CompanionPlayer)` checks forward/left/right support columns one block
   away for drops `>2` blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are suppressed near the
   edge; the stateless guard restores normal flow after the edge.
-- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
+- [x] **F9** `followrange` gates route/input cancellation while the target is outside the configured range and resumes
+  through `VanillaPathfinder.update` on re-entry. `MAX_VISITED_NODES = 2500`; proximity uses
+  `enterDistance = max(1.2, board.followDistance)` and `exitDistance = enterDistance + 0.7`.
+- [x] **F10** `FollowRotation.faceTargetSoft` accepts `dy` and `horizontal`, tracks pitch with
+  `CLOSE_RANGE_PITCH_STEP = 18.0F`, and clamps soft pitch to `±45°`; `FollowModule` supplies the target delta.
+- [x] **F11** `HazardEvaluator.isDownhillSlope(self, next)` detects a lower next node or a `>1.5`-block descent in
+  the next two support columns. `FollowModule` forces `jump = false` and `sprint = false` on downhill routes only.
+- [x] **F12** `WATER_EXIT_MAX_HEIGHT = 0.65`. `FollowWaterController` owns swim-enabled water route snapshots and
+  follows them when no valid exit exists instead of driving into an unclimbable shore; valid exits use `shouldSurface`.
+  Water-target direct swimming remains as a fallback when the route is unavailable.
+- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowWaterControllerTest`, `HazardEvaluatorTest`,
+  and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
   `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
   `c693eb3`/`52317876273`. Follow look-ahead/edge-safety exact-head runs also passed for `54ac225`/`52326971936`,
   `792dcda`/`52327212985`, `80d4052`/`52327467899`, `30049d8`/`52327937272`, and `0fad963`/`52328102577`.
-  `HazardEvaluatorTest` and the new look-ahead/brake cases cover the pure policy boundaries.
-- [ ] In-game movement, look-ahead target choice, sharp-turn braking, cliff-edge suppression/recovery, water exit,
-  F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime, or
-  user in-game approval.
+  `HazardEvaluatorTest` and the new look-ahead/brake cases cover the pure policy boundaries. Follow range/pitch/
+  terrain/water exact-head runs also passed for `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
+  `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
+  `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
+  and `0ac6ee5`/`52340155684`.
+- [ ] In-game movement, configured range/distance, look-ahead target choice, sharp-turn braking, soft pitch,
+  cliff-edge and downhill suppression/recovery, swim-enabled water exit/route fallback, F9 focus, and 3D rendering
+  validation remains separate. CI is not GameTest, dedicated-server runtime, or user in-game approval.
 
 > **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
