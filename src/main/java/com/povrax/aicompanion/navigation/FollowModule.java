@@ -146,24 +146,14 @@ public class FollowModule implements CompanionModule {
         return true;
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
-        if (shore) {
-            advanceShoreNode(self);
-            return;
-        }
-        if (nodeIndex + 1 >= route.size()) {
-            return;
-        }
-        Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
-        Vec3 toNext = route.get(nodeIndex + 1).getBottomCenter().subtract(self.position());
-        if (FollowRouteState.shouldAdvancePassedNode(nodeIndex, route.size(), toCurrent, toNext)) {
-            nodeIndex++;
-            previousNodeDistance = -1.0;
-        }
-    }
-    private void advanceShoreNode(CompanionPlayer self) {
+        double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
-            double distance = horizontalDistance(self.position(), route.get(nodeIndex).getBottomCenter());
-            if (!shouldAdvance(previousNodeDistance, distance, 0.35)) {
+            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+            Vec3 toNext = nodeIndex + 1 < route.size()
+                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
+            double distance = toCurrent.horizontalDistance();
+            if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
+                    previousNodeDistance, approach)) {
                 previousNodeDistance = distance;
                 return;
             }

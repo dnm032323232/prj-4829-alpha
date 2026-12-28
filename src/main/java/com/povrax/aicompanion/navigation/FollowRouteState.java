@@ -82,6 +82,13 @@ final class FollowRouteState {
         clearRecovery();
     }
 
+    static boolean shouldAdvanceNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                     double previousDistance, double approach) {
+        double distance = toCurrent.horizontalDistance();
+        boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
+        return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
+    }
+
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
                 && toCurrent.dot(toNext) < 0.0 && toCurrent.horizontalDistance() < PASSED_NODE_DISTANCE;
