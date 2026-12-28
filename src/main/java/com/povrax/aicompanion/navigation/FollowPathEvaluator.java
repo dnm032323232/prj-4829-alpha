@@ -18,10 +18,11 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         if (!(state.getBlock() instanceof TrapDoorBlock) || state.getValue(TrapDoorBlock.OPEN)) {
             return type;
         }
-        if (!canOpenDoors || state.is(Blocks.IRON_TRAPDOOR)) {
-            return PathType.BLOCKED;
-        }
         // The controller opens this block before the companion crosses its route node.
-        return PathType.WALKABLE_DOOR;
+        return closedTrapdoorType(canOpenDoors, state.is(Blocks.IRON_TRAPDOOR));
+    }
+
+    static PathType closedTrapdoorType(boolean canOpen, boolean iron) {
+        return !canOpen || iron ? PathType.BLOCKED : PathType.WALKABLE_DOOR;
     }
 }
