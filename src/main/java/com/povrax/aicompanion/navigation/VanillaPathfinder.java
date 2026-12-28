@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
@@ -30,6 +29,7 @@ public final class VanillaPathfinder {
     private final WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
     private final PathFinder pathFinder;
     private ServerLevel proxyLevel;
+    private ServerLevel routeLevel;
     private Mob proxy;
     private List<BlockPos> route = List.of();
     private Vec3 lastTargetPosition;
@@ -42,7 +42,13 @@ public final class VanillaPathfinder {
 
     /** Recalculate only for a moved target or the periodic refresh, then publish the current route. */
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
-        long tick = self.serverLevel().getServer().getTickCount();
+        ServerLevel level = self.serverLevel();
+        if (routeLevel != level) {
+            routeLevel = level;
+            lastTargetPosition = null;
+            lastRefreshTick = Long.MIN_VALUE;
+        }
+        long tick = level.getServer().getTickCount();
         BlockPos goal = target.blockPosition();
         Vec3 targetPosition = target.position();
         if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick)) {
@@ -61,7 +67,7 @@ public final class VanillaPathfinder {
         ServerLevel level = self.serverLevel();
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
-        float followRange = (float) self.getAttributeValue(Attributes.FOLLOW_RANGE);
+        float followRange = (float) self.getBlackboard().followRange;
         int regionRadius = (int) (followRange + REACH_RANGE);
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
@@ -88,6 +94,7 @@ public final class VanillaPathfinder {
         lastRefreshTick = Long.MIN_VALUE;
         proxy = null;
         proxyLevel = null;
+        routeLevel = null;
     }
 
     static boolean shouldRefresh(Vec3 previousTarget, Vec3 target, long previousTick, long tick) {
