@@ -24,7 +24,7 @@
   Java classes remain at or below 250 lines and `CompanionPlayer` remains at or below 150 lines.
 
 ### Doğrulama (Verification)
-- Exact-head code Actions run `52371326119` for `7d79be74f295699a9feeb4781c2155003a7eb1c3` passed `build` and
+- Exact-head code Actions run `52372246379` for `cf00e0a65dbe46662b70be0b90e1a98108070766` passed `build` and
   unit tests, including focused fallback, trapdoor/iron, shoreline/recovery and ladder-height policy tests.
 - CI is compile/unit-test evidence only. GameTest, dedicated-server runtime and in-game validation remain separate.
 
