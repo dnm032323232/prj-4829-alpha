@@ -22,7 +22,7 @@ public final class SprintJumpSimulator {
     public record State(Vec3 position, Vec3 velocity, boolean onGround) {
     }
 
-    /** World queries use feet positions; blocked also checks the head in the simulator. */
+    /** World queries use feet positions; blocked must test the complete body volume. */
     public interface World {
         boolean blocked(Vec3 feet);
         boolean grounded(Vec3 feet);
@@ -96,7 +96,7 @@ public final class SprintJumpSimulator {
                         velocity.z);
             }
             Vec3 next = position.add(velocity);
-            if (world.blocked(next) || world.blocked(next.add(0.0, 1.8, 0.0))) {
+            if (world.blocked(next)) {
                 bonked = true;
                 position = next;
                 tick++;

@@ -105,8 +105,9 @@ public final class PreJumpController {
         return new SprintJumpSimulator.World() {
             @Override
             public boolean blocked(Vec3 feet) {
-                AABB box = self.getBoundingBox().move(feet.x - self.getX(), feet.y - self.getY(),
-                        feet.z - self.getZ());
+                double halfWidth = self.getBbWidth() * 0.5;
+                AABB box = new AABB(feet.x - halfWidth, feet.y, feet.z - halfWidth,
+                        feet.x + halfWidth, feet.y + self.getBbHeight(), feet.z + halfWidth);
                 return !level.noCollision(self, box) || HazardEvaluator.intersectsHazard(level, box, 0.0);
             }
 
