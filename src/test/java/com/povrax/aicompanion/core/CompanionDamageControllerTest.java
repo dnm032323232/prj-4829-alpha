@@ -8,18 +8,20 @@ import static org.junit.Assert.assertTrue;
 
 public class CompanionDamageControllerTest {
     @Test
-    public void projectileHitRequiresClearPreviousIFrameAndSuccessfulHit() {
+    public void projectileHitAcceptsTenTickBoundaryAndRequiresSuccessfulHit() {
         assertTrue(CompanionDamageController.isRealProjectileHit(0, true));
-        assertFalse(CompanionDamageController.isRealProjectileHit(1, true));
+        assertTrue(CompanionDamageController.isRealProjectileHit(10, true));
+        assertFalse(CompanionDamageController.isRealProjectileHit(11, true));
         assertFalse(CompanionDamageController.isRealProjectileHit(20, true));
         assertFalse(CompanionDamageController.isRealProjectileHit(0, false));
     }
 
     @Test
     public void activeProjectileIFrameIsRejectedBeforeVanillaEffects() {
-        assertTrue(CompanionDamageController.rejectProjectile(1));
-        assertTrue(CompanionDamageController.rejectProjectile(20));
         assertFalse(CompanionDamageController.rejectProjectile(0));
+        assertFalse(CompanionDamageController.rejectProjectile(10));
+        assertTrue(CompanionDamageController.rejectProjectile(11));
+        assertTrue(CompanionDamageController.rejectProjectile(20));
     }
 
     @Test

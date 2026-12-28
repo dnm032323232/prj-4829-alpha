@@ -1,14 +1,20 @@
 package com.povrax.aicompanion.core;
 
+import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Supplier;
 
-/** Applies the companion-only projectile hit gate without changing vanilla non-projectile cooldowns. */
+/** Applies companion-only projectile hit gates without changing vanilla non-projectile cooldowns. */
 final class CompanionDamageController {
     static final int PROJECTILE_IFRAME_TICKS = 20;
+    private static final int HURT_DURATION_TICKS = 10;
     private final CompanionPlayer player;
     private boolean suppressProjectileEffects;
 
@@ -17,15 +23,19 @@ final class CompanionDamageController {
     }
 
     boolean hurt(DamageSource source, float amount, Supplier<Boolean> vanillaHurt) {
-        boolean projectile = source.getDirectEntity() instanceof ThrowableItemProjectile;
+        ThrowableItemProjectile projectile = source.getDirectEntity()
+                instanceof ThrowableItemProjectile thrown ? thrown : null;
         int previousInvulnerableTime = player.invulnerableTime;
-        if (projectile && rejectProjectile(previousInvulnerableTime)) {
+        if (projectile != null && rejectProjectile(previousInvulnerableTime)) {
             return false;
         }
-        suppressProjectileEffects = projectile;
+        if (projectile != null && amount == 0.0F) {
+            return applyZeroDamageProjectile(source, projectile);
+        }
+        suppressProjectileEffects = projectile != null;
         try {
             boolean hurt = vanillaHurt.get();
-            if (projectile) {
+            if (projectile != null) {
                 finishProjectile(source, previousInvulnerableTime, hurt);
             } else {
                 finishOther(source, hurt);
@@ -41,11 +51,32 @@ final class CompanionDamageController {
     }
 
     static boolean rejectProjectile(int previousInvulnerableTime) {
-        return previousInvulnerableTime != 0;
+        return previousInvulnerableTime > 10;
     }
 
     static boolean isRealProjectileHit(int previousInvulnerableTime, boolean hurt) {
-        return previousInvulnerableTime == 0 && hurt;
+        return previousInvulnerableTime <= 10 && hurt;
+    }
+
+    /** Player.hurt rejects zero damage before LivingEntity.hurt, so apply only its visual/knockback effects. */
+    private boolean applyZeroDamageProjectile(DamageSource source, ThrowableItemProjectile projectile) {
+        if (player.isDying() || player.isInvulnerableTo(source)) {
+            return false;
+        }
+        player.invulnerableTime = PROJECTILE_IFRAME_TICKS;
+        player.hurtDuration = HURT_DURATION_TICKS;
+        player.hurtTime = HURT_DURATION_TICKS;
+        Vec3 velocity = projectile.getDeltaMovement();
+        float yaw = (float) (Mth.atan2(-velocity.z, -velocity.x) * 180.0D / Math.PI - player.getYRot());
+        player.animateHurt(yaw);
+        player.markCompanionHurt();
+        player.serverLevel().getChunkSource().broadcastAndSend(player,
+                new ClientboundHurtAnimationPacket(player));
+        player.serverLevel().playSound((Entity) null, player.blockPosition(), SoundEvents.PLAYER_HURT,
+                SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.knockback(0.4D, -velocity.x, -velocity.z);
+        player.getBlackboard().recordKnockback(player.getDeltaMovement());
+        return true;
     }
 
     private void finishProjectile(DamageSource source, int previousInvulnerableTime, boolean hurt) {
