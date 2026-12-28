@@ -3,6 +3,8 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.core.BlockPos;
 import org.junit.Test;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -11,15 +13,41 @@ public class ThetaStarSearchTest {
     private final ThetaStarSearch search = new ThetaStarSearch();
 
     @Test
-    public void clearRouteIsSplicedToAnyAngleDirectPath() {
+    public void clearRouteKeepsCollisionCheckedGraphSteps() {
         VoxelWorldCache cache = flatCache();
         BlockPos start = new BlockPos(1, 2, 3);
         BlockPos goal = new BlockPos(5, 2, 3);
         ThetaStarSearch.Result result = search.search(cache, start, goal);
-        assertEquals(2, result.path().size());
+        assertEquals(5, result.path().size());
         assertEquals(start, result.path().get(0));
-        assertEquals(goal, result.path().get(1));
+        assertEquals(goal, result.path().get(result.path().size() - 1));
         assertEquals(goal, result.bestSoFar());
+        assertGraphSteps(cache, result.path());
+    }
+
+    @Test
+    public void wallRouteDoesNotSmoothThroughSolidBlocks() {
+        VoxelWorldCache flat = flatCache();
+        int[] states = states(flat);
+        states[index(2, 2, 3)] = VoxelWorldCache.SOLID;
+        states[index(2, 3, 3)] = VoxelWorldCache.SOLID;
+        VoxelWorldCache blocked = VoxelWorldCache.fromStates(new BlockPos(0, 0, 0),
+                7, 5, 7, states);
+        BlockPos start = new BlockPos(1, 2, 3);
+        BlockPos goal = new BlockPos(5, 2, 3);
+        ThetaStarSearch.Result result = search.search(blocked, start, goal);
+        assertEquals(goal, result.bestSoFar());
+        assertTrue(result.path().size() > 5);
+        assertGraphSteps(blocked, result.path());
+    }
+
+    private static void assertGraphSteps(VoxelWorldCache cache, List<BlockPos> path) {
+        KinodynamicMovementGraph graph = new KinodynamicMovementGraph();
+        for (int i = 1; i < path.size(); i++) {
+            BlockPos from = path.get(i - 1);
+            BlockPos to = path.get(i);
+            assertTrue(graph.neighbours(cache, from).stream().anyMatch(move -> move.to().equals(to)));
+        }
     }
 
     @Test

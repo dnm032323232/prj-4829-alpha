@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
 
-/** Theta* search with any-angle line-of-sight parent relaxation over a voxel snapshot. */
+/** Theta* search constrained to collision-checked movement-graph steps. */
 public final class ThetaStarSearch {
     public static final double MIN_IMPROVEMENT = 0.01;
     static final double[] COEFFICIENTS = {1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 10.0};
@@ -58,7 +58,7 @@ public final class ThetaStarSearch {
             }
             closed.add(current.pos());
             if (current.pos().equals(goal)) {
-                return new Result(smooth(cache, reconstruct(parents, start, goal)), goal);
+                return new Result(List.copyOf(reconstruct(parents, start, goal)), goal);
             }
             updateBestSoFar(current.pos(), current.g(), goal, bestSoFar, bestScore);
             expanded++;
@@ -67,13 +67,8 @@ public final class ThetaStarSearch {
                 if (closed.contains(next) || !withinSearchRadius(start, next)) {
                     continue;
                 }
-                BlockPos losParent = parents.getOrDefault(current.pos(), current.pos());
                 BlockPos parent = current.pos();
                 double tentative = current.g() + move.cost();
-                if (hasLineOfSight(cache, losParent, next)) {
-                    parent = losParent;
-                    tentative = costs.get(losParent) + distance(losParent, next);
-                }
                 if (tentative >= costs.getOrDefault(next, Double.MAX_VALUE) - EPSILON) {
                     continue;
                 }
@@ -96,7 +91,7 @@ public final class ThetaStarSearch {
             }
         }
         List<BlockPos> partial = bestResult.equals(start) ? List.of()
-                : smooth(cache, reconstruct(parents, start, bestResult));
+                : List.copyOf(reconstruct(parents, start, bestResult));
         return new Result(partial, bestResult);
     }
 
@@ -159,27 +154,6 @@ public final class ThetaStarSearch {
         path.add(start);
         Collections.reverse(path);
         return path;
-    }
-
-    private List<BlockPos> smooth(VoxelWorldCache cache, List<BlockPos> path) {
-        if (path.size() <= 2) {
-            return List.copyOf(path);
-        }
-        List<BlockPos> result = new ArrayList<>();
-        result.add(path.get(0));
-        int anchor = 0;
-        while (anchor < path.size() - 1) {
-            int next = anchor + 1;
-            for (int candidate = path.size() - 1; candidate > anchor + 1; candidate--) {
-                if (hasLineOfSight(cache, path.get(anchor), path.get(candidate))) {
-                    next = candidate;
-                    break;
-                }
-            }
-            result.add(path.get(next));
-            anchor = next;
-        }
-        return List.copyOf(result);
     }
 
     static boolean withinSearchRadius(BlockPos start, BlockPos pos) {
