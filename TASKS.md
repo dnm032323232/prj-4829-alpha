@@ -8,18 +8,26 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **N14** `CompanionPathExecutor` keeps an active `pathIndex`, starts at the route's first node,
   never skips directly between nodes, and advances only inside the inclusive `±0.35` node-center tolerance.
   `TRAVERSE`, `ASCEND`, `DESCEND` and `PARKOUR` have separate input/advancement policies; `safeToCancel`
-  protects airborne jumps, step transitions and the shared air-control lock from route resets.
+  protects airborne jumps, step transitions and the shared air-control lock from route resets. A finished
+  route immediately requests another route when the target is beyond `followDistance + 0.35`; collision
+  fallback steers to `next.getBottomCenter()` and uses geometry-checked pre-jump decisions.
 - [x] **N15** `PathExecutorGeometry` owns the pure transition, center-tolerance and route-deviation calculations.
   New route requests are gated by target movement `>3.5` blocks or companion deviation `>2.5` blocks;
   asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
+  The `ownsRoute()` follow stop lock is removed, and flow fallback remains available while a finished route
+  waits for its replacement.
 - [x] **N16** `ThetaStarPathfinder` targets the actual standable `goal` directly when the full 3D target
   distance is `<=40` blocks. Only farther targets select a standable `24`-block segment candidate; the
   asynchronous search still validates the route and retains `bestSoFar` behavior.
 - [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
   water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
-- [x] Focused coverage: `CompanionPathExecutorTest` and the updated `ThetaStarPathfinderTest` cover transition
-  classification, tolerance boundaries, strict re-request thresholds, direct goals and 24-block segments.
+- [x] **N18** `ThetaStarSearch` uses a `0.48`-block horizontal LOS corner radius; flat samples require
+  `graph.isStandable` at the center and all four corners as well as body clearance.
+- [x] Focused coverage: `CompanionPathExecutorTest`, `ThetaStarSearchTest` and the updated
+  `ThetaStarPathfinderTest` cover transition classification, tolerance boundaries, strict re-request thresholds,
+  finished-route re-request distance, direct goals, 24-block segments and standable LOS corners.
 - [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
+- [x] Corner/route correction CI for commit `9c59a6e`: run `52240177805` / job `161547606268`, build pass (41s), JAR uploaded.
 - [ ] In-game startup, node-by-node traversal, ascent/descent/parkour, water surfacing, route re-request and
   long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
 
