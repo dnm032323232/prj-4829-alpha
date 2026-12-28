@@ -20,6 +20,7 @@ public class FollowModule implements CompanionModule {
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
     private final FollowDoorController doorController = new FollowDoorController();
+    private final FollowLadderController ladderController = new FollowLadderController();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
@@ -58,11 +59,10 @@ public class FollowModule implements CompanionModule {
             resetRoute(); waterController.reset(); wasInWater = inWater;
         }
         board.lastKnownTargetPos = targetPos;
-        if (!self.isInWater() && FollowTraversal.shouldClimb(self, target)) {
-            resetRoute();
-            face(self, targetPos.subtract(self.position()));
-            walk(self, true, false);
-            return;
+        if (!inWater) {
+            boolean ladderHandled = ladderController.tick(board, self, target);
+            if (ladderController.consumeRestart()) resetRoute();
+            if (ladderHandled) { airControl.cancel(board); return; }
         }
         if (updateProximity(board, self, targetPos)) {
             return;
@@ -201,7 +201,7 @@ public class FollowModule implements CompanionModule {
         }
     }
     private void resetRoute() {
-        pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; recoveryTicks = 0; resetStuck();
+        pathfinder.cancel(); ladderController.reset(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; recoveryTicks = 0; resetStuck();
     }
     private void resetStuck() { stuckAnchor = null; stuckTicks = 0; }
     private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); airControl.cancel(self.getBlackboard()); clearInputs(self); }
