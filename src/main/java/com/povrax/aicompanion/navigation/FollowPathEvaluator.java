@@ -26,18 +26,20 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         return closedBlockType(state, canOpen, true);
     }
 
-    /** Null leaves vanilla evaluation unchanged; iron trapdoors stay blocked in both passes. */
+    /** Null leaves vanilla evaluation unchanged; iron and obstructed trapdoors stay blocked in both passes. */
     static PathType closedBlockType(BlockState state, boolean canOpen, boolean clearAbove) {
+        boolean trapdoor = state.getBlock() instanceof TrapDoorBlock;
+        if (state.is(Blocks.IRON_DOOR) || state.is(Blocks.IRON_TRAPDOOR) || trapdoor && !clearAbove) {
+            return PathType.BLOCKED;
+        }
         boolean closedDoor = state.getBlock() instanceof DoorBlock && !state.getValue(DoorBlock.OPEN);
-        boolean closedTrapdoor = state.getBlock() instanceof TrapDoorBlock
-                && !state.getValue(TrapDoorBlock.OPEN);
+        boolean closedTrapdoor = trapdoor && !state.getValue(TrapDoorBlock.OPEN);
         boolean closedGate = state.getBlock() instanceof FenceGateBlock
                 && !state.getValue(FenceGateBlock.OPEN);
         if (!closedDoor && !closedTrapdoor && !closedGate) {
             return null;
         }
-        if (state.is(Blocks.IRON_DOOR) || state.is(Blocks.IRON_TRAPDOOR)
-                || closedTrapdoor && !clearAbove || !FollowDoorController.isClosedOpenable(state)) {
+        if (!FollowDoorController.isClosedOpenable(state)) {
             return PathType.BLOCKED;
         }
         return canOpen ? PathType.WALKABLE_DOOR : PathType.BLOCKED;

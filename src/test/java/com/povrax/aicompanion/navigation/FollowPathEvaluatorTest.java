@@ -3,7 +3,9 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import org.junit.BeforeClass;
@@ -38,6 +40,17 @@ public class FollowPathEvaluatorTest {
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(wooden, false));
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true));
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(iron, true));
+    }
+
+    @Test
+    public void openIronAndObstructedTrapdoorsRemainBlocked() {
+        BlockState ironDoor = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true);
+        BlockState ironTrapdoor = Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true);
+        BlockState woodenTrapdoor = Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true);
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(ironDoor, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(ironTrapdoor, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(woodenTrapdoor, true, false));
+        assertNull(FollowPathEvaluator.closedBlockType(woodenTrapdoor, true, true));
     }
 
     @Test
