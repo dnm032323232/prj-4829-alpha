@@ -17,10 +17,21 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void unsafeTransitionInvalidatesOnlyThePreviouslyValidRoute() {
-        assertTrue(FollowModule.shouldInvalidateDirectRoute(true, false));
-        assertFalse(FollowModule.shouldInvalidateDirectRoute(false, false));
-        assertFalse(FollowModule.shouldInvalidateDirectRoute(true, true));
+    public void nodeProgressUsesPointSevenFiveApproachAndOvershoot() {
+        assertTrue(FollowModule.shouldAdvance(-1.0, 0.75));
+        assertTrue(FollowModule.shouldAdvance(0.8, 0.7));
+        assertTrue(FollowModule.shouldAdvance(0.7, 0.8));
+        assertFalse(FollowModule.shouldAdvance(0.8, 0.9));
+        assertFalse(FollowModule.shouldAdvance(-1.0, 0.76));
+    }
+
+    @Test
+    public void jumpRequiresHeightOrHorizontalCollision() {
+        assertFalse(FollowModule.shouldJump(64.0, 64.05, false));
+        assertTrue(FollowModule.shouldJump(64.0, 64.2, false));
+        assertTrue(FollowModule.shouldJump(64.0, 64.0, true));
+        assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
+        assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
     }
 
     @Test

@@ -1,221 +1,238 @@
 package com.povrax.aicompanion.navigation;
-
 import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-/** Follow with hybrid Theta-star/flow navigation, Pure Pursuit and swarm separation. */
+/** Owns follow routing and every companion movement input. */
 public class FollowModule implements CompanionModule {
+    static final double NODE_APPROACH_DISTANCE = 0.75;
+    static final int STUCK_THRESHOLD_TICKS = 20;
+    static final int RECOVERY_DURATION_TICKS = 20;
     private static final double SPRINT_BEYOND = 4.0;
-    private static final boolean JUMP = true;
-    private final PreJumpController preJump = new PreJumpController();
-    private final FollowPathController paths = new FollowPathController();
-    private final FollowProximityController proximity = new FollowProximityController();
-    private boolean directRouteWasSafe = true;
-
-    @Override
-    public int priority() {
-        return 10;
-    }
-
+    private static final double STUCK_DISTANCE_SQR = 0.04;
+    private static final double VELOCITY_DAMPING = 0.2;
+    private final VanillaPathfinder pathfinder = new VanillaPathfinder();
+    private final AirControlController airControl = new AirControlController();
+    private List<BlockPos> route = List.of();
+    private int nodeIndex;
+    private double previousNodeDistance = -1.0;
+    private boolean holding;
+    private Vec3 stuckAnchor;
+    private int stuckTicks;
+    private int recoveryTicks;
+    @Override public int priority() { return 10; }
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
-            proximity.reset();
-            if (!paths.isExecuting() || !board.airLocked) {
-                preJump.cancel(board);
-            }
+            resetRoute();
+            airControl.cancel(board);
+            clearInputs(self);
             return;
         }
         ServerPlayer target = board.followTarget;
-        if (!board.isFollowing() || !target.isAlive() || target.isRemoved()
-                || target.hasDisconnected() || target.serverLevel() != self.serverLevel()) {
-            cancelPath(board, self);
-            stopInputs(self);
+        if (!canFollow(board, self, target)) {
+            cancel(self);
+            return;
+        }
+        if (airControl.tick(board, self)) {
+            applyAirControl(self, board);
             return;
         }
         Vec3 targetPos = target.position();
-        Vec3 selfPos = self.position();
-        double distance = selfPos.distanceTo(targetPos);
+        double distance = self.position().distanceTo(targetPos);
         if (distance > board.followRange) {
-            cancelPath(board, self);
-            stopInputs(self);
+            cancel(self);
             return;
         }
-        double dx = targetPos.x - selfPos.x;
-        double dz = targetPos.z - selfPos.z;
-        double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
-        if (preJump.isAirLocked(board)) {
-            preJump.tick(self, null);
-            if (preJump.isAirLocked(board)) {
-                return;
-            }
-        }
         if (FollowTraversal.shouldClimb(self, target)) {
-            cancelPath(board, self);
-            if (horizontalDistance > 0.1) {
-                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
-            }
-            self.zza = 1.0F;
-            self.xxa = 0.0F;
-            self.setJumping(JUMP);
-            self.setSprinting(false);
+            resetRoute();
+            face(self, targetPos.subtract(self.position()));
+            walk(self, true, false);
             return;
         }
-        if (proximity.tick(self, targetPos)) {
-            paths.cancel(self);
-            stopInputs(self);
+        if (updateProximity(self, targetPos)) {
             return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
-            cancelPath(board, self);
-            FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+            resetRoute();
+            face(self, targetPos.subtract(self.position()));
+            clearInputs(self);
             return;
         }
         if (self.isInWater()) {
-            cancelPath(board, self);
-            boolean waterExit = FollowTraversal.canWaterExit(self, target);
-            if (waterExit) {
-                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
-                self.zza = 1.0F;
-                self.xxa = 0.0F;
-                self.setJumping(JUMP);
-                self.setSprinting(false);
-            } else if (distance > board.followDistance + 0.05) {
-                Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
-                FollowRotation.faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z,
-                        waterDirection.horizontalDistance());
+            tickWater(board, self, target, targetPos);
+            return;
+        }
+        tickRoute(board, self, target);
+    }
+    private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
+        List<BlockPos> updated = pathfinder.update(self, target);
+        if (!updated.equals(route)) {
+            route = updated;
+            nodeIndex = 0;
+            previousNodeDistance = -1.0;
+            resetStuck();
+        }
+        advanceNode(self);
+        if (nodeIndex >= route.size()) {
+            clearInputs(self);
+            resetStuck();
+            return;
+        }
+        BlockPos next = route.get(nodeIndex);
+        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        double horizontal = Math.hypot(delta.x, delta.z);
+        face(self, delta);
+        boolean jump = shouldJump(self.getY(), next.getY(), self.horizontalCollision);
+        if (recoveryTicks > 0) {
+            recover(self, delta, jump);
+            return;
+        }
+        if (horizontal <= 0.1) {
+            clearInputs(self);
+            resetStuck();
+            return;
+        }
+        if (jump && !board.airLocked) {
+            airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
+        }
+        double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
+        boolean sprint = shouldSprint(targetHorizontal, HazardEvaluator.isDirectRouteSafe(self, target),
+                self.horizontalCollision, HazardEvaluator.isFlatRoute(self, target));
+        walk(self, jump, sprint);
+        updateStuck(self);
+    }
+    private void tickWater(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target,
+                           Vec3 targetPos) {
+        resetRoute();
+        boolean waterExit = FollowTraversal.canWaterExit(self, target);
+        boolean moving = waterExit || self.position().distanceTo(targetPos) > board.followDistance + 0.05;
+        if (moving) {
+            Vec3 direction = waterExit ? targetPos.subtract(self.position())
+                    : FollowTraversal.waterTurnDirection(self, targetPos);
+            face(self, direction);
+            if (!waterExit) {
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
-                self.zza = 1.0F;
-                self.xxa = 0.0F;
-                self.setJumping(false);
-                self.setSprinting(false);
-            } else {
-                stopInputs(self);
             }
-            if (FollowTraversal.shouldSurface(self, waterExit)) {
-                self.zza = 1.0F;
-                self.setJumping(true);
-            } else {
-                self.setJumping(false);
-            }
-            return;
-        }
-        boolean directSafe = HazardEvaluator.isDirectRouteSafe(self, target);
-        boolean flatRoute = HazardEvaluator.isFlatRoute(self, target);
-        Vec3 moveTarget = directSafe ? targetPos : selfPos;
-        if (directSafe) {
-            cancelPath(board, self);
-            if (paths.isExecuting()) {
-                paths.update(self, target);
-                return;
-            }
+            walk(self, false, false);
         } else {
-            if (shouldInvalidateDirectRoute(directRouteWasSafe, directSafe)) {
-                cancelPath(board, self);
-            }
-            directRouteWasSafe = false;
-            Vec3 direction = hybridDirection(self, target);
-            if (paths.isExecuting()) {
-                return;
-            }
-            if (direction.horizontalDistanceSqr() > 1.0E-6) {
-                moveTarget = selfPos.add(direction);
-            } else {
-                Vec3 avoidance = HazardEvaluator.avoidance(self, 0.35);
-                if (avoidance.horizontalDistanceSqr() >= 0.0001) {
-                    moveTarget = selfPos.add(avoidance);
-                }
-            }
+            clearInputs(self);
         }
-        if (!paths.hasRoute() && hasBlockedRoute(self, target)) {
-            stopInputs(self);
-            return;
-        }
-        double moveDx = moveTarget.x - selfPos.x;
-        double moveDy = moveTarget.y - selfPos.y;
-        double moveDz = moveTarget.z - selfPos.z;
-        double moveHorizontal = Math.sqrt(moveDx * moveDx + moveDz * moveDz);
-        if (distance > board.followDistance + 0.05 && moveHorizontal > 0.1) {
-            FollowRotation.faceTarget(self, moveDx, moveDy, moveDz, moveHorizontal);
+        boolean surface = FollowTraversal.shouldSurface(self, waterExit);
+        self.setJumping(surface);
+        if (surface) {
             self.zza = 1.0F;
-            self.xxa = 0.0F;
-            PreJumpController.JumpDecision jumpDecision = preJump.tick(self,
-                    new Vec3(moveDx, 0.0, moveDz));
-            if (jumpDecision != null) {
-                self.setSprinting(jumpDecision.sprint());
-            } else if (shouldSprint(horizontalDistance, directSafe, self.horizontalCollision, flatRoute)) {
-                self.setSprinting(true);
-            }
-            BlockPos nextNode = paths.nextPathNode(self.position());
-            if (nextNode != null && nextNode.getY() > self.getBlockY()) {
-                self.setJumping(true);
-            }
-        } else {
-            stopInputs(self);
         }
     }
-
+    private boolean updateProximity(CompanionPlayer self, Vec3 targetPos) {
+        if (self.isInWater() || self.isFallFlying()) {
+            holding = false;
+            return false;
+        }
+        double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
+        holding = FollowProximityController.nextHold(holding, horizontal, targetPos.y - self.getY());
+        if (!holding) {
+            return false;
+        }
+        resetRoute();
+        clearInputs(self);
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,
+                velocity.z * VELOCITY_DAMPING));
+        FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.z - self.getZ());
+        return true;
+    }
+    private void advanceNode(CompanionPlayer self) {
+        while (nodeIndex < route.size()) {
+            double distance = horizontalDistance(self.position(), route.get(nodeIndex).getBottomCenter());
+            if (!shouldAdvance(previousNodeDistance, distance)) {
+                previousNodeDistance = distance;
+                return;
+            }
+            nodeIndex++;
+            previousNodeDistance = -1.0;
+        }
+    }
+    private void updateStuck(CompanionPlayer self) {
+        Vec3 position = self.position();
+        if (stuckAnchor == null || position.distanceToSqr(stuckAnchor) >= STUCK_DISTANCE_SQR) {
+            stuckAnchor = position;
+            stuckTicks = 0;
+            return;
+        }
+        if (++stuckTicks >= STUCK_THRESHOLD_TICKS) {
+            recoveryTicks = RECOVERY_DURATION_TICKS;
+            stuckTicks = 0;
+        }
+    }
+    private void recover(CompanionPlayer self, Vec3 delta, boolean jump) {
+        face(self, delta);
+        self.zza = -1.0F;
+        self.xxa = 0.0F;
+        self.yya = 0.0F;
+        self.setJumping(jump);
+        self.setSprinting(false);
+        if (--recoveryTicks <= 0) {
+            resetRoute();
+            resetStuck();
+        }
+    }
+    private void resetRoute() {
+        pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; recoveryTicks = 0; resetStuck();
+    }
+    private void resetStuck() { stuckAnchor = null; stuckTicks = 0; }
+    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    /** The only input writer shared with lifecycle and knockback code. */
+    public static void clearInputs(CompanionPlayer self) {
+        self.zza = 0.0F;
+        self.xxa = 0.0F;
+        self.yya = 0.0F;
+        self.setJumping(false);
+        self.setSprinting(false);
+    }
+    private static void walk(CompanionPlayer self, boolean jump, boolean sprint) {
+        self.zza = 1.0F;
+        self.xxa = 0.0F;
+        self.yya = 0.0F;
+        self.setJumping(jump);
+        self.setSprinting(sprint);
+    }
+    private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
+        self.setYRot(board.airLockedYaw);
+        self.zza = -1.0F;
+        self.xxa = 0.0F;
+        self.yya = 0.0F;
+        self.setJumping(false);
+        self.setSprinting(false);
+    }
+    private static void face(CompanionPlayer self, Vec3 delta) {
+        double horizontal = Math.hypot(delta.x, delta.z);
+        if (horizontal > 0.1) {
+            FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal);
+        }
+    }
+    private static double horizontalDistance(Vec3 from, Vec3 to) { return Math.hypot(to.x - from.x, to.z - from.z); }
+    static boolean shouldAdvance(double previous, double current) {
+        if (current <= NODE_APPROACH_DISTANCE && (previous < 0.0 || current <= previous)) {
+            return true;
+        }
+        return previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
+    }
+    static boolean shouldJump(double selfY, double nextY, boolean horizontalCollision) { return horizontalCollision || nextY > selfY + 0.1; }
     static boolean shouldSprint(double horizontalDistance, boolean directSafe,
                                 boolean horizontalCollision, boolean flatRoute) {
         return flatRoute && directSafe && !horizontalCollision && horizontalDistance > SPRINT_BEYOND;
     }
-
-    static boolean shouldInvalidateDirectRoute(boolean wasSafe, boolean isSafe) {
-        return wasSafe && !isSafe;
+    private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
+        return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected()
+                && target.serverLevel() == self.serverLevel();
     }
-
-    private Vec3 hybridDirection(CompanionPlayer self, ServerPlayer target) {
-        return addSeparation(self, paths.update(self, target));
-    }
-
-    private static boolean hasBlockedRoute(CompanionPlayer self, ServerPlayer target) {
-        BlockHitResult hit = self.serverLevel().clip(new ClipContext(self.getEyePosition(),
-                target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
-        return hit.getType() != HitResult.Type.MISS;
-    }
-
-    private Vec3 addSeparation(CompanionPlayer self, Vec3 direction) {
-        if (direction.horizontalDistanceSqr() < 1.0E-6) {
-            return direction;
-        }
-        List<Vec3> neighbours = new ArrayList<>();
-        for (CompanionPlayer other : CompanionManager.INSTANCE.all()) {
-            if (other != self && other.isAlive() && !other.isRemoved()
-                    && other.serverLevel() == self.serverLevel()) {
-                neighbours.add(other.position());
-            }
-        }
-        Vec3 separation = BoidsSeparation.separation(self.position(), neighbours);
-        if (separation == Vec3.ZERO) {
-            return direction;
-        }
-        Vec3 combined = direction.add(separation.scale(0.35));
-        return combined.horizontalDistanceSqr() < 1.0E-6 ? direction : combined.normalize();
-    }
-
-    private void cancelPath(CompanionBlackboard board, CompanionPlayer self) {
-        paths.cancel(self);
-        proximity.reset();
-        if (!paths.isExecuting()) {
-            preJump.cancel(board);
-        }
-        directRouteWasSafe = true;
-    }
-
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
         UUID ownerUuid = self.getOwner();
         if (ownerUuid == null || self.getServer() == null) {
@@ -227,18 +244,5 @@ public class FollowModule implements CompanionModule {
         } else if (board.followTarget != null && !ownerUuid.equals(board.followTarget.getUUID())) {
             board.followTarget = null;
         }
-    }
-
-    private void stopInputs(CompanionPlayer self) {
-        if (paths.isExecuting() && self.getBlackboard().airLocked) {
-            return;
-        }
-        if (!paths.isExecuting()) {
-            preJump.cancel(self.getBlackboard());
-        }
-        self.zza = 0.0F;
-        self.xxa = 0.0F;
-        self.setJumping(false);
-        self.setSprinting(false);
     }
 }
