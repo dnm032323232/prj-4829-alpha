@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -68,5 +69,36 @@ public class FollowDoorControllerTest {
         assertFalse(FollowDoorController.isRepeatedInteraction(door, door, 10, 30));
         assertFalse(FollowDoorController.isRepeatedInteraction(door, door, 10, 9));
         assertFalse(FollowDoorController.isRepeatedInteraction(door, door.above(), 10, 11));
+    }
+
+    @Test
+    public void routeOpeningRequiresOneToTwoPointTwoBlocksAndAnOutsideHitbox() {
+        BlockPos door = new BlockPos(0, 64, 0);
+        assertFalse(FollowDoorController.canInteractFrom(new Vec3(0.5, 64.5, 1.0),
+                new AABB(0, 64, 1.0, 1, 66, 2.0), door, true));
+        assertTrue(FollowDoorController.canInteractFrom(new Vec3(0.5, 64.5, 1.5),
+                new AABB(0, 64, 1.5, 1, 66, 2.5), door, true));
+        assertTrue(FollowDoorController.canInteractFrom(new Vec3(0.5, 64.5, 2.7),
+                new AABB(0, 64, 2.7, 1, 66, 3.7), door, true));
+        assertFalse(FollowDoorController.canInteractFrom(new Vec3(0.5, 64.5, 2.71),
+                new AABB(0, 64, 2.71, 1, 66, 3.71), door, true));
+        assertFalse(FollowDoorController.canInteractFrom(new Vec3(0.5, 64.5, 1.5),
+                new AABB(0, 64, 0.5, 1, 66, 1.5), door, true));
+    }
+
+    @Test
+    public void routeClosingRequiresDistanceAndFullHitboxClearance() {
+        BlockPos door = new BlockPos(0, 64, 0);
+        assertTrue(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.7),
+                new AABB(0, 64, 1.7, 1, 66, 2.7), door, true));
+        assertFalse(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.69),
+                new AABB(0, 64, 1.69, 1, 66, 2.69), door, true));
+        assertFalse(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.7),
+                new AABB(0, 64, 1.1, 1, 66, 2.1), door, true));
+        BlockPos trapdoor = new BlockPos(0, 64, 0);
+        assertTrue(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.7),
+                new AABB(0, 64, 1.7, 1, 65, 2.7), trapdoor, false));
+        assertFalse(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.7),
+                new AABB(0, 64, 0.5, 1, 65, 1.5), trapdoor, false));
     }
 }
