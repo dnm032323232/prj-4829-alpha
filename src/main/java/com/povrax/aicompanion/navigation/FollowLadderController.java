@@ -155,7 +155,6 @@ final class FollowLadderController {
         return true;
     }
     private BlockPos findPlatform(CompanionPlayer self, ServerPlayer target) {
-        ServerLevel level = self.serverLevel();
         BlockPos top = ladderPos.above();
         Direction preferred = preferredDirection(self, target);
         BlockPos candidate = top.relative(preferred);
@@ -191,11 +190,15 @@ final class FollowLadderController {
         if (support.is(BlockTags.CLIMBABLE) || support.getCollisionShape(level, below).isEmpty()) {
             return false;
         }
+        BlockState state = level.getBlockState(pos);
         Vec3 center = pos.getBottomCenter();
         AABB box = self.getBoundingBox().move(center.x - self.getX(), center.y - self.getY(), center.z - self.getZ());
-        boolean openableTrapdoor = support.getBlock() instanceof TrapDoorBlock
-                && !support.getValue(TrapDoorBlock.OPEN) && !support.is(Blocks.IRON_TRAPDOOR);
+        boolean openableTrapdoor = isOpenableTrapdoor(state) || isOpenableTrapdoor(support);
         return openableTrapdoor || level.noCollision(self, box);
+    }
+    private static boolean isOpenableTrapdoor(BlockState state) {
+        return state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN)
+                && !state.is(Blocks.IRON_TRAPDOOR);
     }
     private static BlockPos findNearestBase(CompanionPlayer self, double followRange) {
         ServerLevel level = self.serverLevel();
@@ -232,11 +235,7 @@ final class FollowLadderController {
     boolean isActive() { return ladderPos != null || platformPos != null || climbing; }
     boolean consumeRestart() { boolean value = restart; restart = false; return value; }
     private void resetApproach() {
-        route = List.of();
-        nodeIndex = 0;
-        previousNodeDistance = -1.0;
-        approachAnchor = null;
-        approachTick = Long.MIN_VALUE;
+        route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; approachAnchor = null; approachTick = Long.MIN_VALUE;
     }
     void reset() {
         pathfinder.cancel();

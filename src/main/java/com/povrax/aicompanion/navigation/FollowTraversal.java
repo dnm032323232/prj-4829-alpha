@@ -138,9 +138,9 @@ public final class FollowTraversal {
         BlockPos origin = self.blockPosition();
         Vec3 direction = next.getBottomCenter().subtract(self.position());
         BlockPos front = FollowDoorController.front(origin, next, direction);
-        // Include the front column's collision-backed ceiling for 2×1 entries.
+        // Include both the front block and its collision-backed ceiling for 2×1 entries.
         if (hasLowCeiling(level, origin) || hasLowCeiling(level, next)
-                || hasCollision(level, front.above(2))) {
+                || hasCollision(level, front) || hasCollision(level, front.above(2))) {
             return true;
         }
         for (BlockPos candidate : new BlockPos[]{origin, next, front}) {
