@@ -33,7 +33,7 @@ final class FollowLadderSearch {
             ignoredLadders.remove(pos);
             return false;
         }
-        return elapsed >= 0;
+        return true;
     }
 
     BlockPos findNextBase(ServerLevel level, BlockPos current, Vec3 originPos, long tick) {
