@@ -44,7 +44,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (airControl.tick(board, self)) {
+        if (airControl.tick(board, self) && !ladderController.isActive()) {
             applyAirControl(self, board);
             return;
         }
@@ -212,12 +212,12 @@ public class FollowModule implements CompanionModule {
     public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
     public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); }
     static void move(CompanionPlayer self, Vec3 direction, boolean jump) { face(self, direction); walk(self, jump, false); }
-    private static void walk(CompanionPlayer self, boolean jump, boolean sprint) {
-        self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint);
+    static void climb(CompanionPlayer self, BlockPos ladderPos) {
+        Vec3 center = new Vec3(ladderPos.getX() + 0.5, self.getY(), ladderPos.getZ() + 0.5), delta = center.subtract(self.position());
+        Vec3 velocity = self.getDeltaMovement(); self.setDeltaMovement(new Vec3(delta.x * 0.2, velocity.y, delta.z * 0.2)); move(self, delta, true);
     }
-    private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
-        FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
-    }
+    private static void walk(CompanionPlayer self, boolean jump, boolean sprint) { self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint); }
+    private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     private static void face(CompanionPlayer self, Vec3 delta) {
         double horizontal = Math.hypot(delta.x, delta.z);
         if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal);

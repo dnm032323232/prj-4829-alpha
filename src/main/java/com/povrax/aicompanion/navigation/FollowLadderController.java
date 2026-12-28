@@ -132,7 +132,7 @@ final class FollowLadderController {
             climbing = false;
             return tickExit(self);
         }
-        FollowModule.move(self, ladderPos.getBottomCenter().subtract(self.position()), true);
+        FollowModule.climb(self, ladderPos);
         return true;
     }
     private boolean tickExit(CompanionPlayer self) {
@@ -229,6 +229,7 @@ final class FollowLadderController {
     static boolean isHigherTarget(double selfY, double targetY) {
         return targetY > selfY + HIGHER_TARGET_DISTANCE;
     }
+    boolean isActive() { return ladderPos != null || platformPos != null || climbing; }
     boolean consumeRestart() { boolean value = restart; restart = false; return value; }
     private void resetApproach() {
         route = List.of();
