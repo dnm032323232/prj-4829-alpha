@@ -15,6 +15,17 @@ public class HazardEvaluatorTest {
     }
 
     @Test
+    public void downhillSlopeDetectsLowerNodesAndSteepDescent() {
+        assertTrue(HazardEvaluator.isDownhillSlope(64.0, 63, 64.0, 64.0, 64.0));
+        assertTrue(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 64.0, 62.49));
+        assertTrue(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 63.2, 62.4));
+        assertTrue(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 65.0, 63.4));
+        assertFalse(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 64.0, 62.5));
+        assertFalse(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 65.0, 66.0));
+        assertFalse(HazardEvaluator.isDownhillSlope(64.0, 64, Double.NaN, 62.0));
+    }
+
+    @Test
     public void unknownSupportColumnIsConservativeEdge() {
         assertTrue(HazardEvaluator.isNearDropEdge(64.0, Double.NaN));
         assertTrue(HazardEvaluator.isNearDropEdge(Double.NaN, 64.0));

@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 /** Hitbox-aware hazard checks and conservative direct-route validation. */
 public final class HazardEvaluator {
 
+    private static final double DOWNHILL_DROP = 1.5;
+
     private HazardEvaluator() {
     }
 
@@ -93,6 +95,44 @@ public final class HazardEvaluator {
             }
         }
         return true;
+    }
+
+    /** Detects a lower next node or a steep descent in the next two forward support columns. */
+    public static boolean isDownhillSlope(CompanionPlayer self, BlockPos next) {
+        if (next.getY() < self.getY() - 0.1) {
+            return true;
+        }
+        BlockPos origin = self.blockPosition();
+        int dx = Integer.signum(next.getX() - origin.getX());
+        int dz = Integer.signum(next.getZ() - origin.getZ());
+        if (dx == 0 && dz == 0) {
+            return false;
+        }
+        ServerLevel level = self.serverLevel();
+        double currentY = supportY(level, origin);
+        double firstY = supportY(level, origin.offset(dx, 0, dz));
+        double secondY = supportY(level, origin.offset(dx * 2, 0, dz * 2));
+        return isDownhillSlope(self.getY(), next.getY(), currentY, firstY, secondY);
+    }
+
+    static boolean isDownhillSlope(double selfY, int nextY, double currentY, double... aheadYs) {
+        if (nextY < selfY - 0.1) {
+            return true;
+        }
+        if (Double.isNaN(currentY)) {
+            return false;
+        }
+        double previousY = currentY;
+        for (double aheadY : aheadYs) {
+            if (Double.isNaN(aheadY)) {
+                continue;
+            }
+            if (currentY - aheadY > DOWNHILL_DROP || previousY - aheadY > DOWNHILL_DROP) {
+                return true;
+            }
+            previousY = aheadY;
+        }
+        return false;
     }
 
     /** Checks the forward column and its left/right neighbours for a drop greater than two blocks. */
