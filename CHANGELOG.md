@@ -4,17 +4,19 @@
 
 ### Eklenenler (Added)
 - Ayrı `aicompanion.client.mixins.json` ile client-only `PlayerInfoMixin` kaydı korunur.
+- Client-tick 64 tick trail, companion hitbox/3-block view ray, renkli route çizimleri ve `3D DEBUG: ON` HUD etiketi.
 
 ### Düzeltilenler (Fixed)
 - Geniş mixin kök paketi kaldırıldı; ortak mixin'ler `com.povrax.aicompanion.mixin`, client mixin'i
   `com.povrax.aicompanion.client.mixin` altında ayrı config'lerle yüklenir.
+- Debug renderer'da depth/blend/depthMask state'i korunur; normal çizgiler 3.0, route'lar 4.0 width ile çizilir.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - `fabric.mod.json` her iki mixin config'ini de kaydeder; MC 1.21.1 / Java 21 ve Mojang mappings korunur.
 
 ### Doğrulama (Verification)
-- Kod head `e760af7`: Actions run `52219038064` / job `161480363709`, build pass (46s), JAR upload başarılı.
-- In-game startup ve client model uygulaması doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Kod head `bbb0c37`: Actions run `52219573179` / job `161482063712`, build pass (51s), JAR upload başarılı.
+- In-game startup, client model uygulaması ve 3D çizim görünürlüğü doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
 
 ## v0.2.1 clean-room navigation (MC 1.21.1) - 2026-12-27
 
