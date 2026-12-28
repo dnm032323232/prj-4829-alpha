@@ -109,7 +109,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   proximity holding, stuck recovery and all movement inputs. The pathfinder uses vanilla `PathFinder` on the server
   thread and publishes immutable route snapshots; cross-level changes cancel the old route.
 - **AirControlController** — Stores take-off yaw and air-lock state only. `FollowModule.applyAirControl` writes forward
-  `zza = 1.0F`; there is no reverse-throttle/air-brake input path.
+  `zza = 1.0F`; there is no reverse-throttle/air-brake input path. The separate stuck `recover` backward input is
+  intentionally unchanged.
 - **FollowTraversal** — Water exit/climb and elytra decisions remain here. Water steering uses direct
   `targetPos.subtract(selfPos)` when horizontal target distance is `<4.5` or `waterExit` is active; otherwise the
   existing speed-scaled look-ahead is retained. Water input remains forward and `shouldSurface` owns jumping.
@@ -204,7 +205,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - Güncel navigation/debug code head'leri: `d784ad8` run `52314727182`, `3e505f4` run `52314935798`,
   `4d6ae2d` run `52315175257`, `4c14bb5` run `52315936809`, `eacdee0` run `52316217717`,
   `56eb525` run `52316557320`, `e9e0712` run `52316738686`, `3684e10` run `52317021891` ve
-  `5da5fc1` run `52317188475`; her biri exact-head Actions `build`/`test` başarılıydı.
+  `5da5fc1` run `52317188475` ve `c693eb3` run `52317876273`; her biri exact-head Actions `build`/`test` başarılıydı.
 - CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
 - Aşağıdaki eski graph/executor kayıtları tarihseldir; kaldırılan sınıfların güncel mimariyi temsil ettiğini göstermez.
 - Graph-only route `2f76cc9`: Actions run `52243548646` / job `161558321208`, build pass (42s).

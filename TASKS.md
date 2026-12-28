@@ -5,9 +5,10 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Current navigation/debug corrections — 2026-12-27
-- [x] **F1** Forward movement: `FollowModule.applyAirControl` and recovery use `zza = 1.0F`; no reverse-throttle
-  air-control path remains. Higher next nodes jump independently of collision, and the step pre-jump range is
-  `horizontalDistance <= 1.25`; general jumping no longer uses `horizontalCollision`.
+- [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
+  air-control path remains. The separate stuck `recover` backward input is intentionally unchanged. Higher next
+  nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
+  jumping no longer uses `horizontalCollision`.
 - [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
   no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
 - [x] **F3** Water steering uses `targetPos.subtract(selfPos)` for horizontal target distance `<4.5` or active
@@ -20,7 +21,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
-  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, and `5da5fc1`/`52317188475`.
+  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
+  `c693eb3`/`52317876273`.
 - [ ] In-game movement, water exit, F9 focus, and 3D rendering validation remains separate. CI is not GameTest,
   dedicated-server runtime, or user in-game approval.
 
