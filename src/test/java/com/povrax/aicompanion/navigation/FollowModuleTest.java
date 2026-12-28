@@ -40,6 +40,13 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void dropAndStairRecoveryAlwaysUseForwardAlignment() {
+        assertTrue(FollowModule.shouldRecoverForward(true, false));
+        assertTrue(FollowModule.shouldRecoverForward(false, true));
+        assertFalse(FollowModule.shouldRecoverForward(false, false));
+    }
+
+    @Test
     public void jumpAllowsHigherNodeOrPreJumpRange() {
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));

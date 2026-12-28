@@ -108,7 +108,7 @@ public class FollowModule implements CompanionModule {
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
         boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill && !narrow && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
         if (recoveryTicks > 0) {
-            if (HazardEvaluator.isNearDropEdge(self) || stairOrSlab) {
+            if (shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab)) {
                 resetRoute();
                 face(self, next.getBottomCenter().subtract(self.position()));
                 walk(self, jump, false);
@@ -223,6 +223,7 @@ public class FollowModule implements CompanionModule {
         if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal);
     }
     private static double horizontalDistance(Vec3 from, Vec3 to) { return Math.hypot(to.x - from.x, to.z - from.z); }
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) { return nearDropEdge || stairOrSlab; }
     static boolean shouldAdvance(double previous, double current) {
         return shouldAdvance(previous, current, NODE_APPROACH_DISTANCE);
     }
@@ -236,10 +237,7 @@ public class FollowModule implements CompanionModule {
         return horizontalDistance > SPRINT_BEYOND && onGround && !inWater && !horizontalCollision
                 && Math.abs(verticalDifference) <= 0.1;
     }
-    private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
-        return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected()
-                && target.serverLevel() == self.serverLevel();
-    }
+    private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) { return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected() && target.serverLevel() == self.serverLevel(); }
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
         UUID ownerUuid = self.getOwner();
         if (ownerUuid == null || self.getServer() == null) return;
