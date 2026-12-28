@@ -6,14 +6,17 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## v0.2.3 universal navigation / movement / debug HUD — code CI complete; in-game pending
 - [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
-- [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` owns the larger snapshot and `FollowModule` stops direct movement/jumping when an empty route has a collider-clipped target line.
+- [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
 - [x] **N8** `FollowProximityController` and `FollowRotation` implement the close-range input stop, velocity damping, `18.0F` soft yaw and strict `> 3.2` exit hysteresis.
-- [x] **N9** `FollowTraversal` keeps vanilla water inputs, adds collision-based `WATER_EXIT` up to `1.25` and `BlockTags.CLIMBABLE` climbing; forced water jumping was removed from `CompanionPlayer`.
+- [x] **N9** Water sprint is off; higher-target `WATER_EXIT` checks collision shapes on `ahead`/`ahead.below()` above or below water up to `1.25`, holds jumping during horizontal collision, and retains `BlockTags.CLIMBABLE` climbing.
 - [x] **N10** `DebugWorldRenderer` uses Minecraft's buffer source, `RenderType.lines()` and `LevelRenderer.renderLineBox`, with camera-relative geometry, `4.0F` routes and blend/depth state restoration.
-- [x] **N11** F9 now keeps debug/console windows as persistent HUD overlays while releasing or regaining mouse focus; `[X]` and focused `ESC` fully close them.
+- [x] **N11** Single F9 cycles closed → focused DEBUG → unfocused live DEBUG HUD → focused DEBUG. Double F9 within 400 ms enters focused CONSOLE from closed/DEBUG, releases focused CONSOLE to a live HUD, and re-enters focused CONSOLE from playing/HUD; `[X]` and focused `ESC` fully close them.
+- [x] **N12** Theta* LOS samples every `0.25` block with center and four horizontal corner checks, requires standable flat shortcuts, uses vertical cache radius `12`, and searches segment `oy = -6..+6`.
+- [x] **N13** Debug and console logs have scissor clipping, width truncation, bottom-anchored `scrollOffset`, wheel scrolling and thin right scrollbars; offset zero follows new logs at the bottom.
 - [x] **R4** Air-lock and take-off yaw state now live in `CompanionBlackboard`, shared by the air controller, pre-jump controller and follow pipeline.
 - [x] Code CI for commit `6f5a8f2`: run `52227741631` / job `161508179416`, build pass (30s), JAR uploaded.
-- [ ] In-game startup, universal wall/route behavior, open-field turning, water exit/climbing, 3D lines and F9 focus validation remain separate; CI does not establish runtime approval.
+- [x] Code CI for implementation commit `3fb3442`: run `52232848855` / job `161524393464`, build pass (49s), JAR uploaded.
+- [ ] In-game startup, universal wall/route behavior, open-field turning, water exit/climbing, 3D lines, log scrolling and F9 focus validation remain separate; CI does not establish runtime approval.
 
 ## v0.2.2 startup / runtime fixes — code CI complete; in-game pending
 - [x] **M1** Common mixin config is scoped to `com.povrax.aicompanion.mixin`; client mixin config is

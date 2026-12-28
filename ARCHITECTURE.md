@@ -25,6 +25,7 @@ com.povrax.aicompanion
 │   ├── CompanionDebugScreen.java # persistent, non-pausing draggable debug window
 │   ├── CompanionConsoleScreen.java # double-F9 translucent curtain + Copy/Clear
 │   ├── CompanionDebugLog.java # bounded thread-safe client log buffer
+│   ├── CompanionLogView.java # shared bottom-anchored log scrolling calculations
 │   ├── CompanionDebugBridge.java # immutable client snapshots and 64-point trails
 │   ├── DebugKeyHandler.java # single/double-F9 state machine (400 ms)
 │   ├── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
@@ -70,10 +71,13 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
 - **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.
 - **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding,
-  `AFTER_TRANSLUCENT` renderer ve client-only HUD callback kaydını yönetir. Focus release removes only the `Screen`;
-  the selected debug/console overlay remains visible, while `[X]`/focused `ESC` fully hides it.
-- **CompanionDebugScreen / CompanionConsoleScreen** — Non-pausing draggable/resizable windows with `[X]` controls;
-  the same render methods provide persistent unfocused HUD layers through `HudRenderCallback`.
+  `AFTER_TRANSLUCENT` renderer ve client-only HUD callback kaydını yönetir. Single F9 cycles closed → focused DEBUG →
+  unfocused live DEBUG HUD → focused DEBUG. Double F9 enters focused CONSOLE from closed/DEBUG, releases focused
+  CONSOLE to a live HUD, and re-enters focused CONSOLE from playing/HUD. `[X]`/focused `ESC` fully hides the overlay.
+- **CompanionDebugScreen / CompanionConsoleScreen / CompanionLogView** — Non-pausing draggable/resizable windows
+  with `[X]` controls and persistent unfocused HUD layers. Both log views use scissor clipping,
+  `font.plainSubstrByWidth(...)` truncation, bottom-relative `scrollOffset`, wheel scrolling and a thin right scrollbar;
+  offset zero keeps new logs at the bottom.
 - **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot and client-tick 64 tick trail copy;
   camera-relative hitbox, route, trail and view-ray drawing uses `bufferSource()`, `RenderType.lines()` and
   `LevelRenderer.renderLineBox`, followed by `endBatch(RenderType.lines())`. Blend factors, depth test/mask,
@@ -102,8 +106,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
-- **FollowModule / FollowPathController** — 48-block collision snapshots, asynchronous Theta-star steering, collider-clipped `route=0` safety lock, owner rebinding and knockback yielding. `FollowProximityController` stops inputs and damps horizontal velocity inside 2.5 blocks, keeps the hold until 3.2 blocks and uses only soft yaw.
-- **FollowTraversal** — Uses vanilla water inputs without an added velocity multiplier, detects low shoreline exits from collision shapes, holds `BlockTags.CLIMBABLE` climbing for higher goals, and preserves the existing waterline/elytra decisions.
+- **FollowModule / FollowPathController** — 48-block collision snapshots with vertical radius `12`, asynchronous pending-state exposure, Theta-star steering and owner rebinding/knockback yielding. An empty collider-blocked route stops inputs without cancelling the search; the next active route node requests jumping when higher, and Pure Pursuit look-ahead is `1.15`. `FollowProximityController` retains its 2.5/3.2-block hold, damping and soft yaw.
+- **FollowTraversal** — Water sprint is disabled and no velocity multiplier is added. Higher-target exits inspect `ahead` and `ahead.below()` collision shapes up to `1.25` above or below water, horizontal collision holds jumping, and `BlockTags.CLIMBABLE` climbing plus waterline/elytra decisions are preserved.
 - **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
   `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
   Jump decision'larında `AirControlController` take-off yaw kilidini başlatır.
@@ -116,9 +120,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
 - **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler ve her voxel için collision Y bounds saklar; async search Level referansı tutmaz. `floorTopY`, unjumpable-wall and body-clearance decisions use only captured collision geometry.
 - **KinodynamicMovementGraph** — 3D standable nodes, collision-aware `floorTopY`/passable checks, the `1.05` unjumpable-wall limit, 1.80-body clearance, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
-- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius, geometry-aware LOS smoothing ve async segment goals korur.
+- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async segment goals korur. LOS samples every `0.25` block with center plus four horizontal corner body checks; flat shortcuts also require standable samples, and segment `oy` searches `-6..+6`.
 - **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
-- **PurePursuitSteering** — Path lookahead, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
+- **PurePursuitSteering** — `LOOK_AHEAD_BLOCKS = 1.15`, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
 - **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
 - **CompanionTargets** — Anonim `ArgumentType` yerine kayıtlı `StringArgumentType.string()` girdisi ve selector tablosuyla tırnaksız `@a/@e/@p/@n/@r/@s`, quoted isim ve ownership/permission filtreli çözüm/öneri sağlar.
