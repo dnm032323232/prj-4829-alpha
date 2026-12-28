@@ -16,7 +16,10 @@ public final class AiCompanionClientMod implements ClientModInitializer {
     public void onInitializeClient() {
         CompanionDebugBridge.register();
         WorldRenderEvents.AFTER_TRANSLUCENT.register(DebugWorldRenderer::render);
-        HudRenderCallback.EVENT.register((graphics, tickCounter) -> CompanionDebugScreen.renderHud(graphics));
+        HudRenderCallback.EVENT.register((graphics, tickCounter) -> {
+            CompanionDebugScreen.renderHud(graphics);
+            CompanionConsoleScreen.renderHud(graphics);
+        });
         KeyMapping debugKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.aicompanion.debug", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9,
                 "key.categories.aicompanion"));
