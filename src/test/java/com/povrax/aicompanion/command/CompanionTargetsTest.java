@@ -1,27 +1,45 @@
 package com.povrax.aicompanion.command;
 
-import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
+import net.minecraft.commands.CommandSourceStack;
 import org.junit.Test;
 
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 public class CompanionTargetsTest {
 
     @Test
-    public void targetArgumentAcceptsSelectorsAndLeavesFollowingValue() throws Exception {
-        for (String selector : List.of("@a", "@e", "@p", "@n", "@r", "@s")) {
-            StringReader reader = new StringReader(selector + " 10");
-            assertEquals(selector, CompanionTargets.targetArgument().parse(reader));
-            assertEquals(" 10", reader.getRemaining());
+    public void unquotedSelectorsAndFollowingValuesRemainParseable() {
+        CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
+        for (String command : List.of(
+                "companion followdistance @a 10",
+                "companion followrange @e 12",
+                "companion changeskin @p Alex",
+                "companion changemodel @n wide",
+                "companion kill @r",
+                "companion kill @s")) {
+            assertFullyParsed(dispatcher, command);
         }
     }
 
     @Test
-    public void targetArgumentAcceptsQuotedNames() throws Exception {
-        StringReader reader = new StringReader("\"Alex\" 10");
-        assertEquals("Alex", CompanionTargets.targetArgument().parse(reader));
-        assertEquals(" 10", reader.getRemaining());
+    public void quotedNamesRemainParseableWithStringArgumentType() {
+        CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
+        assertFullyParsed(dispatcher, "companion kill \"Alex\"");
+        assertFullyParsed(dispatcher, "companion changeskin \"Alex Smith\" Alex");
+    }
+
+    private static CommandDispatcher<CommandSourceStack> dispatcher() {
+        CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        CompanionCommand.register(dispatcher);
+        return dispatcher;
+    }
+
+    private static void assertFullyParsed(CommandDispatcher<CommandSourceStack> dispatcher, String command) {
+        ParseResults<CommandSourceStack> result = dispatcher.parse(command, null);
+        assertFalse(command + " was not fully parsed: " + result.getExceptions(), result.getReader().canRead());
     }
 }
