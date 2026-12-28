@@ -9,6 +9,11 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowTraversalTest {
     @Test
+    public void waterExitAcceptsOnlyHalfStepHeight() {
+        assertEquals(0.65, FollowTraversal.WATER_EXIT_MAX_HEIGHT, 0.0);
+    }
+
+    @Test
     public void waterlinePitchIsLevelOnlyInsideTheDepthBand() {
         assertEquals(0.0F, FollowTraversal.waterPitch(35.0F, 0.10), 0.0F);
         assertEquals(0.0F, FollowTraversal.waterPitch(35.0F,

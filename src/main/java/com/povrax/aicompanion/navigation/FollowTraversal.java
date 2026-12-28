@@ -21,7 +21,7 @@ public final class FollowTraversal {
     public static final double WATER_TURN_LOOK_AHEAD = 5.0;
     static final double WATER_EXIT_DIRECT_DISTANCE = 4.5;
     public static final double ELYTRA_DISTANCE = 8.0;
-    public static final double WATER_EXIT_MAX_HEIGHT = 1.25;
+    public static final double WATER_EXIT_MAX_HEIGHT = 0.65;
 
     private FollowTraversal() {
     }
