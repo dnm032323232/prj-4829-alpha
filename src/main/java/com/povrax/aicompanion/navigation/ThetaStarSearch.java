@@ -120,13 +120,24 @@ public final class ThetaStarSearch {
     public boolean hasLineOfSight(VoxelWorldCache cache, BlockPos from, BlockPos to) {
         double distance = distance(from, to);
         int steps = Math.max(1, (int) Math.ceil(distance * 4.0));
+        boolean flat = from.getY() == to.getY();
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
-            BlockPos pos = BlockPos.containing(from.getX() + (to.getX() - from.getX()) * t,
-                    from.getY() + (to.getY() - from.getY()) * t,
-                    from.getZ() + (to.getZ() - from.getZ()) * t);
-            if (!graph.isBodyClear(cache, pos)) {
+            double x = from.getX() + (to.getX() - from.getX()) * t;
+            double y = from.getY() + (to.getY() - from.getY()) * t;
+            double z = from.getZ() + (to.getZ() - from.getZ()) * t;
+            BlockPos pos = BlockPos.containing(x, y, z);
+            if (!graph.isBodyClear(cache, pos) || (flat && !graph.isStandable(cache, pos))) {
                 return false;
+            }
+            for (int xOffset = -1; xOffset <= 1; xOffset += 2) {
+                for (int zOffset = -1; zOffset <= 1; zOffset += 2) {
+                    BlockPos cornerPos = BlockPos.containing(x + xOffset * 0.35, y,
+                            z + zOffset * 0.35);
+                    if (!graph.isBodyClear(cache, cornerPos)) {
+                        return false;
+                    }
+                }
             }
         }
         return true;
