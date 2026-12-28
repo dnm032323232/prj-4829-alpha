@@ -65,9 +65,12 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 ## Sınıf Sorumlulukları (1 satır)
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
 - **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.
-- **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding ve `AFTER_TRANSLUCENT` renderer kaydını yönetir.
+- **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding,
+  `AFTER_TRANSLUCENT` renderer ve client-only HUD callback kaydını yönetir.
 - **CompanionDebugScreen / CompanionConsoleScreen** — Non-pausing pencere ve yarı saydam üst perde; geometri screen örnekleri arasında korunur, perde alt kenarından yeniden boyutlanır.
-- **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot/trail kopya; kamera-relative hitbox, rota, trail ve view-ray çizimi yapar. Oyuncu modu client world oyuncularını kullanır.
+- **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot ve client-tick 64 tick trail kopya;
+  kamera-relative hitbox, rota, trail ve view-ray çizimi yapar. Companion UUID'leriyle client world entity'lerini
+  eşleştirir; depth/blend state'ini restore eder, route'ları 4.0 width ile çizer. Oyuncu modu yerel oyuncuyu kullanır.
 - **CompanionModule** — `tick(blackboard, player)` sözleşmesi; her modül tek yetenek.
 - **CompanionBlackboard** — Modüller arası paylaşılan durum (busyWithCombat, state, target, followRange…).
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.

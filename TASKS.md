@@ -8,7 +8,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **M1** Common mixin config is scoped to `com.povrax.aicompanion.mixin`; client mixin config is
   separate and registers only `com.povrax.aicompanion.client.mixin.PlayerInfoMixin`.
 - [x] **M2** `fabric.mod.json` registers both configs, keeping `AiCompanionMod` outside every mixin package.
-- [x] Code CI for commit `e760af7`: run `52219038064` / job `161480363709`, build pass (46s), JAR uploaded.
+- [x] **D6** Client-tick 64-point trails, UUID-matched companion hitboxes/3-block rays, colored routes and
+  render-state restoration are implemented in the client debug bridge/renderer.
+- [x] **D7** `3D DEBUG: ON` HUD label is registered through the client HUD callback.
+- [x] Code CI for commit `bbb0c37`: run `52219573179` / job `161482063712`, build pass (51s), JAR uploaded.
 - [ ] In-game startup, client model application and 3D/debug/runtime validation remain separate.
 
 ## v0.2.1 debug UI / 3D — Step 1 implementation; CI/runtime pending
