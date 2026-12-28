@@ -23,6 +23,14 @@ public class ThetaStarSearchTest {
     }
 
     @Test
+    public void coefficientScoresKeepHeuristicAndGSeparate() {
+        assertEquals(0.01, ThetaStarSearch.MIN_IMPROVEMENT, 0.0);
+        assertEquals(7, ThetaStarSearch.COEFFICIENTS.length);
+        assertEquals(10.0 + 6.0 / 1.5, ThetaStarSearch.score(10.0, 6.0, 0), 0.000001);
+        assertEquals(10.0 + 6.0 / 10.0, ThetaStarSearch.score(10.0, 6.0, 6), 0.000001);
+    }
+
+    @Test
     public void lineOfSightRejectsSolidBodyVoxel() {
         VoxelWorldCache flat = flatCache();
         int[] states = states(flat);

@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.core.BlockPos;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -14,6 +15,8 @@ import java.util.Set;
 
 /** Theta* search with any-angle line-of-sight parent relaxation over a voxel snapshot. */
 public final class ThetaStarSearch {
+    public static final double MIN_IMPROVEMENT = 0.01;
+    static final double[] COEFFICIENTS = {1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 10.0};
     private static final int MAX_NODES = 4_000;
     private static final double EPSILON = 1.0E-6;
     private final KinodynamicMovementGraph graph;
@@ -36,8 +39,13 @@ public final class ThetaStarSearch {
         Set<BlockPos> closed = new HashSet<>();
         open.add(new Node(start, heuristic(start, goal), 0.0));
         costs.put(start, 0.0);
-        BlockPos bestSoFar = start;
-        double bestHeuristic = heuristic(start, goal);
+
+        // Each coefficient has its own best candidate; no candidate is overwritten by another.
+        BlockPos[] bestSoFar = new BlockPos[COEFFICIENTS.length];
+        double[] bestScore = new double[COEFFICIENTS.length];
+        Arrays.fill(bestScore, Double.POSITIVE_INFINITY);
+        updateBestSoFar(start, 0.0, goal, bestSoFar, bestScore);
+
         int expanded = 0;
         while (!open.isEmpty() && expanded < MAX_NODES) {
             Node current = open.poll();
@@ -49,11 +57,7 @@ public final class ThetaStarSearch {
             if (current.pos().equals(goal)) {
                 return new Result(smooth(cache, reconstruct(parents, start, goal)), goal);
             }
-            double heuristic = heuristic(current.pos(), goal);
-            if (heuristic < bestHeuristic) {
-                bestSoFar = current.pos();
-                bestHeuristic = heuristic;
-            }
+            updateBestSoFar(current.pos(), current.g(), goal, bestSoFar, bestScore);
             expanded++;
             for (KinodynamicMovementGraph.Move move : graph.neighbours(cache, current.pos())) {
                 BlockPos next = move.to();
@@ -75,9 +79,39 @@ public final class ThetaStarSearch {
                 open.add(new Node(next, tentative + heuristic(next, goal), tentative));
             }
         }
-        List<BlockPos> partial = bestSoFar.equals(start) ? List.of()
-                : smooth(cache, reconstruct(parents, start, bestSoFar));
-        return new Result(partial, bestSoFar);
+
+        BlockPos bestResult = start;
+        double bestHeuristic = heuristic(start, goal);
+        for (BlockPos candidate : bestSoFar) {
+            if (candidate == null) {
+                continue;
+            }
+            double candidateHeuristic = heuristic(candidate, goal);
+            if (candidateHeuristic < bestHeuristic - MIN_IMPROVEMENT) {
+                bestResult = candidate;
+                bestHeuristic = candidateHeuristic;
+            }
+        }
+        List<BlockPos> partial = bestResult.equals(start) ? List.of()
+                : smooth(cache, reconstruct(parents, start, bestResult));
+        return new Result(partial, bestResult);
+    }
+
+    private static void updateBestSoFar(BlockPos pos, double g, BlockPos goal,
+                                        BlockPos[] bestSoFar, double[] bestScore) {
+        double h = heuristic(pos, goal);
+        for (int i = 0; i < COEFFICIENTS.length; i++) {
+            double score = score(h, g, i);
+            if (score < bestScore[i] - MIN_IMPROVEMENT) {
+                bestScore[i] = score;
+                bestSoFar[i] = pos;
+            }
+        }
+    }
+
+    /** The coefficient changes the g weight, not the heuristic itself. */
+    static double score(double h, double g, int coefficientIndex) {
+        return h + g / COEFFICIENTS[coefficientIndex];
     }
 
     /** Samples the two-block-high body volume; no world or entity is captured. */
