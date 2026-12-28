@@ -28,12 +28,22 @@ public class CompanionPathExecutorTest {
     }
 
     @Test
-    public void nodeAdvanceUsesInclusivePointThreeFiveBlockTolerance() {
+    public void nodeAdvanceUsesInclusivePointSixFiveBlockTolerance() {
         BlockPos pos = new BlockPos(4, 2, -3);
-        assertTrue(PathExecutorGeometry.nearNode(new Vec3(4.8, 2.3, -2.2), pos));
-        assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.86, 2.0, -2.5), pos));
-        assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.36, -2.5), pos));
-        assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.0, -2.14), pos));
+        assertEquals(0.65, CompanionPathExecutor.NODE_TOLERANCE, 0.0);
+        assertTrue(PathExecutorGeometry.nearNode(new Vec3(5.15, 2.65, -1.85), pos));
+        assertFalse(PathExecutorGeometry.nearNode(new Vec3(5.16, 2.0, -2.5), pos));
+        assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.66, -2.5), pos));
+        assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.0, -1.84), pos));
+    }
+
+    @Test
+    public void overshootRequiresCloseIncreasingDistance() {
+        assertTrue(CompanionPathExecutor.isOvershoot(0.8, 0.9));
+        assertFalse(CompanionPathExecutor.isOvershoot(0.9, 0.8));
+        assertFalse(CompanionPathExecutor.isOvershoot(0.8, 1.1));
+        assertFalse(CompanionPathExecutor.isOvershoot(1.2, 1.3));
+        assertFalse(CompanionPathExecutor.isOvershoot(-1.0, 0.2));
     }
 
     @Test

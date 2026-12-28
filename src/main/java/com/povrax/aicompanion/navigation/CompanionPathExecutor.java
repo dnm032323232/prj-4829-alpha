@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 /** Original node-indexed route follower with explicit ground, ascent, descent and parkour states. */
 public final class CompanionPathExecutor {
-    public static final double NODE_TOLERANCE = 0.35;
+    public static final double NODE_TOLERANCE = 0.65;
     public static final double TARGET_REREQUEST_DISTANCE = 3.5;
     public static final double ROUTE_DEVIATION_DISTANCE = 2.5;
     private static final double SPRINT_DISTANCE = 4.0;
@@ -18,6 +18,7 @@ public final class CompanionPathExecutor {
     private BlockPos goal;
     private Vec3 targetPosition;
     private Transition activeTransition;
+    private double previousNextDistance = -1.0;
     public boolean hasPath() { return pathIndex < path.size(); }
     public boolean hasRoute() { return !path.isEmpty(); }
     public int pathIndex() { return pathIndex; }
@@ -37,8 +38,7 @@ public final class CompanionPathExecutor {
         path = List.copyOf(newPath);
         goal = newGoal.immutable();
         targetPosition = newTargetPosition;
-        pathIndex = 0;
-        activeTransition = null;
+        pathIndex = 0; previousNextDistance = -1.0; activeTransition = null;
         if (safeToCancel(self)) {
             preJump.cancel(self.getBlackboard());
         }
@@ -67,10 +67,9 @@ public final class CompanionPathExecutor {
             return false;
         }
         path = List.of();
-        pathIndex = 0;
+        pathIndex = 0; previousNextDistance = -1.0;
         goal = null;
-        targetPosition = null;
-        activeTransition = null;
+        targetPosition = null; activeTransition = null;
         if (safeToCancel(self)) {
             preJump.cancel(board);
         }
@@ -81,12 +80,14 @@ public final class CompanionPathExecutor {
         if (!hasPath()) { return Vec3.ZERO; }
         CompanionBlackboard board = self.getBlackboard();
         if (preJump.isAirLocked(board)) {
-            preJump.tick(self, null);
+            previousNextDistance = -1.0; preJump.tick(self, null);
             if (preJump.isAirLocked(board)) {
                 return Vec3.ZERO;
             }
         }
         advance(self);
+        previousNextDistance = !hasPath() || pathIndex == 0 ? -1.0
+                : path.get(pathIndex).getBottomCenter().subtract(self.position()).horizontalDistance();
         if (!hasPath()) {
             stop(self);
             return Vec3.ZERO;
@@ -99,7 +100,7 @@ public final class CompanionPathExecutor {
         Transition transition = PathExecutorGeometry.transitionType(current, next);
         activeTransition = transition == Transition.TRAVERSE ? null : transition;
         return switch (transition) {
-            case TRAVERSE -> traverse(self, current, next, target);
+            case TRAVERSE -> traverse(self, next, target);
             case ASCEND -> ascend(self, current, next);
             case DESCEND -> descend(self, next);
             case PARKOUR -> parkour(self, next);
@@ -111,22 +112,29 @@ public final class CompanionPathExecutor {
                 if (!self.onGround() || !PathExecutorGeometry.nearNode(self.position(), path.get(0))) {
                     return;
                 }
-                pathIndex = 1;
-                activeTransition = null;
+                advanceIndex();
                 continue;
             }
             BlockPos current = path.get(pathIndex - 1);
             BlockPos next = path.get(pathIndex);
+            double distance = next.getBottomCenter().subtract(self.position()).horizontalDistance();
+            if (self.onGround() && pathIndex < path.size() - 1
+                    && PathExecutorGeometry.transitionType(current, next) == Transition.TRAVERSE
+                    && !preJump.isPending() && !preJump.isAirLocked(self.getBlackboard())
+                    && isOvershoot(previousNextDistance, distance)) {
+                advanceIndex(); return;
+            }
             if (!reached(self, current, next, pathIndex == path.size() - 1)) {
                 return;
             }
-            pathIndex++;
-            activeTransition = null;
+            advanceIndex();
             if (self.onGround() && !self.getBlackboard().airLocked) {
                 preJump.cancel(self.getBlackboard());
             }
         }
     }
+    private void advanceIndex() { pathIndex++; activeTransition = null; previousNextDistance = -1.0; }
+    static boolean isOvershoot(double previous, double current) { return previous >= 0.0 && current < 1.1 && current > previous; }
     private static boolean reached(CompanionPlayer self, BlockPos current, BlockPos next, boolean last) {
         return switch (PathExecutorGeometry.transitionType(current, next)) {
             case TRAVERSE -> self.onGround() && PathExecutorGeometry.nearNode(self.position(), next);
@@ -136,27 +144,21 @@ public final class CompanionPathExecutor {
         };
     }
     private Vec3 alignStart(CompanionPlayer self) {
-        BlockPos start = path.get(0);
+        BlockPos next = path.get(Math.min(1, path.size() - 1));
         if (self.onGround()) {
             self.setJumping(false);
             self.setSprinting(false);
-            return walk(self, start.getBottomCenter());
+            return walk(self, next.getBottomCenter());
         }
-        return directionTo(self, start.getBottomCenter());
+        return directionTo(self, next.getBottomCenter());
     }
-    private Vec3 traverse(CompanionPlayer self, BlockPos current, BlockPos next,
-                          ServerPlayer target) {
+    private Vec3 traverse(CompanionPlayer self, BlockPos next, ServerPlayer target) {
         if (self.horizontalCollision && pathIndex < path.size()) {
             Vec3 direction = walk(self, next.getBottomCenter());
             PreJumpController.JumpDecision decision = preJump.tick(self, direction);
             self.setSprinting(decision != null ? decision.sprint() : preJump.isPending());
             self.setJumping(decision != null && decision.jump());
             return direction;
-        }
-        if (self.onGround() && !PathExecutorGeometry.nearNode(self.position(), current)) {
-            self.setJumping(false);
-            self.setSprinting(false);
-            return walk(self, current.getBottomCenter());
         }
         Vec3 direction = walk(self, next.getBottomCenter());
         self.setJumping(false);
