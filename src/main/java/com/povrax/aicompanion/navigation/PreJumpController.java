@@ -102,6 +102,10 @@ public final class PreJumpController {
         return null;
     }
 
+    public boolean isPending() {
+        return pendingJump != null || pendingRunTicks > 0;
+    }
+
     public boolean isAirLocked(CompanionBlackboard board) {
         return airControl.isLocked(board);
     }
