@@ -5,17 +5,22 @@
   "name": "AI Companion",
   "description": "An AI companion that is a real ServerPlayer: follows the player, fights like one, and lives (and dies) like a real player.",
   "authors": [
-    "povrax"
+    "povrax",
+    "dnm032323232"
   ],
-  "license": "MIT",
+  "license": "All Rights Reserved",
   "environment": "*",
   "entrypoints": {
     "main": [
       "com.povrax.aicompanion.AiCompanionMod"
+    ],
+    "client": [
+      "com.povrax.aicompanion.client.AiCompanionClientMod"
     ]
   },
   "mixins": [
-    "aicompanion.mixins.json"
+    "aicompanion.mixins.json",
+    "aicompanion.client.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.5",
