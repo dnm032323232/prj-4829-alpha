@@ -99,12 +99,10 @@ final class FollowLadderController {
         previousNodeDistance = -1.0;
     }
     private void advanceNode(CompanionPlayer self) {
-        while (nodeIndex < route.size()) {
-            double distance = route.get(nodeIndex).getBottomCenter().subtract(self.position()).horizontalDistance();
-            if (!FollowModule.shouldAdvance(previousNodeDistance, distance)) {
-                previousNodeDistance = distance;
-                return;
-            }
+        if (nodeIndex + 1 >= route.size()) return;
+        Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+        Vec3 toNext = route.get(nodeIndex + 1).getBottomCenter().subtract(self.position());
+        if (FollowRouteState.shouldAdvancePassedNode(nodeIndex, route.size(), toCurrent, toNext)) {
             nodeIndex++;
             previousNodeDistance = -1.0;
         }
