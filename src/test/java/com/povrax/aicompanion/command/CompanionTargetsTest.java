@@ -5,31 +5,44 @@ import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
 import org.junit.Test;
 
-import java.util.List;
-
 import static org.junit.Assert.assertFalse;
 
 public class CompanionTargetsTest {
 
     @Test
-    public void unquotedSelectorsAndFollowingValuesRemainParseable() {
-        CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
-        for (String command : List.of(
-                "companion followdistance @a 10",
-                "companion followrange @e 12",
-                "companion changeskin @p Alex",
-                "companion changemodel @n wide",
-                "companion kill @r",
-                "companion kill @s")) {
-            assertFullyParsed(dispatcher, command);
-        }
+    public void followDistanceAcceptsUnquotedSelectorAndValue() {
+        assertFullyParsed(dispatcher(), "companion followdistance @a 10");
+    }
+
+    @Test
+    public void followRangeAcceptsUnquotedSelectorAndValue() {
+        assertFullyParsed(dispatcher(), "companion followrange @e 12");
+    }
+
+    @Test
+    public void changeSkinAcceptsUnquotedSelectorAndPlayer() {
+        assertFullyParsed(dispatcher(), "companion changeskin @p Alex");
+    }
+
+    @Test
+    public void changeModelAcceptsUnquotedSelectorAndModel() {
+        assertFullyParsed(dispatcher(), "companion changemodel @n wide");
+    }
+
+    @Test
+    public void killAcceptsUnquotedRandomSelector() {
+        assertFullyParsed(dispatcher(), "companion kill @r");
+    }
+
+    @Test
+    public void killAcceptsUnquotedSelfSelector() {
+        assertFullyParsed(dispatcher(), "companion kill @s");
     }
 
     @Test
     public void quotedNamesRemainParseableWithStringArgumentType() {
-        CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
-        assertFullyParsed(dispatcher, "companion kill \"Alex\"");
-        assertFullyParsed(dispatcher, "companion changeskin \"Alex Smith\" Alex");
+        assertFullyParsed(dispatcher(), "companion kill \"Alex\"");
+        assertFullyParsed(dispatcher(), "companion changeskin \"Alex Smith\" Alex");
     }
 
     private static CommandDispatcher<CommandSourceStack> dispatcher() {
