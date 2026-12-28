@@ -6,6 +6,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
+
 /** Translucent console curtain with a persistent unfocused HUD representation. */
 public final class CompanionConsoleScreen extends Screen {
     private static final int MIN_H = 80;
@@ -52,11 +54,31 @@ public final class CompanionConsoleScreen extends Screen {
         drawButton(graphics, copyRect(width), "Copy Log");
         drawButton(graphics, clearRect(width), "Clear Log");
         drawClose(graphics, width);
-        int logTop = 28;
-        int logBottom = Math.max(logTop + 10, currentHeight - 12);
+        int logTop = 28, logBottom = Math.max(logTop + 10, currentHeight - 12);
         graphics.fill(0, logTop, width, logBottom, 0xB0081018);
-        scrollOffset = CompanionLogView.render(graphics, font, CompanionDebugLog.snapshot(),
-                0, logTop, width, logBottom, scrollOffset);
+        List<String> lines = CompanionDebugLog.snapshot();
+        int visible = CompanionLogView.visibleLines(logTop, logBottom);
+        scrollOffset = clamp(scrollOffset, 0, Math.max(0, lines.size() - visible));
+        int first = Math.max(0, lines.size() - visible - scrollOffset);
+        int last = Math.min(lines.size(), first + visible);
+        boolean scrollable = lines.size() > visible;
+        int textLeft = 4, textRight = width - (scrollable ? 7 : 3);
+        graphics.enableScissor(0, logTop, width, logBottom);
+        try {
+            for (int i = first; i < last; i++) {
+                String text = font.plainSubstrByWidth(lines.get(i), Math.max(0, textRight - textLeft));
+                graphics.drawString(font, text, textLeft, logTop + 4 + (i - first) * 10, 0xFF80FF80, false);
+            }
+        } finally {
+            graphics.disableScissor();
+        }
+        if (scrollable) {
+            int trackTop = logTop + 2, trackBottom = logBottom - 2, trackHeight = trackBottom - trackTop;
+            graphics.fill(width - 3, trackTop, width - 1, trackBottom, 0x60202020);
+            int thumbHeight = Math.min(trackHeight, Math.max(8, trackHeight * visible / lines.size()));
+            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset / (lines.size() - visible);
+            graphics.fill(width - 3, thumbY, width - 1, thumbY + thumbHeight, 0xFF80C0FF);
+        }
         graphics.fill(0, currentHeight - 4, width, currentHeight, 0xFF80C0FF);
     }
 
