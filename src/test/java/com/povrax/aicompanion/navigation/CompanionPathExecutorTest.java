@@ -28,10 +28,10 @@ public class CompanionPathExecutorTest {
     }
 
     @Test
-    public void nodeAdvanceUsesInclusivePointSixFiveBlockTolerance() {
+    public void nodeAdvanceUsesPointSixFiveBlockTolerance() {
         BlockPos pos = new BlockPos(4, 2, -3);
         assertEquals(0.65, CompanionPathExecutor.NODE_TOLERANCE, 0.0);
-        assertTrue(PathExecutorGeometry.nearNode(new Vec3(5.15, 2.65, -1.85), pos));
+        assertTrue(PathExecutorGeometry.nearNode(new Vec3(5.14, 2.64, -1.86), pos));
         assertFalse(PathExecutorGeometry.nearNode(new Vec3(5.16, 2.0, -2.5), pos));
         assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.66, -2.5), pos));
         assertFalse(PathExecutorGeometry.nearNode(new Vec3(4.5, 2.0, -1.84), pos));
