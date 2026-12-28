@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Ayrı `aicompanion.client.mixins.json` ile client-only `PlayerInfoMixin` kaydı korunur.
+
+### Düzeltilenler (Fixed)
+- Geniş mixin kök paketi kaldırıldı; ortak mixin'ler `com.povrax.aicompanion.mixin`, client mixin'i
+  `com.povrax.aicompanion.client.mixin` altında ayrı config'lerle yüklenir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- `fabric.mod.json` her iki mixin config'ini de kaydeder; MC 1.21.1 / Java 21 ve Mojang mappings korunur.
+
+### Doğrulama (Verification)
+- Kod head `e760af7`: Actions run `52219038064` / job `161480363709`, build pass (46s), JAR upload başarılı.
+- In-game startup ve client model uygulaması doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 clean-room navigation (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
