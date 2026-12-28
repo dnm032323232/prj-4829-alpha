@@ -16,7 +16,7 @@
 - MC 1.21.1, Java 21, resmi Mojang mappings ve client/server ayrımı korunur; loader dependency eklenmedi.
 
 ### Doğrulama (Verification)
-- Kod revision `84ebded` Actions run `52203245795` / job `161429697787`: `build pass` (46s);
+- Kod revision `6312d42` Actions run `52203608715` / job `161430868392`: `build pass` (31s);
   selector regression testleri geçti.
 - In-game login/selector/knockback/i-frame/travel doğrulaması ve ayrı onaylı GameTest hâlâ bekleniyor;
   Phase 2/Phase 3 functional/runtime tamamlama iddiası yapılmıyor.
