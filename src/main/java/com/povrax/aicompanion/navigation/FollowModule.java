@@ -1,10 +1,12 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 /** Owns follow routing and every companion movement input. */
@@ -88,7 +90,7 @@ public class FollowModule implements CompanionModule {
         BlockPos next = route.get(nodeIndex);
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         double horizontal = Math.hypot(delta.x, delta.z);
-        face(self, delta);
+        face(self, separated(self, delta));
         boolean jump = shouldJump(self.getY(), next.getY(), self.horizontalCollision);
         if (recoveryTicks > 0) {
             recover(self, delta, jump);
@@ -190,34 +192,29 @@ public class FollowModule implements CompanionModule {
     private void cancel(CompanionPlayer self) { resetRoute(); holding = false; airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
-        self.zza = 0.0F;
-        self.xxa = 0.0F;
-        self.yya = 0.0F;
-        self.setJumping(false);
-        self.setSprinting(false);
+        self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
     public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
     public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); }
     private static void walk(CompanionPlayer self, boolean jump, boolean sprint) {
-        self.zza = 1.0F;
-        self.xxa = 0.0F;
-        self.yya = 0.0F;
-        self.setJumping(jump);
-        self.setSprinting(sprint);
+        self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint);
     }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
-        self.setYRot(board.airLockedYaw);
-        self.zza = -1.0F;
-        self.xxa = 0.0F;
-        self.yya = 0.0F;
-        self.setJumping(false);
-        self.setSprinting(false);
+        self.setYRot(board.airLockedYaw); self.zza = -1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
+    }
+    private static Vec3 separated(CompanionPlayer self, Vec3 direction) {
+        if (direction.horizontalDistanceSqr() < 1.0E-6) return direction;
+        List<Vec3> neighbours = new ArrayList<>();
+        for (CompanionPlayer other : CompanionManager.INSTANCE.all()) {
+            if (other != self && other.isAlive() && !other.isRemoved() && other.serverLevel() == self.serverLevel()) neighbours.add(other.position());
+        }
+        Vec3 separation = BoidsSeparation.separation(self.position(), neighbours);
+        Vec3 combined = direction.add(separation.scale(0.35));
+        return separation == Vec3.ZERO || combined.horizontalDistanceSqr() < 1.0E-6 ? direction : combined.normalize();
     }
     private static void face(CompanionPlayer self, Vec3 delta) {
         double horizontal = Math.hypot(delta.x, delta.z);
-        if (horizontal > 0.1) {
-            FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal);
-        }
+        if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal);
     }
     private static double horizontalDistance(Vec3 from, Vec3 to) { return Math.hypot(to.x - from.x, to.z - from.z); }
     static boolean shouldAdvance(double previous, double current) {
