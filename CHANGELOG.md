@@ -20,11 +20,12 @@
 - Normal one-block front obstacles no longer suppress jumping as false narrow passages. Near-player movement now
   disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
   routes use automatic sprint-jump.
-- Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks, with a
-  main-hand swing and horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing
-  now prefers the shortest passable route through these blocks, with an open-only empty-route fallback; trapdoors
-  require collision-free space above. The 3.0-block passage guard suppresses jump/sprint and centers movement on
-  the relevant block or route entry.
+- Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction only on the current/next-two
+  route passage window. They open at 1.0–2.2 blocks before entry with a main-hand swing and horizontal-faced
+  `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing prefers the shortest passable route,
+  with an open-only empty-route fallback and collision-free space above trapdoors. Controller-opened blocks close
+  only after the inflated hitbox is fully clear and the center is at least 1.2 blocks away. The 3.0-block passage
+  guard suppresses jump/sprint and centers movement on the relevant block or route entry.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Existing shoreline/water/NaN handling, narrow
