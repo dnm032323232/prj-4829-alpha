@@ -51,10 +51,16 @@ public final class KinodynamicMovementGraph {
                 return false;
             }
             if (cache.isSolid(below)) {
-                return true;
+                double floorTopY = cache.floorTopY(below);
+                return !cache.isUnjumpableWall(below) && cache.isPassable(pos, floorTopY);
             }
         }
         return false;
+    }
+
+    /** Check only the body volume; unlike isStandable this does not require support. */
+    public boolean isBodyClear(VoxelWorldCache cache, BlockPos pos) {
+        return cache.isPassable(pos, pos.getY());
     }
 
     public double cost(BlockPos from, BlockPos to, boolean parkour) {
@@ -142,7 +148,26 @@ public final class KinodynamicMovementGraph {
         if (dx != 0 && dz != 0 && !cornerClear(cache, from, dx, dz)) {
             return false;
         }
+        if (!transitionClear(cache, from, to)) {
+            return false;
+        }
         return dy >= 0 || columnClear(cache, from, to);
+    }
+
+    private boolean transitionClear(VoxelWorldCache cache, BlockPos from, BlockPos to) {
+        if (cache.isUnjumpableWall(to.below())) {
+            return false;
+        }
+        int dx = to.getX() - from.getX();
+        int dz = to.getZ() - from.getZ();
+        int steps = Math.max(Math.abs(dx), Math.abs(dz));
+        for (int step = 1; step < steps; step++) {
+            BlockPos middle = from.offset(dx * step / steps, 0, dz * step / steps);
+            if (cache.isUnjumpableWall(middle) || cache.isUnjumpableWall(middle.below())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean cornerClear(VoxelWorldCache cache, BlockPos from, int dx, int dz) {

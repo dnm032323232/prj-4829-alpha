@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.core.BlockPos;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -81,6 +82,28 @@ public class KinodynamicMovementGraphTest {
         assertFalse(KinodynamicMovementGraph.isParkourAscent(from, new BlockPos(5, 3, 2)));
         assertTrue(KinodynamicMovementGraph.isFlatThreeBlockJump(from, new BlockPos(4, 2, 2)));
         assertFalse(KinodynamicMovementGraph.isFlatThreeBlockJump(from, new BlockPos(4, 3, 2)));
+    }
+
+    @Test
+    public void highCollisionWallCannotBeUsedAsAJumpLanding() {
+        VoxelWorldCache flat = flatCache();
+        int[] states = states(flat);
+        double[] min = new double[states.length];
+        double[] max = new double[states.length];
+        Arrays.fill(min, Double.NaN);
+        Arrays.fill(max, Double.NaN);
+        for (int i = 0; i < states.length; i++) {
+            if (states[i] == VoxelWorldCache.SOLID || states[i] == VoxelWorldCache.HAZARD) {
+                min[i] = 0.0;
+                max[i] = 1.0;
+            }
+        }
+        int wall = index(2, 1, 2);
+        max[wall] = 1.5;
+        VoxelWorldCache highWall = VoxelWorldCache.fromGeometry(new BlockPos(0, 0, 0),
+                5, 5, 5, states, min, max);
+        assertFalse(graph.isStandable(highWall, new BlockPos(2, 2, 2)));
+        assertTrue(graph.isStandable(flat, new BlockPos(2, 2, 2)));
     }
 
     private static int[] states(VoxelWorldCache source) {
