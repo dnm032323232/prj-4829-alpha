@@ -34,7 +34,9 @@ public class FollowModule implements CompanionModule {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
             proximity.reset();
-            preJump.cancel(board);
+            if (!paths.isExecuting() || !board.airLocked) {
+                preJump.cancel(board);
+            }
             return;
         }
         ServerPlayer target = board.followTarget;
@@ -232,6 +234,9 @@ public class FollowModule implements CompanionModule {
     }
 
     private void stopInputs(CompanionPlayer self) {
+        if (paths.isExecuting() && self.getBlackboard().airLocked) {
+            return;
+        }
         if (!paths.isExecuting()) {
             preJump.cancel(self.getBlackboard());
         }
