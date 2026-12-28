@@ -78,7 +78,8 @@ public final class CompanionDebugScreen extends Screen {
             int trackTop = logTop + 2, trackBottom = logBottom - 2, trackHeight = trackBottom - trackTop;
             graphics.fill(logRight - 3, trackTop, logRight - 1, trackBottom, 0x60202020);
             int thumbHeight = Math.min(trackHeight, Math.max(8, trackHeight * visible / lines.size()));
-            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset / (lines.size() - visible);
+            int maxOffset = lines.size() - visible;
+            int thumbY = trackTop + (trackHeight - thumbHeight) * (maxOffset - scrollOffset) / maxOffset;
             graphics.fill(logRight - 3, thumbY, logRight - 1, thumbY + thumbHeight, 0xFF80C0FF);
         }
     }
