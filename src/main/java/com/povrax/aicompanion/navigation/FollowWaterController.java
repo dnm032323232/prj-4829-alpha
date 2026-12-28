@@ -37,7 +37,7 @@ final class FollowWaterController {
             }
         }
         boolean surface = FollowTraversal.shouldSurface(self, waterExit)
-                && (waterExit || !self.horizontalCollision);
+                && (targetFar || waterExit || !self.horizontalCollision);
         if (!waterExit && !target.isInWater() && !moving) {
             surface = false;
         }
