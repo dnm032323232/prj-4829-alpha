@@ -117,8 +117,7 @@ public class FollowModule implements CompanionModule {
         boolean waterExit = FollowTraversal.canWaterExit(self, target);
         boolean moving = waterExit || self.position().distanceTo(targetPos) > board.followDistance + 0.05;
         if (moving) {
-            Vec3 direction = waterExit ? targetPos.subtract(self.position())
-                    : FollowTraversal.waterTurnDirection(self, targetPos);
+            Vec3 direction = FollowTraversal.waterTurnDirection(self, targetPos, waterExit);
             face(self, direction);
             if (!waterExit) {
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
