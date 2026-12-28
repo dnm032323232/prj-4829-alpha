@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class FollowTraversal {
     public static final double WATERLINE_DEPTH = 0.15;
     public static final double WATER_TURN_LOOK_AHEAD = 5.0;
+    static final double WATER_EXIT_DIRECT_DISTANCE = 4.5;
     public static final double ELYTRA_DISTANCE = 8.0;
     public static final double WATER_EXIT_MAX_HEIGHT = 1.25;
 
@@ -34,15 +35,35 @@ public final class FollowTraversal {
         return waterDepth > 0.0 && waterDepth <= WATERLINE_DEPTH ? 0.0F : desiredPitch;
     }
 
+    /** Whether this water tick must hold jump to reach the surface or clear a collision. */
+    public static boolean shouldSurface(CompanionPlayer self, boolean waterExit) {
+        return self.isUnderWater()
+                || self.getFluidHeight(FluidTags.WATER) > WATERLINE_DEPTH
+                || waterExit
+                || self.horizontalCollision;
+    }
+
     /** Aim from a speed-scaled look-ahead point so water turns start before overshoot. */
     public static Vec3 waterTurnDirection(CompanionPlayer self, Vec3 targetPos) {
-        return waterTurnDirection(self.position(), self.getDeltaMovement(), targetPos);
+        return waterTurnDirection(self, targetPos, false);
+    }
+
+    public static Vec3 waterTurnDirection(CompanionPlayer self, Vec3 targetPos, boolean waterExit) {
+        return waterTurnDirection(self.position(), self.getDeltaMovement(), targetPos, waterExit);
     }
 
     static Vec3 waterTurnDirection(Vec3 selfPos, Vec3 velocity, Vec3 targetPos) {
+        return waterTurnDirection(selfPos, velocity, targetPos, false);
+    }
+
+    static Vec3 waterTurnDirection(Vec3 selfPos, Vec3 velocity, Vec3 targetPos, boolean waterExit) {
+        Vec3 direct = targetPos.subtract(selfPos);
+        if (waterExit || direct.horizontalDistance() < WATER_EXIT_DIRECT_DISTANCE) {
+            return direct;
+        }
         double horizontalSpeed = Math.sqrt(velocity.horizontalDistanceSqr());
         if (horizontalSpeed <= 1.0E-6) {
-            return targetPos.subtract(selfPos);
+            return direct;
         }
         Vec3 flatVelocity = new Vec3(velocity.x, 0.0, velocity.z).normalize();
         Vec3 lookAhead = selfPos.add(flatVelocity.scale(horizontalSpeed * WATER_TURN_LOOK_AHEAD));

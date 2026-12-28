@@ -8,19 +8,34 @@ import static org.junit.Assert.assertTrue;
 public class FollowModuleTest {
 
     @Test
-    public void sprintResumesOnlyBeyondFourBlocksOnClearFlatRoute() {
-        assertTrue(FollowModule.shouldSprint(4.01, true, false, true));
-        assertFalse(FollowModule.shouldSprint(4.0, true, false, true));
-        assertFalse(FollowModule.shouldSprint(5.0, true, true, true));
-        assertFalse(FollowModule.shouldSprint(5.0, false, false, true));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, false));
+    public void sprintRequiresDistantFlatGroundedRoute() {
+        assertTrue(FollowModule.shouldSprint(4.51, true, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(4.5, true, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, false, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, true, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, true, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, 0.11));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, -0.11));
     }
 
     @Test
-    public void unsafeTransitionInvalidatesOnlyThePreviouslyValidRoute() {
-        assertTrue(FollowModule.shouldInvalidateDirectRoute(true, false));
-        assertFalse(FollowModule.shouldInvalidateDirectRoute(false, false));
-        assertFalse(FollowModule.shouldInvalidateDirectRoute(true, true));
+    public void nodeProgressUsesPointSevenFiveApproachAndOvershoot() {
+        assertTrue(FollowModule.shouldAdvance(-1.0, 0.75));
+        assertTrue(FollowModule.shouldAdvance(0.8, 0.7));
+        assertTrue(FollowModule.shouldAdvance(0.7, 0.8));
+        assertFalse(FollowModule.shouldAdvance(0.8, 0.9));
+        assertFalse(FollowModule.shouldAdvance(-1.0, 0.76));
+    }
+
+    @Test
+    public void jumpAllowsHigherNodeOrPreJumpRange() {
+        assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
+        assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
+        assertTrue(FollowModule.shouldJump(64.0, 64.0, 1.25));
+        assertFalse(FollowModule.shouldJump(64.0, 64.05, 1.26));
+        assertFalse(FollowModule.shouldJump(64.0, 64.0, 1.26));
+        assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
+        assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
     }
 
     @Test

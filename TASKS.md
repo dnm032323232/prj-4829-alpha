@@ -4,7 +4,64 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## v0.2.3 universal navigation / movement / debug HUD — code CI complete; in-game pending
+## Current navigation/debug corrections — 2026-12-27
+- [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
+  air-control path remains. The separate stuck `recover` backward input is intentionally unchanged. Higher next
+  nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
+  jumping no longer uses `horizontalCollision`.
+- [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
+  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
+- [x] **F3** Water steering uses `targetPos.subtract(selfPos)` for horizontal target distance `<4.5` or active
+  `waterExit`; `waterExit` is passed into `waterTurnDirection`. Forward `zza = 1.0F` and `shouldSurface` remain.
+- [x] **F4** F9 single cycle is `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within
+  `400 ms` toggles focus on the initial non-hidden overlay while retaining its live HUD; another double refocuses it.
+  A double starting at `HIDDEN` opens Debug without a special console mode.
+- [x] **F5** `DebugWorldRenderer` uses `ROUTE_WIDTH = 7.0F`, bright magenta/cyan routes, a bright box at every route
+  `BlockPos.getCenter()`, a bright yellow active-goal frame, and a thin companion-eye-to-target-player line.
+- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
+  policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
+  `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
+  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
+  `c693eb3`/`52317876273`.
+- [ ] In-game movement, water exit, F9 focus, and 3D rendering validation remains separate. CI is not GameTest,
+  dedicated-server runtime, or user in-game approval.
+
+> **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
+> `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
+> synchronous `VanillaPathfinder` pipeline and the rules above; they are not current acceptance criteria.
+
+## Historical Step 6 — Node-indexed executor / goal selection (superseded)
+- [x] **N14** `CompanionPathExecutor` keeps an active `pathIndex`, starts at the route's first node,
+  uses inclusive `±0.65` node-center tolerance and never steers back to `current` in `alignStart`/`traverse`.
+  Only a non-last grounded `TRAVERSE` node with increasing distance `<1.1` is treated as overshoot and advanced;
+  `ASCEND`, `DESCEND`, `PARKOUR`, pre-jump and air-lock policies remain separate. A finished route requests
+  another route only beyond `FollowProximityController.EXIT_DISTANCE` (`3.2`); collision fallback remains.
+- [x] **N15** `PathExecutorGeometry` owns the pure transition, center-tolerance and route-deviation calculations.
+  New route requests are gated by target movement `>3.5` blocks or companion deviation `>2.5` blocks;
+  asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
+  The `ownsRoute()` follow stop lock is removed, and flow fallback remains available while a finished route
+  waits for its replacement.
+- [x] **N16** `ThetaStarPathfinder` targets the actual standable `goal` directly when the full 3D target
+  distance is `<=40` blocks. Only farther targets select a standable `24`-block segment candidate; the
+  asynchronous search still validates the route and retains `bestSoFar` behavior.
+- [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
+  water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
+- [x] **N18** `ThetaStarSearch` returns only collision-checked movement-graph steps; `smooth()` and any-angle
+  parent relaxation are disabled. Its standalone LOS helper retains a `0.48`-block horizontal corner radius and
+  flat center/corner standable checks, but is not used to splice routes.
+- [x] Focused coverage: `CompanionPathExecutorTest`, `ThetaStarSearchTest` and the updated
+  `ThetaStarPathfinderTest` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
+  overshoot predicates, the strict `3.2` finished-route threshold, direct goals, 24-block segments and LOS helpers.
+- [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
+- [x] Corner/route correction CI for commit `9c59a6e`: run `52240177805` / job `161547606268`, build pass (41s), JAR uploaded.
+- [x] Graph-only route CI for commit `2f76cc9`: run `52243548646` / job `161558321208`, build pass (42s), JAR uploaded.
+- [x] Proximity threshold CI for commit `5bcf1a0`: run `52243705007` / job `161558812322`, build pass (47s), JAR uploaded.
+- [x] Corrected node-overshoot CI for commit `1538ba0`: run `52244309232` / job `161560704613`, build pass (36s), JAR uploaded.
+  The initial `f3cf965` run caught a floating-point boundary assertion in the new test; only that test value was corrected.
+- [ ] In-game startup, graph-only corner traversal, node overshoot, ascent/descent/parkour, water surfacing,
+  route re-request and long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
+
+## Historical v0.2.3 universal navigation / movement / debug HUD — superseded pipeline notes
 - [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
 - [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
 - [x] **N8** `FollowProximityController` and `FollowRotation` implement the close-range input stop, velocity damping, `18.0F` soft yaw and strict `> 3.2` exit hysteresis.

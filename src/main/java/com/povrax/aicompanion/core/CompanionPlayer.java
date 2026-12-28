@@ -61,17 +61,13 @@ public class CompanionPlayer extends ServerPlayer {
     void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
     boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
     public void stopCompanionMotion() {
-        zza = 0.0F; xxa = 0.0F; jumping = false;
-        setSprinting(false); setDeltaMovement(Vec3.ZERO);
+        FollowModule.clearInputs(this);
+        setDeltaMovement(Vec3.ZERO);
     }
     void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
         knockbackRestorePending = true;
-        zza = 0.0F;
-        xxa = 0.0F;
-        yya = 0.0F;
-        jumping = false;
-        setSprinting(false);
+        FollowModule.clearInputs(this);
     }
     /** Restore once after ServerEntity/Player.attack clears hurtMarked, not on every physics tick. */
     private void restoreKnockback() {
@@ -116,8 +112,7 @@ public class CompanionPlayer extends ServerPlayer {
         }
         restoreKnockback();
         if (blackboard.isKnockbackActive()) {
-            zza = 0.0F;
-            xxa = 0.0F;
+            FollowModule.yieldInputs(this);
         }
         super.aiStep();
     }
@@ -135,14 +130,13 @@ public class CompanionPlayer extends ServerPlayer {
             return;
         }
         if (blackboard.isKnockbackActive()) {
-            zza = 0.0F;
-            xxa = 0.0F;
+            FollowModule.yieldInputs(this);
             // Keep the current delta movement: vanilla travel applies friction and gravity to it.
             travelVanilla(Vec3.ZERO);
-            if (horizontalCollision) setSprinting(false);
+            FollowModule.afterTravel(this, jumping, true);
             return;
         }
         travelVanilla(movement);
-        if (horizontalCollision && !jumping) setSprinting(false);
+        FollowModule.afterTravel(this, jumping, false);
     }
 }

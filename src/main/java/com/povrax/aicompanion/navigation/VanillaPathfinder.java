@@ -1,0 +1,138 @@
+package com.povrax.aicompanion.navigation;
+
+import com.povrax.aicompanion.core.CompanionDebugEvents;
+import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/** Synchronous vanilla pathfinding over a live server region, with immutable route snapshots. */
+public final class VanillaPathfinder {
+    public static final int REFRESH_INTERVAL_TICKS = 15;
+    public static final double TARGET_MOVE_THRESHOLD = 2.5;
+    private static final int MAX_VISITED_NODES = 1000;
+    private static final int REACH_RANGE = 1;
+    private static final float VISITED_NODES_MULTIPLIER = 1.0F;
+
+    private final WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
+    private final PathFinder pathFinder;
+    private ServerLevel proxyLevel;
+    private ServerLevel routeLevel;
+    private Mob proxy;
+    private List<BlockPos> route = List.of();
+    private Vec3 lastTargetPosition;
+    private long lastRefreshTick = Long.MIN_VALUE;
+
+    public VanillaPathfinder() {
+        evaluator.setCanPassDoors(true);
+        pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
+    }
+
+    /** Recalculate only for a moved target or the periodic refresh, then publish the current route. */
+    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
+        ServerLevel level = self.serverLevel();
+        if (routeLevel != level) {
+            routeLevel = level;
+            lastTargetPosition = null;
+            lastRefreshTick = Long.MIN_VALUE;
+        }
+        long tick = level.getServer().getTickCount();
+        BlockPos goal = target.blockPosition();
+        Vec3 targetPosition = target.position();
+        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick)) {
+            route = calculate(self, goal);
+            lastTargetPosition = targetPosition;
+            lastRefreshTick = tick;
+            CompanionDebugEvents.log("VanillaPathfinder",
+                    "target=" + goal + " nodes=" + route.size());
+        }
+        publish(self, target);
+        return route;
+    }
+
+    /** Calculate one path on the server thread; the proxy is deliberately never added to the level. */
+    public List<BlockPos> calculate(CompanionPlayer self, BlockPos goal) {
+        ServerLevel level = self.serverLevel();
+        Mob mob = proxy(self, level);
+        BlockPos start = mob.blockPosition();
+        float followRange = (float) self.getBlackboard().followRange;
+        int regionRadius = (int) (followRange + REACH_RANGE);
+        PathNavigationRegion region = new PathNavigationRegion(level,
+                start.offset(-regionRadius, -regionRadius, -regionRadius),
+                start.offset(regionRadius, regionRadius, regionRadius));
+        Path path = pathFinder.findPath(region, mob, Set.of(goal), followRange, REACH_RANGE,
+                VISITED_NODES_MULTIPLIER);
+        if (path == null) {
+            return List.of();
+        }
+        List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
+        for (int i = 0; i < path.getNodeCount(); i++) {
+            nodes.add(path.getNodePos(i).immutable());
+        }
+        return immutableRoute(nodes);
+    }
+
+    public List<BlockPos> currentPath() {
+        return route;
+    }
+
+    public void cancel() {
+        route = List.of();
+        lastTargetPosition = null;
+        lastRefreshTick = Long.MIN_VALUE;
+        proxy = null;
+        proxyLevel = null;
+        routeLevel = null;
+    }
+
+    static boolean shouldRefresh(Vec3 previousTarget, Vec3 target, long previousTick, long tick) {
+        if (previousTarget == null) {
+            return true;
+        }
+        if (tick - previousTick >= REFRESH_INTERVAL_TICKS) {
+            return true;
+        }
+        return previousTarget.distanceToSqr(target) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
+    }
+
+    static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
+        if (nodes == null || nodes.isEmpty()) {
+            return List.of();
+        }
+        List<BlockPos> copy = new ArrayList<>(nodes.size());
+        for (BlockPos node : nodes) {
+            copy.add(node.immutable());
+        }
+        return List.copyOf(copy);
+    }
+
+    private Mob proxy(CompanionPlayer self, ServerLevel level) {
+        if (proxyLevel != level) {
+            proxyLevel = level;
+            proxy = new Zombie(EntityType.ZOMBIE, level);
+        }
+        proxy.setPos(self.getX(), self.getY(), self.getZ());
+        proxy.setOnGround(true);
+        proxy.refreshDimensions();
+        return proxy;
+    }
+
+    private void publish(CompanionPlayer self, ServerPlayer target) {
+        Vec3 eye = self.getEyePosition();
+        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
+                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
+                target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
+    }
+}

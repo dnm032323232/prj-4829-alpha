@@ -1,0 +1,60 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+public class VanillaPathfinderTest {
+    private static final Vec3 ORIGIN = new Vec3(0, 64, 0);
+
+    @Test
+    public void refreshesForNewTargetMovedTargetOrFifteenTicks() {
+        assertTrue(VanillaPathfinder.shouldRefresh(null, ORIGIN, 0, 0));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 114));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 115));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN.add(3, 0, 0), 100, 101));
+    }
+
+    @Test
+    public void targetMovementMustExceedTwoPointFiveBlocks() {
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN.add(2.5, 0, 0), 100, 101));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN.add(2.5001, 0, 0), 100, 101));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN.add(2, 1, 1), 100, 101));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN.add(2, 1, 2), 100, 101));
+    }
+
+    @Test
+    public void routeSnapshotCopiesMutablePositionsAndCannotBeChanged() {
+        BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
+        List<BlockPos> source = new ArrayList<>();
+        source.add(mutable);
+
+        List<BlockPos> route = VanillaPathfinder.immutableRoute(source);
+        mutable.set(9, 9, 9);
+        source.clear();
+
+        assertEquals(new BlockPos(1, 2, 3), route.get(0));
+        assertNotSame(mutable, route.get(0));
+        try {
+            route.add(BlockPos.ZERO);
+            fail("route snapshot must be immutable");
+        } catch (UnsupportedOperationException expected) {
+            // Expected.
+        }
+    }
+
+    @Test
+    public void emptyRouteIsSharedImmutableEmptyList() {
+        assertTrue(VanillaPathfinder.immutableRoute(null).isEmpty());
+        assertTrue(VanillaPathfinder.immutableRoute(List.of()).isEmpty());
+    }
+}
