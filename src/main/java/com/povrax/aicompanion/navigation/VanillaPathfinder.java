@@ -104,11 +104,12 @@ public final class VanillaPathfinder {
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
                 start.offset(regionRadius, regionRadius, regionRadius));
-        evaluator.setCanOpenDoors(false);
+        // Door-aware routing prefers the shortest passable route, including a closed hand-openable block.
+        evaluator.setCanOpenDoors(true);
         try {
             List<BlockPos> nodes = findRoute(region, mob, goal, followRange);
             if (shouldUseDoorFallback(nodes)) {
-                evaluator.setCanOpenDoors(true);
+                evaluator.setCanOpenDoors(false);
                 nodes = findRoute(region, mob, goal, followRange);
             }
             return nodes;
