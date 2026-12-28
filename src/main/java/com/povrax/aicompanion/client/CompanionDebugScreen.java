@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,12 @@ public final class CompanionDebugScreen extends Screen {
 
     public CompanionDebugScreen() {
         super(Component.literal("3D Companion DEBUG"));
+    }
+
+    public static void renderHud(GuiGraphics graphics) {
+        if (companion3d || player3d) {
+            graphics.drawString(Minecraft.getInstance().font, "3D DEBUG: ON", 8, 8, 0xFFFFFFFF, false);
+        }
     }
 
     @Override
