@@ -165,8 +165,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
 - **FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)`; low-ceiling routes use
   the exact next-node center and disable jump/sprint. `isNarrowPassage` also recognizes a door/trapdoor within
-  2.5 blocks and checks the front column's collision-backed ceiling for 2×1 entries; these routes disable
-  look-ahead, jump and sprint and steer directly to the door/block center. Stair/slab support disables sprint,
+  2.5 blocks and checks solid front blocks (excluding ascending steps) and collision-backed ceilings for 2×1
+  entries; these routes disable look-ahead, jump and sprint and steer directly to the door/block center. Stair/slab support disables sprint,
   permits jump only for an ascending `nextY > selfY + 0.1`, and uses the same exact-node center alignment for
   careful flat/downhill traversal.
 - **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
@@ -262,7 +262,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   Su, tırmanma, knockback ve air-lock dalları input önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
 
 ## Doğrulama Durumu
-- A-package code head `7d79be74f295699a9feeb4781c2155003a7eb1c3` passed exact-head Actions run `52371326119`
+- A-package code head `cf00e0a65dbe46662b70be0b90e1a98108070766` passed exact-head Actions run `52372246379`
   (`build`/`test`). It includes the two-pass door/trapdoor evaluator, narrow/shore steering, forward recovery and
   ladder controller. CI is compile/unit-test evidence only; no GameTest, dedicated-server runtime or in-game
   behavioral approval is claimed.

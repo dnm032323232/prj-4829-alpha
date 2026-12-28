@@ -22,7 +22,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   corrects X/Z toward the ladder center and uses forward/jump input with zero strafing. Platform exit uses
   forward/jump, opens a closed wooden trapdoor through `FollowDoorController`, and restarts the main route
   immediately after reaching the platform.
-- [x] **A-package CI** Exact-head code run `52371326119` for `7d79be74f295699a9feeb4781c2155003a7eb1c3`
+- [x] **A-package CI** Exact-head code run `52372246379` for `cf00e0a65dbe46662b70be0b90e1a98108070766`
   passed. Focused tests cover fallback thresholds, trapdoor/iron policy, shoreline recovery and ladder height.
   CI is compile/unit-test evidence only; in-game and GameTest validation remain pending.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
