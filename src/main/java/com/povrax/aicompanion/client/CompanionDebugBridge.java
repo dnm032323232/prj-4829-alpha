@@ -7,8 +7,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -41,12 +43,24 @@ public final class CompanionDebugBridge {
     private static void recordPlayerTrails(Minecraft minecraft) {
         if (minecraft.level == null) {
             PLAYER_TRAILS.clear();
+            VISUALS.clear();
             return;
         }
+        Set<UUID> activePlayers = new HashSet<>();
         for (Player player : minecraft.level.players()) {
             UUID id = player.getUUID();
+            activePlayers.add(id);
             PLAYER_TRAILS.put(id, appendTrail(PLAYER_TRAILS.get(id), player.position()));
         }
+        removeStaleVisuals(VISUALS, activePlayers);
+    }
+
+    static void removeStaleVisuals(Map<UUID, Visual> visuals, Set<UUID> activePlayers) {
+        visuals.entrySet().removeIf(entry -> {
+            Visual visual = entry.getValue();
+            return !activePlayers.contains(entry.getKey()) || visual == null
+                    || visual.frame().route().isEmpty();
+        });
     }
 
     private static List<Vec3> appendTrail(List<Vec3> previous, Vec3 position) {
