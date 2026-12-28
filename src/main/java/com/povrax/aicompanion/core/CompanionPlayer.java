@@ -25,7 +25,7 @@ public class CompanionPlayer extends ServerPlayer {
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
-
+    private boolean knockbackRestorePending;
     public CompanionPlayer(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation clientInfo) {
         super(server, level, profile, clientInfo);
         this.invulnerableTime = 0;
@@ -42,6 +42,7 @@ public class CompanionPlayer extends ServerPlayer {
     public UUID getOwner() { return ownerUuid; }
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
+        restoreKnockback();
         for (CompanionModule module : modules) module.tick(blackboard, this);
         blackboard.tickKnockback();
     }
@@ -57,30 +58,35 @@ public class CompanionPlayer extends ServerPlayer {
     }
     private void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
+        knockbackRestorePending = true;
         zza = 0.0F;
         xxa = 0.0F;
         yya = 0.0F;
         jumping = false;
         setSprinting(false);
     }
+    /** Restore once after ServerEntity/Player.attack clears hurtMarked, not on every physics tick. */
+    private void restoreKnockback() {
+        if (knockbackRestorePending && !hurtMarked) {
+            setDeltaMovement(blackboard.knockbackVelocity);
+            knockbackRestorePending = false;
+        }
+    }
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (lifeCycle.isLocked()) return false;
-        int previousInvulnerableTime = this.invulnerableTime;
         boolean projectileHit = source.getDirectEntity() instanceof ThrowableItemProjectile;
         boolean hurt = super.hurt(source, amount);
-        Entity attacker = source.getEntity();
-        if (!lifeCycle.isLocked() && attacker != null
-                && (hurt || projectileHit && previousInvulnerableTime == 0)) {
+        // Keep vanilla's cooldown counter: its >10 threshold provides the ten-tick i-frame.
+        Entity attacker = projectileHit ? source.getDirectEntity() : source.getEntity();
+        if (!lifeCycle.isLocked() && hurt && attacker != null) {
             knockback(0.4D, attacker.getX() - getX(), attacker.getZ() - getZ());
-            blackboard.recordKnockback(getDeltaMovement());
         } else if (hurt) {
             recordKnockback();
         }
         lifeCycle.afterHurt(hurt);
         return hurt;
     }
-
     @Override
     public void knockback(double strength, double x, double z) {
         if (lifeCycle.isLocked()) return;
@@ -88,14 +94,12 @@ public class CompanionPlayer extends ServerPlayer {
         recordKnockback();
         lifeCycle.afterKnockback();
     }
-
     @Override
     public void attack(Entity target) {
         if (isDying()) return;
         super.attack(target);
         swing(InteractionHand.MAIN_HAND);
     }
-
     @Override
     public InteractionResult interactOn(Entity target, InteractionHand hand) {
         if (isDying()) return InteractionResult.PASS;
@@ -103,33 +107,26 @@ public class CompanionPlayer extends ServerPlayer {
         swing(InteractionHand.MAIN_HAND);
         return result;
     }
-
     @Override
     public void die(DamageSource source) {
         if (lifeCycle.beginDeath()) super.die(source);
     }
-
     @Override
     public void aiStep() {
         if (lifeCycle.isLocked()) {
             lifeCycle.stop();
             return;
         }
-        if (isInWater()) {
-            setJumping(true);
-        }
+        restoreKnockback();
+        if (isInWater()) setJumping(true);
         if (blackboard.isKnockbackActive()) {
             zza = 0.0F;
             xxa = 0.0F;
         }
         super.aiStep();
     }
-
     @Override
-    public boolean isControlledByLocalInstance() {
-        return true;
-    }
-
+    public boolean isControlledByLocalInstance() { return true; }
     @Override
     public void travel(Vec3 movement) {
         if (lifeCycle.isLocked()) {
