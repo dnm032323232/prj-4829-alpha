@@ -78,10 +78,13 @@ public final class FollowTraversal {
         if (!self.horizontalCollision && !hasFrontGround(level, ahead)) {
             return false;
         }
-        return exitShape(level, ahead, self) || exitShape(level, ahead.below(), self);
+        boolean higherTarget = target.getY() > self.getY() + 0.15;
+        return exitShape(level, ahead, self, higherTarget)
+                || exitShape(level, ahead.below(), self, higherTarget);
     }
 
-    private static boolean exitShape(ServerLevel level, BlockPos pos, CompanionPlayer self) {
+    private static boolean exitShape(ServerLevel level, BlockPos pos, CompanionPlayer self,
+                                     boolean higherTarget) {
         if (!level.isLoaded(pos)) {
             return false;
         }
@@ -91,8 +94,9 @@ public final class FollowTraversal {
             return false;
         }
         double top = pos.getY() + shape.max(Direction.Axis.Y);
-        double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
-        return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
+        double lowerBound = higherTarget ? self.getY() - 0.10
+                : self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER) - 0.10;
+        return top >= lowerBound && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
     }
 
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {

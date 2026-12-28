@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -17,7 +18,6 @@ import java.util.UUID;
 /** Follow with hybrid Theta-star/flow navigation, Pure Pursuit and swarm separation. */
 public class FollowModule implements CompanionModule {
     private static final double SPRINT_BEYOND = 4.0;
-    private static final boolean SPRINT = true;
     private static final boolean JUMP = true;
     private final PreJumpController preJump = new PreJumpController();
     private final FollowPathController paths = new FollowPathController();
@@ -90,7 +90,7 @@ public class FollowModule implements CompanionModule {
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
                 self.setJumping(JUMP);
-                self.setSprinting(SPRINT);
+                self.setSprinting(false);
             } else if (distance > board.followDistance + 0.05) {
                 Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
                 FollowRotation.faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z,
@@ -99,9 +99,12 @@ public class FollowModule implements CompanionModule {
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
                 self.setJumping(false);
-                self.setSprinting(SPRINT);
+                self.setSprinting(false);
             } else {
                 stopInputs(self);
+            }
+            if (self.horizontalCollision) {
+                self.setJumping(true);
             }
             return;
         }
@@ -126,7 +129,6 @@ public class FollowModule implements CompanionModule {
             }
         }
         if (!paths.hasRoute() && hasBlockedRoute(self, target)) {
-            cancelPath(board);
             stopInputs(self);
             return;
         }
@@ -144,6 +146,10 @@ public class FollowModule implements CompanionModule {
                 self.setSprinting(jumpDecision.sprint());
             } else if (shouldSprint(horizontalDistance, directSafe, self.horizontalCollision, flatRoute)) {
                 self.setSprinting(true);
+            }
+            BlockPos nextNode = paths.nextPathNode(self.position());
+            if (nextNode != null && nextNode.getY() > self.getBlockY()) {
+                self.setJumping(true);
             }
         } else {
             stopInputs(self);
