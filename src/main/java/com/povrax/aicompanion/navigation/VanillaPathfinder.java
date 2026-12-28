@@ -22,7 +22,7 @@ import java.util.Set;
 public final class VanillaPathfinder {
     public static final int REFRESH_INTERVAL_TICKS = 15;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
-    private static final int MAX_VISITED_NODES = 1000;
+    private static final int MAX_VISITED_NODES = 2500;
     private static final int REACH_RANGE = 1;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
 
