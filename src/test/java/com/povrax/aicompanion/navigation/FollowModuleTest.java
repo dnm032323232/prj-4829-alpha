@@ -65,6 +65,13 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void normalHeadPitchKeepsSoftStepAndNinetyDegreeLimit() {
+        assertEquals(-18.0F, FollowRotation.headPitch(0.0F, 2.0, 1.0), 0.001F);
+        assertEquals(-90.0F, FollowRotation.headPitch(-80.0F, 10.0, 0.0), 0.001F);
+        assertEquals(90.0F, FollowRotation.headPitch(80.0F, -10.0, 0.0), 0.001F);
+    }
+
+    @Test
     public void headTurnIsSoftAndLimitedToFiftyFiveDegreesFromBody() {
         assertEquals(18.0F, FollowRotation.headYaw(0.0F, 0.0F, 90.0F, 18.0F), 0.001F);
         assertEquals(55.0F, FollowRotation.headYaw(0.0F, 0.0F, 180.0F, 100.0F), 0.001F);

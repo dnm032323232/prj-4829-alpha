@@ -25,7 +25,7 @@ final class FollowRotation {
         double lookHorizontal = target == null ? horizontal : Math.hypot(look.x, look.z);
         float desiredHeadYaw = lookHorizontal > 1.0E-6 ? yaw(look.x, look.z) : bodyYaw;
         self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredHeadYaw, HEAD_TURN_STEP);
-        self.setXRot(softPitch(self.getXRot(), look.y, lookHorizontal));
+        self.setXRot(headPitch(self.getXRot(), look.y, lookHorizontal));
     }
 
     /** Close-range facing uses bounded yaw and pitch steps. */
@@ -50,7 +50,7 @@ final class FollowRotation {
         double horizontal = Math.hypot(look.x, look.z);
         float desiredYaw = horizontal > 1.0E-6 ? yaw(look.x, look.z) : bodyYaw;
         self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredYaw, HEAD_TURN_STEP);
-        self.setXRot(softPitch(self.getXRot(), look.y, horizontal));
+        self.setXRot(headPitch(self.getXRot(), look.y, horizontal));
     }
 
     static float headYaw(float currentHeadYaw, float bodyYaw, float desiredYaw, float step) {
@@ -58,6 +58,12 @@ final class FollowRotation {
         float boundedDesired = wrapDeg(bodyYaw + relativeDesired);
         float next = wrapDeg(currentHeadYaw + clampDeg(wrapDeg(boundedDesired - currentHeadYaw), step));
         return wrapDeg(bodyYaw + clampDeg(wrapDeg(next - bodyYaw), HEAD_YAW_LIMIT));
+    }
+
+    static float headPitch(float currentPitch, double dy, double horizontal) {
+        float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
+        float pitchStep = clampDeg(desiredPitch - currentPitch, CLOSE_RANGE_PITCH_STEP);
+        return clampDeg(currentPitch + pitchStep, 90.0F);
     }
 
     static float softPitch(float currentPitch, double dy, double horizontal) {
