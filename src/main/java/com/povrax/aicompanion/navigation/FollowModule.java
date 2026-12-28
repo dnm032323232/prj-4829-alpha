@@ -156,7 +156,8 @@ public class FollowModule implements CompanionModule {
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,
                 velocity.z * VELOCITY_DAMPING));
-        FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.z - self.getZ());
+        FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.y - self.getY(),
+                targetPos.z - self.getZ(), horizontal);
         return true;
     }
     private void advanceNode(CompanionPlayer self) {
