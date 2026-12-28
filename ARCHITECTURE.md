@@ -76,10 +76,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.
 - **CompanionLifeCycle** — Hasar işaretini, ölüm kilidini ve 20 server-tick'lik kaldırım zamanlamasını yönetir.
 - **CompanionPlayer** — `ServerPlayer` alt sınıfı; her AI tick'inde modülleri sırayla çağırır.
-- **CompanionDamageController** — `ThrowableItemProjectile` için önceki i-frame'i sıfır olan başarılı isabeti
-  kabul eder; aktif i-frame projectile çağrısını vanilla etkilerine girmeden reddeder, real hit'te `invulnerableTime=20`,
-  `markCompanionHurt()` ve tek knockback uygular. Non-projectile vanilla `>10` cooldown branch'i değişmez;
-  projectile full-hit `20` sayacı önceki ten-tick davranışıyla aynı kabul edilmez.
+- **CompanionDamageController** — `ThrowableItemProjectile` için önceki i-frame `>10` ise reddeder; `<=10` ise
+  positive-damage vanilla yolunu korur. `Player.hurt()`'un reddettiği `0.0F` snowball/egg dalında yalnız hurt
+  animation, nearby packet, `PLAYER_HURT` sound, velocity-directed knockback ve blackboard kaydı uygulanır.
+  Non-projectile vanilla cooldown branch'i değişmez.
 - **CompanionFallController** — `travel()` etrafında başlangıç pozisyonunu snapshot'lar ve canlı server
   companion için gerçek hareket delta'sıyla `doCheckFallDamage(...)` çağrısı yapar. `ServerPlayer.checkFallDamage()`
   entity move sırasında boş olduğu için fall-distance accumulation, landing reset ve damage aynı vanilla

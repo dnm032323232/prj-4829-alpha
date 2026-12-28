@@ -25,15 +25,15 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] GameTest remains subject to separate user approval; no runtime completion is claimed.
 
 ## Step 2 — Projectile hit / i-frame / knockback — implementation; final CI pending
-- [x] **P1** `CompanionDamageController` accepts a `ThrowableItemProjectile` hit only when the prior
-  `invulnerableTime == 0` and vanilla reports a successful hit; active-i-frame projectile calls return before vanilla effects.
-- [x] **P2** A real projectile hit sets `invulnerableTime = 20`, calls `markCompanionHurt()`, and applies one
-  attacker-directed knockback; temporary suppression prevents duplicate vanilla hit/knockback effects.
+- [x] **P1** `CompanionDamageController` rejects projectile hits when the prior `invulnerableTime > 10`;
+  the `<=10` boundary is covered by policy tests. Positive-damage hits retain the vanilla path.
+- [x] **P2** Zero-damage snowball/egg hits apply hurt animation, nearby `ClientboundHurtAnimationPacket`,
+  `PLAYER_HURT` sound, velocity-directed knockback and blackboard recording without changing health.
 - [x] **P3** Non-projectile vanilla `> 10` cooldown behavior is unchanged. The projectile full-hit value `20`
   is recorded separately and is not claimed to be identical to the earlier ten-tick cooldown behavior.
 - [x] **P4** `CompanionDamageControllerTest` covers clear/active i-frame and successful/failed hit policy;
   `CompanionPlayer.java` remains 142 lines.
-- [x] Final Gradle/CI build for commit `89cf095`: run `52212548130` / job `161459583227`, `build pass` (42s), JAR uploaded.
+- [x] Final Gradle/CI build for commit `9fb66ed`: run `52219964024` / job `161483326825`, `build pass` (35s), JAR uploaded.
 - [ ] In-game projectile spam/knockback validation remains separate; no runtime completion is claimed.
 
 ## Step 3 — Server fall damage — CI complete; in-game pending
