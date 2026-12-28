@@ -5,8 +5,29 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Current navigation/debug corrections — 2026-12-27
+- [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
+  `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
+- [x] **A2** `VanillaPathfinder` tries `setCanOpenDoors(false)` first and retries with `true` only for an empty
+  route. `FollowPathEvaluator` covers closed wooden trapdoors while iron doors/trapdoors remain excluded;
+  `FollowDoorController` performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead,
+  jump and sprint and steer directly to the block center within 2.5 blocks or below a collision ceiling.
+- [x] **A3** `HazardEvaluator.isNearWaterOrDrop(self)` checks forward/left/right water and drops `>1.0`.
+  Active shore/turn guarding disables look-ahead, steers only to `next.getBottomCenter()`, and uses `0.35`
+  node advancement instead of the normal `0.75`.
+- [x] **A4** Recovery near `isNearDropEdge` or stair/slab support calls `resetRoute()` and aligns forward to
+  the next node center with `zza=1.0F`; it never takes the backward `zza=-1.0F` branch in those cases.
+  The separate backward recovery remains unchanged elsewhere.
+- [x] **A5** `FollowLadderController` (≤250 lines) finds the nearest `BlockTags.CLIMBABLE` base within
+  `followRange` after a failed direct route to a target more than `1.5` blocks higher. Attached climbing
+  corrects X/Z toward the ladder center and uses forward/jump input with zero strafing. Platform exit uses
+  forward/jump, opens a closed wooden trapdoor through `FollowDoorController`, and restarts the main route
+  immediately after reaching the platform.
+- [x] **A-package CI** Exact-head code run `52371326119` for `7d79be74f295699a9feeb4781c2155003a7eb1c3`
+  passed. Focused tests cover fallback thresholds, trapdoor/iron policy, shoreline recovery and ladder height.
+  CI is compile/unit-test evidence only; in-game and GameTest validation remain pending.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
-  air-control path remains. The separate stuck `recover` backward input is intentionally unchanged. Higher next
+  air-control path remains. The separate stuck `recover` backward input is unchanged except for the A4 drop/stair
+  forward-recovery exception. Higher next
   nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
   jumping no longer uses `horizontalCollision`.
 - [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
@@ -23,7 +44,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   `0.1` of `selfY` with a collision-clear direct line, and selects the farthest clear node's `getBottomCenter()`
   as the steering target. `nodeIndex` advancement remains tied to the active/next route node.
 - [x] **F7** The shortest wrapped requested-yaw/current-yaw difference `>25°` disables sprint and damps `vx` and
-  `vz` by `0.65` for that tick; vertical velocity and the separate backward stuck-recovery input remain unchanged.
+  `vz` by `0.65` for that tick; vertical velocity and backward recovery remain unchanged outside the A4
+  drop/stair forward-recovery exception.
 - [x] **F8** `HazardEvaluator.isNearDropEdge(CompanionPlayer)` checks forward/left/right support columns one block
   away for drops `>2` blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are suppressed near the
   edge; the stateless guard restores normal flow after the edge.

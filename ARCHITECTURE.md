@@ -5,10 +5,12 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
-> **Güncel durum — 2026-12-27:** Paket ağacındaki navigation listesi ve sınıf sorumluluklarındaki
-> `FollowModule`/`FollowSteering`/`FollowDoorController`/`FollowWaterController`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir.
-> Aşağıdaki eski executor/Theta*/A*, `>4.0` sprint / collision-jump ve hız ölçekli su look-ahead
-> anlatımları tarihsel kayıttır; güncel davranış için bu dosyadaki güncel navigation kurallarını kullanın.
+> **Güncel durum — 2026-12-27:** A-package navigation/debug corrections are implemented on PR #8.
+> `FollowModule` now combines narrow-passage/shoreline center steering, safe forward recovery and the
+> `FollowLadderController` intermediate-goal flow. `VanillaPathfinder` uses an open-route-first two-pass
+> evaluator; `FollowPathEvaluator` explicitly handles closed wooden trapdoors and excludes iron trapdoors.
+> The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
+> below are historical records; use the current navigation rules for behavior.
 
 ## Paket Yapısı
 ```
@@ -48,6 +50,8 @@ com.povrax.aicompanion
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla player-like door/trapdoor interaction
 │   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
+│   ├── FollowLadderController.java # nearest climbable-base intermediate goal, climbing and platform exit
+│   ├── FollowPathEvaluator.java # two-pass closed wooden trapdoor policy with iron exclusion
 │   ├── VanillaPathfinder.java   # synchronous vanilla PathFinder and immutable route snapshots
 │   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
 │   ├── FollowProximityController.java # close-range hysteresis and damping
@@ -110,7 +114,11 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous `VanillaPathfinder` route, `nodeIndex`,
   proximity holding, stuck recovery and all movement inputs. The pathfinder uses vanilla `PathFinder` on the server
-  thread and publishes immutable route snapshots; cross-level changes cancel the old route.
+  thread and publishes immutable route snapshots; cross-level changes cancel the old route. It first searches with
+  `setCanOpenDoors(false)` and retries with `true` only when that route is empty, while retaining reachability for
+  ladder fallback. Narrow passages and active shore/turn guards bypass look-ahead/separation and steer to the exact
+  next-node `getBottomCenter()`; shore advancement uses `0.35`. Drop/stair recovery resets the route and aligns
+  forward instead of using backward input.
 - **FollowSteering** — Selects the farthest same-plane, collision-clear node in the `nodeIndex..nodeIndex+3`
   window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
@@ -119,6 +127,17 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   node, normalizes an upper door half to its lower half, turns the head toward the block, calls
   `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a `BlockHitResult`.
   A 20-tick per-block cooldown prevents repeated clicks; no client class or silent state-only door toggle is used.
+- **FollowPathEvaluator / VanillaPathfinder door fallback** — `FollowPathEvaluator` extends the verified vanilla
+  walk evaluator. Closed wooden trapdoors are blocked during the open-route pass and become `WALKABLE_DOOR` only
+  during the empty-route fallback; iron trapdoors remain blocked. Vanilla closed wooden-door handling and the
+  iron-door exclusion are retained. `FollowDoorController` performs `swing(MAIN_HAND, true)` and vanilla
+  `useWithoutItem` interaction for the resulting route nodes.
+- **FollowLadderController** — After a reachable-route failure for a target strictly more than `1.5` blocks higher,
+  searches the `followRange` cube for the nearest climbable base and routes to it as an intermediate goal. While
+  attached, `FollowModule.climb` corrects horizontal velocity toward `ladderPos.x + 0.5`/`z + 0.5` and writes
+  `zza=1.0F`, `xxa=0.0F`, `jumping=true` without player-relative strafing. At the top, it selects a supported
+  upper platform, uses forward/jump input and the door controller for a closed wooden trapdoor, then requests an
+  immediate main-route restart after landing on the platform.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
   progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
   is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
@@ -128,26 +147,34 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Air control keeps
   the locked body yaw and forward input while applying the same head tracking. Normal route/air head pitch keeps the
   previous ±90° limit with an 18-degree soft step; close-range pitch retains its 18-degree step and ±45° clamp.
-- **HazardEvaluator edge guard / downhill policy** — `isNearDropEdge(CompanionPlayer)` checks the forward and left/right support
+- **HazardEvaluator edge/shore/downhill policy** — `isNearDropEdge(CompanionPlayer)` checks the forward and left/right support
   columns one block away for drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), a nearby
   edge suppresses jump and sprint; the check is stateless, so normal movement resumes after the edge.
-  `isDownhillSlope(self, next)` also detects a lower next node or a `>1.5`-block descent in the next two support
-  columns; downhill movement suppresses both jump and sprint while flat and uphill routes keep their normal policy.
+  `isNearWaterOrDrop(self)` applies the stricter `>1.0`-block drop threshold and water detection to the same
+  forward/left/right columns. While it is active, look-ahead and separation are disabled, steering uses only
+  `next.getBottomCenter()`, and node advancement narrows to `0.35`. `isDownhillSlope(self, next)` also detects a
+  lower next node or a `>1.5`-block descent in the next two support columns; downhill movement suppresses both
+  jump and sprint while flat and uphill routes keep their normal policy.
 - **AirControlController** — Stores take-off yaw and air-lock state only. `FollowModule.applyAirControl` writes forward
   `zza = 1.0F`; there is no reverse-throttle/air-brake input path. The separate stuck `recover` backward input is
-  intentionally unchanged.
+  unchanged except near a drop edge or stair/slab, where A4 resets the route and aligns forward to the next center.
+  Ladder ownership also suspends air-control input until the climb/exit controller releases it.
 - **FollowTraversal** — Water exit/climb and elytra decisions remain here. `WATER_EXIT_MAX_HEIGHT` is `0.65`, so only
   reachable level/half-step shores count as `waterExit`. Direct `targetPos.subtract(selfPos)` steering remains for a
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
   by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
 - **FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)`; low-ceiling routes use
-  the exact next-node center and disable jump/sprint. Stair/slab support disables sprint, permits jump only for an
-  ascending `nextY > selfY + 0.1`, and uses the same exact-node center alignment for careful flat/downhill traversal.
+  the exact next-node center and disable jump/sprint. `isNarrowPassage` also recognizes a door/trapdoor within
+  2.5 blocks and checks the front column's collision-backed ceiling for 2×1 entries; these routes disable
+  look-ahead, jump and sprint and steer directly to the door/block center. Stair/slab support disables sprint,
+  permits jump only for an ascending `nextY > selfY + 0.1`, and uses the same exact-node center alignment for
+  careful flat/downhill traversal.
 - **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
   higher than `selfY + 0.1` OR within the `1.25`-block pre-jump range. Sprint requires an active route, target horizontal
   distance `>4.5`, `onGround()`, not in water, no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables it.
-  The sharp-turn, flat-route edge, downhill, low-ceiling and stair/slab guards can additionally disable sprint;
-  edge, downhill and low-ceiling guards can disable jump, while stair/slab jump requires an ascending node.
+  The sharp-turn, flat-route edge, downhill, narrow-passage/low-ceiling and stair/slab guards can additionally
+  disable sprint; edge, downhill, narrow-passage and low-ceiling guards can disable jump, while stair/slab jump
+  requires an ascending node.
   `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
   `followRange * 1.5F` path distance, with an optional swim-enabled constructor for water routes.
 - **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
@@ -235,6 +262,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   Su, tırmanma, knockback ve air-lock dalları input önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
 
 ## Doğrulama Durumu
+- A-package code head `7d79be74f295699a9feeb4781c2155003a7eb1c3` passed exact-head Actions run `52371326119`
+  (`build`/`test`). It includes the two-pass door/trapdoor evaluator, narrow/shore steering, forward recovery and
+  ladder controller. CI is compile/unit-test evidence only; no GameTest, dedicated-server runtime or in-game
+  behavioral approval is claimed.
 - Güncel navigation/debug code head'leri: `d784ad8` run `52314727182`, `3e505f4` run `52314935798`,
   `4d6ae2d` run `52315175257`, `4c14bb5` run `52315936809`, `eacdee0` run `52316217717`,
   `56eb525` run `52316557320`, `e9e0712` run `52316738686`, `3684e10` run `52317021891`,
