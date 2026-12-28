@@ -13,17 +13,19 @@
 
 ### Düzeltilenler (Fixed)
 - Unsafe-route geçişinde önceki geçerli direct route'un temizlenmesi ve su dönüşünde overshoot look-ahead.
+- `PreJumpController`, simulator safe result'ını ve pending 1–2 tick run-up'ı kullanır; route/input stop'ta
+  pending jump iptal edilir. Simulator body collision query'si tam player bounding box'ını kullanır.
 - Signed Mojang texture property'si model değişikliğinde yeniden encode edilmiyor; model-only client
   record alanları korunuyor.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, resmi Mojang mappings; yeni navigation sistemleri original clean-room implementasyonudur.
-- `CompanionPlayer.java` 149 satır, `FollowModule.java` 249 satır ve diğer yeni Java sınıfları 250 satır sınırının altındadır.
+- `CompanionPlayer.java` 149 satır, `FollowModule.java` 250 satır ve diğer yeni Java sınıfları 250 satır sınırının altındadır.
 
 ### Doğrulama (Verification)
-- Kaynak commit `e69fda6`: Actions run `52216461460` / job `161472095312`, gerçek Gradle `build` ve JAR
-  upload başarılı (`build pass`, 38s); ilgili JUnit regression testleri derlendi ve CI'dan geçti.
-- In-game navigation/water/parkour/elytra doğrulaması bekleniyor. GameTest ayrı kullanıcı onayı gerektirir;
+- Kaynak commit `88d866e`: Actions run `52216903108` / job `161473518975`, gerçek Gradle `build` ve JAR
+  upload başarılı (`build pass`, 48s); ilgili JUnit regression testleri derlendi ve CI'dan geçti.
+- In-game navigation/water/parkour/simulator/elytra doğrulaması bekleniyor. GameTest ayrı kullanıcı onayı gerektirir;
   runtime tamamlama iddiası yapılmıyor.
 
 ## v0.2.1 slim/wide model sync (MC 1.21.1) - 2026-12-27
