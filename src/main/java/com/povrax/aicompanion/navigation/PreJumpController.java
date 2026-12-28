@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,14 +26,15 @@ public final class PreJumpController {
     }
 
     public JumpDecision tick(CompanionPlayer self, Vec3 desiredDirection) {
-        if (airControl.isLocked()) {
-            airControl.tick(self);
+        CompanionBlackboard board = self.getBlackboard();
+        if (airControl.isLocked(board)) {
+            airControl.tick(board, self);
             return null;
         }
         // Vanilla may leave this flag set after a previous jump; never accumulate jumps.
         self.setJumping(false);
         if (!self.onGround() || self.isInWater() || desiredDirection == null) {
-            cancel();
+            cancel(board);
             return null;
         }
         Vec3 velocity = self.getDeltaMovement();
@@ -40,7 +42,7 @@ public final class PreJumpController {
         double lookAhead = Math.max(MIN_LOOK_AHEAD, horizontalSpeed * LOOK_AHEAD_TICKS);
         Vec3 direction = velocity.horizontalDistanceSqr() > 0.0025 ? velocity : desiredDirection;
         if (direction.horizontalDistanceSqr() < 0.0001) {
-            cancel();
+            cancel(board);
             return null;
         }
         Vec3 flat = new Vec3(direction.x, 0.0, direction.z).normalize();
@@ -51,17 +53,17 @@ public final class PreJumpController {
         Transition parkour = findParkourTransition(self, level, current, cardinal);
         if (pendingJump != null) {
             if (parkour == null || !parkour.equals(pendingJump)) {
-                cancel();
+                cancel(board);
             } else if (pendingRunTicks > 1) {
                 pendingRunTicks--;
                 self.setSprinting(true);
                 return null;
             } else {
                 Transition target = pendingJump;
-                cancel();
+                cancel(board);
                 JumpDecision decision = decide(self.position(), target.from(), target.to());
                 self.setJumping(decision.jump());
-                return lockJump(decision, flat);
+                return lockJump(board, decision, flat);
             }
         }
         if (parkour != null) {
@@ -95,24 +97,24 @@ public final class PreJumpController {
                 ahead.getZ() + 0.5 - self.getZ());
         if (level.noCollision(self, landing) && !HazardEvaluator.intersectsHazard(level, landing, 0.0)) {
             self.setJumping(true);
-            return lockJump(decide(self.position(), current, ahead.above()), flat);
+            return lockJump(board, decide(self.position(), current, ahead.above()), flat);
         }
         return null;
     }
 
-    public boolean isAirLocked() {
-        return airControl.isLocked();
+    public boolean isAirLocked(CompanionBlackboard board) {
+        return airControl.isLocked(board);
     }
 
-    public void cancel() {
+    public void cancel(CompanionBlackboard board) {
         pendingJump = null;
         pendingRunTicks = 0;
-        airControl.cancel();
+        airControl.cancel(board);
     }
 
-    private JumpDecision lockJump(JumpDecision decision, Vec3 direction) {
+    private JumpDecision lockJump(CompanionBlackboard board, JumpDecision decision, Vec3 direction) {
         if (decision.jump()) {
-            airControl.lock(direction);
+            airControl.lock(board, direction);
         }
         return decision;
     }

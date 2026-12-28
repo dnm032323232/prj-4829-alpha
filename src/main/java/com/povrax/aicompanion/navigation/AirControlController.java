@@ -1,34 +1,33 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Holds the take-off yaw and applies reverse throttle until the player lands or enters water. */
+/** Holds the take-off yaw in shared state and applies reverse throttle until landing or water. */
 public final class AirControlController {
     private static final float AIR_THROTTLE = -1.0F;
-    private boolean locked;
-    private float lockedYaw;
 
-    public void lock(Vec3 direction) {
+    public void lock(CompanionBlackboard board, Vec3 direction) {
         if (direction.horizontalDistanceSqr() < 1.0E-6) {
-            locked = false;
+            cancel(board);
             return;
         }
-        locked = true;
-        lockedYaw = yaw(direction);
+        board.airLocked = true;
+        board.airLockedYaw = yaw(direction);
     }
 
-    public boolean isLocked() {
-        return locked;
+    public boolean isLocked(CompanionBlackboard board) {
+        return board.airLocked;
     }
 
     /** Returns true while the active controller owns air inputs. */
-    public boolean tick(CompanionPlayer self) {
-        if (!shouldHold(locked, self.onGround(), self.isInWater())) {
-            cancel();
+    public boolean tick(CompanionBlackboard board, CompanionPlayer self) {
+        if (!shouldHold(board.airLocked, self.onGround(), self.isInWater())) {
+            cancel(board);
             return false;
         }
-        self.setYRot(lockedYaw);
+        self.setYRot(board.airLockedYaw);
         self.xxa = 0.0F;
         self.yya = 0.0F;
         self.zza = AIR_THROTTLE;
@@ -36,8 +35,9 @@ public final class AirControlController {
         return true;
     }
 
-    public void cancel() {
-        locked = false;
+    public void cancel(CompanionBlackboard board) {
+        board.airLocked = false;
+        board.airLockedYaw = 0.0F;
     }
 
     static boolean shouldHold(boolean locked, boolean onGround, boolean inWater) {
