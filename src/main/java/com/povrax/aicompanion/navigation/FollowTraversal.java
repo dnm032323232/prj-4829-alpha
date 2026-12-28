@@ -148,7 +148,7 @@ public final class FollowTraversal {
 
     static boolean hasRisingNode(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
         if (nodeIndex < 0) return false;
-        for (int index = nodeIndex; index <= nodeIndex + 1 && index < route.size(); index++) {
+        for (int index = nodeIndex + 1; index <= nodeIndex + 2 && index < route.size(); index++) {
             BlockPos node = route.get(index);
             if (node.getY() > selfY + 0.1
                     && node.getBottomCenter().subtract(selfPos).horizontalDistance() <= 1.5) {

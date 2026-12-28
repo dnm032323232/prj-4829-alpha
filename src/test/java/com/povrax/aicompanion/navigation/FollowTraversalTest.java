@@ -96,7 +96,10 @@ public class FollowTraversalTest {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(1, 65, 0));
         Vec3 self = new Vec3(0.5, 64.0, 0.5);
-        assertFalse(FollowTraversal.hasRisingNode(route, 0, self, 64.0));
+        assertTrue(FollowTraversal.hasRisingNode(route, 0, self, 64.0));
         assertTrue(FollowTraversal.hasRisingNode(route, 1, self, 64.0));
+        List<BlockPos> distantRise = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(5, 65, 0));
+        assertFalse(FollowTraversal.hasRisingNode(distantRise, 0, self, 64.0));
     }
 }
