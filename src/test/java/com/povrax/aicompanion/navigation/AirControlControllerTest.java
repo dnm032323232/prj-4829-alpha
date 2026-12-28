@@ -26,4 +26,12 @@ public class AirControlControllerTest {
         controller.lock(Vec3.ZERO);
         assertFalse(controller.isLocked());
     }
+
+    @Test
+    public void holdRequiresLockedAirborneNonWaterState() {
+        assertTrue(AirControlController.shouldHold(true, false, false));
+        assertFalse(AirControlController.shouldHold(true, true, false));
+        assertFalse(AirControlController.shouldHold(true, false, true));
+        assertFalse(AirControlController.shouldHold(false, false, false));
+    }
 }
