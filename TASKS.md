@@ -10,7 +10,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **D3** Loader-neutral `CompanionDebugEvents` + client-only `CompanionDebugBridge`; no client imports in core/navigation/command/spawn.
 - [x] **D4** Live logs from `FollowModule`, `ThetaStarPathfinder`, and `CompanionPlayer`; bounded log buffer.
 - [x] **D5** `WorldRenderEvents.AFTER_TRANSLUCENT` camera-relative hitboxes, routes, trails, and view rays for companion/player modes.
-- [ ] Real Gradle/CI build for this revision; in-game F9, dragging, log, and 3D rendering validation remain separate.
+- [x] Real Gradle/CI build for commit `0400e87`: run `52212160883` / job `161458352636`, `build pass` (42s), JAR uploaded.
+- [ ] In-game F9, dragging, log, and 3D rendering validation remain separate.
 - [ ] GameTest remains subject to separate user approval; no runtime completion is claimed.
 
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR

@@ -21,9 +21,9 @@
   client/core ayrımı ve 250/150 satır sınırları gözetilir.
 
 ### Doğrulama (Verification)
-- Yerel source/API kontrolleri yapıldı; bu revision için gerçek Gradle/CI build ve in-game
-  F9/drag/log/3D doğrulaması henüz tamamlanmadı. GameTest ayrı kullanıcı onayı gerektirir;
-  runtime tamamlama iddiası yapılmıyor.
+- Commit `0400e87`: Actions run `52212160883` / job `161458352636`, gerçek Gradle `build` ve
+  JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması bekleniyor;
+  GameTest ayrı kullanıcı onayı gerektirir ve runtime tamamlama iddiası yapılmıyor.
 
 ## v0.2.1 command + knockback fix (MC 1.21.1) - 2026-12-27
 

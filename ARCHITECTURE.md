@@ -171,6 +171,9 @@ com.povrax.aicompanion
 - Yerel gerekli komut `gradlew.bat build`; bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı.
   Gerçek server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest
   source set eklenmedi.
+- Debug UI/3D revision `0400e87`: Actions run `52212160883` / job `161458352636` ile gerçek
+  Gradle `build` ve JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması
+  ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
   gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, hazard/drop avoidance
