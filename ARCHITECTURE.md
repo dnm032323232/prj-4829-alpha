@@ -6,7 +6,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
 > **Güncel durum — 2026-12-27:** Paket ağacındaki navigation listesi ve sınıf sorumluluklarındaki
-> `FollowModule`/`FollowSteering`/`FollowWaterController`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir.
+> `FollowModule`/`FollowSteering`/`FollowDoorController`/`FollowWaterController`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir.
 > Aşağıdaki eski executor/Theta*/A*, `>4.0` sprint / collision-jump ve hız ölçekli su look-ahead
 > anlatımları tarihsel kayıttır; güncel davranış için bu dosyadaki güncel navigation kurallarını kullanın.
 
@@ -46,6 +46,7 @@ com.povrax.aicompanion
 ├── navigation
 │   ├── FollowModule.java        # synchronous route ownership and every movement input
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
+│   ├── FollowDoorController.java # vanilla player-like door/trapdoor interaction
 │   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
 │   ├── VanillaPathfinder.java   # synchronous vanilla PathFinder and immutable route snapshots
 │   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
@@ -114,11 +115,18 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
   `>25°` disables sprint and multiplies horizontal velocity by `0.65` while preserving vertical velocity.
+- **FollowDoorController** — Finds a closed, non-iron `DoorBlock`/`TrapDoorBlock` on the next or forward route
+  node, normalizes an upper door half to its lower half, turns the head toward the block, calls
+  `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a `BlockHitResult`.
+  A 20-tick per-block cooldown prevents repeated clicks; no client class or silent state-only door toggle is used.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
-  progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore; a water-target
-  direct-swim fallback remains only when that route is unavailable. `FollowModule.waterInput` remains the input writer.
+  progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
+  is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
+  `zza = 1.0F` with `shouldSurface` until land. `FollowModule.waterInput` remains the input writer.
 - **FollowProximityController / FollowRotation** — Uses `enterDistance = max(1.2, board.followDistance)` and
-  `exitDistance = enterDistance + 0.7`; close-range soft facing adds an 18-degree pitch step with a ±45-degree clamp.
+  `exitDistance = enterDistance + 0.7`. Route body yaw follows the path through `setYRot`/`yBodyRot`; head yaw/pitch
+  softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Close-range pitch
+  retains its 18-degree step and ±45° clamp.
 - **HazardEvaluator edge guard / downhill policy** — `isNearDropEdge(CompanionPlayer)` checks the forward and left/right support
   columns one block away for drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), a nearby
   edge suppresses jump and sprint; the check is stateless, so normal movement resumes after the edge.
@@ -131,11 +139,16 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   reachable level/half-step shores count as `waterExit`. Direct `targetPos.subtract(selfPos)` steering remains for a
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
   by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
+- **FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)`; low-ceiling routes use
+  the exact next-node center and disable jump/sprint. Stair/slab support disables sprint, permits jump only for an
+  ascending `nextY > selfY + 0.1`, and uses the same exact-node center alignment for careful flat/downhill traversal.
 - **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
   higher than `selfY + 0.1` OR within the `1.25`-block pre-jump range. Sprint requires an active route, target horizontal
   distance `>4.5`, `onGround()`, not in water, no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables it.
-  The sharp-turn, flat-route edge and downhill guards can additionally disable sprint; edge and downhill guards can
-  disable jump. `VanillaPathfinder` uses a `2500`-node budget and an optional swim-enabled constructor for water routes.
+  The sharp-turn, flat-route edge, downhill, low-ceiling and stair/slab guards can additionally disable sprint;
+  edge, downhill and low-ceiling guards can disable jump, while stair/slab jump requires an ascending node.
+  `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
+  `followRange * 1.5F` path distance, with an optional swim-enabled constructor for water routes.
 - **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
   bounded facing, hazard/drop checks and 0.8-block horizontal separation respectively.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
@@ -234,6 +247,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, `01dd098`/`52340956658`,
   ve `5d33619`/`52341094983`; her biri exact-head Actions `build`/`test` başarılıydı. Son downhill kuralı current ground’a göre iki forward
   kolondaki `>1.5` alçalmayı denetler; komşu forward kolonlar arası ayrı bir eşik uygulamaz.
+- Realism/safety/door/path/water code heads: `2f26445`/`52349167704`, `d27b8d2`/`52349415595`,
+  `60af442`/`52349657697`, `2d537de`/`52349836478`, `9b712b1`/`52350080790`, `a87bf99`/`52350305828`,
+  `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, ve `fd69766`/`52351314232`;
+  her biri exact-head Actions `build`/`test` başarılıydı. `79fa993`/`52341271373` previous clean baseline de doğrulandı.
   Documentation-only heads ayrıca exact-head CI'da doğrulanır.
 - CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
 - Aşağıdaki eski graph/executor kayıtları tarihseldir; kaldırılan sınıfların güncel mimariyi temsil ettiğini göstermez.
@@ -281,5 +298,6 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - In-game kontrol listesi: mixin application/refmap, spawn sırasında null-channel/queue hatası,
   takip ve inventory tick'i, late join, ölüm/removal cleanup, copied skin rendering, knockback friction/
   gravity, sprint interruption/resume, equipment packets, water surfacing, pre-jump, look-ahead target choice,
-  sharp-turn braking, cliff-edge jump/sprint suppression and recovery, configured follow range/distance, soft pitch,
-  downhill fall-damage prevention, swim-enabled shore routing, hazard/drop avoidance ve async pathfinding.
+  sharp-turn braking, cliff-edge/downhill suppression and recovery, configured follow range/distance, ceiling and
+  stair/slab centering, vanilla door/trapdoor interaction, body/head tracking, long-range stair routes, continuous
+  swim-enabled shore routing, soft pitch, hazard/drop avoidance ve async pathfinding.

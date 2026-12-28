@@ -11,9 +11,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   jumping no longer uses `horizontalCollision`.
 - [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
   no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
-- [x] **F3** Valid `waterExit` and the water-target fallback use direct `targetPos.subtract(selfPos)` steering when
-  horizontal target distance is `<4.5`; forward `zza = 1.0F` and `shouldSurface` remain. The no-exit shore route is
-  handled by `FollowWaterController` as described in F12.
+- [x] **F3** Valid `waterExit` uses direct `targetPos.subtract(selfPos)` steering; the near-shore water-target
+  fallback uses it below horizontal distance `4.5`. Forward `zza = 1.0F` and `shouldSurface` remain. The no-exit
+  shore route and distant empty-route fallback are handled by `FollowWaterController` as described in F12/F18.
 - [x] **F4** F9 single cycle is `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within
   `400 ms` toggles focus on the initial non-hidden overlay while retaining its live HUD; another double refocuses it.
   A double starting at `HIDDEN` opens Debug without a special console mode.
@@ -27,8 +27,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **F8** `HazardEvaluator.isNearDropEdge(CompanionPlayer)` checks forward/left/right support columns one block
   away for drops `>2` blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are suppressed near the
   edge; the stateless guard restores normal flow after the edge.
-- [x] **F9** `followrange` gates route/input cancellation while the target is outside the configured range and resumes
-  through `VanillaPathfinder.update` on re-entry. `MAX_VISITED_NODES = 2500`; proximity uses
+- [x] **F9** On land, `followrange` gates route/input cancellation while the target is outside the configured range
+  and resumes through `VanillaPathfinder.update` on re-entry; the F18 water exception is explicit. Proximity uses
   `enterDistance = max(1.2, board.followDistance)` and `exitDistance = enterDistance + 0.7`.
 - [x] **F10** `FollowRotation.faceTargetSoft` accepts `dy` and `horizontal`, tracks pitch with
   `CLOSE_RANGE_PITCH_STEP = 18.0F`, and clamps soft pitch to `±45°`; `FollowModule` supplies the target delta.
@@ -37,8 +37,24 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **F12** `WATER_EXIT_MAX_HEIGHT = 0.65`. `FollowWaterController` owns swim-enabled water route snapshots and
   follows them when no valid exit exists instead of driving into an unclimbable shore; valid exits use `shouldSurface`.
   Water-target direct swimming remains as a fallback when the route is unavailable.
-- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowWaterControllerTest`, `HazardEvaluatorTest`,
-  and `DebugOverlayStateTest` cover the revised pure
+- [x] **F13** `FollowTraversal.hasLowCeiling` checks collision at `pos.above(2)`. A low-ceiling current/next node
+  disables jump and sprint and replaces look-ahead/separation steering with the exact next-node `x + 0.5, z + 0.5`
+  center direction; this guard takes precedence over the other jump/sprint policies.
+- [x] **F14** `FollowDoorController` handles closed wooden doors and trapdoors (iron excluded) on the next/forward
+  node. It turns the head, calls `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem` with a
+  `BlockHitResult`; upper door halves resolve to the lower half and a 20-tick per-block cooldown prevents repeats.
+- [x] **F15** Stair/slab support disables sprint. `FollowTraversal.stairJumpAllowed` permits jumping only when
+  `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
+- [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch
+  softly track the target player's eye position. Head yaw uses an 18-degree step and a ±55° body-relative neck limit;
+  close-range pitch retains its 18-degree step and ±45° clamp.
+- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(followRange + 8)`, and
+  `findPath(..., followRange * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and `48.0F`.
+- [x] **F18** In water, a target beyond `board.followDistance` bypasses the normal range cancellation and empty-route
+  fallback points toward the target. Forced forward input keeps `zza = 1.0F` and preserves `shouldSurface` until land;
+  invalid targets, knockback, and other safety cancellations still retain priority.
+- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, `FollowWaterControllerTest`,
+  `HazardEvaluatorTest`, `VanillaPathfinderTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
   `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
@@ -51,10 +67,14 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, `01dd098`/`52340956658`,
   and `5d33619`/`52341094983`.
   The final downhill check compares each forward column with the current ground; no separate drop threshold
-  between adjacent forward columns is introduced.
-- [ ] In-game movement, configured range/distance, look-ahead target choice, sharp-turn braking, soft pitch,
-  cliff-edge and downhill suppression/recovery, swim-enabled water exit/route fallback, F9 focus, and 3D rendering
-  validation remains separate. CI is not GameTest, dedicated-server runtime, or user in-game approval.
+  between adjacent forward columns is introduced. Realism/safety/door/path/water exact-head runs also passed for
+  `2f26445`/`52349167704`, `d27b8d2`/`52349415595`, `60af442`/`52349657697`, `2d537de`/`52349836478`,
+  `9b712b1`/`52350080790`, `a87bf99`/`52350305828`, `5e6de03`/`52350548553`, `a038bcc`/`52350798866`,
+  `6b2468f`/`52351022750`, and `fd69766`/`52351314232`.
+- [ ] In-game movement, configured range/distance, ceiling/stair centering, door/trapdoor interaction, body/head
+  tracking, long-range stair routes, continuous water exit, sharp-turn braking, soft pitch, cliff-edge/downhill
+  recovery, F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime,
+  or user in-game approval.
 
 > **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
