@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,8 +23,9 @@ import java.util.UUID;
 
 /** Original camera-relative debug lines for companion and player modes. */
 public final class DebugWorldRenderer {
-    private static final int TRAIL_LIMIT = 64;
-    private static final Map<UUID, List<Vec3>> PLAYER_TRAILS = new HashMap<>();
+    private static final float LINE_WIDTH = 3.0F;
+    private static final float ROUTE_WIDTH = 4.0F;
+    private static final double VIEW_DISTANCE = 3.0;
 
     private DebugWorldRenderer() {
     }
@@ -32,59 +34,54 @@ public final class DebugWorldRenderer {
         if (!CompanionDebugScreen.companion3d && !CompanionDebugScreen.player3d) {
             return;
         }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            return;
+        }
         List<Line> lines = new ArrayList<>();
+        List<Line> routes = new ArrayList<>();
         if (CompanionDebugScreen.companion3d) {
-            for (CompanionDebugBridge.Visual visual : CompanionDebugBridge.visuals()) {
-                // The bridge owns immutable values; no server entity is accessed on the render thread.
-                addEntity(lines, visual.frame().hitbox(), visual.frame().route(), visual.trail(),
-                        visual.frame().viewStart(), visual.frame().viewEnd(), false);
-            }
+            addCompanions(lines, routes, minecraft);
         }
         if (CompanionDebugScreen.player3d) {
-            addPlayers(lines, Minecraft.getInstance());
+            addPlayer(lines, routes, minecraft);
         }
-        if (!lines.isEmpty()) {
-            draw(context, lines);
+        if (!lines.isEmpty() || !routes.isEmpty()) {
+            draw(context, lines, routes);
         }
     }
 
-    private static void addPlayers(List<Line> lines, Minecraft minecraft) {
-        if (minecraft.level == null) {
-            PLAYER_TRAILS.clear();
-            return;
+    private static void addCompanions(List<Line> lines, List<Line> routes, Minecraft minecraft) {
+        Map<UUID, CompanionDebugBridge.Visual> visuals = new HashMap<>();
+        for (CompanionDebugBridge.Visual visual : CompanionDebugBridge.visuals()) {
+            visuals.put(visual.frame().id(), visual);
         }
         for (Player player : minecraft.level.players()) {
-            UUID id = player.getUUID();
-            List<Vec3> trail = PLAYER_TRAILS.computeIfAbsent(id, ignored -> new ArrayList<>());
-            Vec3 position = player.position();
-            if (trail.isEmpty() || trail.get(trail.size() - 1).distanceToSqr(position) > 0.0001) {
-                trail.add(position);
-                if (trail.size() > TRAIL_LIMIT) {
-                    trail.remove(0);
-                }
+            if (player.isLocalPlayer()) {
+                continue;
             }
-            List<BlockPos> route = new ArrayList<>(trail.size());
-            for (Vec3 point : trail) {
-                route.add(BlockPos.containing(point));
+            CompanionDebugBridge.Visual visual = visuals.get(player.getUUID());
+            if (visual == null) {
+                continue;
             }
             Vec3 eye = player.getEyePosition();
-            addEntity(lines, player.getBoundingBox(), route, trail, eye,
-                    eye.add(player.getLookAngle().scale(8.0)), true);
+            box(lines, player.getBoundingBox(), 0.1F, 1.0F, 0.1F);
+            line(lines, eye, eye.add(player.getLookAngle().scale(VIEW_DISTANCE)), 1.0F, 1.0F, 0.1F);
+            trail(lines, visual.trail(), 1.0F, 0.5F, 0.1F);
+            route(routes, visual.frame().route(), 1.0F, 0.1F, 0.8F);
         }
     }
 
-    private static void addEntity(List<Line> lines, AABB box, List<BlockPos> route, List<Vec3> trail,
-                                  Vec3 eye, Vec3 rayEnd, boolean player) {
-        if (box == null) {
+    private static void addPlayer(List<Line> lines, List<Line> routes, Minecraft minecraft) {
+        Player player = minecraft.player;
+        if (player == null) {
             return;
         }
-        float red = player ? 1.0F : 0.2F;
-        float green = player ? 0.65F : 0.9F;
-        float blue = player ? 0.15F : 1.0F;
-        box(lines, box, red, green, blue);
-        route(lines, route, 0.2F, 1.0F, 0.35F);
-        trail(lines, trail, 1.0F, 0.9F, 0.2F);
-        line(lines, eye, rayEnd, 1.0F, 0.25F, 0.9F);
+        box(lines, player.getBoundingBox(), 0.1F, 0.4F, 1.0F);
+        trail(lines, CompanionDebugBridge.playerTrail(player.getUUID()), 0.4F, 0.8F, 1.0F);
+        for (CompanionDebugBridge.Visual visual : CompanionDebugBridge.visuals()) {
+            route(routes, visual.frame().route(), 0.7F, 0.2F, 1.0F);
+        }
     }
 
     private static void box(List<Line> lines, AABB b, float r, float g, float bl) {
@@ -120,33 +117,60 @@ public final class DebugWorldRenderer {
         }
     }
 
-    private static void draw(WorldRenderContext context, List<Line> lines) {
+    private static void draw(WorldRenderContext context, List<Line> lines, List<Line> routes) {
         PoseStack pose = context.matrixStack();
-        if (pose == null) {
+        if (pose == null || context.camera() == null) {
             return;
         }
         Vec3 camera = context.camera().getPosition();
+        boolean depthTest = GL11.glGetBoolean(GL11.GL_DEPTH_TEST);
+        boolean blend = GL11.glGetBoolean(GL11.GL_BLEND);
+        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         float oldWidth = RenderSystem.getShaderLineWidth();
+        float[] oldColor = RenderSystem.getShaderColor().clone();
+        var oldShader = RenderSystem.getShader();
         pose.pushPose();
         try {
             pose.translate(-camera.x, -camera.y, -camera.z);
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
-            RenderSystem.lineWidth(2.0F);
-            BufferBuilder buffer = RenderSystem.renderThreadTesselator().begin(
-                    VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR);
-            for (Line line : lines) {
-                vertex(buffer, pose, line.from(), line.r(), line.g(), line.b(), line.a());
-                vertex(buffer, pose, line.to(), line.r(), line.g(), line.b(), line.a());
-            }
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            drawBatch(pose, lines, LINE_WIDTH);
+            drawBatch(pose, routes, ROUTE_WIDTH);
         } finally {
             pose.popPose();
             RenderSystem.lineWidth(oldWidth);
-            RenderSystem.disableBlend();
+            RenderSystem.setShaderColor(oldColor[0], oldColor[1], oldColor[2], oldColor[3]);
+            RenderSystem.setShader(() -> oldShader);
+            RenderSystem.depthMask(depthMask);
+            if (depthTest) {
+                RenderSystem.enableDepthTest();
+            } else {
+                RenderSystem.disableDepthTest();
+            }
+            if (blend) {
+                RenderSystem.enableBlend();
+            } else {
+                RenderSystem.disableBlend();
+            }
         }
+    }
+
+    private static void drawBatch(PoseStack pose, List<Line> lines, float width) {
+        if (lines.isEmpty()) {
+            return;
+        }
+        RenderSystem.lineWidth(width);
+        BufferBuilder buffer = RenderSystem.renderThreadTesselator().begin(
+                VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR);
+        for (Line line : lines) {
+            vertex(buffer, pose, line.from(), line.r(), line.g(), line.b(), line.a());
+            vertex(buffer, pose, line.to(), line.r(), line.g(), line.b(), line.a());
+        }
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
     }
 
     private static void vertex(BufferBuilder buffer, PoseStack pose, Vec3 point,
