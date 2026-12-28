@@ -9,11 +9,19 @@
 - Async pending-state exposure, vertical radius `12`, segment `oy = -6..+6`, and `0.25`-block center/corner LOS with flat standable validation.
 - Clipped, width-truncated, scrollable debug/console logs with thin right scrollbars and the exact single/double-F9 focus flow.
 - Shared `CompanionBlackboard` air-lock and take-off yaw state.
+- Original `CompanionPathExecutor` with active `pathIndex`, no nearest-node shortcuts, inclusive `±0.35`
+  node-center advancement, and separate traverse/ascent/descent/parkour policies.
+- Route re-request thresholds (`>3.5` target movement or `>2.5` companion deviation), safe route cancellation,
+  and async completion metadata that protects unaccepted routes.
+- Direct standable goals through `40` full 3D blocks and standable `24`-block segment candidates beyond that.
 
 ### Düzeltilenler (Fixed)
 - High collision walls no longer become jump landings; an empty route with a blocked target line cannot cause direct walking or jumping.
 - Close-range 360 spinning is stopped with input zeroing, horizontal damping and an 18-degree soft yaw limit.
-- Water no longer receives an extra velocity multiplier or forced jump; sprint is off, higher-target exits use collision geometry above or below water, and horizontal collision holds jumping.
+- Water keeps sprint off and uses `zza=1.0F`; `shouldSurface` holds jump for underwater eyes, water height
+  `>0.15`, a detected water exit, or horizontal collision. Higher-target exits use collision geometry above or below water.
+- Active executor routes are no longer replaced by fallback look-ahead steering or by an unaccepted async result;
+  air-lock ownership is retained through follow interruption until the controller releases it.
 - Empty blocked routes wait for the asynchronous search without cancellation; look-ahead is `1.15` and upward active route nodes request jumping.
 - Debug geometry uses Minecraft's line buffer source with camera-relative coordinates and complete blend/depth state restoration; F9 focus changes no longer hide the HUD.
 
@@ -24,7 +32,8 @@
 ### Doğrulama (Verification)
 - Code CI for commit `6f5a8f2`: Actions run `52227741631` / job `161508179416`, build pass (30s), JAR upload successful.
 - Code CI for implementation commit `95f9bd5`: Actions run `52233496564` / job `161526427612`, build pass (41s), JAR upload successful.
-- In-game startup, navigation, water/climbing, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish runtime approval.
+- Node executor / goal-selection code CI for commit `307c7ce`: Actions run `52237333291` / job `161538568756`, build pass (47s), JAR upload successful.
+- In-game startup, node-by-node navigation, water/climbing, parkour, long-range segments, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
 
