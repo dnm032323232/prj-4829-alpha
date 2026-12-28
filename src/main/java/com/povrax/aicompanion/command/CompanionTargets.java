@@ -63,25 +63,25 @@ final class CompanionTargets {
     }
 
     private static List<CompanionPlayer> resolve(ServerPlayer owner, String targetArg, boolean elevated) {
-        targetArg = targetArg.replace("\"", "").trim();
+        String normalizedTarget = targetArg.replace("\"", "").trim();
         List<CompanionPlayer> ownedList = ownedForResolution(owner, elevated);
         if (ownedList.isEmpty()) {
             return List.of();
         }
-        if ("@a".equals(targetArg) || "@e".equals(targetArg)) {
+        if ("@a".equals(normalizedTarget) || "@e".equals(normalizedTarget)) {
             return List.copyOf(ownedList);
         }
-        if ("@p".equals(targetArg) || "@n".equals(targetArg)) {
+        if ("@p".equals(normalizedTarget) || "@n".equals(normalizedTarget)) {
             return nearest(ownedList, owner);
         }
-        if ("@r".equals(targetArg)) {
+        if ("@r".equals(normalizedTarget)) {
             return List.of(ownedList.get(ThreadLocalRandom.current().nextInt(ownedList.size())));
         }
-        if ("@s".equals(targetArg)) {
+        if ("@s".equals(normalizedTarget)) {
             return List.of(ownedList.get(0));
         }
         return ownedList.stream()
-                .filter(companion -> companion.getName().getString().equalsIgnoreCase(targetArg))
+                .filter(companion -> companion.getName().getString().equalsIgnoreCase(normalizedTarget))
                 .toList();
     }
 
