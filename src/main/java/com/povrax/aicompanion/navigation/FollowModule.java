@@ -72,16 +72,33 @@ public class FollowModule implements CompanionModule {
             FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             return;
         }
+        if (FollowTraversal.shouldClimb(self, target)) {
+            cancelPath();
+            if (horizontalDistance > 0.1) {
+                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+            }
+            self.zza = 1.0F;
+            self.xxa = 0.0F;
+            self.setJumping(JUMP);
+            self.setSprinting(false);
+            return;
+        }
         if (self.isInWater()) {
             cancelPath();
-            if (distance > board.followDistance + 0.05) {
+            if (FollowTraversal.canWaterExit(self, target)) {
+                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+                self.zza = 1.0F;
+                self.xxa = 0.0F;
+                self.setJumping(JUMP);
+                self.setSprinting(SPRINT);
+            } else if (distance > board.followDistance + 0.05) {
                 Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
                 FollowRotation.faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z,
                         waterDirection.horizontalDistance());
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
-                self.setJumping(JUMP);
+                self.setJumping(false);
                 self.setSprinting(SPRINT);
             } else {
                 stopInputs(self);

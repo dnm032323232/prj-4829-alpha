@@ -1,19 +1,26 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Server-side water and elytra decisions used by the follow module. */
+/** Server-side water, climbing and elytra decisions used by the follow module. */
 public final class FollowTraversal {
     public static final double WATERLINE_DEPTH = 0.15;
     public static final double WATER_TURN_LOOK_AHEAD = 5.0;
     public static final double ELYTRA_DISTANCE = 8.0;
+    public static final double WATER_EXIT_MAX_HEIGHT = 1.25;
 
     private FollowTraversal() {
     }
@@ -40,6 +47,67 @@ public final class FollowTraversal {
         Vec3 flatVelocity = new Vec3(velocity.x, 0.0, velocity.z).normalize();
         Vec3 lookAhead = selfPos.add(flatVelocity.scale(horizontalSpeed * WATER_TURN_LOOK_AHEAD));
         return targetPos.subtract(lookAhead);
+    }
+
+    /** True while a climbable collision tag is under the companion and the goal is higher. */
+    public static boolean shouldClimb(CompanionPlayer self, ServerPlayer target) {
+        if (target.getY() <= self.getY()) {
+            return false;
+        }
+        ServerLevel level = self.serverLevel();
+        BlockPos pos = self.blockPosition();
+        return climbableAt(level, pos) || climbableAt(level, pos.below()) || climbableAt(level, pos.above());
+    }
+
+    private static boolean climbableAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).is(BlockTags.CLIMBABLE);
+    }
+
+    /** Detect a low, collision-backed shoreline in the dominant forward column. */
+    public static boolean canWaterExit(CompanionPlayer self, ServerPlayer target) {
+        if (!self.isInWater() || target.isInWater()) {
+            return false;
+        }
+        Vec3 delta = target.position().subtract(self.position());
+        if (delta.horizontalDistanceSqr() < 1.0E-6) {
+            return false;
+        }
+        int[] direction = dominantDirection(delta);
+        BlockPos ahead = self.blockPosition().offset(direction[0], 0, direction[1]);
+        ServerLevel level = self.serverLevel();
+        if (!self.horizontalCollision && !hasFrontGround(level, ahead)) {
+            return false;
+        }
+        return exitShape(level, ahead, self) || exitShape(level, ahead.below(), self);
+    }
+
+    private static boolean exitShape(ServerLevel level, BlockPos pos, CompanionPlayer self) {
+        if (!level.isLoaded(pos)) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        VoxelShape shape = state.getCollisionShape(level, pos);
+        if (shape.isEmpty() || shape.max(Direction.Axis.Y) > WATER_EXIT_MAX_HEIGHT) {
+            return false;
+        }
+        double top = pos.getY() + shape.max(Direction.Axis.Y);
+        double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
+        return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
+    }
+
+    private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos) || hasCollision(level, pos.below());
+    }
+
+    private static boolean hasCollision(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static int[] dominantDirection(Vec3 direction) {
+        if (Math.abs(direction.x) >= Math.abs(direction.z)) {
+            return new int[]{direction.x >= 0.0 ? 1 : -1, 0};
+        }
+        return new int[]{0, direction.z >= 0.0 ? 1 : -1};
     }
 
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
