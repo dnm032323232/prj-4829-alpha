@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -145,6 +146,39 @@ public final class HazardEvaluator {
         return isNearDropEdge(currentY, supportY(level, front),
                 supportY(level, front.offset(sideX, 0, sideZ)),
                 supportY(level, front.offset(-sideX, 0, -sideZ)));
+    }
+
+    /** Checks the forward and side columns for water or a drop greater than one block. */
+    public static boolean isNearWaterOrDrop(CompanionPlayer self) {
+        ServerLevel level = self.serverLevel();
+        double yaw = Math.toRadians(self.getYRot());
+        BlockPos origin = self.blockPosition();
+        BlockPos front = origin.offset((int) Math.round(-Math.sin(yaw)), 0,
+                (int) Math.round(Math.cos(yaw)));
+        int sideX = (int) Math.round(Math.cos(yaw));
+        int sideZ = (int) Math.round(Math.sin(yaw));
+        BlockPos left = front.offset(sideX, 0, sideZ);
+        BlockPos right = front.offset(-sideX, 0, -sideZ);
+        boolean water = isWater(level, front) || isWater(level, left) || isWater(level, right);
+        return isNearWaterOrDrop(supportY(level, origin), water,
+                supportY(level, front), supportY(level, left), supportY(level, right));
+    }
+
+    private static boolean isWater(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && (level.getFluidState(pos).is(FluidTags.WATER)
+                || level.getFluidState(pos.below()).is(FluidTags.WATER));
+    }
+
+    static boolean isNearWaterOrDrop(double currentY, boolean water, double... columnYs) {
+        if (water || Double.isNaN(currentY)) {
+            return true;
+        }
+        for (double columnY : columnYs) {
+            if (Double.isNaN(columnY) || currentY - columnY > 1.0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Pure threshold check; NaN means that a support column is unloaded or unknown. */

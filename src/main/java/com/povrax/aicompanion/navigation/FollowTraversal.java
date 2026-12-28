@@ -11,8 +11,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -124,8 +126,35 @@ public final class FollowTraversal {
         return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
     }
 
+    static final double NARROW_PASSAGE_DISTANCE = 2.5;
+
     static boolean hasLowCeiling(ServerLevel level, BlockPos pos) {
         return hasCollision(level, pos.above(2));
+    }
+
+    /** A doorway or collision-backed 2×1 entrance requires exact center steering. */
+    static boolean isNarrowPassage(CompanionPlayer self, BlockPos next) {
+        ServerLevel level = self.serverLevel();
+        BlockPos origin = self.blockPosition();
+        Vec3 direction = next.getBottomCenter().subtract(self.position());
+        BlockPos front = FollowDoorController.front(origin, next, direction);
+        // Include the front column's collision-backed ceiling for 2×1 entries.
+        if (hasLowCeiling(level, origin) || hasLowCeiling(level, next)
+                || hasCollision(level, front.above(2))) {
+            return true;
+        }
+        for (BlockPos candidate : new BlockPos[]{origin, next, front}) {
+            if (level.isLoaded(candidate) && isDoorway(level.getBlockState(candidate))
+                    && self.position().distanceToSqr(candidate.getCenter())
+                    <= NARROW_PASSAGE_DISTANCE * NARROW_PASSAGE_DISTANCE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isDoorway(BlockState state) {
+        return state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock;
     }
 
     static boolean isStairOrSlab(ServerLevel level, BlockPos pos) {
