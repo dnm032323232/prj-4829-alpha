@@ -10,13 +10,15 @@
 - Geniş mixin kök paketi kaldırıldı; ortak mixin'ler `com.povrax.aicompanion.mixin`, client mixin'i
   `com.povrax.aicompanion.client.mixin` altında ayrı config'lerle yüklenir.
 - Debug renderer'da depth/blend/depthMask state'i korunur; normal çizgiler 3.0, route'lar 4.0 width ile çizilir.
+- Snowball/egg `0.0F` dalında hurt animation, nearby packet, hurt sound, velocity-directed knockback ve
+  blackboard kaydı uygulanır; pozitif hasar vanilla yolunda kalır ve i-frame sınırı `>10` olur.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - `fabric.mod.json` her iki mixin config'ini de kaydeder; MC 1.21.1 / Java 21 ve Mojang mappings korunur.
 
 ### Doğrulama (Verification)
-- Kod head `bbb0c37`: Actions run `52219573179` / job `161482063712`, build pass (51s), JAR upload başarılı.
-- In-game startup, client model uygulaması ve 3D çizim görünürlüğü doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Kod head `9fb66ed`: Actions run `52219964024` / job `161483326825`, build pass (35s), JAR upload başarılı.
+- In-game startup, client model uygulaması, 3D çizim ve projectile/knockback doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
 
 ## v0.2.1 clean-room navigation (MC 1.21.1) - 2026-12-27
 
