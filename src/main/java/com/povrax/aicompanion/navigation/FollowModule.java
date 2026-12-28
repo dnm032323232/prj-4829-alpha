@@ -18,10 +18,12 @@ public class FollowModule implements CompanionModule {
     private static final double VELOCITY_DAMPING = 0.2;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
     private final AirControlController airControl = new AirControlController();
+    private final FollowWaterController waterController = new FollowWaterController();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
     private boolean holding;
+    private boolean wasInWater;
     private Vec3 stuckAnchor;
     private int stuckTicks;
     private int recoveryTicks;
@@ -50,8 +52,12 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
+        boolean inWater = self.isInWater();
+        if (inWater != wasInWater) {
+            resetRoute(); waterController.reset(); wasInWater = inWater;
+        }
         board.lastKnownTargetPos = targetPos;
-        if (FollowTraversal.shouldClimb(self, target)) {
+        if (!self.isInWater() && FollowTraversal.shouldClimb(self, target)) {
             resetRoute();
             face(self, targetPos.subtract(self.position()));
             walk(self, true, false);
@@ -66,7 +72,7 @@ public class FollowModule implements CompanionModule {
             clearInputs(self);
             return;
         }
-        if (self.isInWater()) {
+        if (inWater) {
             tickWater(board, self, target, targetPos);
             return;
         }
@@ -122,24 +128,17 @@ public class FollowModule implements CompanionModule {
     }
     private void tickWater(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target,
                            Vec3 targetPos) {
-        resetRoute();
-        boolean waterExit = FollowTraversal.canWaterExit(self, target);
-        boolean moving = waterExit || self.position().distanceTo(targetPos) > board.followDistance + 0.05;
-        if (moving) {
-            Vec3 direction = FollowTraversal.waterTurnDirection(self, targetPos, waterExit);
+        waterController.tick(board, self, target, targetPos);
+    }
+
+    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) {
+        if (direction.horizontalDistanceSqr() > 1.0E-6) {
             face(self, direction);
-            if (!waterExit) {
-                self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
-            }
+            if (!waterExit) self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
             walk(self, false, false);
-        } else {
-            clearInputs(self);
-        }
-        boolean surface = FollowTraversal.shouldSurface(self, waterExit);
+        } else clearInputs(self);
         self.setJumping(surface);
-        if (surface) {
-            self.zza = 1.0F;
-        }
+        if (surface) self.zza = 1.0F;
     }
     private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
         if (self.isInWater() || self.isFallFlying()) {
@@ -200,7 +199,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; recoveryTicks = 0; resetStuck();
     }
     private void resetStuck() { stuckAnchor = null; stuckTicks = 0; }
-    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
