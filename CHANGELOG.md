@@ -22,6 +22,10 @@
   `>0.15`, a detected water exit, or horizontal collision. Higher-target exits use collision geometry above or below water.
 - Active executor routes are no longer replaced by fallback look-ahead steering or by an unaccepted async result;
   air-lock ownership is retained through follow interruption until the controller releases it.
+- Finished executor routes no longer trigger an `ownsRoute()` input stop. A target beyond `followDistance + 0.35`
+  immediately requests a replacement route, while flow fallback keeps the companion moving around the corner.
+- LOS corner clearance is now `0.48` blocks, with standable center and corner checks on flat samples. Traverse
+  collision fallback steers to `next.getBottomCenter()` and uses geometry-checked pre-jump decisions.
 - Empty blocked routes wait for the asynchronous search without cancellation; look-ahead is `1.15` and upward active route nodes request jumping.
 - Debug geometry uses Minecraft's line buffer source with camera-relative coordinates and complete blend/depth state restoration; F9 focus changes no longer hide the HUD.
 
@@ -33,6 +37,7 @@
 - Code CI for commit `6f5a8f2`: Actions run `52227741631` / job `161508179416`, build pass (30s), JAR upload successful.
 - Code CI for implementation commit `95f9bd5`: Actions run `52233496564` / job `161526427612`, build pass (41s), JAR upload successful.
 - Node executor / goal-selection code CI for commit `307c7ce`: Actions run `52237333291` / job `161538568756`, build pass (47s), JAR upload successful.
+- Finished-route and corner-clearance correction code CI for commit `9c59a6e`: Actions run `52240177805` / job `161547606268`, build pass (41s), JAR upload successful.
 - In-game startup, node-by-node navigation, water/climbing, parkour, long-range segments, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
