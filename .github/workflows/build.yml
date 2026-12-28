@@ -40,13 +40,6 @@ jobs:
           failure_pattern='error:|FAILED|FAILURE:|AssertionError|There were test failures|expected:'
           error_lines="$(grep -E "$failure_pattern" "$build_log" || true)"
           error_details="$(grep -E -A 8 "$failure_pattern" "$build_log" || true)"
-          if [ -d build/test-results/test ]; then
-            xml_failures="$(grep -R -E 'error:|AssertionError|<failure|<error' build/test-results/test 2>/dev/null | head -n 40 || true)"
-            if [ -n "$xml_failures" ]; then
-              error_lines="${error_lines}"$'\n'"${xml_failures}"
-              error_details="${error_details}"$'\n'"${xml_failures}"
-            fi
-          fi
           {
             echo '## Gradle build failed'
             echo '### Compiler and test failure details'
@@ -59,7 +52,6 @@ jobs:
           printf '%s\n' "$error_lines"
           if [ -n "$error_lines" ]; then
             while IFS= read -r line; do
-              [ -z "$line" ] && continue
               echo "::error::${line}"
             done <<< "$error_lines"
           else
