@@ -51,7 +51,7 @@ public class FollowTraversalTest {
 
     @Test
     public void narrowPassageUsesRequestedDistance() {
-        assertEquals(2.5, FollowTraversal.NARROW_PASSAGE_DISTANCE, 0.0);
+        assertEquals(3.0, FollowTraversal.NARROW_PASSAGE_DISTANCE, 0.0);
     }
 
     @Test
