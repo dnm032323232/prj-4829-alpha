@@ -6,8 +6,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
 > **Güncel durum — 2026-12-27:** A-package navigation/debug corrections and the airborne/route follow-up are
-> implemented on PR #8. `VanillaPathfinder` resolves airborne targets to ground and retains open-route-first
-> door fallback. `FollowModule` combines narrow-passage/shoreline center steering, bounded recovery and
+> implemented on PR #8. `VanillaPathfinder` resolves airborne targets to ground and uses door-aware shortest-route
+> selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering, bounded recovery and
 > `FollowLadderController`; `FollowRouteState`, `FollowLadderProgress` and `FollowNarrowPassage` own the
 > focused progression, timeout and passage policies. `FollowPathEvaluator` still excludes iron trapdoors.
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
@@ -55,7 +55,7 @@ com.povrax.aicompanion
 │   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
 │   ├── FollowNarrowPassage.java   # 3.0-block block/2×1 center and jump/sprint guard
 │   ├── FollowRouteState.java      # passed-node, sprint-height and bounded recovery policy
-│   ├── FollowPathEvaluator.java # two-pass closed trapdoor/fence-gate policy with iron exclusion
+│   ├── FollowPathEvaluator.java # hand-openable door/trapdoor/fence-gate policy and clearance checks
 │   ├── VanillaPathfinder.java   # ground projection, vanilla PathFinder and immutable route snapshots
 │   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
 │   ├── FollowProximityController.java # close-range hysteresis and damping
@@ -122,7 +122,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous route, `nodeIndex`, proximity holding,
   stuck recovery and movement inputs. `resolveGroundGoal` scans at most 32 blocks below an airborne, non-water
   target for the first collidable support and routes to its top; the same resolved goal drives ladder height checks.
-  The pathfinder retains open-route-first `setCanOpenDoors(false)` followed by an empty-route `true` fallback.
+  The pathfinder starts with `setCanOpenDoors(true)` for the shortest passable route and retries with `false` only
+  when that route is empty.
   Approach advancement retains `0.75` (`0.35` at shore); passed-node overshoot requires a following node, negative
   `toCurrent · toNext`, and full distance `<1.8`. Narrow passages and shore/turn guards use exact block/node centers.
   Stair/drop recovery forces forward input and `jumping=true`; after 10 stationary recovery ticks it advances an
@@ -136,10 +137,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   an upper door half to its lower half, faces the block, calls `swing(InteractionHand.MAIN_HAND, true)`, and invokes
   vanilla `BlockState.useWithoutItem` with a horizontal-faced `BlockHitResult`. The interaction cooldown prevents
   repeated clicks; no client class or silent state-only toggle is used.
-- **FollowPathEvaluator / VanillaPathfinder door fallback** — `FollowPathEvaluator` extends the verified vanilla
-  walk evaluator. Closed wooden trapdoors and closed hand-openable fence gates are blocked during the open-route
-  pass and become `WALKABLE_DOOR` only during the empty-route fallback; iron trapdoors remain blocked. Vanilla
-  closed wooden-door handling and the iron-door exclusion are retained. `FollowDoorController` performs
+- **FollowPathEvaluator / VanillaPathfinder door routing** — `FollowPathEvaluator` explicitly maps closed
+  hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
+  trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries
+  this door-aware route first and retains an open-only retry for an empty route. `FollowDoorController` performs
   `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for the resulting route nodes.
 - **FollowLadderController** — After a reachable-route failure for a resolved `groundGoal` strictly more than
   `selfY + 1.5`, searches the `followRange` cube for the nearest climbable base and routes to it as an intermediate

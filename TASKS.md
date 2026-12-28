@@ -10,8 +10,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **B1** Normal one-block front obstacles no longer activate narrow-passage jump suppression. Near-player
   movement (`targetHorizontal <= followDistance + 2.5`) disables flat pre-jump and sprint; real rising nodes and
   clearance-checked collision steps can still jump, while farther grounded routes use automatic sprint-jump.
-- [ ] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
-  exclusions and trapdoor-top clearance; prefer the direct passable route over an unnecessary detour.
+- [x] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
+  exclusions and trapdoor-top clearance. Door-aware routing runs first so the shortest passable route can use a
+  closed door directly; an empty route retains the open-only fallback.
 - [ ] **B3** Open route doors/gates at 1.0–2.2 blocks before entry and close them only after the inflated hitbox is
   fully clear and the block center is at least 1.2 blocks away.
 - [ ] **B4** Keep ladder debug frames visible, blacklist failed ladders for 60 ticks, and support consecutive ladders.
@@ -19,10 +20,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
-- [x] **A2** `VanillaPathfinder` tries `setCanOpenDoors(false)` first and retries with `true` only for an empty
-  route. `FollowPathEvaluator` covers closed wooden trapdoors and hand-openable fence gates while iron doors/trapdoors
-  remain excluded; `FollowDoorController` performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead,
-  jump and sprint and steer directly to the relevant block/route center within 3.0 blocks or below a collision ceiling.
+- [x] **A2** The earlier open-route-first door fallback is retained as an empty-route fallback, while B2 makes
+  door-aware routing primary so a passable closed door is not bypassed for a detour. `FollowPathEvaluator` covers
+  wooden doors, trapdoors and fence gates with iron exclusions and trapdoor-top clearance; `FollowDoorController`
+  performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead, jump and sprint and steer directly
+  to the relevant block/route center within 3.0 blocks or below a collision ceiling.
 - [x] **A3** `HazardEvaluator.isNearWaterOrDrop(self)` checks forward/left/right water and drops `>1.0`.
   Active shore/turn guarding disables look-ahead and steers to `next.getBottomCenter()`; its `0.35` approach
   is retained, while passed-node overshoot uses the common dot-product and `<1.8` rule.
