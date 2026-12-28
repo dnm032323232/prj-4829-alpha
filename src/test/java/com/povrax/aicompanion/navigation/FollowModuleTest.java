@@ -22,4 +22,14 @@ public class FollowModuleTest {
         assertFalse(FollowModule.shouldInvalidateDirectRoute(false, false));
         assertFalse(FollowModule.shouldInvalidateDirectRoute(true, true));
     }
+
+    @Test
+    public void closeRangeHoldHasSeparateEnterAndExitDistances() {
+        assertTrue(FollowProximityController.nextHold(false, 2.5, 1.0));
+        assertFalse(FollowProximityController.nextHold(false, 2.5, 1.01));
+        assertFalse(FollowProximityController.nextHold(false, 2.6, 0.0));
+        assertTrue(FollowProximityController.nextHold(true, 3.2, 0.0));
+        assertFalse(FollowProximityController.nextHold(true, 3.21, 0.0));
+        assertTrue(FollowRotation.CLOSE_RANGE_YAW_STEP == 18.0F);
+    }
 }

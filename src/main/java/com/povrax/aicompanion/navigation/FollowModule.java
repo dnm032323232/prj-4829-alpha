@@ -21,6 +21,7 @@ public class FollowModule implements CompanionModule {
     private static final boolean JUMP = true;
     private final PreJumpController preJump = new PreJumpController();
     private final FollowPathController paths = new FollowPathController();
+    private final FollowProximityController proximity = new FollowProximityController();
     private boolean directRouteWasSafe = true;
 
     @Override
@@ -32,6 +33,7 @@ public class FollowModule implements CompanionModule {
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
+            proximity.reset();
             preJump.cancel();
             return;
         }
@@ -59,6 +61,11 @@ public class FollowModule implements CompanionModule {
             if (preJump.isAirLocked()) {
                 return;
             }
+        }
+        if (proximity.tick(self, targetPos)) {
+            paths.cancel();
+            stopInputs(self);
+            return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             cancelPath();
@@ -166,6 +173,7 @@ public class FollowModule implements CompanionModule {
 
     private void cancelPath() {
         paths.cancel();
+        proximity.reset();
         preJump.cancel();
         directRouteWasSafe = true;
     }
