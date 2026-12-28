@@ -1,0 +1,85 @@
+package com.povrax.aicompanion.navigation;
+
+import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/** Finds the block or route node that requires centered, no-jump/no-sprint traversal. */
+final class FollowNarrowPassage {
+    static final double DISTANCE = 3.0;
+
+    private FollowNarrowPassage() {
+    }
+
+    static boolean isNarrowPassage(CompanionPlayer self, BlockPos next) {
+        return target(self, List.of(next), 0) != null;
+    }
+
+    /** Returns the exact block/node center to steer toward, or null when no guard is active. */
+    static BlockPos target(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
+        if (route.isEmpty() || nodeIndex < 0 || nodeIndex >= route.size()) {
+            return null;
+        }
+        ServerLevel level = self.serverLevel();
+        BlockPos origin = self.blockPosition();
+        BlockPos active = route.get(nodeIndex);
+        Vec3 activeDirection = active.getBottomCenter().subtract(self.position());
+        BlockPos activeFront = FollowDoorController.front(origin, active, activeDirection);
+        if (FollowTraversal.hasLowCeiling(level, origin) || FollowTraversal.hasLowCeiling(level, active)
+                || (active.getY() <= self.getY() + 0.1 && hasSolidFront(level, activeFront))
+                || hasCollision(level, activeFront.above(2))) {
+            return active;
+        }
+        BlockPos originBlock = nearbyOpenable(self, level, origin);
+        if (originBlock != null) {
+            return originBlock;
+        }
+        for (int index = nodeIndex; index <= nodeIndex + 2 && index < route.size(); index++) {
+            BlockPos node = route.get(index);
+            Vec3 direction = node.getBottomCenter().subtract(self.position());
+            BlockPos front = FollowDoorController.front(origin, node, direction);
+            BlockPos block = nearbyOpenable(self, level, node);
+            if (block != null) {
+                return block;
+            }
+            block = nearbyOpenable(self, level, front);
+            if (block != null) {
+                return block;
+            }
+        }
+        for (int index = nodeIndex + 1; index <= nodeIndex + 2 && index < route.size(); index++) {
+            BlockPos node = route.get(index);
+            if (isNarrowEntry(self, level, node)) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    private static BlockPos nearbyOpenable(CompanionPlayer self, ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos) || !FollowDoorController.isOpenable(level.getBlockState(pos))) {
+            return null;
+        }
+        return FollowDoorController.withinRange(self.position(), pos, DISTANCE) ? pos : null;
+    }
+
+    private static boolean hasSolidFront(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos) && !FollowTraversal.isStairOrSlab(level.getBlockState(pos));
+    }
+
+    private static boolean hasCollision(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static boolean isNarrowEntry(CompanionPlayer self, ServerLevel level, BlockPos node) {
+        BlockPos origin = self.blockPosition();
+        Vec3 direction = node.getBottomCenter().subtract(self.position());
+        BlockPos front = FollowDoorController.front(origin, node, direction);
+        return FollowTraversal.hasLowCeiling(level, node)
+                || (node.getY() <= self.getY() + 0.1 && hasSolidFront(level, front))
+                || hasCollision(level, front.above(2));
+    }
+}

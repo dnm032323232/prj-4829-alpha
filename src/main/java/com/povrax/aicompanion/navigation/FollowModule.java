@@ -82,11 +82,12 @@ public class FollowModule implements CompanionModule {
         advanceNode(self, shore);
         if (nodeIndex >= route.size()) { clearInputs(self); resetStuck(); return; }
         BlockPos next = route.get(nodeIndex);
-        boolean narrow = FollowTraversal.isNarrowPassage(self, next);
+        BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex);
+        boolean narrow = narrowTarget != null;
         boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition()) || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
         boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
-        BlockPos steeringTarget = centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        BlockPos steeringTarget = narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
@@ -104,7 +105,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        doorController.tick(self, next, direction);
+        doorController.tick(self, narrowTarget != null ? narrowTarget : next, direction);
         if (horizontal <= 0.1) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
