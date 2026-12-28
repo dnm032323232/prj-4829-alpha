@@ -135,7 +135,6 @@ public class FollowModule implements CompanionModule {
         }
         updateStuck(self);
     }
-
     static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean centerNode, Vec3 direction) { return centerNode ? next.getBottomCenter().subtract(selfPos) : direction; }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) { waterInput(self, direction, waterExit, surface, false); }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
@@ -212,6 +211,7 @@ public class FollowModule implements CompanionModule {
     }
     public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
     public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); }
+    static void move(CompanionPlayer self, Vec3 direction, boolean jump) { face(self, direction); walk(self, jump, false); }
     private static void walk(CompanionPlayer self, boolean jump, boolean sprint) {
         self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint);
     }

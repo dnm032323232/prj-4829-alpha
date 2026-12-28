@@ -31,6 +31,7 @@ public final class VanillaPathfinder {
     private ServerLevel routeLevel;
     private Mob proxy;
     private List<BlockPos> route = List.of();
+    private boolean routeReachable;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
 
@@ -94,8 +95,10 @@ public final class VanillaPathfinder {
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
         if (path == null) {
+            routeReachable = false;
             return List.of();
         }
+        routeReachable = path.canReach();
         List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
         for (int i = 0; i < path.getNodeCount(); i++) {
             nodes.add(path.getNodePos(i).immutable());
@@ -119,8 +122,13 @@ public final class VanillaPathfinder {
         return route;
     }
 
+    public boolean isRouteReachable() {
+        return routeReachable;
+    }
+
     public void cancel() {
         route = List.of();
+        routeReachable = false;
         lastTargetPosition = null;
         lastRefreshTick = Long.MIN_VALUE;
         proxy = null;
