@@ -175,7 +175,7 @@ public class FollowModule implements CompanionModule {
     }
     private void recover(CompanionPlayer self, Vec3 delta, boolean jump) {
         face(self, delta);
-        self.zza = 1.0F;
+        self.zza = -1.0F;
         self.xxa = 0.0F;
         self.yya = 0.0F;
         self.setJumping(jump);
