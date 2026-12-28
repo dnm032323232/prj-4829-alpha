@@ -95,7 +95,7 @@ public class FollowModule implements CompanionModule {
         boolean sharpTurn = horizontal > 0.1
                 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
-        boolean edgeGuard = self.onGround() && next.getY() <= self.getY() + 0.1
+        boolean edgeGuard = next.getY() <= self.getY() + 0.1
                 && HazardEvaluator.isNearDropEdge(self);
         boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard;
         if (recoveryTicks > 0) {
