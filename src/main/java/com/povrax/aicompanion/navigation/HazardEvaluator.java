@@ -122,15 +122,13 @@ public final class HazardEvaluator {
         if (Double.isNaN(currentY)) {
             return false;
         }
-        double previousY = currentY;
         for (double aheadY : aheadYs) {
             if (Double.isNaN(aheadY)) {
                 continue;
             }
-            if (currentY - aheadY > DOWNHILL_DROP || previousY - aheadY > DOWNHILL_DROP) {
+            if (currentY - aheadY > DOWNHILL_DROP) {
                 return true;
             }
-            previousY = aheadY;
         }
         return false;
     }
