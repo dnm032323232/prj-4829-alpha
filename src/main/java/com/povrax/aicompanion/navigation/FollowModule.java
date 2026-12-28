@@ -95,7 +95,9 @@ public class FollowModule implements CompanionModule {
         boolean sharpTurn = horizontal > 0.1
                 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
-        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal);
+        boolean edgeGuard = self.onGround() && next.getY() <= self.getY() + 0.1
+                && HazardEvaluator.isNearDropEdge(self);
+        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard;
         if (recoveryTicks > 0) {
             recover(self, delta, jump);
             return;
@@ -110,7 +112,7 @@ public class FollowModule implements CompanionModule {
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(),
-                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn;
+                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn && !edgeGuard;
         walk(self, jump, sprint);
         if (sharpTurn) {
             self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
