@@ -200,6 +200,7 @@ public class FollowModule implements CompanionModule {
             steering.reset();
             pathActive = false;
         }
+        preJump.cancel();
         flow = null;
         debugPath = List.of();
         cache = null;

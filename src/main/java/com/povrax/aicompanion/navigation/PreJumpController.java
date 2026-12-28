@@ -12,6 +12,9 @@ public final class PreJumpController {
 
     private static final double MIN_LOOK_AHEAD = 0.85;
     private static final double LOOK_AHEAD_TICKS = 4.2;
+    private static final SprintJumpSimulator SIMULATOR = new SprintJumpSimulator();
+    private Transition pendingJump;
+    private int pendingRunTicks;
 
     /** Sprint and jump inputs for one selected transition. */
     public record JumpDecision(boolean sprint, boolean jump) {
@@ -24,6 +27,7 @@ public final class PreJumpController {
         // Vanilla may leave this flag set after a previous jump; never accumulate jumps.
         self.setJumping(false);
         if (!self.onGround() || self.isInWater() || desiredDirection == null) {
+            cancel();
             return null;
         }
         Vec3 velocity = self.getDeltaMovement();
@@ -31,6 +35,7 @@ public final class PreJumpController {
         double lookAhead = Math.max(MIN_LOOK_AHEAD, horizontalSpeed * LOOK_AHEAD_TICKS);
         Vec3 direction = velocity.horizontalDistanceSqr() > 0.0025 ? velocity : desiredDirection;
         if (direction.horizontalDistanceSqr() < 0.0001) {
+            cancel();
             return null;
         }
         Vec3 flat = new Vec3(direction.x, 0.0, direction.z).normalize();
@@ -39,10 +44,33 @@ public final class PreJumpController {
         int[] cardinal = dominantDirection(flat);
 
         Transition parkour = findParkourTransition(self, level, current, cardinal);
+        if (pendingJump != null) {
+            if (parkour == null || !parkour.equals(pendingJump)) {
+                cancel();
+            } else if (pendingRunTicks > 1) {
+                pendingRunTicks--;
+                self.setSprinting(true);
+                return null;
+            } else {
+                Transition target = pendingJump;
+                cancel();
+                JumpDecision decision = decide(self.position(), target.from(), target.to());
+                self.setJumping(decision.jump());
+                return decision;
+            }
+        }
         if (parkour != null) {
-            JumpDecision decision = decide(self.position(), parkour.from(), parkour.to());
-            self.setJumping(decision.jump());
-            return decision;
+            SprintJumpSimulator.Result simulation = SIMULATOR.simulateJump(
+                    new SprintJumpSimulator.State(self.position(), velocity, true), flat,
+                    horizontalDistance(parkour.from(), parkour.to()), horizontalSpeed,
+                    simulationWorld(self));
+            if (!simulation.safe()) {
+                return null;
+            }
+            pendingJump = parkour;
+            pendingRunTicks = simulation.runTicks();
+            self.setSprinting(true);
+            return null;
         }
 
         Vec3 aheadPoint = self.position().add(flat.scale(lookAhead));
@@ -65,6 +93,40 @@ public final class PreJumpController {
             return decide(self.position(), current, ahead.above());
         }
         return null;
+    }
+
+    public void cancel() {
+        pendingJump = null;
+        pendingRunTicks = 0;
+    }
+
+    private static SprintJumpSimulator.World simulationWorld(CompanionPlayer self) {
+        ServerLevel level = self.serverLevel();
+        return new SprintJumpSimulator.World() {
+            @Override
+            public boolean blocked(Vec3 feet) {
+                AABB box = self.getBoundingBox().move(feet.x - self.getX(), feet.y - self.getY(),
+                        feet.z - self.getZ());
+                return !level.noCollision(self, box) || HazardEvaluator.intersectsHazard(level, box, 0.0);
+            }
+
+            @Override
+            public boolean grounded(Vec3 feet) {
+                BlockPos below = BlockPos.containing(feet.x, feet.y - 0.001, feet.z);
+                if (!level.isLoaded(below)) {
+                    return false;
+                }
+                BlockState state = level.getBlockState(below);
+                return !state.isAir() && !HazardEvaluator.isHazard(state)
+                        && !state.getCollisionShape(level, below).isEmpty();
+            }
+        };
+    }
+
+    private static double horizontalDistance(BlockPos from, BlockPos to) {
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
     }
 
     /** Converts a selected block transition into the requested input policy. */
