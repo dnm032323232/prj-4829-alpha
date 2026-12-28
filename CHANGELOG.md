@@ -3,6 +3,38 @@
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
 > executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
 
+## v0.2.0 follow range, pitch, terrain and water corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added configured follow-distance hysteresis: `enterDistance = max(1.2, board.followDistance)` and
+  `exitDistance = enterDistance + 0.7`. The follow-range gate stops and waits outside the configured range and
+  resumes through `VanillaPathfinder.update` on re-entry; the pathfinding budget is now `2500` visited nodes.
+- Added close-range soft pitch tracking to `FollowRotation.faceTargetSoft`, with an `18.0F` step and a `±45°` clamp.
+- Added `HazardEvaluator.isDownhillSlope(self, next)` for lower next nodes and steep descent in the next two support
+  columns. Downhill routes suppress both jump and sprint; flat and uphill routes retain their normal policy.
+- Added `FollowWaterController` and a swim-enabled `VanillaPathfinder(true)` route for unclimbable shore fallback.
+  `WATER_EXIT_MAX_HEIGHT` is now `0.65`; valid exits still use `shouldSurface`.
+
+### Düzeltilenler (Fixed)
+- Companions no longer steer directly into an unclimbable one-block shore when no valid water exit exists. Water
+  route snapshots are retained instead of being reset every tick, and water-target direct swimming remains as a
+  fallback only when the route is unavailable.
+- Existing OR jump behavior, the strict `>4.5` sprint threshold, F9 flow, renderer width `7.0F`, forward air control,
+  sharp-turn braking, cliff-edge guarding, and the separate backward stuck-recovery input are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The water-only pathfinder uses the verified
+  `WalkNodeEvaluator.setCanFloat(boolean)` API; the default constructor retains land pathfinding behavior.
+- Rendering/screens remain isolated in `client/`; Java classes remain at or below 250 lines and `CompanionPlayer`
+  remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
+  `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
+  `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
+  and `0ac6ee5`/`52340155684`. Documentation heads are verified separately.
+- CI does not establish GameTest, dedicated-server runtime, or in-game approval; those validations remain separate.
+
 ## Unreleased follow steering and cliff-edge safety (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
