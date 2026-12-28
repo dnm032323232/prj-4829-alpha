@@ -69,7 +69,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] `CompanionCommand`: tırnaksız `@a/@e/@p/@n/@r/@s` için selector literal'ları target argument'ın sibling'i; quoted isim ve filtreli öneriler korundu.
 - [x] Selector regression testleri ayrıldı; quoted-name ve unquoted selector parse coverage eklendi.
 - [x] `CompanionPlayer`: vanilla cooldown/i-frame korundu; damage/projectile attacker-directed knockback snapshot'ı ve `hurtMarked` temizlenince tek seferlik delta restore eklendi.
-- [x] Actions run `52203245795` / job `161429697787`: `build pass` (46s), selector regression testleri dahil.
+- [x] Actions run `52203608715` / job `161430868392`: `build pass` (31s), selector regression testleri dahil.
 - [ ] In-game login/selector/knockback/i-frame/travel doğrulaması bekleniyor; GameTest ayrı onayda.
 
 ## Phase 3 — Hibrit Baritone + Theta* 3D Voxel Pathfinding (kod ve CI)
