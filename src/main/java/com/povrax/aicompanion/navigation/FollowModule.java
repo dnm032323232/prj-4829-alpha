@@ -196,6 +196,8 @@ public class FollowModule implements CompanionModule {
         self.setJumping(false);
         self.setSprinting(false);
     }
+    public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
+    public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); }
     private static void walk(CompanionPlayer self, boolean jump, boolean sprint) {
         self.zza = 1.0F;
         self.xxa = 0.0F;
