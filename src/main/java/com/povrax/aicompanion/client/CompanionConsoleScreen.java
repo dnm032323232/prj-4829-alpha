@@ -6,13 +6,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
-
 /** Translucent console curtain with a persistent unfocused HUD representation. */
 public final class CompanionConsoleScreen extends Screen {
     private static final int MIN_H = 80;
     private static final int EDGE = 6;
     private static int consoleH = 180;
+    private static int scrollOffset;
     private boolean resizing;
 
     public CompanionConsoleScreen() {
@@ -56,13 +55,8 @@ public final class CompanionConsoleScreen extends Screen {
         int logTop = 28;
         int logBottom = Math.max(logTop + 10, currentHeight - 12);
         graphics.fill(0, logTop, width, logBottom, 0xB0081018);
-        List<String> lines = CompanionDebugLog.snapshot();
-        int visible = Math.max(1, (logBottom - logTop) / 10);
-        int first = Math.max(0, lines.size() - visible);
-        for (int i = first; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), 8, logTop + 4 + (i - first) * 10,
-                    0xFF80FF80, false);
-        }
+        scrollOffset = CompanionLogView.render(graphics, font, CompanionDebugLog.snapshot(),
+                0, logTop, width, logBottom, scrollOffset);
         graphics.fill(0, currentHeight - 4, width, currentHeight, 0xFF80C0FF);
     }
 
@@ -130,6 +124,19 @@ public final class CompanionConsoleScreen extends Screen {
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int logTop = 28;
+        int logBottom = Math.max(logTop + 10, currentHeight() - 12);
+        if (mouseX >= 0 && mouseX <= width && mouseY >= logTop && mouseY <= logBottom) {
+            int visible = CompanionLogView.visibleLines(logTop, logBottom);
+            scrollOffset = CompanionLogView.scroll(scrollOffset, scrollY,
+                    CompanionDebugLog.snapshot().size(), visible);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
