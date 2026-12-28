@@ -15,8 +15,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Performs route-aware vanilla interactions and closes only blocks opened by this controller. */
@@ -29,7 +30,7 @@ final class FollowDoorController {
     private BlockPos lastInteraction;
     private long lastInteractionTick = Long.MIN_VALUE;
     private boolean lastInteractionOpening = true;
-    private final Set<BlockPos> openedBlocks = new HashSet<>();
+    private final Map<BlockPos, Boolean> openedBlocks = new HashMap<>();
 
     /** Ladder interactions retain their direct, close-range behavior. */
     boolean tick(CompanionPlayer self, BlockPos next, Vec3 direction) {
@@ -52,6 +53,7 @@ final class FollowDoorController {
 
     /** Opens route blocks before entry and closes tracked blocks only after a safe exit. */
     boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
+        markEntered(self);
         if (tickClose(self)) return true;
         BlockPos pos = findRouteInteraction(self, route, nodeIndex);
         if (pos == null) return false;
@@ -59,14 +61,24 @@ final class FollowDoorController {
         if (isRepeatedInteraction(pos, true, tick)) return false;
         interact(self, pos);
         markInteraction(pos, true, tick);
-        if (isOpen(self.serverLevel().getBlockState(pos))) openedBlocks.add(pos.immutable());
+        if (isOpen(self.serverLevel().getBlockState(pos))) openedBlocks.put(pos.immutable(), false);
         return true;
+    }
+
+    private void markEntered(CompanionPlayer self) {
+        BlockPos feet = self.blockPosition();
+        for (BlockPos pos : openedBlocks.keySet()) {
+            if ((feet.equals(pos) || feet.equals(pos.above()))
+                    && self.position().horizontalDistance(pos.getBottomCenter()) <= 0.75) {
+                openedBlocks.put(pos, true);
+            }
+        }
     }
 
     private boolean tickClose(CompanionPlayer self) {
         ServerLevel level = self.serverLevel();
         long tick = level.getServer().getTickCount();
-        for (BlockPos pos : Set.copyOf(openedBlocks)) {
+        for (BlockPos pos : Set.copyOf(openedBlocks.keySet())) {
             if (!level.isLoaded(pos)) {
                 openedBlocks.remove(pos);
                 continue;
@@ -77,7 +89,7 @@ final class FollowDoorController {
                 continue;
             }
             boolean door = state.getBlock() instanceof DoorBlock;
-            if (!canCloseFrom(self.position(), self.getBoundingBox(), pos, door)
+            if (!openedBlocks.get(pos) || !canCloseFrom(self.position(), self.getBoundingBox(), pos, door)
                     || isRepeatedInteraction(pos, false, tick)) continue;
             interact(self, pos);
             markInteraction(pos, false, tick);
