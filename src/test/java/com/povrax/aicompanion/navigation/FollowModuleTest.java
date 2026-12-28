@@ -8,12 +8,14 @@ import static org.junit.Assert.assertTrue;
 public class FollowModuleTest {
 
     @Test
-    public void sprintResumesOnlyBeyondFourBlocksOnClearFlatRoute() {
-        assertTrue(FollowModule.shouldSprint(4.01, true, false, true));
-        assertFalse(FollowModule.shouldSprint(4.0, true, false, true));
-        assertFalse(FollowModule.shouldSprint(5.0, true, true, true));
-        assertFalse(FollowModule.shouldSprint(5.0, false, false, true));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, false));
+    public void sprintRequiresDistantFlatGroundedRoute() {
+        assertTrue(FollowModule.shouldSprint(4.51, true, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(4.5, true, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, false, false, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, true, false, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, true, 0.0));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, 0.11));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, -0.11));
     }
 
     @Test

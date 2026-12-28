@@ -15,7 +15,7 @@ public class FollowModule implements CompanionModule {
     static final double PRE_JUMP_DISTANCE = 1.25;
     static final int STUCK_THRESHOLD_TICKS = 20;
     static final int RECOVERY_DURATION_TICKS = 20;
-    private static final double SPRINT_BEYOND = 4.0;
+    private static final double SPRINT_BEYOND = 4.5;
     private static final double STUCK_DISTANCE_SQR = 0.04;
     private static final double VELOCITY_DAMPING = 0.2;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
@@ -106,8 +106,8 @@ public class FollowModule implements CompanionModule {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean sprint = shouldSprint(targetHorizontal, HazardEvaluator.isDirectRouteSafe(self, target),
-                self.horizontalCollision, HazardEvaluator.isFlatRoute(self, target));
+        boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(),
+                self.horizontalCollision, next.getY() - self.getY());
         walk(self, jump, sprint);
         updateStuck(self);
     }
@@ -225,9 +225,10 @@ public class FollowModule implements CompanionModule {
         return previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
     }
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 && horizontalDistance <= PRE_JUMP_DISTANCE; }
-    static boolean shouldSprint(double horizontalDistance, boolean directSafe,
-                                boolean horizontalCollision, boolean flatRoute) {
-        return flatRoute && directSafe && !horizontalCollision && horizontalDistance > SPRINT_BEYOND;
+    static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
+                                boolean horizontalCollision, double verticalDifference) {
+        return horizontalDistance > SPRINT_BEYOND && onGround && !inWater && !horizontalCollision
+                && Math.abs(verticalDifference) <= 0.1;
     }
     private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
         return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected()
