@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/** Draggable, edge/corner-resizable client debug window. */
+/** Draggable debug window that can also render as a persistent client HUD. */
 public final class CompanionDebugScreen extends Screen {
     private static final int MIN_W = 280;
     private static final int MIN_H = 190;
@@ -17,7 +17,6 @@ public final class CompanionDebugScreen extends Screen {
 
     public static boolean companion3d;
     public static boolean player3d;
-
     private static int winX = 40;
     private static int winY = 40;
     private static int winW = 380;
@@ -29,9 +28,14 @@ public final class CompanionDebugScreen extends Screen {
         super(Component.literal("3D Companion DEBUG"));
     }
 
+    /** Draw the unfocused window and the independent 3D label from HudRenderCallback. */
     public static void renderHud(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (DebugKeyHandler.isDebugVisible() && !(minecraft.screen instanceof CompanionDebugScreen)) {
+            renderWindow(graphics);
+        }
         if (companion3d || player3d) {
-            graphics.drawString(Minecraft.getInstance().font, "3D DEBUG: ON", 8, 8, 0xFFFFFFFF, false);
+            graphics.drawString(minecraft.font, "3D DEBUG: ON", 8, 8, 0xFFFFFFFF, false);
         }
     }
 
@@ -48,9 +52,15 @@ public final class CompanionDebugScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
+        renderWindow(graphics);
+    }
+
+    private static void renderWindow(GuiGraphics graphics) {
+        var font = Minecraft.getInstance().font;
         graphics.fill(winX, winY, winX + winW, winY + winH, 0xF0101010);
         graphics.fill(winX, winY, winX + winW, winY + TITLE_H, 0xF0303030);
         graphics.drawString(font, "3D Companion DEBUG", winX + 8, winY + 7, 0xFFFFFFFF, false);
+        drawClose(graphics);
         for (int i = 0; i < 4; i++) {
             drawButton(graphics, i);
         }
@@ -65,7 +75,18 @@ public final class CompanionDebugScreen extends Screen {
         }
     }
 
-    private void drawButton(GuiGraphics graphics, int index) {
+    private static void drawClose(GuiGraphics graphics) {
+        int[] rect = closeRect();
+        graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], 0xF0804040);
+        graphics.drawString(Minecraft.getInstance().font, "X", rect[0] + 5, rect[1] + 4,
+                0xFFFFFFFF, false);
+    }
+
+    private static int[] closeRect() {
+        return new int[]{winX + winW - 20, winY + 3, 16, 16};
+    }
+
+    private static void drawButton(GuiGraphics graphics, int index) {
         int[] rect = buttonRect(index);
         boolean active = index == 2 ? companion3d : index == 3 && player3d;
         int color = active ? 0xF0207040 : 0xF0505050;
@@ -76,10 +97,11 @@ public final class CompanionDebugScreen extends Screen {
             case 2 -> "3D Companion DEBUG: " + (companion3d ? "ON" : "OFF");
             default -> "Player 3D DEBUG: " + (player3d ? "ON" : "OFF");
         };
-        graphics.drawString(font, label, rect[0] + 4, rect[1] + 5, 0xFFFFFFFF, false);
+        graphics.drawString(Minecraft.getInstance().font, label, rect[0] + 4, rect[1] + 5,
+                0xFFFFFFFF, false);
     }
 
-    private int[] buttonRect(int index) {
+    private static int[] buttonRect(int index) {
         int buttonW = (winW - 24) / 2;
         int column = index % 2;
         int row = index / 2;
@@ -87,7 +109,7 @@ public final class CompanionDebugScreen extends Screen {
                 buttonW, 18};
     }
 
-    private void activate(int index) {
+    private static void activate(int index) {
         switch (index) {
             case 0 -> CompanionDebugLog.copy();
             case 1 -> CompanionDebugLog.clear();
@@ -107,6 +129,10 @@ public final class CompanionDebugScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (inside(closeRect(), mouseX, mouseY)) {
+                DebugKeyHandler.close(minecraft);
+                return true;
+            }
             for (int i = 0; i < 4; i++) {
                 if (inside(buttonRect(i), mouseX, mouseY)) {
                     activate(i);
@@ -199,7 +225,7 @@ public final class CompanionDebugScreen extends Screen {
 
     @Override
     public void onClose() {
-        DebugKeyHandler.close(minecraft);
+        DebugKeyHandler.screenClosed(minecraft);
     }
 
     private static boolean inside(int[] rect, double mouseX, double mouseY) {
