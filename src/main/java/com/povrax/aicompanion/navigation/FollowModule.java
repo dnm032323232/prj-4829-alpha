@@ -57,7 +57,7 @@ public class FollowModule implements CompanionModule {
             walk(self, true, false);
             return;
         }
-        if (updateProximity(self, targetPos)) {
+        if (updateProximity(board, self, targetPos)) {
             return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
@@ -140,13 +140,14 @@ public class FollowModule implements CompanionModule {
             self.zza = 1.0F;
         }
     }
-    private boolean updateProximity(CompanionPlayer self, Vec3 targetPos) {
+    private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
         if (self.isInWater() || self.isFallFlying()) {
             holding = false;
             return false;
         }
         double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
-        holding = FollowProximityController.nextHold(holding, horizontal, targetPos.y - self.getY());
+        holding = FollowProximityController.nextHold(holding, horizontal, targetPos.y - self.getY(),
+                board.followDistance);
         if (!holding) {
             return false;
         }
