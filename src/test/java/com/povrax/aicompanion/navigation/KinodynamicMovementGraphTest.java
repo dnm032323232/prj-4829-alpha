@@ -5,6 +5,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -40,6 +41,46 @@ public class KinodynamicMovementGraphTest {
                 5, 5, 5, wallStates);
         assertFalse(graph.neighbours(wall, new BlockPos(1, 2, 2)).stream()
                 .anyMatch(move -> move.to().equals(new BlockPos(3, 2, 2))));
+    }
+
+    @Test
+    public void threeBlockFlatJumpAndLandingSafetyAreEnforced() {
+        VoxelWorldCache flat = flatCache();
+        BlockPos from = new BlockPos(0, 2, 2);
+        assertTrue(graph.neighbours(flat, from).stream().anyMatch(move -> move.parkour()
+                && move.to().equals(new BlockPos(3, 2, 2))));
+
+        int[] blockedStates = states(flat);
+        blockedStates[index(4, 2, 2)] = VoxelWorldCache.SOLID;
+        VoxelWorldCache blocked = VoxelWorldCache.fromStates(new BlockPos(0, 0, 0),
+                5, 5, 5, blockedStates);
+        assertFalse(KinodynamicMovementGraph.landingClear(blocked, new BlockPos(3, 2, 2),
+                new int[]{1, 0}));
+    }
+
+    @Test
+    public void wallPenaltyIsAddedWithoutChangingBaseCost() {
+        VoxelWorldCache flat = flatCache();
+        int[] wallStates = states(flat);
+        wallStates[index(3, 2, 2)] = VoxelWorldCache.SOLID;
+        VoxelWorldCache wall = VoxelWorldCache.fromStates(new BlockPos(0, 0, 0),
+                5, 5, 5, wallStates);
+        BlockPos from = new BlockPos(1, 2, 2);
+        BlockPos to = new BlockPos(2, 2, 2);
+        KinodynamicMovementGraph.Move move = graph.neighbours(wall, from).stream()
+                .filter(candidate -> !candidate.parkour() && candidate.to().equals(to))
+                .findFirst().orElseThrow();
+        assertEquals(graph.cost(from, to, false) + KinodynamicMovementGraph.WALL_PENALTY,
+                move.cost(), 0.000001);
+    }
+
+    @Test
+    public void ascentAndFlatJumpPredicatesUseBlockDistance() {
+        BlockPos from = new BlockPos(1, 2, 2);
+        assertTrue(KinodynamicMovementGraph.isParkourAscent(from, new BlockPos(3, 3, 2)));
+        assertFalse(KinodynamicMovementGraph.isParkourAscent(from, new BlockPos(5, 3, 2)));
+        assertTrue(KinodynamicMovementGraph.isFlatThreeBlockJump(from, new BlockPos(4, 2, 2)));
+        assertFalse(KinodynamicMovementGraph.isFlatThreeBlockJump(from, new BlockPos(4, 3, 2)));
     }
 
     private static int[] states(VoxelWorldCache source) {

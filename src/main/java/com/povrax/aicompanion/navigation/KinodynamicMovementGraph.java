@@ -12,6 +12,9 @@ public final class KinodynamicMovementGraph {
     public static final int MAX_RISE = 1;
     public static final int MAX_DROP = 3;
     public static final int PARKOUR_DISTANCE = 2;
+    public static final int MAX_PARKOUR_DISTANCE = 3;
+    public static final double FLAT_JUMP_THRESHOLD = 0.70;
+    public static final double WALL_PENALTY = 3.5;
     private static final int[][] DIRECTIONS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1},
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
@@ -23,13 +26,13 @@ public final class KinodynamicMovementGraph {
     }
 
     public List<Move> neighbours(VoxelWorldCache cache, BlockPos from) {
-        List<Move> result = new ArrayList<>(48);
+        List<Move> result = new ArrayList<>(64);
         Set<BlockPos> seen = new HashSet<>();
         for (int[] direction : DIRECTIONS) {
             for (int dy = -MAX_DROP; dy <= MAX_RISE; dy++) {
                 BlockPos to = from.offset(direction[0], dy, direction[1]);
                 if (seen.add(to) && canMove(cache, from, to)) {
-                    result.add(new Move(to, cost(from, to, false), false));
+                    result.add(new Move(to, cost(from, to, false) + wallPenalty(cache, from, to), false));
                 }
             }
         }
@@ -61,6 +64,30 @@ public final class KinodynamicMovementGraph {
         return horizontal + vertical * 1.5 + (parkour ? 2.0 : 0.0);
     }
 
+    /** True for the bounded two/three-block, one-block-high parkour ascent. */
+    public static boolean isParkourAscent(BlockPos from, BlockPos to) {
+        int distance = Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ());
+        return to.getY() - from.getY() == 1 && distance >= PARKOUR_DISTANCE
+                && distance <= MAX_PARKOUR_DISTANCE;
+    }
+
+    /** True for the special flat three-block transition used by the jump controller. */
+    public static boolean isFlatThreeBlockJump(BlockPos from, BlockPos to) {
+        int distance = Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ());
+        return to.getY() == from.getY() && distance == MAX_PARKOUR_DISTANCE;
+    }
+
+    /** A solid block immediately beyond a landing adds a deterministic wall cost. */
+    static double wallPenalty(VoxelWorldCache cache, BlockPos from, BlockPos to) {
+        int dx = Integer.signum(to.getX() - from.getX());
+        int dz = Integer.signum(to.getZ() - from.getZ());
+        if (dx != 0 && dz != 0) {
+            return 0.0;
+        }
+        BlockPos beyond = to.offset(dx, 0, dz);
+        return cache.isSolid(beyond) || cache.isSolid(beyond.above()) ? WALL_PENALTY : 0.0;
+    }
+
     private void addVerticalMoves(VoxelWorldCache cache, BlockPos from, Set<BlockPos> seen,
                                   List<Move> result) {
         for (int dy = -MAX_DROP; dy <= MAX_RISE; dy++) {
@@ -78,18 +105,31 @@ public final class KinodynamicMovementGraph {
                                  List<Move> result) {
         for (int[] direction : CARDINALS) {
             BlockPos middle = from.offset(direction[0], 0, direction[1]);
-            if (!cache.isOpen(middle) || !cache.isOpen(middle.above())
-                    || isStandable(cache, middle)) {
+            if (!cache.isOpen(middle) || !cache.isOpen(middle.above())) {
                 continue;
             }
-            for (int dy = -1; dy <= MAX_RISE; dy++) {
-                BlockPos to = from.offset(direction[0] * PARKOUR_DISTANCE, dy,
-                        direction[1] * PARKOUR_DISTANCE);
-                if (seen.add(to) && canMove(cache, from, to) && isStandable(cache, to)) {
+            for (int distance = PARKOUR_DISTANCE; distance <= MAX_PARKOUR_DISTANCE; distance++) {
+                for (int dy = -1; dy <= MAX_RISE; dy++) {
+                    BlockPos to = from.offset(direction[0] * distance, dy,
+                            direction[1] * distance);
+                    if (!seen.add(to) || !canMove(cache, from, to) || !isStandable(cache, to)
+                            || !landingClear(cache, to, direction)) {
+                        continue;
+                    }
+                    if (distance == PARKOUR_DISTANCE && dy == 0 && isStandable(cache, middle)) {
+                        continue;
+                    }
                     result.add(new Move(to, cost(from, to, true), true));
                 }
             }
         }
+    }
+
+    /** The landing and the next feet/head cells must both be clear. */
+    static boolean landingClear(VoxelWorldCache cache, BlockPos destination, int[] direction) {
+        BlockPos beyond = destination.offset(direction[0], 0, direction[1]);
+        return cache.isOpen(destination) && cache.isOpen(destination.above())
+                && cache.isOpen(beyond) && cache.isOpen(beyond.above());
     }
 
     private boolean canMove(VoxelWorldCache cache, BlockPos from, BlockPos to) {
