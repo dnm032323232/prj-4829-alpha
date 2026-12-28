@@ -72,7 +72,8 @@ public class FollowModule implements CompanionModule {
         if (self.isInWater()) {
             cancelPath();
             if (distance > board.followDistance + 0.05) {
-                faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+                Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
+                faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z, waterDirection.horizontalDistance());
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
