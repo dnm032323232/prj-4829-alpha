@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -14,6 +15,18 @@ public class FollowTraversalTest {
                 FollowTraversal.WATERLINE_DEPTH), 0.0F);
         assertEquals(35.0F, FollowTraversal.waterPitch(35.0F, 0.20), 0.0F);
         assertEquals(35.0F, FollowTraversal.waterPitch(35.0F, 0.0), 0.0F);
+    }
+
+    @Test
+    public void waterTurnUsesHorizontalSpeedTimesFiveBlocks() {
+        Vec3 direction = FollowTraversal.waterTurnDirection(new Vec3(0.0, 0.0, 0.0),
+                new Vec3(2.0, 0.0, 0.0), new Vec3(0.0, 0.0, 20.0));
+        assertEquals(-10.0, direction.x, 0.000001);
+        assertEquals(20.0, direction.z, 0.000001);
+        Vec3 stopped = FollowTraversal.waterTurnDirection(new Vec3(0.0, 0.0, 0.0),
+                Vec3.ZERO, new Vec3(0.0, 0.0, 20.0));
+        assertEquals(0.0, stopped.x, 0.0);
+        assertEquals(20.0, stopped.z, 0.0);
     }
 
     @Test
