@@ -26,10 +26,12 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void jumpRequiresHeightOrHorizontalCollision() {
-        assertFalse(FollowModule.shouldJump(64.0, 64.05, false));
-        assertTrue(FollowModule.shouldJump(64.0, 64.2, false));
-        assertTrue(FollowModule.shouldJump(64.0, 64.0, true));
+    public void jumpRequiresAscendingNodeWithinPreJumpDistance() {
+        assertFalse(FollowModule.shouldJump(64.0, 64.05, 1.0));
+        assertFalse(FollowModule.shouldJump(64.0, 64.2, 1.26));
+        assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
+        assertTrue(FollowModule.shouldJump(64.0, 64.2, 0.5));
+        assertFalse(FollowModule.shouldJump(64.0, 64.0, 0.5));
         assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
         assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
     }

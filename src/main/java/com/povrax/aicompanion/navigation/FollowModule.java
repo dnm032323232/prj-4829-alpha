@@ -12,6 +12,7 @@ import java.util.UUID;
 /** Owns follow routing and every companion movement input. */
 public class FollowModule implements CompanionModule {
     static final double NODE_APPROACH_DISTANCE = 0.75;
+    static final double PRE_JUMP_DISTANCE = 1.25;
     static final int STUCK_THRESHOLD_TICKS = 20;
     static final int RECOVERY_DURATION_TICKS = 20;
     private static final double SPRINT_BEYOND = 4.0;
@@ -91,7 +92,7 @@ public class FollowModule implements CompanionModule {
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         double horizontal = Math.hypot(delta.x, delta.z);
         face(self, separated(self, delta));
-        boolean jump = shouldJump(self.getY(), next.getY(), self.horizontalCollision);
+        boolean jump = shouldJump(self.getY(), next.getY(), horizontal);
         if (recoveryTicks > 0) {
             recover(self, delta, jump);
             return;
@@ -175,7 +176,7 @@ public class FollowModule implements CompanionModule {
     }
     private void recover(CompanionPlayer self, Vec3 delta, boolean jump) {
         face(self, delta);
-        self.zza = -1.0F;
+        self.zza = 1.0F;
         self.xxa = 0.0F;
         self.yya = 0.0F;
         self.setJumping(jump);
@@ -200,7 +201,7 @@ public class FollowModule implements CompanionModule {
         self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint);
     }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
-        self.setYRot(board.airLockedYaw); self.zza = -1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
+        self.setYRot(board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
     private static Vec3 separated(CompanionPlayer self, Vec3 direction) {
         if (direction.horizontalDistanceSqr() < 1.0E-6) return direction;
@@ -223,7 +224,7 @@ public class FollowModule implements CompanionModule {
         }
         return previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
     }
-    static boolean shouldJump(double selfY, double nextY, boolean horizontalCollision) { return horizontalCollision || nextY > selfY + 0.1; }
+    static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 && horizontalDistance <= PRE_JUMP_DISTANCE; }
     static boolean shouldSprint(double horizontalDistance, boolean directSafe,
                                 boolean horizontalCollision, boolean flatRoute) {
         return flatRoute && directSafe && !horizontalCollision && horizontalDistance > SPRINT_BEYOND;
