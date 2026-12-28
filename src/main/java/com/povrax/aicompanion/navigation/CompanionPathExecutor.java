@@ -55,7 +55,7 @@ public final class CompanionPathExecutor {
                 self.position(), remaining);
     }
     static boolean finishedRouteNeedsPath(Vec3 position, Vec3 target, double followDistance, boolean hasPath) {
-        return !hasPath && position.distanceTo(target) > followDistance + 0.35;
+        return !hasPath && position.distanceTo(target) > FollowProximityController.EXIT_DISTANCE;
     }
     /** Airborne jumping, climbing and air control always retain the active route. */
     public boolean safeToCancel(CompanionPlayer self) {

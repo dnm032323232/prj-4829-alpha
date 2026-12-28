@@ -52,10 +52,12 @@ public class CompanionPathExecutorTest {
     }
 
     @Test
-    public void finishedRouteRequestsAgainOnlyBeyondFollowDistance() {
+    public void finishedRouteRequestsAgainOnlyBeyondProximityExitDistance() {
         double followDistance = 1.8;
-        double threshold = followDistance + 0.35;
+        double threshold = FollowProximityController.EXIT_DISTANCE;
         Vec3 origin = Vec3.ZERO;
+        assertFalse(CompanionPathExecutor.finishedRouteNeedsPath(origin,
+                new Vec3(followDistance + 0.35, 0.0, 0.0), followDistance, false));
         assertFalse(CompanionPathExecutor.finishedRouteNeedsPath(origin,
                 new Vec3(threshold - 0.01, 0.0, 0.0), followDistance, false));
         assertTrue(CompanionPathExecutor.finishedRouteNeedsPath(origin,
