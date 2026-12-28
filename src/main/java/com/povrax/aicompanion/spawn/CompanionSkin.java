@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
+import com.povrax.aicompanion.core.CompanionModelPreference;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,9 +14,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,6 +39,8 @@ public final class CompanionSkin {
                 profile.getProperties().put("textures", property);
             }
         }
+        CompanionModelPreference.write(profile,
+                CompanionModelPreference.fromTexture(texture(real)) == Boolean.TRUE);
         return profile;
     }
 
@@ -64,36 +65,15 @@ public final class CompanionSkin {
         return true;
     }
 
-    /** Change only the skin model metadata in the existing texture property. */
+    /** Change only the companion preference; the signed texture property remains byte-for-byte intact. */
     public static boolean changeModel(CompanionPlayer companion, boolean slim) {
-        Property property = texture(companion.getGameProfile());
-        if (property == null || companion.isRemoved()) {
+        if (companion.getServer() == null || companion.isRemoved()) {
             return false;
         }
-        try {
-            String json = new String(Base64.getDecoder().decode(property.value()), StandardCharsets.UTF_8);
-            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            JsonObject textures = root.getAsJsonObject("textures");
-            JsonObject skin = textures == null ? null : textures.getAsJsonObject("SKIN");
-            if (skin == null) {
-                return false;
-            }
-            if (slim) {
-                JsonObject metadata = skin.has("metadata") && skin.get("metadata").isJsonObject()
-                        ? skin.getAsJsonObject("metadata") : new JsonObject();
-                metadata.addProperty("model", "slim");
-                skin.add("metadata", metadata);
-            } else {
-                skin.remove("metadata");
-            }
-            String value = Base64.getEncoder().encodeToString(
-                    root.toString().getBytes(StandardCharsets.UTF_8));
-            setTexture(companion, new Property("textures", value));
-            CompanionAppearance.refresh(companion);
-            return true;
-        } catch (RuntimeException exception) {
-            return false;
-        }
+        companion.setSlimModel(slim);
+        CompanionModelPreference.write(companion.getGameProfile(), slim);
+        CompanionAppearance.refresh(companion);
+        return true;
     }
 
     private static boolean copyTextures(CompanionPlayer companion, GameProfile source) {
@@ -105,11 +85,19 @@ public final class CompanionSkin {
             return false;
         }
         setTexture(companion, property);
+        Boolean slim = CompanionModelPreference.fromTexture(property);
+        if (slim != null) {
+            companion.setSlimModel(slim);
+            CompanionModelPreference.write(companion.getGameProfile(), slim);
+        }
         CompanionAppearance.refresh(companion);
         return true;
     }
 
     private static Property texture(GameProfile profile) {
+        if (profile == null) {
+            return null;
+        }
         for (Property property : profile.getProperties().get("textures")) {
             return property;
         }
