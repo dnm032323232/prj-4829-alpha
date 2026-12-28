@@ -11,7 +11,8 @@
   debug line while preserving client/common isolation.
 
 ### Düzeltilenler (Fixed)
-- Removed reverse-throttle movement from air control and recovery; air control and water use forward `zza = 1.0F`.
+- Removed reverse-throttle movement from air control; air control and water use forward `zza = 1.0F`. The separate
+  stuck recovery backward input remains unchanged.
 - General jumping no longer uses `horizontalCollision`: a higher next node OR the `<=1.25`-block step pre-jump
   requests jumping. Sprint now requires target horizontal distance `>4.5`, grounded, non-water, no horizontal
   collision, and active-node vertical difference `<=0.1`; `<=4.5` disables it.
@@ -30,8 +31,8 @@
 ### Doğrulama (Verification)
 - Exact-head Actions builds/tests passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
-  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and documentation head
-  `1484307`/`52317523510`.
+  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, `c693eb3`/`52317876273`,
+  and documentation heads `1484307`/`52317523510` and `95b0f92`/`52318072743`.
 - CI does not establish GameTest, dedicated-server runtime, or in-game approval; those validations remain separate.
 
 ## v0.2.3 universal navigation and debug HUD (MC 1.21.1) - 2026-12-27
