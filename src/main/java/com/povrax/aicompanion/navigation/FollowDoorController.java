@@ -41,6 +41,15 @@ final class FollowDoorController {
         return true;
     }
 
+    /** Ladder trapdoors retain their direct close-range interaction. */
+    boolean tickTrapdoorAt(CompanionPlayer self, BlockPos pos) {
+        ServerLevel level = self.serverLevel();
+        if (level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof TrapDoorBlock) {
+            return tick(self, pos, pos.getBottomCenter().subtract(self.position()));
+        }
+        return false;
+    }
+
     /** Opens route blocks before entry and closes tracked blocks only after a safe exit. */
     boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
         if (tickClose(self)) return true;
