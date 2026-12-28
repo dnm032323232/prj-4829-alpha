@@ -17,6 +17,8 @@ import java.util.UUID;
 public class FollowModule implements CompanionModule {
     private static final float TURN_LIMIT = 45f;
     private static final double SPRINT_BEYOND = 4.0;
+    private static final boolean SPRINT = true;
+    private static final boolean JUMP = true;
     private static final int CACHE_REFRESH_TICKS = 20;
     private final PreJumpController preJump = new PreJumpController();
     private final ThetaStarPathfinder pathfinder = new ThetaStarPathfinder();
@@ -28,6 +30,7 @@ public class FollowModule implements CompanionModule {
     private int flowCooldown;
     private int debugTick;
     private boolean pathActive;
+    private boolean directRouteWasSafe = true;
     private List<BlockPos> debugPath = List.of();
 
     @Override
@@ -61,14 +64,20 @@ public class FollowModule implements CompanionModule {
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
         publishDebug(self, target);
+        if (FollowTraversal.tryStartElytra(self, target, distance)) {
+            cancelPath();
+            faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+            return;
+        }
         if (self.isInWater()) {
             cancelPath();
             if (distance > board.followDistance + 0.05) {
                 faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+                self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
-                self.setJumping(true);
-                self.setSprinting(false);
+                self.setJumping(JUMP);
+                self.setSprinting(SPRINT);
             } else {
                 stopInputs(self);
             }
@@ -80,6 +89,10 @@ public class FollowModule implements CompanionModule {
         if (directSafe) {
             cancelPath();
         } else {
+            if (shouldInvalidateDirectRoute(directRouteWasSafe, directSafe)) {
+                cancelPath();
+            }
+            directRouteWasSafe = false;
             Vec3 direction = hybridDirection(self, target);
             if (direction.horizontalDistanceSqr() > 1.0E-6) {
                 pathActive = true;
@@ -99,8 +112,11 @@ public class FollowModule implements CompanionModule {
             faceTarget(self, moveDx, moveDy, moveDz, moveHorizontal);
             self.zza = 1.0F;
             self.xxa = 0.0F;
-            preJump.tick(self, new Vec3(moveDx, 0.0, moveDz));
-            if (shouldSprint(horizontalDistance, directSafe, self.horizontalCollision, flatRoute)) {
+            PreJumpController.JumpDecision jumpDecision = preJump.tick(self,
+                    new Vec3(moveDx, 0.0, moveDz));
+            if (jumpDecision != null) {
+                self.setSprinting(jumpDecision.sprint());
+            } else if (shouldSprint(horizontalDistance, directSafe, self.horizontalCollision, flatRoute)) {
                 self.setSprinting(true);
             }
         } else {
@@ -111,6 +127,10 @@ public class FollowModule implements CompanionModule {
     static boolean shouldSprint(double horizontalDistance, boolean directSafe,
                                 boolean horizontalCollision, boolean flatRoute) {
         return flatRoute && directSafe && !horizontalCollision && horizontalDistance > SPRINT_BEYOND;
+    }
+
+    static boolean shouldInvalidateDirectRoute(boolean wasSafe, boolean isSafe) {
+        return wasSafe && !isSafe;
     }
 
     private Vec3 hybridDirection(CompanionPlayer self, ServerPlayer target) {
@@ -184,6 +204,7 @@ public class FollowModule implements CompanionModule {
         cache = null;
         cacheCooldown = 0;
         flowCooldown = 0;
+        directRouteWasSafe = true;
     }
 
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
