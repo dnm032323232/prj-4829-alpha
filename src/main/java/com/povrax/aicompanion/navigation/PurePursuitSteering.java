@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Pure Pursuit steering with lateral whiskers and a bounded unstuck recovery state. */
 public final class PurePursuitSteering {
-    public static final double LOOK_AHEAD_BLOCKS = 2.0;
+    public static final double LOOK_AHEAD_BLOCKS = 1.15;
     public static final double WHISKER_LENGTH = 1.0;
     public static final int STUCK_THRESHOLD_TICKS = 15;
     public static final int RECOVERY_TICKS = 20;

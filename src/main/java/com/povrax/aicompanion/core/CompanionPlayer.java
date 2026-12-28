@@ -115,7 +115,6 @@ public class CompanionPlayer extends ServerPlayer {
             return;
         }
         restoreKnockback();
-        if (isInWater()) setJumping(true);
         if (blackboard.isKnockbackActive()) {
             zza = 0.0F;
             xxa = 0.0F;

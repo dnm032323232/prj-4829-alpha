@@ -1,12 +1,14 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -16,21 +18,11 @@ import java.util.UUID;
 /** Follow with hybrid Theta-star/flow navigation, Pure Pursuit and swarm separation. */
 public class FollowModule implements CompanionModule {
     private static final double SPRINT_BEYOND = 4.0;
-    private static final boolean SPRINT = true;
     private static final boolean JUMP = true;
-    private static final int CACHE_REFRESH_TICKS = 20;
     private final PreJumpController preJump = new PreJumpController();
-    private final ThetaStarPathfinder pathfinder = new ThetaStarPathfinder();
-    private final PurePursuitSteering steering = new PurePursuitSteering();
-    private final SwarmFlowField swarm = new SwarmFlowField();
-    private VoxelWorldCache cache;
-    private SwarmFlowField.FlowField flow;
-    private int cacheCooldown;
-    private int flowCooldown;
-    private int debugTick;
-    private boolean pathActive;
+    private final FollowPathController paths = new FollowPathController();
+    private final FollowProximityController proximity = new FollowProximityController();
     private boolean directRouteWasSafe = true;
-    private List<BlockPos> debugPath = List.of();
 
     @Override
     public int priority() {
@@ -41,13 +33,14 @@ public class FollowModule implements CompanionModule {
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
-            preJump.cancel();
+            proximity.reset();
+            preJump.cancel(board);
             return;
         }
         ServerPlayer target = board.followTarget;
         if (!board.isFollowing() || !target.isAlive() || target.isRemoved()
                 || target.hasDisconnected() || target.serverLevel() != self.serverLevel()) {
-            cancelPath();
+            cancelPath(board);
             stopInputs(self);
             return;
         }
@@ -55,7 +48,7 @@ public class FollowModule implements CompanionModule {
         Vec3 selfPos = self.position();
         double distance = selfPos.distanceTo(targetPos);
         if (distance > board.followRange) {
-            cancelPath();
+            cancelPath(board);
             stopInputs(self);
             return;
         }
@@ -63,31 +56,55 @@ public class FollowModule implements CompanionModule {
         double dz = targetPos.z - selfPos.z;
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
-        publishDebug(self, target);
-        if (preJump.isAirLocked()) {
+        if (preJump.isAirLocked(board)) {
             preJump.tick(self, null);
-            if (preJump.isAirLocked()) {
+            if (preJump.isAirLocked(board)) {
                 return;
             }
         }
+        if (FollowTraversal.shouldClimb(self, target)) {
+            cancelPath(board);
+            if (horizontalDistance > 0.1) {
+                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+            }
+            self.zza = 1.0F;
+            self.xxa = 0.0F;
+            self.setJumping(JUMP);
+            self.setSprinting(false);
+            return;
+        }
+        if (proximity.tick(self, targetPos)) {
+            paths.cancel();
+            stopInputs(self);
+            return;
+        }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
-            cancelPath();
+            cancelPath(board);
             FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             return;
         }
         if (self.isInWater()) {
-            cancelPath();
-            if (distance > board.followDistance + 0.05) {
+            cancelPath(board);
+            if (FollowTraversal.canWaterExit(self, target)) {
+                FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
+                self.zza = 1.0F;
+                self.xxa = 0.0F;
+                self.setJumping(JUMP);
+                self.setSprinting(false);
+            } else if (distance > board.followDistance + 0.05) {
                 Vec3 waterDirection = FollowTraversal.waterTurnDirection(self, targetPos);
                 FollowRotation.faceTarget(self, waterDirection.x, waterDirection.y, waterDirection.z,
                         waterDirection.horizontalDistance());
                 self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
                 self.zza = 1.0F;
                 self.xxa = 0.0F;
-                self.setJumping(JUMP);
-                self.setSprinting(SPRINT);
+                self.setJumping(false);
+                self.setSprinting(false);
             } else {
                 stopInputs(self);
+            }
+            if (self.horizontalCollision) {
+                self.setJumping(true);
             }
             return;
         }
@@ -95,15 +112,14 @@ public class FollowModule implements CompanionModule {
         boolean flatRoute = HazardEvaluator.isFlatRoute(self, target);
         Vec3 moveTarget = directSafe ? targetPos : selfPos;
         if (directSafe) {
-            cancelPath();
+            cancelPath(board);
         } else {
             if (shouldInvalidateDirectRoute(directRouteWasSafe, directSafe)) {
-                cancelPath();
+                cancelPath(board);
             }
             directRouteWasSafe = false;
             Vec3 direction = hybridDirection(self, target);
             if (direction.horizontalDistanceSqr() > 1.0E-6) {
-                pathActive = true;
                 moveTarget = selfPos.add(direction);
             } else {
                 Vec3 avoidance = HazardEvaluator.avoidance(self, 0.35);
@@ -111,6 +127,10 @@ public class FollowModule implements CompanionModule {
                     moveTarget = selfPos.add(avoidance);
                 }
             }
+        }
+        if (!paths.hasRoute() && hasBlockedRoute(self, target)) {
+            stopInputs(self);
+            return;
         }
         double moveDx = moveTarget.x - selfPos.x;
         double moveDy = moveTarget.y - selfPos.y;
@@ -127,6 +147,10 @@ public class FollowModule implements CompanionModule {
             } else if (shouldSprint(horizontalDistance, directSafe, self.horizontalCollision, flatRoute)) {
                 self.setSprinting(true);
             }
+            BlockPos nextNode = paths.nextPathNode(self.position());
+            if (nextNode != null && nextNode.getY() > self.getBlockY()) {
+                self.setJumping(true);
+            }
         } else {
             stopInputs(self);
         }
@@ -140,45 +164,15 @@ public class FollowModule implements CompanionModule {
     static boolean shouldInvalidateDirectRoute(boolean wasSafe, boolean isSafe) {
         return wasSafe && !isSafe;
     }
+
     private Vec3 hybridDirection(CompanionPlayer self, ServerPlayer target) {
-        if (cacheCooldown-- <= 0 || cache == null) {
-            cache = VoxelWorldCache.capture(self.serverLevel(), self.blockPosition(), 18, 8, 18);
-            cacheCooldown = CACHE_REFRESH_TICKS;
-            flow = null;
-            flowCooldown = 0;
-        }
-        long tick = self.serverLevel().getServer().getTickCount();
-        List<BlockPos> path = pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick);
-        debugPath = path;
-        pathActive = true;
-        Vec3 direction = steering.steer(self.position(), path, this::whiskerBlocked);
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
-            flow = swarm.build(cache, target.blockPosition());
-            flowCooldown = CACHE_REFRESH_TICKS;
-        }
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
-            direction = flow.direction(self.blockPosition());
-        }
-        return addSeparation(self, direction);
+        return addSeparation(self, paths.update(self, target));
     }
 
-    private void publishDebug(CompanionPlayer self, ServerPlayer target) {
-        Vec3 eye = self.getEyePosition();
-        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
-                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
-                target.position(), debugPath, eye, eye.add(self.getLookAngle().scale(8.0))));
-        if (debugTick++ % 20 == 0) {
-            CompanionDebugEvents.log("FollowModule", "route=" + debugPath.size()
-                    + " pathActive=" + pathActive);
-        }
-    }
-
-    private boolean whiskerBlocked(Vec3 origin, Vec3 direction, double distance) {
-        if (cache == null) {
-            return true;
-        }
-        BlockPos pos = BlockPos.containing(origin.add(direction.scale(distance)));
-        return !cache.isOpen(pos) || !cache.isOpen(pos.above());
+    private static boolean hasBlockedRoute(CompanionPlayer self, ServerPlayer target) {
+        BlockHitResult hit = self.serverLevel().clip(new ClipContext(self.getEyePosition(),
+                target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
+        return hit.getType() != HitResult.Type.MISS;
     }
 
     private Vec3 addSeparation(CompanionPlayer self, Vec3 direction) {
@@ -200,18 +194,10 @@ public class FollowModule implements CompanionModule {
         return combined.horizontalDistanceSqr() < 1.0E-6 ? direction : combined.normalize();
     }
 
-    private void cancelPath() {
-        if (pathActive) {
-            pathfinder.cancel();
-            steering.reset();
-            pathActive = false;
-        }
-        preJump.cancel();
-        flow = null;
-        debugPath = List.of();
-        cache = null;
-        cacheCooldown = 0;
-        flowCooldown = 0;
+    private void cancelPath(CompanionBlackboard board) {
+        paths.cancel();
+        proximity.reset();
+        preJump.cancel(board);
         directRouteWasSafe = true;
     }
 
@@ -229,11 +215,10 @@ public class FollowModule implements CompanionModule {
     }
 
     private void stopInputs(CompanionPlayer self) {
-        preJump.cancel();
+        preJump.cancel(self.getBlackboard());
         self.zza = 0.0F;
         self.xxa = 0.0F;
         self.setJumping(false);
         self.setSprinting(false);
     }
-
 }

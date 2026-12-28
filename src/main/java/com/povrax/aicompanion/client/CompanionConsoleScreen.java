@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -7,15 +8,25 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/** Non-pausing, top-down translucent debug console with a draggable bottom edge. */
+/** Translucent console curtain with a persistent unfocused HUD representation. */
 public final class CompanionConsoleScreen extends Screen {
     private static final int MIN_H = 80;
     private static final int EDGE = 6;
     private static int consoleH = 180;
+    private static int scrollOffset;
     private boolean resizing;
 
     public CompanionConsoleScreen() {
         super(Component.literal("Half-Life Debug Console"));
+    }
+
+    public static void renderHud(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (DebugKeyHandler.isConsoleVisible() && !(minecraft.screen instanceof CompanionConsoleScreen)) {
+            int width = minecraft.getWindow().getGuiScaledWidth();
+            int height = minecraft.getWindow().getGuiScaledHeight();
+            renderConsole(graphics, width, height);
+        }
     }
 
     @Override
@@ -31,46 +42,84 @@ public final class CompanionConsoleScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        int height = currentHeight();
-        graphics.fill(0, 0, width, height, 0xB0101018);
+        renderConsole(graphics, width, height);
+    }
+
+    private static void renderConsole(GuiGraphics graphics, int width, int height) {
+        var font = Minecraft.getInstance().font;
+        int currentHeight = currentHeight(height);
+        graphics.fill(0, 0, width, currentHeight, 0xB0101018);
         graphics.fill(0, 0, width, 22, 0xD0303038);
         graphics.drawString(font, "Half-Life Debug Console", 8, 7, 0xFFFFFFFF, false);
-        drawButton(graphics, copyRect(), "Copy Log");
-        drawButton(graphics, clearRect(), "Clear Log");
-        int logTop = 28;
-        int logBottom = Math.max(logTop + 10, height - 12);
+        drawButton(graphics, copyRect(width), "Copy Log");
+        drawButton(graphics, clearRect(width), "Clear Log");
+        drawClose(graphics, width);
+        int logTop = 28, logBottom = Math.max(logTop + 10, currentHeight - 12);
         graphics.fill(0, logTop, width, logBottom, 0xB0081018);
         List<String> lines = CompanionDebugLog.snapshot();
-        int visible = Math.max(1, (logBottom - logTop) / 10);
-        int first = Math.max(0, lines.size() - visible);
-        for (int i = first; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), 8, logTop + 4 + (i - first) * 10,
-                    0xFF80FF80, false);
+        int visible = CompanionLogView.visibleLines(logTop, logBottom);
+        scrollOffset = clamp(scrollOffset, 0, Math.max(0, lines.size() - visible));
+        int first = Math.max(0, lines.size() - visible - scrollOffset);
+        int last = Math.min(lines.size(), first + visible);
+        boolean scrollable = lines.size() > visible;
+        int textLeft = 4, textRight = width - (scrollable ? 7 : 3);
+        graphics.enableScissor(0, logTop, width, logBottom);
+        try {
+            for (int i = first; i < last; i++) {
+                String text = font.plainSubstrByWidth(lines.get(i), Math.max(0, textRight - textLeft));
+                graphics.drawString(font, text, textLeft, logTop + 4 + (i - first) * 10, 0xFF80FF80, false);
+            }
+        } finally {
+            graphics.disableScissor();
         }
-        graphics.fill(0, height - 4, width, height, 0xFF80C0FF);
+        if (scrollable) {
+            int trackTop = logTop + 2, trackBottom = logBottom - 2, trackHeight = trackBottom - trackTop;
+            graphics.fill(width - 3, trackTop, width - 1, trackBottom, 0x60202020);
+            int thumbHeight = Math.min(trackHeight, Math.max(8, trackHeight * visible / lines.size()));
+            int maxOffset = lines.size() - visible;
+            int thumbY = trackTop + (trackHeight - thumbHeight) * (maxOffset - scrollOffset) / maxOffset;
+            graphics.fill(width - 3, thumbY, width - 1, thumbY + thumbHeight, 0xFF80C0FF);
+        }
+        graphics.fill(0, currentHeight - 4, width, currentHeight, 0xFF80C0FF);
     }
 
-    private void drawButton(GuiGraphics graphics, int[] rect, String label) {
+    private static void drawButton(GuiGraphics graphics, int[] rect, String label) {
         graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], 0xF0505060);
-        graphics.drawString(font, label, rect[0] + 4, rect[1] + 4, 0xFFFFFFFF, false);
+        graphics.drawString(Minecraft.getInstance().font, label, rect[0] + 4, rect[1] + 4,
+                0xFFFFFFFF, false);
     }
 
-    private int[] copyRect() {
+    private static void drawClose(GuiGraphics graphics, int width) {
+        int[] rect = closeRect(width);
+        graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], 0xF0804040);
+        graphics.drawString(Minecraft.getInstance().font, "X", rect[0] + 5, rect[1] + 4,
+                0xFFFFFFFF, false);
+    }
+
+    private static int[] copyRect(int width) {
+        return new int[]{width - 246, 3, 76, 16};
+    }
+
+    private static int[] clearRect(int width) {
         return new int[]{width - 164, 3, 76, 16};
     }
 
-    private int[] clearRect() {
-        return new int[]{width - 82, 3, 76, 16};
+    private static int[] closeRect(int width) {
+        return new int[]{width - 22, 3, 16, 16};
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (inside(copyRect(), mouseX, mouseY)) {
+            if (inside(closeRect(width), mouseX, mouseY)) {
+                DebugKeyHandler.close(minecraft);
+                return true;
+            }
+            if (inside(copyRect(width), mouseX, mouseY)) {
                 CompanionDebugLog.copy();
                 return true;
             }
-            if (inside(clearRect(), mouseX, mouseY)) {
+            if (inside(clearRect(width), mouseX, mouseY)) {
                 CompanionDebugLog.clear();
                 return true;
             }
@@ -101,6 +150,19 @@ public final class CompanionConsoleScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int logTop = 28;
+        int logBottom = Math.max(logTop + 10, currentHeight() - 12);
+        if (mouseX >= 0 && mouseX <= width && mouseY >= logTop && mouseY <= logBottom) {
+            int visible = CompanionLogView.visibleLines(logTop, logBottom);
+            scrollOffset = CompanionLogView.scroll(scrollOffset, scrollY,
+                    CompanionDebugLog.snapshot().size(), visible);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_F9) {
             DebugKeyHandler.toggle(minecraft);
@@ -115,10 +177,14 @@ public final class CompanionConsoleScreen extends Screen {
 
     @Override
     public void onClose() {
-        DebugKeyHandler.close(minecraft);
+        DebugKeyHandler.screenClosed(minecraft);
     }
 
     private int currentHeight() {
+        return currentHeight(height);
+    }
+
+    private static int currentHeight(int height) {
         return clamp(consoleH, MIN_H, Math.max(MIN_H, height));
     }
 

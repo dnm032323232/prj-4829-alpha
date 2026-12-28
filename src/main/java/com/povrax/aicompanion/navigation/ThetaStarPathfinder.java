@@ -73,6 +73,10 @@ public final class ThetaStarPathfinder {
         return bestSoFar;
     }
 
+    public boolean isPending() {
+        return pending;
+    }
+
     /** Select a standable 14–16 block splice point, or the nearby goal for short routes. */
     public BlockPos segmentGoal(VoxelWorldCache cache, BlockPos start, BlockPos goal, int requestedLength) {
         if (!graph.isStandable(cache, start)) {
@@ -96,7 +100,7 @@ public final class ThetaStarPathfinder {
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
         for (int ox = -2; ox <= 2; ox++) {
-            for (int oy = -1; oy <= 1; oy++) {
+            for (int oy = -6; oy <= 6; oy++) {
                 for (int oz = -2; oz <= 2; oz++) {
                     BlockPos candidate = desired.offset(ox, oy, oz);
                     double segmentDistance = Math.sqrt(distanceSqr(start, candidate));

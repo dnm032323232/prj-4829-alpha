@@ -33,9 +33,13 @@ public class CompanionBlackboardTest {
         assertEquals(32.0, board.followRange, 0.0);
         board.followDistance = 4.0;
         board.followRange = 12.0;
+        board.airLocked = true;
+        board.airLockedYaw = 90.0F;
         board.reset();
         assertEquals(0, board.knockbackTicks);
         assertEquals(Vec3.ZERO, board.knockbackVelocity);
+        assertFalse(board.airLocked);
+        assertEquals(0.0F, board.airLockedYaw, 0.0F);
         assertEquals(4.0, board.followDistance, 0.0);
         assertEquals(12.0, board.followRange, 0.0);
     }

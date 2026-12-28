@@ -5,6 +5,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 /** Bounded yaw/pitch rotation shared by follow traversal modes. */
 final class FollowRotation {
     private static final float TURN_LIMIT = 45.0F;
+    static final float CLOSE_RANGE_YAW_STEP = 18.0F;
 
     private FollowRotation() {
     }
@@ -16,6 +17,13 @@ final class FollowRotation {
         float pitchStep = clampDeg(desiredPitch - self.getXRot(), TURN_LIMIT);
         self.setYRot(wrapDeg(self.getYRot() + yawStep));
         self.setXRot(clampDeg(self.getXRot() + pitchStep, 90.0F));
+    }
+
+    /** Close-range facing changes yaw only, with a small bounded step. */
+    static void faceTargetSoft(CompanionPlayer self, double dx, double dz) {
+        float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float yawStep = clampDeg(wrapDeg(desiredYaw - self.getYRot()), CLOSE_RANGE_YAW_STEP);
+        self.setYRot(wrapDeg(self.getYRot() + yawStep));
     }
 
     private static float wrapDeg(float value) {

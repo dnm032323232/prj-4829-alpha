@@ -31,6 +31,9 @@ public final class CompanionBlackboard {
     public Vec3 knockbackVelocity = Vec3.ZERO;
     /** Remaining ticks during which AI movement input must yield to vanilla physics. */
     public int knockbackTicks = 0;
+    /** Shared air-controller ownership: only this controller may write yaw and air braking. */
+    public boolean airLocked = false;
+    public float airLockedYaw = 0.0F;
 
     // ---- Behaviour ----
     /** Attitude toward mobs. */
@@ -75,6 +78,8 @@ public final class CompanionBlackboard {
         lastKnownTargetPos = null;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
+        airLocked = false;
+        airLockedYaw = 0.0F;
         state = State.PASSIVE;
         playerState = State.PASSIVE;
         sitting = false;

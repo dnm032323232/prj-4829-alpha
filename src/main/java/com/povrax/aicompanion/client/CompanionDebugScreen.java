@@ -1,71 +1,98 @@
 package com.povrax.aicompanion.client;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
-
 import java.util.List;
-
-/** Draggable, edge/corner-resizable client debug window. */
+/** Draggable debug window that can also render as a persistent client HUD. */
 public final class CompanionDebugScreen extends Screen {
     private static final int MIN_W = 280;
     private static final int MIN_H = 190;
     private static final int TITLE_H = 22;
     private static final int EDGE = 6;
-
     public static boolean companion3d;
     public static boolean player3d;
-
     private static int winX = 40;
     private static int winY = 40;
     private static int winW = 380;
     private static int winH = 280;
+    private static int scrollOffset;
     private boolean dragging;
     private int resizeMask;
-
     public CompanionDebugScreen() {
         super(Component.literal("3D Companion DEBUG"));
     }
-
+    /** Draw the unfocused window and the independent 3D label from HudRenderCallback. */
     public static void renderHud(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (DebugKeyHandler.isDebugVisible() && !(minecraft.screen instanceof CompanionDebugScreen)) {
+            renderWindow(graphics);
+        }
         if (companion3d || player3d) {
-            graphics.drawString(Minecraft.getInstance().font, "3D DEBUG: ON", 8, 8, 0xFFFFFFFF, false);
+            graphics.drawString(minecraft.font, "3D DEBUG: ON", 8, 8, 0xFFFFFFFF, false);
         }
     }
-
     @Override
     public boolean isPauseScreen() {
         return false;
     }
-
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // Keep the world visible behind the non-pausing debug window.
     }
-
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
+        renderWindow(graphics);
+    }
+    private static void renderWindow(GuiGraphics graphics) {
+        var font = Minecraft.getInstance().font;
         graphics.fill(winX, winY, winX + winW, winY + winH, 0xF0101010);
         graphics.fill(winX, winY, winX + winW, winY + TITLE_H, 0xF0303030);
         graphics.drawString(font, "3D Companion DEBUG", winX + 8, winY + 7, 0xFFFFFFFF, false);
+        drawClose(graphics);
         for (int i = 0; i < 4; i++) {
             drawButton(graphics, i);
         }
-        int logTop = winY + 96;
-        graphics.fill(winX + 8, logTop, winX + winW - 8, winY + winH - 8, 0xF0081018);
+        int logTop = winY + 96, logBottom = winY + winH - 8;
+        int logLeft = winX + 8, logRight = winX + winW - 8;
+        graphics.fill(logLeft, logTop, logRight, logBottom, 0xF0081018);
         List<String> lines = CompanionDebugLog.snapshot();
-        int visible = Math.max(1, (winH - 108) / 10);
-        int first = Math.max(0, lines.size() - visible);
-        for (int i = first; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), winX + 12, logTop + 4 + (i - first) * 10,
-                    0xFF80FF80, false);
+        int visible = CompanionLogView.visibleLines(logTop, logBottom);
+        scrollOffset = clamp(scrollOffset, 0, Math.max(0, lines.size() - visible));
+        int first = Math.max(0, lines.size() - visible - scrollOffset);
+        int last = Math.min(lines.size(), first + visible);
+        boolean scrollable = lines.size() > visible;
+        int textLeft = logLeft + 4, textRight = logRight - (scrollable ? 7 : 3);
+        graphics.enableScissor(logLeft, logTop, logRight, logBottom);
+        try {
+            for (int i = first; i < last; i++) {
+                String text = font.plainSubstrByWidth(lines.get(i), Math.max(0, textRight - textLeft));
+                graphics.drawString(font, text, textLeft, logTop + 4 + (i - first) * 10, 0xFF80FF80, false);
+            }
+        } finally {
+            graphics.disableScissor();
+        }
+        if (scrollable) {
+            int trackTop = logTop + 2, trackBottom = logBottom - 2, trackHeight = trackBottom - trackTop;
+            graphics.fill(logRight - 3, trackTop, logRight - 1, trackBottom, 0x60202020);
+            int thumbHeight = Math.min(trackHeight, Math.max(8, trackHeight * visible / lines.size()));
+            int maxOffset = lines.size() - visible;
+            int thumbY = trackTop + (trackHeight - thumbHeight) * (maxOffset - scrollOffset) / maxOffset;
+            graphics.fill(logRight - 3, thumbY, logRight - 1, thumbY + thumbHeight, 0xFF80C0FF);
         }
     }
-
-    private void drawButton(GuiGraphics graphics, int index) {
+    private static void drawClose(GuiGraphics graphics) {
+        int[] rect = closeRect();
+        graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], 0xF0804040);
+        graphics.drawString(Minecraft.getInstance().font, "X", rect[0] + 5, rect[1] + 4,
+                0xFFFFFFFF, false);
+    }
+    private static int[] closeRect() {
+        return new int[]{winX + winW - 20, winY + 3, 16, 16};
+    }
+    private static void drawButton(GuiGraphics graphics, int index) {
         int[] rect = buttonRect(index);
         boolean active = index == 2 ? companion3d : index == 3 && player3d;
         int color = active ? 0xF0207040 : 0xF0505050;
@@ -76,18 +103,17 @@ public final class CompanionDebugScreen extends Screen {
             case 2 -> "3D Companion DEBUG: " + (companion3d ? "ON" : "OFF");
             default -> "Player 3D DEBUG: " + (player3d ? "ON" : "OFF");
         };
-        graphics.drawString(font, label, rect[0] + 4, rect[1] + 5, 0xFFFFFFFF, false);
+        graphics.drawString(Minecraft.getInstance().font, label, rect[0] + 4, rect[1] + 5,
+                0xFFFFFFFF, false);
     }
-
-    private int[] buttonRect(int index) {
+    private static int[] buttonRect(int index) {
         int buttonW = (winW - 24) / 2;
         int column = index % 2;
         int row = index / 2;
         return new int[]{winX + 8 + column * (buttonW + 8), winY + 42 + row * 24,
                 buttonW, 18};
     }
-
-    private void activate(int index) {
+    private static void activate(int index) {
         switch (index) {
             case 0 -> CompanionDebugLog.copy();
             case 1 -> CompanionDebugLog.clear();
@@ -103,10 +129,13 @@ public final class CompanionDebugScreen extends Screen {
             }
         }
     }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (inside(closeRect(), mouseX, mouseY)) {
+                DebugKeyHandler.close(minecraft);
+                return true;
+            }
             for (int i = 0; i < 4; i++) {
                 if (inside(buttonRect(i), mouseX, mouseY)) {
                     activate(i);
@@ -125,7 +154,6 @@ public final class CompanionDebugScreen extends Screen {
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
-
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (dragging) {
@@ -139,7 +167,6 @@ public final class CompanionDebugScreen extends Screen {
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
-
     private void resize(double deltaX, double deltaY) {
         if ((resizeMask & 1) != 0) {
             int newX = clamp(winX + (int) Math.round(deltaX), 0, winX + winW - MIN_W);
@@ -160,7 +187,6 @@ public final class CompanionDebugScreen extends Screen {
                     Math.max(MIN_H, this.height - winY));
         }
     }
-
     private int resizeMask(double mouseX, double mouseY) {
         if (mouseX < winX - EDGE || mouseX > winX + winW + EDGE
                 || mouseY < winY - EDGE || mouseY > winY + winH + EDGE) {
@@ -173,7 +199,6 @@ public final class CompanionDebugScreen extends Screen {
         if (mouseY >= winY + winH - EDGE) mask |= 8;
         return mask;
     }
-
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (dragging || resizeMask != 0) {
@@ -183,7 +208,19 @@ public final class CompanionDebugScreen extends Screen {
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }
-
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int logTop = winY + 96;
+        int logBottom = winY + winH - 8;
+        if (mouseX >= winX + 8 && mouseX <= winX + winW - 8
+                && mouseY >= logTop && mouseY <= logBottom) {
+            int visible = CompanionLogView.visibleLines(logTop, logBottom);
+            scrollOffset = CompanionLogView.scroll(scrollOffset, scrollY,
+                    CompanionDebugLog.snapshot().size(), visible);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_F9) {
@@ -196,17 +233,14 @@ public final class CompanionDebugScreen extends Screen {
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
-
     @Override
     public void onClose() {
-        DebugKeyHandler.close(minecraft);
+        DebugKeyHandler.screenClosed(minecraft);
     }
-
     private static boolean inside(int[] rect, double mouseX, double mouseY) {
         return mouseX >= rect[0] && mouseX <= rect[0] + rect[2]
                 && mouseY >= rect[1] && mouseY <= rect[1] + rect[3];
     }
-
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
     }
