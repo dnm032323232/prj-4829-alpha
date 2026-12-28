@@ -23,6 +23,7 @@ public class CompanionPlayer extends ServerPlayer {
     private final CompanionBlackboard blackboard = new CompanionBlackboard();
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
     private final CompanionDamageController damage = new CompanionDamageController(this);
+    private final CompanionFallController fall = new CompanionFallController();
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
@@ -55,12 +56,13 @@ public class CompanionPlayer extends ServerPlayer {
     }
     void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
     boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
+    @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return fall.allowVanillaFallDamage() ? super.causeFallDamage(distance, multiplier, source) : false;
+    }
+    boolean causeFallDamageVanilla(float fallDistance) { return super.causeFallDamage(fallDistance, 1.0F, damageSources().fall()); }
     public void stopCompanionMotion() {
-        zza = 0.0F;
-        xxa = 0.0F;
-        jumping = false;
-        setSprinting(false);
-        setDeltaMovement(Vec3.ZERO);
+        zza = 0.0F; xxa = 0.0F; jumping = false;
+        setSprinting(false); setDeltaMovement(Vec3.ZERO);
     }
     void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
@@ -122,6 +124,10 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public boolean isControlledByLocalInstance() { return true; }
+    private void travelVanilla(Vec3 movement) {
+        float fallDistance = fall.beforeTravel(this);
+        try { super.travel(movement); } finally { fall.afterTravel(this, fallDistance); }
+    }
     @Override
     public void travel(Vec3 movement) {
         if (lifeCycle.isLocked()) {
@@ -132,11 +138,11 @@ public class CompanionPlayer extends ServerPlayer {
             zza = 0.0F;
             xxa = 0.0F;
             // Keep the current delta movement: vanilla travel applies friction and gravity to it.
-            super.travel(Vec3.ZERO);
+            travelVanilla(Vec3.ZERO);
             if (horizontalCollision) setSprinting(false);
             return;
         }
-        super.travel(movement);
+        travelVanilla(movement);
         if (horizontalCollision && !jumping) setSprinting(false);
     }
 }
