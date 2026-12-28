@@ -5,6 +5,18 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Current navigation/debug corrections — 2026-12-27
+
+### Live follow-up — jump, passages, doors and ladders
+- [x] **B1** Normal one-block front obstacles no longer activate narrow-passage jump suppression. Near-player
+  movement (`targetHorizontal <= followDistance + 2.5`) disables flat pre-jump and sprint; real rising nodes and
+  clearance-checked collision steps can still jump, while farther grounded routes use automatic sprint-jump.
+- [ ] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
+  exclusions and trapdoor-top clearance; prefer the direct passable route over an unnecessary detour.
+- [ ] **B3** Open route doors/gates at 1.0–2.2 blocks before entry and close them only after the inflated hitbox is
+  fully clear and the block center is at least 1.2 blocks away.
+- [ ] **B4** Keep ladder debug frames visible, blacklist failed ladders for 60 ticks, and support consecutive ladders.
+- [ ] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
+
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
 - [x] **A2** `VanillaPathfinder` tries `setCanOpenDoors(false)` first and retries with `true` only for an empty
@@ -36,12 +48,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   validation remain separate.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
   air-control path remains. The separate stuck `recover` backward input is unchanged except for the A4 drop/stair
-  forward-recovery exception. Higher next
-  nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
-  jumping no longer uses `horizontalCollision`.
-- [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
-  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; either of the next two nodes with `>0.1` height
-  difference also disables sprint, and `<=4.5` disables sprint.
+  forward-recovery exception. B1 now owns target-aware jump decisions; the legacy flat pre-jump rule applies only
+  outside the near-player policy, and clearance-checked collision steps remain supported.
+- [x] **F2** The base sprint policy requires an active route, `onGround()`, not in water, no horizontal collision,
+  and `abs(nextY-selfY) <= 0.1`. B1 replaces the fixed route threshold with `followDistance + 2.5`: near-player
+  movement disables sprint, while farther routes can sprint; either of the next two nodes with `>0.1` height
+  difference also disables sprint.
 - [x] **F3** Valid `waterExit` uses direct `targetPos.subtract(selfPos)` steering; the near-shore water-target
   fallback uses it below horizontal distance `4.5`. Forward `zza = 1.0F` and `shouldSurface` remain. The no-exit
   shore route and distant empty-route fallback are handled by `FollowWaterController` as described in F12/F18.

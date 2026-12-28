@@ -175,17 +175,17 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
   by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
 - **FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)`; low-ceiling routes use
-  the exact next-node center and disable jump/sprint. `FollowNarrowPassage` recognizes hand-openable doors,
-  trapdoors and fence gates within 3.0 blocks and checks the next two route nodes for collision-backed 2×1 entries.
-  These routes disable look-ahead, jump and sprint and steer directly to the relevant block/node `x + 0.5, z + 0.5`
-  center. Stair/slab support disables sprint, permits jump only for an ascending `nextY > selfY + 0.1`, and uses
-  the same exact-node center alignment for careful flat/downhill traversal.
-- **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
-  higher than `selfY + 0.1` OR within the `1.25`-block pre-jump range. Sprint requires an active route, target horizontal
-  distance `>4.5`, `onGround()`, not in water, no horizontal collision, and `abs(nextY-selfY) <= 0.1`; either of the
-  next two nodes with a `>0.1` height difference also disables sprint. The sharp-turn, flat-route edge, downhill,
-  narrow-passage/low-ceiling and stair/slab guards can additionally disable sprint; edge, downhill, narrow-passage
-  and low-ceiling guards can disable jump, while stair/slab jump requires an ascending node.
+  the exact next-node center and disable jump/sprint. Ordinary solid one-block front obstacles are not narrow passages.
+  `FollowNarrowPassage` recognizes hand-openable doors, trapdoors and fence gates within 3.0 blocks and checks the
+  next two route nodes for collision-backed 2×1 entries. These routes disable look-ahead, jump and sprint and steer
+  directly to the relevant block/node `x + 0.5, z + 0.5` center. Stair/slab support disables sprint and normally
+  permits jump only for an ascending node, except for a clearance-checked collision step.
+- **FollowModule jump/sprint policy** — `FollowTraversal` owns target-aware jump policy. Within
+  `followDistance + 2.5` horizontal blocks, flat pre-jump and sprint are disabled; a higher node or a collision step
+  whose top is within `selfY + 1.25` and has body clearance can still jump. Farther grounded routes use automatic
+  sprint-jump. Either of the current/next two nodes within 1.5 blocks can request a rising-node jump. Sprint also
+  requires grounded, non-water, no horizontal collision and a flat next node; edge, downhill, narrow-passage and
+  low-ceiling guards retain priority.
   `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
   `followRange * 1.5F` path distance, with an optional swim-enabled constructor for water routes.
 - **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
