@@ -2,8 +2,10 @@ package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -11,6 +13,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class FollowDoorControllerTest {
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        Bootstrap.bootStrap();
+    }
+
     @Test
     public void frontUsesTheDominantRouteDirection() {
         BlockPos self = new BlockPos(0, 64, 0);
