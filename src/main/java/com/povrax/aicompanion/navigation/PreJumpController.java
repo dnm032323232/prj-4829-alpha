@@ -15,6 +15,7 @@ public final class PreJumpController {
     private static final SprintJumpSimulator SIMULATOR = new SprintJumpSimulator();
     private Transition pendingJump;
     private int pendingRunTicks;
+    private final AirControlController airControl = new AirControlController();
 
     /** Sprint and jump inputs for one selected transition. */
     public record JumpDecision(boolean sprint, boolean jump) {
@@ -24,6 +25,10 @@ public final class PreJumpController {
     }
 
     public JumpDecision tick(CompanionPlayer self, Vec3 desiredDirection) {
+        if (airControl.isLocked()) {
+            airControl.tick(self);
+            return null;
+        }
         // Vanilla may leave this flag set after a previous jump; never accumulate jumps.
         self.setJumping(false);
         if (!self.onGround() || self.isInWater() || desiredDirection == null) {
@@ -56,7 +61,7 @@ public final class PreJumpController {
                 cancel();
                 JumpDecision decision = decide(self.position(), target.from(), target.to());
                 self.setJumping(decision.jump());
-                return decision;
+                return lockJump(decision, flat);
             }
         }
         if (parkour != null) {
@@ -90,14 +95,26 @@ public final class PreJumpController {
                 ahead.getZ() + 0.5 - self.getZ());
         if (level.noCollision(self, landing) && !HazardEvaluator.intersectsHazard(level, landing, 0.0)) {
             self.setJumping(true);
-            return decide(self.position(), current, ahead.above());
+            return lockJump(decide(self.position(), current, ahead.above()), flat);
         }
         return null;
+    }
+
+    public boolean isAirLocked() {
+        return airControl.isLocked();
     }
 
     public void cancel() {
         pendingJump = null;
         pendingRunTicks = 0;
+        airControl.cancel();
+    }
+
+    private JumpDecision lockJump(JumpDecision decision, Vec3 direction) {
+        if (decision.jump()) {
+            airControl.lock(direction);
+        }
+        return decision;
     }
 
     private static SprintJumpSimulator.World simulationWorld(CompanionPlayer self) {
