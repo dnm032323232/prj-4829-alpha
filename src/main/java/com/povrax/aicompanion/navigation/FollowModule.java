@@ -11,24 +11,21 @@ import java.util.UUID;
 public class FollowModule implements CompanionModule {
     static final double NODE_APPROACH_DISTANCE = 0.75;
     static final double PRE_JUMP_DISTANCE = 1.25;
-    static final int STUCK_THRESHOLD_TICKS = 20;
-    static final int RECOVERY_DURATION_TICKS = 20;
+    static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS;
+    static final int RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
     private static final double SPRINT_BEYOND = 4.5;
-    private static final double STUCK_DISTANCE_SQR = 0.04;
     private static final double VELOCITY_DAMPING = 0.2;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
     private final FollowDoorController doorController = new FollowDoorController();
     private final FollowLadderController ladderController = new FollowLadderController();
+    private final FollowRouteState routeState = new FollowRouteState();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
     private boolean holding;
     private boolean wasInWater;
-    private Vec3 stuckAnchor;
-    private int stuckTicks;
-    private int recoveryTicks;
     @Override public int priority() { return 10; }
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
@@ -55,18 +52,14 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (inWater != wasInWater) {
-            resetRoute(); waterController.reset(); wasInWater = inWater;
-        }
+        if (inWater != wasInWater) { resetRoute(); waterController.reset(); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
         if (!inWater) {
             boolean ladderHandled = ladderController.tick(board, self, target);
             if (ladderController.consumeRestart()) resetRoute();
             if (ladderHandled) { airControl.cancel(board); return; }
         }
-        if (updateProximity(board, self, targetPos)) {
-            return;
-        }
+        if (updateProximity(board, self, targetPos)) return;
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             resetRoute();
             face(self, targetPos.subtract(self.position()));
@@ -87,11 +80,7 @@ public class FollowModule implements CompanionModule {
         }
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         advanceNode(self, shore);
-        if (nodeIndex >= route.size()) {
-            clearInputs(self);
-            resetStuck();
-            return;
-        }
+        if (nodeIndex >= route.size()) { clearInputs(self); resetStuck(); return; }
         BlockPos next = route.get(nodeIndex);
         boolean narrow = FollowTraversal.isNarrowPassage(self, next);
         boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition()) || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
@@ -107,32 +96,25 @@ public class FollowModule implements CompanionModule {
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
         boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill && !narrow && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
-        if (recoveryTicks > 0) {
+        if (routeState.isRecovering()) {
             if (shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab)) {
-                resetRoute();
-                face(self, next.getBottomCenter().subtract(self.position()));
-                walk(self, jump, false);
+                recoverForward(self, next);
             } else {
                 recover(self, delta, jump);
             }
             return;
         }
         doorController.tick(self, next, direction);
-        if (horizontal <= 0.1) {
-            clearInputs(self);
-            resetStuck();
-            return;
-        }
+        if (horizontal <= 0.1) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision, next.getY() - self.getY())
+                && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
         walk(self, jump, sprint);
-        if (sharpTurn) {
-            self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
-        }
+        if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
         updateStuck(self);
     }
     static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean centerNode, Vec3 direction) { return centerNode ? next.getBottomCenter().subtract(selfPos) : direction; }
@@ -148,16 +130,11 @@ public class FollowModule implements CompanionModule {
         if (surface || forceSwim) self.zza = 1.0F;
     }
     private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
-        if (self.isInWater() || self.isFallFlying()) {
-            holding = false;
-            return false;
-        }
+        if (self.isInWater() || self.isFallFlying()) { holding = false; return false; }
         double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         holding = FollowProximityController.nextHold(holding, horizontal, targetPos.y - self.getY(),
                 board.followDistance);
-        if (!holding) {
-            return false;
-        }
+        if (!holding) return false;
         resetRoute();
         clearInputs(self);
         Vec3 velocity = self.getDeltaMovement();
@@ -168,10 +145,24 @@ public class FollowModule implements CompanionModule {
         return true;
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
+        if (shore) {
+            advanceShoreNode(self);
+            return;
+        }
+        if (nodeIndex + 1 >= route.size()) {
+            return;
+        }
+        Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+        Vec3 toNext = route.get(nodeIndex + 1).getBottomCenter().subtract(self.position());
+        if (FollowRouteState.shouldAdvancePassedNode(nodeIndex, route.size(), toCurrent, toNext)) {
+            nodeIndex++;
+            previousNodeDistance = -1.0;
+        }
+    }
+    private void advanceShoreNode(CompanionPlayer self) {
         while (nodeIndex < route.size()) {
             double distance = horizontalDistance(self.position(), route.get(nodeIndex).getBottomCenter());
-            double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
-            if (!shouldAdvance(previousNodeDistance, distance, approach)) {
+            if (!shouldAdvance(previousNodeDistance, distance, 0.35)) {
                 previousNodeDistance = distance;
                 return;
             }
@@ -179,13 +170,21 @@ public class FollowModule implements CompanionModule {
             previousNodeDistance = -1.0;
         }
     }
-    private void updateStuck(CompanionPlayer self) {
-        Vec3 position = self.position();
-        if (stuckAnchor == null || position.distanceToSqr(stuckAnchor) >= STUCK_DISTANCE_SQR) {
-            stuckAnchor = position; stuckTicks = 0; return;
-        }
-        if (++stuckTicks >= STUCK_THRESHOLD_TICKS) {
-            recoveryTicks = RECOVERY_DURATION_TICKS; stuckTicks = 0;
+    private void updateStuck(CompanionPlayer self) { routeState.updateStuck(self.position()); }
+    private void recoverForward(CompanionPlayer self, BlockPos next) {
+        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        face(self, delta);
+        walk(self, true, false);
+        if (routeState.updateForwardRecoveryStuck(self.position())) {
+            if (nodeIndex + 1 < route.size()) {
+                nodeIndex++;
+                previousNodeDistance = -1.0;
+                routeState.clearRecovery();
+            } else {
+                resetRoute();
+            }
+        } else if (routeState.tickRecovery()) {
+            resetRoute();
         }
     }
     private void recover(CompanionPlayer self, Vec3 delta, boolean jump) {
@@ -195,15 +194,14 @@ public class FollowModule implements CompanionModule {
         self.yya = 0.0F;
         self.setJumping(jump);
         self.setSprinting(false);
-        if (--recoveryTicks <= 0) {
+        if (routeState.tickRecovery()) {
             resetRoute();
-            resetStuck();
         }
     }
     private void resetRoute() {
-        pathfinder.cancel(); ladderController.reset(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; recoveryTicks = 0; resetStuck();
+        pathfinder.cancel(); ladderController.reset(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
-    private void resetStuck() { stuckAnchor = null; stuckTicks = 0; }
+    private void resetStuck() { routeState.resetStuck(); }
     private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
