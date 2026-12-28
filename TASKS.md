@@ -26,6 +26,18 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] Final Gradle/CI build for commit `89cf095`: run `52212548130` / job `161459583227`, `build pass` (42s), JAR uploaded.
 - [ ] In-game projectile spam/knockback validation remains separate; no runtime completion is claimed.
 
+## Step 3 — Server fall damage — CI complete; in-game pending
+- [x] **F1** `CompanionFallController` captures the start position around every vanilla travel call.
+- [x] **F2** For a live server companion, `afterTravel` calls `doCheckFallDamage(dx, dy, dz, onGround())`
+  with the actual movement delta, matching the real ServerPlayer move-packet fall-damage path.
+- [x] **F3** No explicit second `causeFallDamage` call or suppression is used: `ServerPlayer.checkFallDamage()`
+  remains empty during entity movement, while vanilla fall-distance accumulation, landing reset and damage
+  run through `doCheckFallDamage`; `CompanionPlayer.java` is 145 lines.
+- [x] `CompanionFallControllerTest` covers the live-server guard.
+- [x] Final Gradle/CI build for corrective revision `9e49f24`: run `52212994790` / job `161460997985`,
+  `build pass` (35s), JAR uploaded.
+- [ ] In-game fall-damage validation remains separate; GameTest needs separate approval.
+
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
 - [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
 - [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)

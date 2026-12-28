@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## v0.2.1 server fall damage (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionFallController` ile `travel()` çevresinde başlangıç pozisyonu snapshot'ı ve gerçek hareket delta'sı.
+- Canlı server companion için `doCheckFallDamage(dx, dy, dz, onGround())` çağrısı; gerçek ServerPlayer
+  move-packet fall-damage yolunun companion karşılığı.
+- Live-server guard için `CompanionFallControllerTest`.
+
+### Düzeltilenler (Fixed)
+- `ServerPlayer.checkFallDamage()` entity move sırasında boş kaldığı için explicit ikinci hasar çağrısı veya
+  suppression kullanılmadı; fall-distance accumulation, landing reset ve damage vanilla yolundan çalışıyor.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; `CompanionPlayer.java` 145 satır ve vanilla travel yolu korundu.
+
+### Doğrulama (Verification)
+- Commit `9e49f24`: Actions run `52212994790` / job `161460997985`, gerçek Gradle `build` ve JAR upload
+  başarılı (`build pass`, 35s). In-game fall-damage doğrulaması bekleniyor. GameTest ayrı kullanıcı onayı
+  gerektirir; runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 projectile i-frame fix (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

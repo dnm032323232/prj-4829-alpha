@@ -17,6 +17,7 @@ com.povrax.aicompanion
 │   ├── CompanionLifeCycle.java # hasar/ölüm durumu ve kesin server-tick kaldırımı
 │   ├── CompanionPersistentState.java # companion-only stats/advancements
 │   ├── CompanionDamageController.java # projectile real-hit/i-frame gate and effect suppression
+│   ├── CompanionFallController.java # server-player fall-damage movement bridge
 │   └── CompanionDebugEvents.java # loader-neutral log/frame events; no client imports
 ├── client
 │   ├── AiCompanionClientMod.java # F9 keybinding + AFTER_TRANSLUCENT registration
@@ -68,6 +69,10 @@ com.povrax.aicompanion
   kabul eder; aktif i-frame projectile çağrısını vanilla etkilerine girmeden reddeder, real hit'te `invulnerableTime=20`,
   `markCompanionHurt()` ve tek knockback uygular. Non-projectile vanilla `>10` cooldown branch'i değişmez;
   projectile full-hit `20` sayacı önceki ten-tick davranışıyla aynı kabul edilmez.
+- **CompanionFallController** — `travel()` etrafında başlangıç pozisyonunu snapshot'lar ve canlı server
+  companion için gerçek hareket delta'sıyla `doCheckFallDamage(...)` çağrısı yapar. `ServerPlayer.checkFallDamage()`
+  entity move sırasında boş olduğu için fall-distance accumulation, landing reset ve damage aynı vanilla
+  server-player yolundan geçer; explicit ikinci hasar çağrısı yoktur.
 - **CompanionPersistentState** — Companion için kalıcı dosya yazmayan stats/advancement nesneleri üretir.
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
@@ -134,6 +139,11 @@ com.povrax.aicompanion
   Non-projectile vanilla cooldown sayacı (`>10` eşiği) korunur; projectile real hit full-hit sayacı `20`'dir.
   Bu iki değer aynı davranış iddiası değildir. `hurtMarked` temizlendikten sonra `companionTick()`/`aiStep()`
   başında kayıtlı velocity yalnızca bir kez `setDeltaMovement` ile restore edilir.
+- `CompanionFallController`, vanilla `travel()` sonrasında `doCheckFallDamage(dx, dy, dz, onGround())`
+  çağırır; gerçek oyuncunun move packet handler'ındaki server-player fall path'ini taklit eder. Böylece
+  `fallDistance` birikimi, block `fallOn()`/`causeFallDamage()` ve landing reset'i vanilla kurallarıyla
+  çalışır. `ServerPlayer.checkFallDamage()` entity move sırasında boş kaldığı için aynı inişte ikinci
+  automatic hasar çağrısı oluşmaz.
 - Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
   destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
   vanilla interruption'ı iptal etmez.
@@ -181,6 +191,9 @@ com.povrax.aicompanion
 - Projectile Step 2 revision `89cf095`: Actions run `52212548130` / job `161459583227` ile gerçek
   Gradle `build` ve JAR upload başarılı (`build pass`, 42s); policy unit testleri build kapsamındaydı.
   In-game projectile spam/knockback ve ayrı onaylı GameTest hâlâ bekleniyor.
+- Fall-damage correction `9e49f24`: Actions run `52212994790` / job `161460997985` ile gerçek Gradle
+  `build` ve JAR upload başarılı (`build pass`, 35s). In-game fall-damage doğrulaması ve ayrı onaylı
+  GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
 - Debug UI/3D revision `0400e87`: Actions run `52212160883` / job `161458352636` ile gerçek
   Gradle `build` ve JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması
   ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
