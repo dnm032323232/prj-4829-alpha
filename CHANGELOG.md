@@ -12,7 +12,8 @@
 ### Düzeltilenler (Fixed)
 - Ladder approach, climb and exit now cancel after 30 ticks without progress, or when no platform can be found,
   then return control to normal `VanillaPathfinder` routing. Closed wooden trapdoors above the ladder are opened
-  before platform exit.
+  before platform exit. Approach/climb debug frames are published again, failed ladders are ignored for 60 ticks,
+  and a nearby second climbable base can be selected to prevent consecutive-ladder locking.
 - Passed-node advancement requires a following node, a negative `toCurrent · toNext` dot product and full distance
   `<1.8`. Sprint is suppressed when either of the next two nodes differs in height by more than `0.1`.
 - Stair/drop recovery steers to the next node center with jumping enabled; after 10 stationary recovery ticks it
