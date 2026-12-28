@@ -11,7 +11,7 @@ import java.util.List;
 /** Owns the immutable path snapshot and steering state used by the follow module. */
 public final class FollowPathController {
     private static final int CACHE_REFRESH_TICKS = 20;
-    private static final int CACHE_VERTICAL_RADIUS = 8;
+    public static final int CACHE_VERTICAL_RADIUS = 12;
     private final ThetaStarPathfinder pathfinder = new ThetaStarPathfinder();
     private final PurePursuitSteering steering = new PurePursuitSteering();
     private final SwarmFlowField swarm = new SwarmFlowField();
@@ -44,6 +44,27 @@ public final class FollowPathController {
 
     public boolean hasRoute() {
         return !debugPath.isEmpty();
+    }
+
+    public boolean isSearching() {
+        return pathfinder.isPending();
+    }
+
+    /** Return the node after the closest active route node, if one remains. */
+    public BlockPos nextPathNode(Vec3 position) {
+        if (debugPath.size() < 2) {
+            return null;
+        }
+        int nearest = 0;
+        double nearestDistance = Double.MAX_VALUE;
+        for (int i = 0; i < debugPath.size(); i++) {
+            double distance = position.distanceToSqr(debugPath.get(i).getBottomCenter());
+            if (distance < nearestDistance) {
+                nearest = i;
+                nearestDistance = distance;
+            }
+        }
+        return nearest + 1 < debugPath.size() ? debugPath.get(nearest + 1) : null;
     }
 
     public void cancel() {
