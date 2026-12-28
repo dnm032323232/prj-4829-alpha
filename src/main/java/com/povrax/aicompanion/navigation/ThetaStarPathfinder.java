@@ -42,7 +42,9 @@ public final class ThetaStarPathfinder {
     /** A forced request is still rate-limited and is used only by the executor's thresholds. */
     public List<BlockPos> update(VoxelWorldCache cache, BlockPos start, BlockPos goal, long tick,
                                  boolean force) {
-        pollCompleted();
+        if (!force) {
+            pollCompleted();
+        }
         if (cache == null) {
             return currentPath;
         }

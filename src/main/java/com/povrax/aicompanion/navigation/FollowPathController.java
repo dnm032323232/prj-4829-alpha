@@ -31,7 +31,9 @@ public final class FollowPathController {
         refreshCache(self);
         long tick = self.serverLevel().getServer().getTickCount();
         pathfinder.poll();
-        if (executor.needsNewPath(self, target)) {
+        acceptCompletedPath(self, target);
+        if (executor.needsNewPath(self, target)
+                && (pathfinder.completedSerial() == acceptedSerial || pathfinder.currentPath().isEmpty())) {
             pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick, true);
         }
         acceptCompletedPath(self, target);
@@ -61,7 +63,11 @@ public final class FollowPathController {
     private void acceptCompletedPath(CompanionPlayer self, ServerPlayer target) {
         long serial = pathfinder.completedSerial();
         if (serial < 0 || serial != pathfinder.requestSerial() || serial == acceptedSerial
-                || pathfinder.isPending() || !executor.needsNewPath(self, target)) {
+                || pathfinder.isPending()) {
+            return;
+        }
+        if (!executor.needsNewPath(self, target)) {
+            acceptedSerial = serial;
             return;
         }
         List<BlockPos> path = pathfinder.currentPath();
@@ -70,6 +76,7 @@ public final class FollowPathController {
         if (requestedTarget == null || requestedGoal == null || path.isEmpty()
                 || !target.blockPosition().equals(requestedTarget)
                 || !path.get(path.size() - 1).equals(requestedGoal)) {
+            acceptedSerial = serial;
             return;
         }
         if (executor.setPath(self, path, target)) {
