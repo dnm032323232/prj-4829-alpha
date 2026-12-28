@@ -80,6 +80,7 @@ public class FollowModule implements CompanionModule {
         }
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         advanceNode(self, shore);
+        doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) { clearInputs(self); resetStuck(); return; }
         BlockPos next = route.get(nodeIndex);
         BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex);
@@ -111,7 +112,6 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        doorController.tick(self, narrowTarget != null ? narrowTarget : next, direction);
         if (horizontal <= 0.1) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
