@@ -37,15 +37,17 @@ com.povrax.aicompanion
 │   ├── CompanionAppearance.java # PlayerInfo remove/update ve entity re-tracking
 │   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
-│   ├── FollowModule.java        # pasif takip + owner rebind + sprint/knockback kararları
-│   ├── PreJumpController.java   # erken one-block step jump kontrolü
+│   ├── FollowModule.java        # pasif takip + su/elytra + sprint/knockback kararları
+│   ├── FollowTraversal.java     # waterline pitch, erken su dönüşü ve elytra decisions
+│   ├── PreJumpController.java   # step/parkour jump ve sprint kararları
 │   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
 │   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
-│   ├── AStarMovementCosts.java  # 8-way/diagonal/parkur geçişleri, clamped goal ve maliyetleri
+│   ├── AStarMovementCosts.java  # exact 20 TPS cost table + distanceToTicks + clamped goal
 │   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
 │   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
-│   ├── ThetaStarSearch.java     # any-angle LOS parent relaxation ve bestSoFar
+│   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + any-angle LOS
 │   ├── ThetaStarPathfinder.java # async 14–16-block segment istekleri
+│   ├── SprintJumpSimulator.java # tick-based sprint/jump/air-brake simulation
 │   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
 │   ├── SwarmFlowField.java      # voxel BFS flow field fallback'i
 │   └── BoidsSeparation.java     # 0.8-block horizontal swarm separation
@@ -88,13 +90,16 @@ com.povrax.aicompanion
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
-- **PreJumpController** — 0.85 blok minimum ve `horizontalSpeed * 4.2` look-ahead ile one-block step için erken jump üretir; zıplama sırasında sprint collision kesintisi uygulanmaz.
+- **FollowTraversal** — Waterline'da `0.15` depth band'ında pitch'i stabilize eder, su dönüşünü `horizontalSpeed * 5.0` look-ahead ile yapar ve >8 blok açık gökyüzü koşulunda chest elytra için `startFallFlying()` çağırır.
+- **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
 - **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
 - **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
-- **AStarMovementCosts** — 8 yönlü/corner-safe diagonal, su kıyısı, drop, tek blok çukur geçişleri, clamped goal ve maliyetlerini tanımlar.
+- **AStarMovementCosts** — Verilen yedi 20 TPS hareket maliyetini, `WALK_OFF_EDGE`, `JUMP_PENALTY` ve
+  verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
 - **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler; async search Level referansı tutmaz.
-- **KinodynamicMovementGraph** — 3D standable nodes, rise/drop/corner/column checks ve bounded parkour moves üretir.
-- **ThetaStarSearch / ThetaStarPathfinder** — LOS parent relaxation ve smoothing ile any-angle yol; async 14/15/16-block segment goals ve bestSoFar propagasyonu.
+- **KinodynamicMovementGraph** — 3D standable nodes, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
+- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; LOS smoothing ve async segment goals korur.
+- **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
 - **PurePursuitSteering** — Path lookahead, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
 - **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.

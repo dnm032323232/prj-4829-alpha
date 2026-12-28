@@ -50,6 +50,23 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] In-game slim/wide, signed-texture and client mixin application validation remains separate;
   GameTest needs separate approval.
 
+## Step 5 — Clean-room navigation and movement — code CI complete; in-game pending
+- [x] **N1** `AStarMovementCosts` uses the complete supplied 20 TPS table, edge/jump costs and the exact
+  decaying `distanceToTicks` formula; `LocalAStarPathfinder` carries double costs end to end.
+- [x] **N2** `ThetaStarSearch` tracks separate `bestSoFar[i]` candidates for all seven coefficients with
+  `score = h + g / COEFFICIENTS[i]` and `MIN_IMPROVEMENT = 0.01`.
+- [x] **N3** `KinodynamicMovementGraph` and `PreJumpController` implement the flat/ascent distance rules,
+  destination+dir feet/head safety, wall penalty and unsafe-route invalidation.
+- [x] **N4** `SprintJumpSimulator` implements the supplied physics constants, three speed margins,
+  unsafe-bonk/fall checks, `throttle = -1` air braking and one/two-tick run-up simulation.
+- [x] **N5** `FollowModule`/`FollowTraversal` use fixed water sprint+jump inputs, `WATERLINE_DEPTH = 0.15`,
+  `horizontalSpeed * 5.0` early turns and chest-slot usable elytra gliding for distant open-sky targets.
+- [x] Unit coverage: `AStarMovementCostsTest`, `ThetaStarSearchTest`, `KinodynamicMovementGraphTest`,
+  `PreJumpControllerTest`, `SprintJumpSimulatorTest`, `FollowModuleTest` and `FollowTraversalTest`.
+- [x] Source CI for commit `e69fda6`: run `52216461460` / job `161472095312`, `build pass` (38s), JAR uploaded.
+- [ ] In-game navigation, water, parkour, simulator integration and elytra validation remains separate;
+  GameTest needs separate approval. No runtime completion is claimed from CI alone.
+
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
 - [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
 - [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)
