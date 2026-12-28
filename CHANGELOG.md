@@ -1,5 +1,41 @@
 # CHANGELOG
 
+## v0.2.0 realism, safety and door corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added low-ceiling detection at `pos.above(2)` with exact next-node center alignment and unconditional jump/sprint
+  suppression in 2×1 entrances. Stair/slab routes now disable sprint, allow jump only for an ascending node, and use
+  careful center traversal on flat and descending steps.
+- Added `FollowDoorController` for closed non-iron doors and trapdoors. It turns the head, broadcasts the main-hand
+  swing with `swing(InteractionHand.MAIN_HAND, true)`, and calls vanilla `BlockState.useWithoutItem` with a
+  `BlockHitResult`, preserving the vanilla interaction sound/animation path instead of silently toggling state.
+- Added body/path yaw separation from soft head yaw/pitch tracking of the target player's eyes, with an 18-degree
+  head step and a ±55° body-relative neck limit.
+- Extended `VanillaPathfinder` to `4000` visited nodes, `regionRadius = ceil(followRange + 8)`, and
+  `followRange * 1.5F` path distance for long and multi-floor routes.
+- Added continuous distant-target swimming when the water route is empty or has one node, retaining `zza = 1.0F`
+  and the vanilla `shouldSurface` decision until land.
+
+### Düzeltilenler (Fixed)
+- Prevented jump/sprint requests into low ceilings and unsafe stair/slab edges, and stopped companions from remaining
+  stuck at a shore merely because their temporary water route was empty.
+- Closed wooden doors and trapdoors now use the same server-side interaction path as a player right-click; iron doors
+  and trapdoors remain excluded. Existing OR jump behavior, strict `>4.5` sprint threshold, F9 flow, renderer width
+  `7.0F`, forward air control, sharp-turn braking, cliff-edge guarding, and separate backward stuck recovery remain.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The door interaction uses the verified
+  `BlockState.useWithoutItem`, `BlockHitResult`, and `LivingEntity.swing` signatures; pathfinding retains the verified
+  `PathFinder.findPath` signature. Rendering/screens remain isolated in `client/`; Java classes remain at or below
+  250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for `2f26445`/`52349167704`, `d27b8d2`/`52349415595`,
+  `60af442`/`52349657697`, `2d537de`/`52349836478`, `9b712b1`/`52350080790`, `a87bf99`/`52350305828`,
+  `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, and `fd69766`/`52351314232`.
+  Documentation heads are verified separately. CI does not establish GameTest, dedicated-server runtime, or in-game
+  approval; those validations remain separate.
+
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
 > executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
 
