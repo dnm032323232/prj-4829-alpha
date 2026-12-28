@@ -19,6 +19,7 @@ public class FollowModule implements CompanionModule {
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
+    private final FollowDoorController doorController = new FollowDoorController();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
@@ -119,6 +120,7 @@ public class FollowModule implements CompanionModule {
             resetStuck();
             return;
         }
+        doorController.tick(self, next, direction);
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
