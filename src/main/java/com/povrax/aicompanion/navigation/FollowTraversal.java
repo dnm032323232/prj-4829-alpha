@@ -93,10 +93,12 @@ public final class FollowTraversal {
         if (shape.isEmpty() || shape.max(Direction.Axis.Y) > WATER_EXIT_MAX_HEIGHT) {
             return false;
         }
+        if (higherTarget) {
+            return true;
+        }
         double top = pos.getY() + shape.max(Direction.Axis.Y);
-        double lowerBound = higherTarget ? self.getY() - 0.10
-                : self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER) - 0.10;
-        return top >= lowerBound && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
+        double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
+        return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
     }
 
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {
