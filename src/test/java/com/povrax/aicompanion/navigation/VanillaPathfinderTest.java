@@ -41,6 +41,12 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void doorFallbackRunsOnlyWhenOpenRouteIsEmpty() {
+        assertTrue(VanillaPathfinder.shouldUseDoorFallback(List.of()));
+        assertFalse(VanillaPathfinder.shouldUseDoorFallback(List.of(BlockPos.ZERO)));
+    }
+
+    @Test
     public void routeSnapshotCopiesMutablePositionsAndCannotBeChanged() {
         BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
         List<BlockPos> source = new ArrayList<>();

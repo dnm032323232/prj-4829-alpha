@@ -41,6 +41,7 @@ public final class VanillaPathfinder {
 
     public VanillaPathfinder(boolean canFloat) {
         evaluator.setCanPassDoors(true);
+        evaluator.setCanOpenDoors(false);
         evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
@@ -77,6 +78,20 @@ public final class VanillaPathfinder {
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
                 start.offset(regionRadius, regionRadius, regionRadius));
+        evaluator.setCanOpenDoors(false);
+        try {
+            List<BlockPos> nodes = findRoute(region, mob, goal, followRange);
+            if (shouldUseDoorFallback(nodes)) {
+                evaluator.setCanOpenDoors(true);
+                nodes = findRoute(region, mob, goal, followRange);
+            }
+            return nodes;
+        } finally {
+            evaluator.setCanOpenDoors(false);
+        }
+    }
+
+    private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
         if (path == null) {
@@ -87,6 +102,10 @@ public final class VanillaPathfinder {
             nodes.add(path.getNodePos(i).immutable());
         }
         return immutableRoute(nodes);
+    }
+
+    static boolean shouldUseDoorFallback(List<BlockPos> route) {
+        return route.isEmpty();
     }
 
     static int regionRadius(float followRange) {
