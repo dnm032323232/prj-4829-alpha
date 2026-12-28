@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
@@ -15,6 +16,7 @@ import static org.junit.Assert.assertTrue;
 public class FollowDoorControllerTest {
     @BeforeClass
     public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
 
