@@ -23,7 +23,7 @@
 
 ### Doğrulama (Verification)
 - Code CI for commit `6f5a8f2`: Actions run `52227741631` / job `161508179416`, build pass (30s), JAR upload successful.
-- Code CI for implementation commit `3fb3442`: Actions run `52232848855` / job `161524393464`, build pass (49s), JAR upload successful.
+- Code CI for implementation commit `95f9bd5`: Actions run `52233496564` / job `161526427612`, build pass (41s), JAR upload successful.
 - In-game startup, navigation, water/climbing, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish runtime approval.
 
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27

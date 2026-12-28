@@ -15,7 +15,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **N13** Debug and console logs have scissor clipping, width truncation, bottom-anchored `scrollOffset`, wheel scrolling and thin right scrollbars; offset zero follows new logs at the bottom.
 - [x] **R4** Air-lock and take-off yaw state now live in `CompanionBlackboard`, shared by the air controller, pre-jump controller and follow pipeline.
 - [x] Code CI for commit `6f5a8f2`: run `52227741631` / job `161508179416`, build pass (30s), JAR uploaded.
-- [x] Code CI for implementation commit `3fb3442`: run `52232848855` / job `161524393464`, build pass (49s), JAR uploaded.
+- [x] Code CI for implementation commit `95f9bd5`: run `52233496564` / job `161526427612`, build pass (41s), JAR uploaded.
 - [ ] In-game startup, universal wall/route behavior, open-field turning, water exit/climbing, 3D lines, log scrolling and F9 focus validation remain separate; CI does not establish runtime approval.
 
 ## v0.2.2 startup / runtime fixes — code CI complete; in-game pending
