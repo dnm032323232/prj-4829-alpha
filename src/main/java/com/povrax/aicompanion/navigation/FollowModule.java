@@ -224,7 +224,7 @@ public class FollowModule implements CompanionModule {
         }
         return previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
     }
-    static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 && horizontalDistance <= PRE_JUMP_DISTANCE; }
+    static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 || horizontalDistance <= PRE_JUMP_DISTANCE; }
     static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
                                 boolean horizontalCollision, double verticalDifference) {
         return horizontalDistance > SPRINT_BEYOND && onGround && !inWater && !horizontalCollision
