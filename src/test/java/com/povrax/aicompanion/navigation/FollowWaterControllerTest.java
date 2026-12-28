@@ -7,8 +7,17 @@ import org.junit.Test;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class FollowWaterControllerTest {
+    @Test
+    public void distantWaterTargetRequestsContinuousSwim() {
+        assertTrue(FollowWaterController.shouldSwim(3.01, 3.0));
+        assertFalse(FollowWaterController.shouldSwim(3.0, 3.0));
+        assertFalse(FollowWaterController.shouldSwim(2.0, 3.0));
+    }
+
     @Test
     public void routeDirectionUsesNextNodeAndStopsAtRouteEnd() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0));

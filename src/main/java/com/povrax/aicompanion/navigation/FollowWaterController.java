@@ -20,6 +20,7 @@ final class FollowWaterController {
         if (waterExit) {
             reset();
         }
+        boolean targetFar = shouldSwim(self.position().distanceTo(targetPos), board.followDistance);
         Vec3 direction;
         boolean moving;
         if (waterExit) {
@@ -28,8 +29,8 @@ final class FollowWaterController {
         } else {
             direction = routeDirection(self, target);
             moving = direction.horizontalDistanceSqr() > 1.0E-6;
-            if (!moving && target.isInWater()) {
-                moving = self.position().distanceTo(targetPos) > board.followDistance + 0.05;
+            if (!moving && (targetFar || target.isInWater())) {
+                moving = targetFar || self.position().distanceTo(targetPos) > board.followDistance + 0.05;
                 if (moving) {
                     direction = FollowTraversal.waterTurnDirection(self, targetPos, false);
                 }
@@ -41,6 +42,10 @@ final class FollowWaterController {
             surface = false;
         }
         FollowModule.waterInput(self, direction, waterExit, surface);
+    }
+
+    static boolean shouldSwim(double distance, double followDistance) {
+        return distance > followDistance;
     }
 
     private Vec3 routeDirection(CompanionPlayer self, ServerPlayer target) {
