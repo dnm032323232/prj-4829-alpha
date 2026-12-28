@@ -24,7 +24,8 @@ import java.util.UUID;
 /** Camera-relative debug lines drawn through Minecraft's line buffer source. */
 public final class DebugWorldRenderer {
     private static final float LINE_WIDTH = 3.0F;
-    private static final float ROUTE_WIDTH = 4.0F;
+    private static final float ROUTE_WIDTH = 7.0F;
+    private static final float THIN_LINE_WIDTH = 1.0F;
     private static final double VIEW_DISTANCE = 3.0;
 
     private DebugWorldRenderer() {
@@ -40,20 +41,21 @@ public final class DebugWorldRenderer {
         }
         List<Box> boxes = new ArrayList<>();
         List<Line> lines = new ArrayList<>();
+        List<Line> thinLines = new ArrayList<>();
         List<Line> routes = new ArrayList<>();
         if (CompanionDebugScreen.companion3d) {
-            addCompanions(boxes, lines, routes, minecraft);
+            addCompanions(boxes, lines, thinLines, routes, minecraft);
         }
         if (CompanionDebugScreen.player3d) {
             addPlayer(boxes, lines, routes, minecraft);
         }
-        if (!boxes.isEmpty() || !lines.isEmpty() || !routes.isEmpty()) {
-            draw(minecraft, context, boxes, lines, routes);
+        if (!boxes.isEmpty() || !lines.isEmpty() || !thinLines.isEmpty() || !routes.isEmpty()) {
+            draw(minecraft, context, boxes, lines, thinLines, routes);
         }
     }
 
-    private static void addCompanions(List<Box> boxes, List<Line> lines, List<Line> routes,
-                                      Minecraft minecraft) {
+    private static void addCompanions(List<Box> boxes, List<Line> lines, List<Line> thinLines,
+                                      List<Line> routes, Minecraft minecraft) {
         Map<UUID, CompanionDebugBridge.Visual> visuals = new HashMap<>();
         for (CompanionDebugBridge.Visual visual : CompanionDebugBridge.visuals()) {
             visuals.put(visual.frame().id(), visual);
@@ -70,7 +72,8 @@ public final class DebugWorldRenderer {
             boxes.add(new Box(player.getBoundingBox(), 0.1F, 1.0F, 0.1F, 0.9F));
             line(lines, eye, eye.add(player.getLookAngle().scale(VIEW_DISTANCE)), 1.0F, 1.0F, 0.0F);
             trail(lines, visual.trail(), 1.0F, 0.5F, 0.0F);
-            route(routes, visual.frame().route(), 1.0F, 0.0F, 0.4F);
+            line(thinLines, eye, visual.frame().target(), 0.2F, 1.0F, 1.0F);
+            route(boxes, routes, visual.frame().route(), 1.0F, 0.0F, 1.0F);
         }
     }
 
@@ -83,13 +86,22 @@ public final class DebugWorldRenderer {
         boxes.add(new Box(player.getBoundingBox(), 0.1F, 0.4F, 1.0F, 0.9F));
         trail(lines, CompanionDebugBridge.playerTrail(player.getUUID()), 0.4F, 0.8F, 1.0F);
         for (CompanionDebugBridge.Visual visual : CompanionDebugBridge.visuals()) {
-            route(routes, visual.frame().route(), 0.7F, 0.2F, 1.0F);
+            route(boxes, routes, visual.frame().route(), 0.0F, 1.0F, 1.0F);
         }
     }
 
-    private static void route(List<Line> lines, List<BlockPos> route, float r, float g, float b) {
+    private static void route(List<Box> boxes, List<Line> lines, List<BlockPos> route,
+                              float r, float g, float b) {
+        for (BlockPos node : route) {
+            Vec3 center = node.getCenter();
+            boxes.add(new Box(new AABB(center.x - 0.12, center.y - 0.12, center.z - 0.12,
+                    center.x + 0.12, center.y + 0.12, center.z + 0.12), 1.0F, 1.0F, 1.0F, 1.0F));
+        }
         for (int i = 1; i < route.size(); i++) {
             line(lines, route.get(i - 1).getBottomCenter(), route.get(i).getBottomCenter(), r, g, b);
+        }
+        if (!route.isEmpty()) {
+            boxes.add(new Box(new AABB(route.get(route.size() - 1)), 1.0F, 1.0F, 0.0F, 1.0F));
         }
     }
 
@@ -106,7 +118,7 @@ public final class DebugWorldRenderer {
     }
 
     private static void draw(Minecraft minecraft, WorldRenderContext context, List<Box> boxes,
-                             List<Line> lines, List<Line> routes) {
+                             List<Line> lines, List<Line> thinLines, List<Line> routes) {
         PoseStack pose = context.matrixStack();
         if (pose == null || context.camera() == null) {
             return;
@@ -129,6 +141,14 @@ public final class DebugWorldRenderer {
                             box.r(), box.g(), box.b(), box.a());
                 }
                 for (Line line : lines) {
+                    writeLine(consumer, pose, line);
+                }
+                buffers.endBatch(RenderType.lines());
+            }
+            if (!thinLines.isEmpty()) {
+                RenderSystem.lineWidth(THIN_LINE_WIDTH);
+                VertexConsumer consumer = buffers.getBuffer(RenderType.lines());
+                for (Line line : thinLines) {
                     writeLine(consumer, pose, line);
                 }
                 buffers.endBatch(RenderType.lines());
