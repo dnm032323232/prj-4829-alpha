@@ -17,7 +17,8 @@ import java.util.Set;
 public final class ThetaStarSearch {
     public static final double MIN_IMPROVEMENT = 0.01;
     static final double[] COEFFICIENTS = {1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 10.0};
-    private static final int MAX_NODES = 4_000;
+    public static final int MAX_EXPANSIONS = 3_000;
+    public static final int SEARCH_RADIUS = 48;
     private static final double EPSILON = 1.0E-6;
     private final KinodynamicMovementGraph graph;
 
@@ -30,7 +31,8 @@ public final class ThetaStarSearch {
     }
 
     public Result search(VoxelWorldCache cache, BlockPos start, BlockPos goal) {
-        if (!graph.isStandable(cache, start) || !graph.isStandable(cache, goal)) {
+        if (!graph.isStandable(cache, start) || !graph.isStandable(cache, goal)
+                || !withinSearchRadius(start, goal)) {
             return new Result(List.of(), start);
         }
         PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f));
@@ -47,7 +49,7 @@ public final class ThetaStarSearch {
         updateBestSoFar(start, 0.0, goal, bestSoFar, bestScore);
 
         int expanded = 0;
-        while (!open.isEmpty() && expanded < MAX_NODES) {
+        while (!open.isEmpty() && expanded < MAX_EXPANSIONS) {
             Node current = open.poll();
             if (closed.contains(current.pos())
                     || current.g() > costs.getOrDefault(current.pos(), Double.MAX_VALUE) + EPSILON) {
@@ -61,7 +63,7 @@ public final class ThetaStarSearch {
             expanded++;
             for (KinodynamicMovementGraph.Move move : graph.neighbours(cache, current.pos())) {
                 BlockPos next = move.to();
-                if (closed.contains(next)) {
+                if (closed.contains(next) || !withinSearchRadius(start, next)) {
                     continue;
                 }
                 BlockPos losParent = parents.getOrDefault(current.pos(), current.pos());
@@ -123,7 +125,7 @@ public final class ThetaStarSearch {
             BlockPos pos = BlockPos.containing(from.getX() + (to.getX() - from.getX()) * t,
                     from.getY() + (to.getY() - from.getY()) * t,
                     from.getZ() + (to.getZ() - from.getZ()) * t);
-            if (!cache.isOpen(pos) || !cache.isOpen(pos.above())) {
+            if (!graph.isBodyClear(cache, pos)) {
                 return false;
             }
         }
@@ -137,7 +139,7 @@ public final class ThetaStarSearch {
         while (!current.equals(start)) {
             path.add(current);
             current = parents.get(current);
-            if (current == null || path.size() > MAX_NODES) {
+            if (current == null || path.size() > MAX_EXPANSIONS) {
                 return List.of();
             }
         }
@@ -165,6 +167,12 @@ public final class ThetaStarSearch {
             anchor = next;
         }
         return List.copyOf(result);
+    }
+
+    static boolean withinSearchRadius(BlockPos start, BlockPos pos) {
+        double dx = pos.getX() - (double) start.getX();
+        double dz = pos.getZ() - (double) start.getZ();
+        return dx * dx + dz * dz <= (double) SEARCH_RADIUS * SEARCH_RADIUS;
     }
 
     private static double heuristic(BlockPos from, BlockPos to) {

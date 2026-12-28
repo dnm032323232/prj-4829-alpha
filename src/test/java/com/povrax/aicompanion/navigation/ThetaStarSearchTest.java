@@ -28,6 +28,10 @@ public class ThetaStarSearchTest {
         assertEquals(7, ThetaStarSearch.COEFFICIENTS.length);
         assertEquals(10.0 + 6.0 / 1.5, ThetaStarSearch.score(10.0, 6.0, 0), 0.000001);
         assertEquals(10.0 + 6.0 / 10.0, ThetaStarSearch.score(10.0, 6.0, 6), 0.000001);
+        assertEquals(3_000, ThetaStarSearch.MAX_EXPANSIONS);
+        assertEquals(48, ThetaStarSearch.SEARCH_RADIUS);
+        assertTrue(ThetaStarSearch.withinSearchRadius(new BlockPos(0, 0, 0), new BlockPos(48, 0, 0)));
+        assertFalse(ThetaStarSearch.withinSearchRadius(new BlockPos(0, 0, 0), new BlockPos(49, 0, 0)));
     }
 
     @Test
