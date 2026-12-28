@@ -9,8 +9,9 @@
 - Async pending-state exposure, vertical radius `12`, segment `oy = -6..+6`, and `0.25`-block center/corner LOS with flat standable validation.
 - Clipped, width-truncated, scrollable debug/console logs with thin right scrollbars and the exact single/double-F9 focus flow.
 - Shared `CompanionBlackboard` air-lock and take-off yaw state.
-- Original `CompanionPathExecutor` with active `pathIndex`, no nearest-node shortcuts, inclusive `±0.35`
-  node-center advancement, and separate traverse/ascent/descent/parkour policies.
+- `CompanionPathExecutor` with active `pathIndex`, inclusive `±0.65` node-center advancement, next-only start/traverse
+  steering, and separate traverse/ascent/descent/parkour policies. A close increasing-distance overshoot (`<1.1`)
+  advances only non-last grounded `TRAVERSE` nodes; transition and air-lock guards remain intact.
 - Route re-request thresholds (`>3.5` target movement or `>2.5` companion deviation), safe route cancellation,
   and async completion metadata that protects unaccepted routes.
 - Direct standable goals through `40` full 3D blocks and standable `24`-block segment candidates beyond that.
@@ -22,10 +23,15 @@
   `>0.15`, a detected water exit, or horizontal collision. Higher-target exits use collision geometry above or below water.
 - Active executor routes are no longer replaced by fallback look-ahead steering or by an unaccepted async result;
   air-lock ownership is retained through follow interruption until the controller releases it.
-- Finished executor routes no longer trigger an `ownsRoute()` input stop. A target beyond `followDistance + 0.35`
-  immediately requests a replacement route, while flow fallback keeps the companion moving around the corner.
-- LOS corner clearance is now `0.48` blocks, with standable center and corner checks on flat samples. Traverse
-  collision fallback steers to `next.getBottomCenter()` and uses geometry-checked pre-jump decisions.
+- Finished executor routes no longer trigger an `ownsRoute()` input stop. A target beyond
+  `FollowProximityController.EXIT_DISTANCE` (`3.2`) requests a replacement route, while flow fallback keeps the
+  companion moving around the corner and the 2.5–3.2 hold band no longer causes route requests.
+- LOS corner clearance remains `0.48` blocks in the standalone helper, with standable center and corner checks on flat samples.
+  `ThetaStarSearch` no longer uses `smooth()` or any-angle LOS parent relaxation; completed and partial routes retain
+  collision-checked graph steps instead of being spliced through walls.
+- `alignStart`/`traverse` no longer steer back to the previous node center. Close overshoot advances `pathIndex` only
+  for eligible grounded `TRAVERSE` nodes; ASCEND, DESCEND and PARKOUR behavior is preserved. Traverse collision fallback
+  still steers to `next.getBottomCenter()` with geometry-checked pre-jump decisions.
 - Empty blocked routes wait for the asynchronous search without cancellation; look-ahead is `1.15` and upward active route nodes request jumping.
 - Debug geometry uses Minecraft's line buffer source with camera-relative coordinates and complete blend/depth state restoration; F9 focus changes no longer hide the HUD.
 
@@ -38,7 +44,11 @@
 - Code CI for implementation commit `95f9bd5`: Actions run `52233496564` / job `161526427612`, build pass (41s), JAR upload successful.
 - Node executor / goal-selection code CI for commit `307c7ce`: Actions run `52237333291` / job `161538568756`, build pass (47s), JAR upload successful.
 - Finished-route and corner-clearance correction code CI for commit `9c59a6e`: Actions run `52240177805` / job `161547606268`, build pass (41s), JAR upload successful.
-- In-game startup, node-by-node navigation, water/climbing, parkour, long-range segments, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish GameTest, runtime or in-game approval.
+- Graph-only route CI for commit `2f76cc9`: Actions run `52243548646` / job `161558321208`, build pass (42s), JAR upload successful.
+- Proximity exit synchronization CI for commit `5bcf1a0`: Actions run `52243705007` / job `161558812322`, build pass (47s), JAR upload successful.
+- Corrected node-overshoot CI for commit `1538ba0`: Actions run `52244309232` / job `161560704613`, build pass (36s), JAR upload successful. The initial `f3cf965` run caught only a floating-point boundary assertion in the new test; the test value was corrected.
+- Documentation head `6aea3b8`: Actions run `52244557966` / job `161561504775`, build pass (53s), JAR upload successful.
+- In-game startup, graph-only corner traversal, node overshoot, water/climbing, parkour, long-range segments, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
 
