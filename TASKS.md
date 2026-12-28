@@ -8,30 +8,40 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
 - [x] **A2** `VanillaPathfinder` tries `setCanOpenDoors(false)` first and retries with `true` only for an empty
-  route. `FollowPathEvaluator` covers closed wooden trapdoors while iron doors/trapdoors remain excluded;
-  `FollowDoorController` performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead,
-  jump and sprint and steer directly to the block center within 2.5 blocks or below a collision ceiling.
+  route. `FollowPathEvaluator` covers closed wooden trapdoors and hand-openable fence gates while iron doors/trapdoors
+  remain excluded; `FollowDoorController` performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead,
+  jump and sprint and steer directly to the relevant block/route center within 3.0 blocks or below a collision ceiling.
 - [x] **A3** `HazardEvaluator.isNearWaterOrDrop(self)` checks forward/left/right water and drops `>1.0`.
-  Active shore/turn guarding disables look-ahead, steers only to `next.getBottomCenter()`, and uses `0.35`
-  node advancement instead of the normal `0.75`.
-- [x] **A4** Recovery near `isNearDropEdge` or stair/slab support calls `resetRoute()` and aligns forward to
-  the next node center with `zza=1.0F`; it never takes the backward `zza=-1.0F` branch in those cases.
-  The separate backward recovery remains unchanged elsewhere.
-- [x] **A5** `FollowLadderController` (≤250 lines) finds the nearest `BlockTags.CLIMBABLE` base within
-  `followRange` after a failed direct route to a target more than `1.5` blocks higher. Attached climbing
-  corrects X/Z toward the ladder center and uses forward/jump input with zero strafing. Platform exit uses
-  forward/jump, opens a closed wooden trapdoor through `FollowDoorController`, and restarts the main route
-  immediately after reaching the platform.
-- [x] **A-package CI** Exact-head code run `52372246379` for `cf00e0a65dbe46662b70be0b90e1a98108070766`
-  passed. Focused tests cover fallback thresholds, trapdoor/iron policy, shoreline recovery and ladder height.
-  CI is compile/unit-test evidence only; in-game and GameTest validation remain pending.
+  Active shore/turn guarding disables look-ahead and steers to `next.getBottomCenter()`; its `0.35` approach
+  is retained, while passed-node overshoot uses the common dot-product and `<1.8` rule.
+- [x] **A4** During stair/drop recovery, forward input and `jumping=true` steer to the exact next-node
+  `x + 0.5, z + 0.5` center. After 10 stationary recovery ticks, an available next node is advanced or the
+  route is cleared; backward recovery elsewhere remains unchanged.
+- [x] **A5** `FollowLadderController` (≤250 lines) uses the resolved airborne `groundGoal` for the strict
+  `selfY + 1.5` high-target check. Approach, climb and exit reset after 30 ticks without progress, or when
+  `findPlatform()` is null, then return control to normal `VanillaPathfinder` routing. Closed wooden
+  trapdoors at `ladderPos.above()` and `above(2)` are opened before platform exit.
+- [x] **A6** `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` projects an airborne,
+  non-water target downward through at most 32 blocks to the first collidable support and routes to its top;
+  normal routing and ladder high-target checks use that resolved goal.
+- [x] **A7** Passed-node advancement requires a following route node, negative `toCurrent · toNext`, and
+  distance `<1.8`. Sprint is disabled when either of the next two route nodes differs from `selfY` by `>0.1`.
+- [x] **A8** Hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks,
+  a main-hand swing and a horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. The
+  3.0-block passage guard forces jump/sprint off and centers on the relevant block or next-two-node entry.
+- [x] **Focused coverage** `VanillaPathfinderTest`, `FollowLadderControllerTest`, `FollowRouteStateTest`,
+  `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover ground projection, ladder timeout/reset,
+  passed-node advancement, openable block/fallback policy, recovery, and the 3.0-block passage boundary.
+  Exact-head validation uses PR #8's `build` workflow. CI is compile/unit-test evidence only; in-game and GameTest
+  validation remain separate.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
   air-control path remains. The separate stuck `recover` backward input is unchanged except for the A4 drop/stair
   forward-recovery exception. Higher next
   nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
   jumping no longer uses `horizontalCollision`.
 - [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
-  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
+  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; either of the next two nodes with `>0.1` height
+  difference also disables sprint, and `<=4.5` disables sprint.
 - [x] **F3** Valid `waterExit` uses direct `targetPos.subtract(selfPos)` steering; the near-shore water-target
   fallback uses it below horizontal distance `4.5`. Forward `zza = 1.0F` and `shouldSurface` remain. The no-exit
   shore route and distant empty-route fallback are handled by `FollowWaterController` as described in F12/F18.
@@ -62,9 +72,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **F13** `FollowTraversal.hasLowCeiling` checks collision at `pos.above(2)`. A low-ceiling current/next node
   disables jump and sprint and replaces look-ahead/separation steering with the exact next-node `x + 0.5, z + 0.5`
   center direction; this guard takes precedence over the other jump/sprint policies.
-- [x] **F14** `FollowDoorController` handles closed wooden doors and trapdoors (iron excluded) on the next/forward
-  node. It turns the head, calls `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem` with a
-  `BlockHitResult`; upper door halves resolve to the lower half and a 20-tick per-block cooldown prevents repeats.
+- [x] **F14** `FollowDoorController` handles closed hand-openable wooden doors, trapdoors and fence gates
+  (iron doors/trapdoors excluded) on the next/forward route node within 2.2 blocks. It faces the block, calls
+  `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem` with a horizontal-faced `BlockHitResult`;
+  upper door halves resolve to the lower half and the interaction cooldown prevents repeats.
 - [x] **F15** Stair/slab support disables sprint. `FollowTraversal.stairJumpAllowed` permits jumping only when
   `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
 - [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch

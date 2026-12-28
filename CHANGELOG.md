@@ -1,5 +1,35 @@
 # CHANGELOG
 
+## Unreleased airborne, ladder and route safety corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` for airborne, non-water targets: scan at
+  most 32 blocks downward for the first collidable support and route to its top. Routing and ladder high-target
+  checks use the resolved goal.
+- Added focused unit coverage for ground projection, ladder timeout/reset, passed-node advancement, all three
+  hand-openable block types, closed-block fallback, and the 3.0-block jump prohibition.
+
+### Düzeltilenler (Fixed)
+- Ladder approach, climb and exit now cancel after 30 ticks without progress, or when no platform can be found,
+  then return control to normal `VanillaPathfinder` routing. Closed wooden trapdoors above the ladder are opened
+  before platform exit.
+- Passed-node advancement requires a following node, a negative `toCurrent · toNext` dot product and full distance
+  `<1.8`. Sprint is suppressed when either of the next two nodes differs in height by more than `0.1`.
+- Stair/drop recovery steers to the next node center with jumping enabled; after 10 stationary recovery ticks it
+  advances an available node or clears the route.
+- Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks, with a
+  main-hand swing and horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. Closed trapdoors
+  and fence gates retain the open-route-first fallback, and the 3.0-block passage guard suppresses jump/sprint and
+  centers movement on the relevant block or route entry.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Existing shoreline/water/NaN handling, narrow
+  passage behavior, recovery, ladder behavior and A1 debug behavior are preserved.
+
+### Doğrulama (Verification)
+- Exact-head validation is provided by PR #8's `build` workflow. CI is compile/unit-test evidence only; GameTest,
+  dedicated-server runtime and in-game validation remain separate.
+
 ## v0.2.1 A-package navigation safety (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
