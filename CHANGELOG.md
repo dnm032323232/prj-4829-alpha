@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## v0.2.1 command + knockback fix (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Unquoted selector ve quoted-name için ayrı JUnit regresyon vakaları eklendi.
+
+### Düzeltilenler (Fixed)
+- Anonim `ArgumentType` kaldırıldı; kayıtlı vanilla string argument ve selector literal sibling dalları
+  ile `@a/@e/@p/@n/@r/@s`, quoted isim ve filtreli öneriler korundu.
+- `CompanionPlayer` vanilla cooldown/i-frame sayacını korur; damage ve `ThrowableItemProjectile`
+  isabetlerinde attacker-directed knockback snapshot'ı tutar. `hurtMarked` temizlendikten sonra
+  `companionTick()` ve `aiStep()` başında kayıtlı velocity tek seferlik `setDeltaMovement` ile restore edilir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings ve client/server ayrımı korunur; loader dependency eklenmedi.
+
+### Doğrulama (Verification)
+- Kod revision `84ebded` Actions run `52203245795` / job `161429697787`: `build pass` (46s);
+  selector regression testleri geçti.
+- In-game login/selector/knockback/i-frame/travel doğrulaması ve ayrı onaylı GameTest hâlâ bekleniyor;
+  Phase 2/Phase 3 functional/runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
