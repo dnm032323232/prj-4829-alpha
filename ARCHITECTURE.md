@@ -52,7 +52,7 @@ com.povrax.aicompanion
 │   ├── AStarMovementCosts.java  # exact 20 TPS cost table + distanceToTicks + clamped goal
 │   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
 │   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
-│   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + any-angle LOS
+│   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + graph-step-only routes
 │   ├── ThetaStarPathfinder.java # async direct <=40-block goals and 24-block segment requests
 │   ├── SprintJumpSimulator.java # tick-based sprint/jump/air-brake simulation
 │   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
@@ -109,7 +109,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule / FollowPathController** — 48-block collision snapshots with vertical radius `12`, asynchronous pending-state exposure and owner rebinding/knockback yielding. `CompanionPathExecutor` owns active routes and node-by-node inputs; Pure Pursuit (`1.15` look-ahead) is only a fallback when the executor does not own a route. A finished executor route no longer triggers an `ownsRoute()` input stop: flow fallback remains available while its replacement is requested. An empty collider-blocked route stops inputs without cancelling the search. `FollowProximityController` retains its 2.5/3.2-block hold, damping and soft yaw.
-- **CompanionPathExecutor / PathExecutorGeometry** — Active `pathIndex` starts at the first route node and never skips to a nearest node. Advancement uses the inclusive `±0.35` center tolerance; `TRAVERSE`, `ASCEND`, `DESCEND` and `PARKOUR` retain their distinct jump, edge-descent and simulator/air-lock policies. `safeToCancel` prevents route resets during unsafe movement. New requests require target movement `>3.5` blocks, companion deviation `>2.5` blocks, or a finished route with target distance beyond `followDistance + 0.35`. On horizontal collision, traverse steers directly to `next.getBottomCenter()` and uses geometry-checked pre-jump decisions instead of forcing the old center alignment.
+- **CompanionPathExecutor / PathExecutorGeometry** — Active `pathIndex` starts at the first route node. Normal advancement uses inclusive `±0.65` center tolerance; `alignStart` and `traverse` target `next`, never backtrack to `current`. Only a non-last grounded `TRAVERSE` node with increasing distance `<1.1` is treated as overshoot and advances `pathIndex`; `ASCEND`, `DESCEND`, `PARKOUR`, pre-jump and air-lock policies remain protected. `safeToCancel` prevents unsafe route resets. New requests require target movement `>3.5` blocks, companion deviation `>2.5` blocks, or a finished route beyond the proximity exit distance `3.2`. Collision fallback steers to `next.getBottomCenter()` with geometry-checked pre-jump decisions.
 - **FollowTraversal** — Water sprint is disabled and no velocity multiplier is added. Higher-target exits inspect `ahead` and `ahead.below()` collision shapes up to `1.25` above or below water, horizontal collision holds jumping, and `BlockTags.CLIMBABLE` climbing plus waterline/elytra decisions are preserved.
 - **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
   `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
@@ -123,7 +123,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
 - **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler ve her voxel için collision Y bounds saklar; async search Level referansı tutmaz. `floorTopY`, unjumpable-wall and body-clearance decisions use only captured collision geometry.
 - **KinodynamicMovementGraph** — 3D standable nodes, collision-aware `floorTopY`/passable checks, the `1.05` unjumpable-wall limit, 1.80-body clearance, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
-- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async search korur. The full 3D target distance `<=40` blocks uses the actual standable `goal` directly; only farther targets select a standable `24`-block segment candidate. LOS samples every `0.25` block with center plus four horizontal corner body checks at a `0.48`-block radius; flat shortcuts require `graph.isStandable` at the center and all four corners, and segment `oy` searches `-6..+6`.
+- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async search korur. Returned routes contain only collision-checked graph steps; `smooth()` and any-angle parent relaxation are disabled. The full 3D target distance `<=40` blocks uses the actual standable `goal` directly; only farther targets select a standable `24`-block segment candidate. The standalone LOS helper samples every `0.25` block with center plus four horizontal corner checks at `0.48` and flat standable validation, but is not used to shortcut routes; segment `oy` searches `-6..+6`.
 - **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
 - **PurePursuitSteering** — `LOOK_AHEAD_BLOCKS = 1.15`, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
 - **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
@@ -206,13 +206,18 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   yalnız model alanını değiştirir. Her iki yol da companion'ın adını ve UUID'sini korur.
 - FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
   owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
-- Aktif `CompanionPathExecutor` rotası Pure Pursuit look-ahead ile node-atlamaz. Bitmiş rota `ownsRoute()`
-  input kilidi oluşturmaz; yeni async rota gelene kadar flow fallback hareketi sürdürür. Async tamamlanan rota,
+- Aktif `CompanionPathExecutor` rotası Pure Pursuit look-ahead ile node-atlamaz; yalnızca onaylanan yakın overshoot
+  koşulunda `pathIndex` ilerler. Bitmiş rota `ownsRoute()` input kilidi oluşturmaz; yeni async rota gelene kadar
+  flow fallback hareketi sürdürür ve yeniden istek proximity exit mesafesi `3.2` üzerinde yapılır. Async tamamlanan rota,
   executor eşikleri ve güvenli iptal kontrolü geçmeden yeni bir istek tarafından değiştirilemez;
   kabul edilmeyen tamamlanma bekletilir. Su, tırmanma, knockback ve air-lock dalları mevcut input
   önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
 
 ## Doğrulama Durumu
+- Graph-only route `2f76cc9`: Actions run `52243548646` / job `161558321208`, build pass (42s).
+- Proximity exit synchronization `5bcf1a0`: Actions run `52243705007` / job `161558812322`, build pass (47s).
+- Corrected node-overshoot revision `1538ba0`: Actions run `52244309232` / job `161560704613`, build pass (36s).
+  The initial `f3cf965` run exposed only a floating-point boundary assertion in the new test; that test value was corrected.
 - Node executor / goal-selection code revision `307c7ce`: Actions run `52237333291` / job `161538568756`,
   gerçek Gradle `build` ve JAR upload başarılı (`build pass`, 47s). In-game node traversal, water surfacing,
   parkour and long-range segment validation remain separate; no runtime completion is claimed from CI alone.

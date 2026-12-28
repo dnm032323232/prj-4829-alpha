@@ -6,11 +6,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Step 6 — Node-indexed executor / goal selection — code CI complete; in-game pending
 - [x] **N14** `CompanionPathExecutor` keeps an active `pathIndex`, starts at the route's first node,
-  never skips directly between nodes, and advances only inside the inclusive `±0.35` node-center tolerance.
-  `TRAVERSE`, `ASCEND`, `DESCEND` and `PARKOUR` have separate input/advancement policies; `safeToCancel`
-  protects airborne jumps, step transitions and the shared air-control lock from route resets. A finished
-  route immediately requests another route when the target is beyond `followDistance + 0.35`; collision
-  fallback steers to `next.getBottomCenter()` and uses geometry-checked pre-jump decisions.
+  uses inclusive `±0.65` node-center tolerance and never steers back to `current` in `alignStart`/`traverse`.
+  Only a non-last grounded `TRAVERSE` node with increasing distance `<1.1` is treated as overshoot and advanced;
+  `ASCEND`, `DESCEND`, `PARKOUR`, pre-jump and air-lock policies remain separate. A finished route requests
+  another route only beyond `FollowProximityController.EXIT_DISTANCE` (`3.2`); collision fallback remains.
 - [x] **N15** `PathExecutorGeometry` owns the pure transition, center-tolerance and route-deviation calculations.
   New route requests are gated by target movement `>3.5` blocks or companion deviation `>2.5` blocks;
   asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
@@ -21,15 +20,20 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   asynchronous search still validates the route and retains `bestSoFar` behavior.
 - [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
   water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
-- [x] **N18** `ThetaStarSearch` uses a `0.48`-block horizontal LOS corner radius; flat samples require
-  `graph.isStandable` at the center and all four corners as well as body clearance.
+- [x] **N18** `ThetaStarSearch` returns only collision-checked movement-graph steps; `smooth()` and any-angle
+  parent relaxation are disabled. Its standalone LOS helper retains a `0.48`-block horizontal corner radius and
+  flat center/corner standable checks, but is not used to splice routes.
 - [x] Focused coverage: `CompanionPathExecutorTest`, `ThetaStarSearchTest` and the updated
-  `ThetaStarPathfinderTest` cover transition classification, tolerance boundaries, strict re-request thresholds,
-  finished-route re-request distance, direct goals, 24-block segments and standable LOS corners.
+  `ThetaStarPathfinderTest` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
+  overshoot predicates, the strict `3.2` finished-route threshold, direct goals, 24-block segments and LOS helpers.
 - [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
 - [x] Corner/route correction CI for commit `9c59a6e`: run `52240177805` / job `161547606268`, build pass (41s), JAR uploaded.
-- [ ] In-game startup, node-by-node traversal, ascent/descent/parkour, water surfacing, route re-request and
-  long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
+- [x] Graph-only route CI for commit `2f76cc9`: run `52243548646` / job `161558321208`, build pass (42s), JAR uploaded.
+- [x] Proximity threshold CI for commit `5bcf1a0`: run `52243705007` / job `161558812322`, build pass (47s), JAR uploaded.
+- [x] Corrected node-overshoot CI for commit `1538ba0`: run `52244309232` / job `161560704613`, build pass (36s), JAR uploaded.
+  The initial `f3cf965` run caught a floating-point boundary assertion in the new test; only that test value was corrected.
+- [ ] In-game startup, graph-only corner traversal, node overshoot, ascent/descent/parkour, water surfacing,
+  route re-request and long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## v0.2.3 universal navigation / movement / debug HUD — code CI complete; in-game pending
 - [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
