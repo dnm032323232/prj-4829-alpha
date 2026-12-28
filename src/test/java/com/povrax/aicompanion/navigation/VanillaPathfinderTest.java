@@ -33,6 +33,14 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void followRangeControlsSearchRegionDistanceAndNodeBudget() {
+        assertEquals(4000, VanillaPathfinder.MAX_VISITED_NODES);
+        assertEquals(40, VanillaPathfinder.regionRadius(32.0F));
+        assertEquals(41, VanillaPathfinder.regionRadius(32.1F));
+        assertEquals(48.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+    }
+
+    @Test
     public void routeSnapshotCopiesMutablePositionsAndCannotBeChanged() {
         BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
         List<BlockPos> source = new ArrayList<>();

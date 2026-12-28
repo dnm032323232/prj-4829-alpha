@@ -22,7 +22,7 @@ import java.util.Set;
 public final class VanillaPathfinder {
     public static final int REFRESH_INTERVAL_TICKS = 15;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
-    private static final int MAX_VISITED_NODES = 2500;
+    static final int MAX_VISITED_NODES = 4000;
     private static final int REACH_RANGE = 1;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
 
@@ -73,11 +73,11 @@ public final class VanillaPathfinder {
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
         float followRange = (float) self.getBlackboard().followRange;
-        int regionRadius = (int) (followRange + REACH_RANGE);
+        int regionRadius = regionRadius(followRange);
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
                 start.offset(regionRadius, regionRadius, regionRadius));
-        Path path = pathFinder.findPath(region, mob, Set.of(goal), followRange, REACH_RANGE,
+        Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
         if (path == null) {
             return List.of();
@@ -87,6 +87,14 @@ public final class VanillaPathfinder {
             nodes.add(path.getNodePos(i).immutable());
         }
         return immutableRoute(nodes);
+    }
+
+    static int regionRadius(float followRange) {
+        return (int) Math.ceil(followRange + 8);
+    }
+
+    static float pathDistance(float followRange) {
+        return followRange * 1.5F;
     }
 
     public List<BlockPos> currentPath() {
