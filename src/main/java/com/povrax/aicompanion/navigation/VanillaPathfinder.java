@@ -11,7 +11,6 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -26,7 +25,7 @@ public final class VanillaPathfinder {
     private static final int REACH_RANGE = 1;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
 
-    private final WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
+    private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
     private ServerLevel proxyLevel;
     private ServerLevel routeLevel;
