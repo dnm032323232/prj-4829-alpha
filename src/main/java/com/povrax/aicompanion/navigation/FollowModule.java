@@ -133,7 +133,6 @@ public class FollowModule implements CompanionModule {
     static boolean shouldInvalidateDirectRoute(boolean wasSafe, boolean isSafe) {
         return wasSafe && !isSafe;
     }
-
     private Vec3 hybridDirection(CompanionPlayer self, ServerPlayer target) {
         if (cacheCooldown-- <= 0 || cache == null) {
             cache = VoxelWorldCache.capture(self.serverLevel(), self.blockPosition(), 18, 8, 18);
@@ -222,7 +221,8 @@ public class FollowModule implements CompanionModule {
         }
     }
 
-    private static void stopInputs(CompanionPlayer self) {
+    private void stopInputs(CompanionPlayer self) {
+        preJump.cancel();
         self.zza = 0.0F;
         self.xxa = 0.0F;
         self.setJumping(false);
