@@ -1,12 +1,13 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -18,19 +19,9 @@ public class FollowModule implements CompanionModule {
     private static final double SPRINT_BEYOND = 4.0;
     private static final boolean SPRINT = true;
     private static final boolean JUMP = true;
-    private static final int CACHE_REFRESH_TICKS = 20;
     private final PreJumpController preJump = new PreJumpController();
-    private final ThetaStarPathfinder pathfinder = new ThetaStarPathfinder();
-    private final PurePursuitSteering steering = new PurePursuitSteering();
-    private final SwarmFlowField swarm = new SwarmFlowField();
-    private VoxelWorldCache cache;
-    private SwarmFlowField.FlowField flow;
-    private int cacheCooldown;
-    private int flowCooldown;
-    private int debugTick;
-    private boolean pathActive;
+    private final FollowPathController paths = new FollowPathController();
     private boolean directRouteWasSafe = true;
-    private List<BlockPos> debugPath = List.of();
 
     @Override
     public int priority() {
@@ -63,7 +54,6 @@ public class FollowModule implements CompanionModule {
         double dz = targetPos.z - selfPos.z;
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         board.lastKnownTargetPos = targetPos;
-        publishDebug(self, target);
         if (preJump.isAirLocked()) {
             preJump.tick(self, null);
             if (preJump.isAirLocked()) {
@@ -103,7 +93,6 @@ public class FollowModule implements CompanionModule {
             directRouteWasSafe = false;
             Vec3 direction = hybridDirection(self, target);
             if (direction.horizontalDistanceSqr() > 1.0E-6) {
-                pathActive = true;
                 moveTarget = selfPos.add(direction);
             } else {
                 Vec3 avoidance = HazardEvaluator.avoidance(self, 0.35);
@@ -111,6 +100,11 @@ public class FollowModule implements CompanionModule {
                     moveTarget = selfPos.add(avoidance);
                 }
             }
+        }
+        if (!paths.hasRoute() && hasBlockedRoute(self, target)) {
+            cancelPath();
+            stopInputs(self);
+            return;
         }
         double moveDx = moveTarget.x - selfPos.x;
         double moveDy = moveTarget.y - selfPos.y;
@@ -140,45 +134,15 @@ public class FollowModule implements CompanionModule {
     static boolean shouldInvalidateDirectRoute(boolean wasSafe, boolean isSafe) {
         return wasSafe && !isSafe;
     }
+
     private Vec3 hybridDirection(CompanionPlayer self, ServerPlayer target) {
-        if (cacheCooldown-- <= 0 || cache == null) {
-            cache = VoxelWorldCache.capture(self.serverLevel(), self.blockPosition(), 18, 8, 18);
-            cacheCooldown = CACHE_REFRESH_TICKS;
-            flow = null;
-            flowCooldown = 0;
-        }
-        long tick = self.serverLevel().getServer().getTickCount();
-        List<BlockPos> path = pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick);
-        debugPath = path;
-        pathActive = true;
-        Vec3 direction = steering.steer(self.position(), path, this::whiskerBlocked);
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
-            flow = swarm.build(cache, target.blockPosition());
-            flowCooldown = CACHE_REFRESH_TICKS;
-        }
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
-            direction = flow.direction(self.blockPosition());
-        }
-        return addSeparation(self, direction);
+        return addSeparation(self, paths.update(self, target));
     }
 
-    private void publishDebug(CompanionPlayer self, ServerPlayer target) {
-        Vec3 eye = self.getEyePosition();
-        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
-                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
-                target.position(), debugPath, eye, eye.add(self.getLookAngle().scale(8.0))));
-        if (debugTick++ % 20 == 0) {
-            CompanionDebugEvents.log("FollowModule", "route=" + debugPath.size()
-                    + " pathActive=" + pathActive);
-        }
-    }
-
-    private boolean whiskerBlocked(Vec3 origin, Vec3 direction, double distance) {
-        if (cache == null) {
-            return true;
-        }
-        BlockPos pos = BlockPos.containing(origin.add(direction.scale(distance)));
-        return !cache.isOpen(pos) || !cache.isOpen(pos.above());
+    private static boolean hasBlockedRoute(CompanionPlayer self, ServerPlayer target) {
+        BlockHitResult hit = self.serverLevel().clip(new ClipContext(self.getEyePosition(),
+                target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
+        return hit.getType() != HitResult.Type.MISS;
     }
 
     private Vec3 addSeparation(CompanionPlayer self, Vec3 direction) {
@@ -201,17 +165,8 @@ public class FollowModule implements CompanionModule {
     }
 
     private void cancelPath() {
-        if (pathActive) {
-            pathfinder.cancel();
-            steering.reset();
-            pathActive = false;
-        }
+        paths.cancel();
         preJump.cancel();
-        flow = null;
-        debugPath = List.of();
-        cache = null;
-        cacheCooldown = 0;
-        flowCooldown = 0;
         directRouteWasSafe = true;
     }
 
@@ -235,5 +190,4 @@ public class FollowModule implements CompanionModule {
         self.setJumping(false);
         self.setSprinting(false);
     }
-
 }
