@@ -16,6 +16,7 @@ com.povrax.aicompanion
 │   ├── CompanionManager.java    # isim/UUID kaydı ve AI pipeline
 │   ├── CompanionLifeCycle.java # hasar/ölüm durumu ve kesin server-tick kaldırımı
 │   ├── CompanionPersistentState.java # companion-only stats/advancements
+│   ├── CompanionDamageController.java # projectile real-hit/i-frame gate and effect suppression
 │   └── CompanionDebugEvents.java # loader-neutral log/frame events; no client imports
 ├── client
 │   ├── AiCompanionClientMod.java # F9 keybinding + AFTER_TRANSLUCENT registration
@@ -63,6 +64,10 @@ com.povrax.aicompanion
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.
 - **CompanionLifeCycle** — Hasar işaretini, ölüm kilidini ve 20 server-tick'lik kaldırım zamanlamasını yönetir.
 - **CompanionPlayer** — `ServerPlayer` alt sınıfı; her AI tick'inde modülleri sırayla çağırır.
+- **CompanionDamageController** — `ThrowableItemProjectile` için önceki i-frame'i sıfır olan başarılı isabeti
+  kabul eder; aktif i-frame projectile çağrısını vanilla etkilerine girmeden reddeder, real hit'te `invulnerableTime=20`,
+  `markCompanionHurt()` ve tek knockback uygular. Non-projectile vanilla `>10` cooldown branch'i değişmez;
+  projectile full-hit `20` sayacı önceki ten-tick davranışıyla aynı kabul edilmez.
 - **CompanionPersistentState** — Companion için kalıcı dosya yazmayan stats/advancement nesneleri üretir.
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
@@ -120,13 +125,15 @@ com.povrax.aicompanion
 - Async skin lookup'ından sonra owner'ın hâlâ canlı olduğu ve ismin hâlâ serbest olduğu yeniden kontrol edilir.
 - Follow yaw'ı vanilla `Entity.calculateViewVector` ile eşleşir: yatay forward `(-sin(yaw), cos(yaw))`,
   hedefe bakış `atan2(-dx, dz)`; pitch `-atan2(dy, horizontalDistance)`.
-- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. `hurt()` entity
-  kaynaklı ana hedef/sweep ve önceki i-frame'i sıfır olan ilk `ThrowableItemProjectile` isabetinde standart
-  knockback uygular; delta movement'ı blackboard'a snapshot'lar. Counter pozitifken `FollowModule` input yazmaz.
+- `CompanionBlackboard` her companion için `knockbackVelocity` ve `knockbackTicks` tutar. `CompanionDamageController`
+  entity kaynaklı ana hedef/sweep ve önceki i-frame'i sıfır olan başarılı ilk `ThrowableItemProjectile` isabetinde
+  standart knockback uygular; delta movement'ı blackboard'a snapshot'lar. Aktif i-frame projectile spam'ı
+  vanilla partial-hit veya custom hit/knockback efekti üretmez. Counter pozitifken `FollowModule` input yazmaz.
   `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel(Vec3.ZERO)` üzerinden friction,
   gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
-  Vanilla cooldown sayacı (`>10` eşiğiyle 10 tick i-frame) korunur; `hurtMarked` temizlendikten sonra
-  `companionTick()`/`aiStep()` başında kayıtlı velocity yalnızca bir kez `setDeltaMovement` ile restore edilir.
+  Non-projectile vanilla cooldown sayacı (`>10` eşiği) korunur; projectile real hit full-hit sayacı `20`'dir.
+  Bu iki değer aynı davranış iddiası değildir. `hurtMarked` temizlendikten sonra `companionTick()`/`aiStep()`
+  başında kayıtlı velocity yalnızca bir kez `setDeltaMovement` ile restore edilir.
 - Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
   destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
   vanilla interruption'ı iptal etmez.
@@ -171,6 +178,9 @@ com.povrax.aicompanion
 - Yerel gerekli komut `gradlew.bat build`; bu sandbox'ta wrapper/Gradle bulunmadığı için çalıştırılamadı.
   Gerçek server GameTest kurulumu kullanıcı tarafından ayrı onayda ertelendi; EULA veya ayrı gametest
   source set eklenmedi.
+- Projectile Step 2 revision `89cf095`: Actions run `52212548130` / job `161459583227` ile gerçek
+  Gradle `build` ve JAR upload başarılı (`build pass`, 42s); policy unit testleri build kapsamındaydı.
+  In-game projectile spam/knockback ve ayrı onaylı GameTest hâlâ bekleniyor.
 - Debug UI/3D revision `0400e87`: Actions run `52212160883` / job `161458352636` ile gerçek
   Gradle `build` ve JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması
   ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.

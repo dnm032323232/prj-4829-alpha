@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## v0.2.1 projectile i-frame fix (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionDamageController` ile `ThrowableItemProjectile` real-hit gate'i ve geçici vanilla effect suppression.
+- Önceki `invulnerableTime == 0` ve başarılı hit koşulunda `invulnerableTime = 20`, `markCompanionHurt()`
+  ve tek attacker-directed knockback; aktif i-frame projectile spam'ında hit/knockback efekti yok.
+- Clear/active i-frame ve successful/failed hit policy için `CompanionDamageControllerTest`.
+
+### Düzeltilenler (Fixed)
+- `super.hurt()` sonrası duplicate projectile knockback ve active-i-frame partial-hit'te hurt marking önlendi.
+- Non-projectile vanilla `>10` cooldown branch'i korundu; projectile `20` full-hit sayacı ayrı belgeledi.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; `CompanionPlayer.java` 142 satır ve client/core ayrımı korundu.
+
+### Doğrulama (Verification)
+- Commit `89cf095`: Actions run `52212548130` / job `161459583227`, gerçek Gradle `build` ve
+  JAR upload başarılı (`build pass`, 42s); policy unit testleri build kapsamındaydı.
+  In-game projectile spam/knockback doğrulaması bekleniyor. GameTest ayrı onayda;
+  runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 debug UI / 3D (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

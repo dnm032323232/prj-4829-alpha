@@ -14,6 +14,18 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] In-game F9, dragging, log, and 3D rendering validation remain separate.
 - [ ] GameTest remains subject to separate user approval; no runtime completion is claimed.
 
+## Step 2 — Projectile hit / i-frame / knockback — implementation; final CI pending
+- [x] **P1** `CompanionDamageController` accepts a `ThrowableItemProjectile` hit only when the prior
+  `invulnerableTime == 0` and vanilla reports a successful hit; active-i-frame projectile calls return before vanilla effects.
+- [x] **P2** A real projectile hit sets `invulnerableTime = 20`, calls `markCompanionHurt()`, and applies one
+  attacker-directed knockback; temporary suppression prevents duplicate vanilla hit/knockback effects.
+- [x] **P3** Non-projectile vanilla `> 10` cooldown behavior is unchanged. The projectile full-hit value `20`
+  is recorded separately and is not claimed to be identical to the earlier ten-tick cooldown behavior.
+- [x] **P4** `CompanionDamageControllerTest` covers clear/active i-frame and successful/failed hit policy;
+  `CompanionPlayer.java` remains 142 lines.
+- [x] Final Gradle/CI build for commit `89cf095`: run `52212548130` / job `161459583227`, `build pass` (42s), JAR uploaded.
+- [ ] In-game projectile spam/knockback validation remains separate; no runtime completion is claimed.
+
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
 - [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
 - [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)
