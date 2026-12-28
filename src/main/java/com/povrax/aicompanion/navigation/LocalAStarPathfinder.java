@@ -115,6 +115,8 @@ public final class LocalAStarPathfinder {
         Set<BlockPos> solid = new HashSet<>();
         Set<BlockPos> hazards = new HashSet<>();
         Set<BlockPos> water = new HashSet<>();
+        Set<BlockPos> climbable = new HashSet<>();
+        Set<BlockPos> magma = new HashSet<>();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
@@ -130,6 +132,12 @@ public final class LocalAStarPathfinder {
                     if (state.is(Blocks.WATER)) {
                         water.add(pos);
                     }
+                    if (state.is(Blocks.LADDER) || state.is(Blocks.VINE)) {
+                        climbable.add(pos);
+                    }
+                    if (state.is(Blocks.MAGMA_BLOCK)) {
+                        magma.add(pos);
+                    }
                     if (!state.getCollisionShape(level, pos).isEmpty()) {
                         solid.add(pos);
                     }
@@ -137,21 +145,21 @@ public final class LocalAStarPathfinder {
             }
         }
         return new AStarMovementCosts.Snapshot(Set.copyOf(loaded), Set.copyOf(solid),
-                Set.copyOf(hazards), Set.copyOf(water));
+                Set.copyOf(hazards), Set.copyOf(water), Set.copyOf(climbable), Set.copyOf(magma));
     }
 
     private static List<BlockPos> search(AStarMovementCosts.Snapshot snapshot, BlockPos start, BlockPos goal) {
         if (!snapshot.loaded().contains(start) || !snapshot.loaded().contains(goal)) {
             return List.of();
         }
-        PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingInt(Node::f));
-        Map<BlockPos, Integer> costs = new HashMap<>();
+        PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f));
+        Map<BlockPos, Double> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
         Set<BlockPos> closed = new HashSet<>();
-        Node best = new Node(start, AStarMovementCosts.heuristic(start, goal), 0);
+        Node best = new Node(start, AStarMovementCosts.heuristic(start, goal), 0.0);
         open.add(best);
-        costs.put(start, 0);
-        int bestHeuristic = best.f();
+        costs.put(start, 0.0);
+        double bestHeuristic = best.f();
         int expanded = 0;
         while (!open.isEmpty() && expanded < MAX_NODES) {
             Node current = open.poll();
@@ -161,7 +169,7 @@ public final class LocalAStarPathfinder {
             if (current.pos().equals(goal)) {
                 return reconstruct(parents, start, goal);
             }
-            int heuristic = AStarMovementCosts.heuristic(current.pos(), goal);
+            double heuristic = AStarMovementCosts.heuristic(current.pos(), goal);
             if (heuristic < bestHeuristic) {
                 best = current;
                 bestHeuristic = heuristic;
@@ -171,8 +179,8 @@ public final class LocalAStarPathfinder {
                 if (closed.contains(next)) {
                     continue;
                 }
-                int newCost = current.g() + AStarMovementCosts.cost(current.pos(), next);
-                if (newCost >= costs.getOrDefault(next, Integer.MAX_VALUE)) {
+                double newCost = current.g() + AStarMovementCosts.cost(snapshot, current.pos(), next);
+                if (newCost >= costs.getOrDefault(next, Double.MAX_VALUE)) {
                     continue;
                 }
                 costs.put(next, newCost);
@@ -204,7 +212,7 @@ public final class LocalAStarPathfinder {
         return dx * dx + dz * dz;
     }
 
-    private record Node(BlockPos pos, int f, int g) {
+    private record Node(BlockPos pos, double f, double g) {
     }
 
     private record PathResult(long id, List<BlockPos> path) {
