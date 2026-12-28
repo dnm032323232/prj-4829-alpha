@@ -15,35 +15,81 @@ public final class FollowPathController {
     private final ThetaStarPathfinder pathfinder = new ThetaStarPathfinder();
     private final PurePursuitSteering steering = new PurePursuitSteering();
     private final SwarmFlowField swarm = new SwarmFlowField();
+    private final CompanionPathExecutor executor = new CompanionPathExecutor();
     private VoxelWorldCache cache;
     private SwarmFlowField.FlowField flow;
     private int cacheCooldown;
     private int flowCooldown;
     private int debugTick;
     private boolean pathActive;
+    private boolean executorActive;
+    private long acceptedSerial = -1;
     private List<BlockPos> debugPath = List.of();
 
     /** Update the asynchronous route and return the current horizontal steering direction. */
     public Vec3 update(CompanionPlayer self, ServerPlayer target) {
         refreshCache(self);
         long tick = self.serverLevel().getServer().getTickCount();
-        List<BlockPos> path = pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick);
-        debugPath = path;
-        pathActive = true;
-        Vec3 direction = steering.steer(self.position(), path, this::whiskerBlocked);
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
-            flow = swarm.build(cache, target.blockPosition());
-            flowCooldown = CACHE_REFRESH_TICKS;
+        pathfinder.poll();
+        if (executor.needsNewPath(self, target)) {
+            pathfinder.update(cache, self.blockPosition(), target.blockPosition(), tick, true);
         }
-        if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
-            direction = flow.direction(self.blockPosition());
+        acceptCompletedPath(self, target);
+        debugPath = executor.hasRoute() ? executor.path() : pathfinder.currentPath();
+        executorActive = executor.hasPath();
+        pathActive = executorActive;
+        if (executorActive) {
+            Vec3 direction = executor.execute(self, target);
+            publishDebug(self, target);
+            return direction;
+        }
+        Vec3 direction = Vec3.ZERO;
+        if (!executor.hasRoute()) {
+            direction = steering.steer(self.position(), pathfinder.currentPath(), this::whiskerBlocked);
+            if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
+                flow = swarm.build(cache, target.blockPosition());
+                flowCooldown = CACHE_REFRESH_TICKS;
+            }
+            if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
+                direction = flow.direction(self.blockPosition());
+            }
         }
         publishDebug(self, target);
         return direction;
     }
 
+    private void acceptCompletedPath(CompanionPlayer self, ServerPlayer target) {
+        long serial = pathfinder.completedSerial();
+        if (serial < 0 || serial != pathfinder.requestSerial() || serial == acceptedSerial
+                || pathfinder.isPending() || !executor.needsNewPath(self, target)) {
+            return;
+        }
+        List<BlockPos> path = pathfinder.currentPath();
+        BlockPos requestedTarget = pathfinder.requestedTarget();
+        BlockPos requestedGoal = pathfinder.requestedGoal();
+        if (requestedTarget == null || requestedGoal == null || path.isEmpty()
+                || !target.blockPosition().equals(requestedTarget)
+                || !path.get(path.size() - 1).equals(requestedGoal)) {
+            return;
+        }
+        if (executor.setPath(self, path, target)) {
+            acceptedSerial = serial;
+            steering.reset();
+            flow = null;
+            flowCooldown = 0;
+        }
+    }
+
     public boolean hasRoute() {
-        return !debugPath.isEmpty();
+        return executor.hasRoute() || !debugPath.isEmpty();
+    }
+
+    public boolean ownsRoute() {
+        return executor.hasRoute();
+    }
+
+    public boolean isExecuting() {
+        return executorActive;
     }
 
     public boolean isSearching() {
@@ -67,9 +113,16 @@ public final class FollowPathController {
         return nearest + 1 < debugPath.size() ? debugPath.get(nearest + 1) : null;
     }
 
-    public void cancel() {
+    public void cancel(CompanionPlayer self) {
+        if (!executor.cancel(self)) {
+            executorActive = executor.hasPath();
+            pathActive = executorActive;
+            return;
+        }
         pathfinder.cancel();
         steering.reset();
+        acceptedSerial = -1;
+        executorActive = false;
         pathActive = false;
         flow = null;
         debugPath = List.of();
