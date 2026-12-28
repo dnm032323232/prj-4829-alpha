@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -168,9 +169,9 @@ public final class DebugWorldRenderer {
         static RenderState capture() {
             return new RenderState(GL11.glGetBoolean(GL11.GL_DEPTH_TEST),
                     GL11.glGetBoolean(GL11.GL_BLEND), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK),
-                    RenderSystem.getShaderLineWidth(), GL11.glGetInteger(GL11.GL_BLEND_SRC_RGB),
-                    GL11.glGetInteger(GL11.GL_BLEND_DST_RGB), GL11.glGetInteger(GL11.GL_BLEND_SRC_ALPHA),
-                    GL11.glGetInteger(GL11.GL_BLEND_DST_ALPHA));
+                    RenderSystem.getShaderLineWidth(), GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB),
+                    GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),
+                    GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA));
         }
 
         void restore() {
