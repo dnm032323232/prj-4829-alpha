@@ -38,6 +38,18 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   `build pass` (35s), JAR uploaded.
 - [ ] In-game fall-damage validation remains separate; GameTest needs separate approval.
 
+## Step 4 — Real slim/wide model sync — code CI complete; runtime pending
+- [x] **S1** `CompanionModelPreference` carries an unsigned `aicompanion:slim` profile property through
+  the existing PlayerInfo update; the Mojang `textures` value and signature are never rewritten.
+- [x] **S2** `CompanionPlayer.slimModel` is initialized from the profile and updated by `changemodel`;
+  `changeskin` reads the source model metadata without modifying its texture property.
+- [x] **S3** Client-only `client/mixin/PlayerInfoMixin` changes only `PlayerSkin.Model` to SLIM/WIDE and
+  preserves texture, cape, elytra and secure records; the mixin is registered in the client mixin section.
+- [x] **S4** `CompanionModelPreferenceTest` covers signed-texture preservation and read-only metadata parsing.
+- [x] Step 4 code CI for commit `62fde5e`: run `52214172730` / job `161464794186`, `build pass` (43s), JAR uploaded.
+- [ ] In-game slim/wide, signed-texture and client mixin application validation remains separate;
+  GameTest needs separate approval.
+
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
 - [x] **T1** Proje iskelesi: `gradle.properties`, `settings.gradle`, `build.gradle`, `fabric.mod.json`, `AiCompanionMod`
 - [x] **T2** `CompanionModule` arayüzü + `CompanionBlackboard` (ortak durum)

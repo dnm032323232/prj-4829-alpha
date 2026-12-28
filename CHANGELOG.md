@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## v0.2.1 slim/wide model sync (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `CompanionModelPreference` ile companion-only `aicompanion:slim` profil tercihi ve `slimModel` state'i.
+- Client-only `PlayerInfoMixin`: yalnız `PlayerSkin.Model` değerini SLIM/WIDE yapar; texture, cape,
+  elytra ve secure kayıtlarını korur.
+- Signed-texture preservation ve read-only metadata parsing için `CompanionModelPreferenceTest`.
+
+### Düzeltilenler (Fixed)
+- `changemodel` artık Mojang imzalı `textures` property'sinin `value` ve `signature` verisini
+  decode/re-encode veya yeniden yazmaz; model tercihi mevcut PlayerInfo update ile senkronize edilir.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, resmi Mojang mappings; client mixin'i `client` mixin bölümünde kayıtlıdır.
+
+### Doğrulama (Verification)
+- Step 4 code commit `62fde5e`: Actions run `52214172730` / job `161464794186`, gerçek Gradle `build`
+  ve JAR upload başarılı (`build pass`, 43s). In-game skin/model ve mixin application doğrulaması
+  bekleniyor; runtime tamamlama iddiası yapılmıyor.
+
 ## v0.2.1 server fall damage (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
