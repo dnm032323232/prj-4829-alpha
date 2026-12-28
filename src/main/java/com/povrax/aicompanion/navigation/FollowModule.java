@@ -218,7 +218,7 @@ public class FollowModule implements CompanionModule {
         self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint);
     }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
-        self.setYRot(board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
+        FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
     private static void face(CompanionPlayer self, Vec3 delta) {
         double horizontal = Math.hypot(delta.x, delta.z);

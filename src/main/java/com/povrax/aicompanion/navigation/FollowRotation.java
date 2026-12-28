@@ -38,6 +38,21 @@ final class FollowRotation {
         self.setXRot(softPitch(self.getXRot(), dy, horizontal));
     }
 
+    /** Keep the locked air-control body yaw while allowing the head to track the player. */
+    static void faceAirControl(CompanionPlayer self, float bodyYaw) {
+        self.setYRot(bodyYaw);
+        self.yBodyRot = bodyYaw;
+        ServerPlayer target = self.getBlackboard().followTarget;
+        if (target == null) {
+            return;
+        }
+        Vec3 look = target.getEyePosition().subtract(self.getEyePosition());
+        double horizontal = Math.hypot(look.x, look.z);
+        float desiredYaw = horizontal > 1.0E-6 ? yaw(look.x, look.z) : bodyYaw;
+        self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredYaw, HEAD_TURN_STEP);
+        self.setXRot(softPitch(self.getXRot(), look.y, horizontal));
+    }
+
     static float headYaw(float currentHeadYaw, float bodyYaw, float desiredYaw, float step) {
         float relativeDesired = clampDeg(wrapDeg(desiredYaw - bodyYaw), HEAD_YAW_LIMIT);
         float boundedDesired = wrapDeg(bodyYaw + relativeDesired);
