@@ -96,7 +96,13 @@ public class FollowModule implements CompanionModule {
         face(self, direction);
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
-        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill && !narrow && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
+        double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
+        boolean collisionJump = FollowTraversal.canJumpCollision(self, next, direction);
+        boolean risingAhead = FollowTraversal.hasRisingNode(route, nodeIndex, self.position(), self.getY());
+        boolean jump = (FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
+                targetHorizontal, board.followDistance, self.onGround(), collisionJump) || risingAhead)
+                && !edgeGuard && !downhill && !narrow && !lowCeiling
+                && (collisionJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
             if (shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab)) {
                 recoverForward(self, next);
@@ -110,8 +116,9 @@ public class FollowModule implements CompanionModule {
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
-        double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision, next.getY() - self.getY())
+        boolean sprint = !FollowTraversal.isNearTarget(targetHorizontal, board.followDistance)
+                && shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
+                        next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
                 && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
         walk(self, jump, sprint);
@@ -223,7 +230,11 @@ public class FollowModule implements CompanionModule {
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 || horizontalDistance <= PRE_JUMP_DISTANCE; }
     static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
                                 boolean horizontalCollision, double verticalDifference) {
-        return horizontalDistance > SPRINT_BEYOND && onGround && !inWater && !horizontalCollision
+        return shouldSprint(horizontalDistance, onGround, inWater, horizontalCollision, verticalDifference, SPRINT_BEYOND);
+    }
+    static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
+                                boolean horizontalCollision, double verticalDifference, double threshold) {
+        return horizontalDistance > threshold && onGround && !inWater && !horizontalCollision
                 && Math.abs(verticalDifference) <= 0.1;
     }
     private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) { return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected() && target.serverLevel() == self.serverLevel(); }

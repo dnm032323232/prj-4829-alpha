@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.List;
+
 /** Server-side water, climbing and elytra decisions used by the follow module. */
 public final class FollowTraversal {
     public static final double WATERLINE_DEPTH = 0.15;
@@ -125,6 +127,52 @@ public final class FollowTraversal {
     }
 
     static final double NARROW_PASSAGE_DISTANCE = FollowNarrowPassage.DISTANCE;
+    static final double NEAR_TARGET_MARGIN = 2.5;
+    static final double MAX_STEP_HEIGHT = 1.25;
+
+    /** Unknown distances use the conservative near-player policy instead of auto-sprint jumping. */
+    static boolean isNearTarget(double targetHorizontal, double followDistance) {
+        return !Double.isFinite(targetHorizontal) || !Double.isFinite(followDistance)
+                || targetHorizontal <= followDistance + NEAR_TARGET_MARGIN;
+    }
+
+    static boolean shouldJump(double selfY, double nextY, double horizontalDistance,
+                              double targetHorizontal, double followDistance, boolean grounded,
+                              boolean collisionJump) {
+        if (!isNearTarget(targetHorizontal, followDistance)) {
+            return nextY > selfY + 0.1 || Double.isFinite(horizontalDistance)
+                    && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);
+        }
+        return nextY > selfY + 0.1 || collisionJump;
+    }
+
+    static boolean hasRisingNode(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
+        if (nodeIndex < 0) return false;
+        for (int index = nodeIndex; index <= nodeIndex + 1 && index < route.size(); index++) {
+            BlockPos node = route.get(index);
+            if (node.getY() > selfY + 0.1
+                    && node.getBottomCenter().subtract(selfPos).horizontalDistance() <= 1.5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean isJumpableStepHeight(double selfY, double topY) {
+        return Double.isFinite(topY) && topY > selfY + 0.1 && topY <= selfY + MAX_STEP_HEIGHT;
+    }
+
+    static boolean canJumpCollision(CompanionPlayer self, BlockPos next, Vec3 direction) {
+        if (!self.horizontalCollision) return false;
+        ServerLevel level = self.serverLevel();
+        BlockPos front = FollowDoorController.front(self.blockPosition(), next, direction);
+        if (!level.isLoaded(front)) return false;
+        VoxelShape shape = level.getBlockState(front).getCollisionShape(level, front);
+        if (shape.isEmpty()) return false;
+        double top = front.getY() + shape.max(Direction.Axis.Y);
+        return isJumpableStepHeight(self.getY(), top)
+                && !hasCollision(level, front.above()) && !hasCollision(level, front.above(2));
+    }
 
     static boolean hasLowCeiling(ServerLevel level, BlockPos pos) {
         return hasCollision(level, pos.above(2));
