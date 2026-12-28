@@ -15,4 +15,11 @@ public class FollowModuleTest {
         assertFalse(FollowModule.shouldSprint(5.0, false, false, true));
         assertFalse(FollowModule.shouldSprint(5.0, true, false, false));
     }
+
+    @Test
+    public void unsafeTransitionInvalidatesOnlyThePreviouslyValidRoute() {
+        assertTrue(FollowModule.shouldInvalidateDirectRoute(true, false));
+        assertFalse(FollowModule.shouldInvalidateDirectRoute(false, false));
+        assertFalse(FollowModule.shouldInvalidateDirectRoute(true, true));
+    }
 }
