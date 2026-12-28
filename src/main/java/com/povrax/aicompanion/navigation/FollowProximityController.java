@@ -23,10 +23,6 @@ public final class FollowProximityController {
         holding = false;
     }
 
-    static boolean nextHold(boolean current, double horizontal, double dy) {
-        return nextHold(current, horizontal, dy, 2.5);
-    }
-
     static boolean nextHold(boolean current, double horizontal, double dy, double followDistance) {
         double enterDistance = Math.max(1.2, followDistance);
         double exitDistance = enterDistance + 0.7;

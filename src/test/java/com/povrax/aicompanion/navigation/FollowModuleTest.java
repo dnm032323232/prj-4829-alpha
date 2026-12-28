@@ -44,12 +44,14 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void closeRangeHoldHasSeparateEnterAndExitDistances() {
-        assertTrue(FollowProximityController.nextHold(false, 2.5, 1.0));
-        assertFalse(FollowProximityController.nextHold(false, 2.5, 1.01));
-        assertFalse(FollowProximityController.nextHold(false, 2.6, 0.0));
-        assertTrue(FollowProximityController.nextHold(true, 3.2, 0.0));
-        assertFalse(FollowProximityController.nextHold(true, 3.21, 0.0));
+    public void closeRangeHoldUsesConfiguredDistanceAndHysteresis() {
+        assertTrue(FollowProximityController.nextHold(false, 3.0, 1.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.01, 0.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.0, 1.01, 3.0));
+        assertTrue(FollowProximityController.nextHold(true, 3.7, 0.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(true, 3.71, 0.0, 3.0));
+        assertTrue(FollowProximityController.nextHold(false, 1.2, 0.0, 0.5));
+        assertFalse(FollowProximityController.nextHold(false, 1.21, 0.0, 0.5));
         assertTrue(FollowRotation.CLOSE_RANGE_YAW_STEP == 18.0F);
     }
 
