@@ -59,12 +59,13 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   destination+dir feet/head safety, wall penalty and unsafe-route invalidation.
 - [x] **N4** `SprintJumpSimulator` implements the supplied physics constants, three speed margins,
   unsafe-bonk/fall checks, `throttle = -1` air braking and one/two-tick run-up simulation.
+  `PreJumpController` consumes safe results and cancels pending run-up on route/input stop.
 - [x] **N5** `FollowModule`/`FollowTraversal` use fixed water sprint+jump inputs, `WATERLINE_DEPTH = 0.15`,
   `horizontalSpeed * 5.0` early turns and chest-slot usable elytra gliding for distant open-sky targets.
 - [x] Unit coverage: `AStarMovementCostsTest`, `ThetaStarSearchTest`, `KinodynamicMovementGraphTest`,
   `PreJumpControllerTest`, `SprintJumpSimulatorTest`, `FollowModuleTest` and `FollowTraversalTest`.
-- [x] Source CI for commit `e69fda6`: run `52216461460` / job `161472095312`, `build pass` (38s), JAR uploaded.
-- [ ] In-game navigation, water, parkour, simulator integration and elytra validation remains separate;
+- [x] Source CI for commit `88d866e`: run `52216903108` / job `161473518975`, `build pass` (48s), JAR uploaded.
+- [ ] In-game navigation, water, parkour, simulator behavior and elytra validation remains separate;
   GameTest needs separate approval. No runtime completion is claimed from CI alone.
 
 ## Milestone 1 — Spawn + Pasif Takip (MVP)  🟡 KAYNAK KONTROLÜ GEÇTİ; GERÇEK BUILD/RUNTIME BEKLENİYOR
