@@ -96,19 +96,20 @@ public class FollowModule implements CompanionModule {
         BlockPos next = route.get(nodeIndex);
         boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition())
                 || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
-        BlockPos steeringTarget = lowCeiling ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition())
+                || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
+        BlockPos steeringTarget = (lowCeiling || stairOrSlab) ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
-        Vec3 direction = steeringDirection(next, self.position(), lowCeiling, FollowSteering.separated(self, delta));
+        Vec3 direction = steeringDirection(next, self.position(), lowCeiling || stairOrSlab,
+                FollowSteering.separated(self, delta));
         boolean sharpTurn = horizontal > 0.1
                 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
         boolean edgeGuard = next.getY() <= self.getY() + 0.1
                 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
-        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition())
-                || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
         boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill
                 && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
         if (recoveryTicks > 0) {
@@ -135,9 +136,7 @@ public class FollowModule implements CompanionModule {
         updateStuck(self);
     }
 
-    static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean lowCeiling, Vec3 direction) {
-        return lowCeiling ? next.getBottomCenter().subtract(selfPos) : direction;
-    }
+    static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean centerNode, Vec3 direction) { return centerNode ? next.getBottomCenter().subtract(selfPos) : direction; }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) { waterInput(self, direction, waterExit, surface, false); }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
         boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
