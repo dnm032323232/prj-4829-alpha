@@ -43,7 +43,7 @@ final class FollowSteering {
     }
 
     /** Sample the entity box along the direct segment, including the destination. */
-    private static boolean clearLine(CompanionPlayer self, Vec3 target) {
+    static boolean clearLine(CompanionPlayer self, Vec3 target) {
         ServerLevel level = self.serverLevel();
         Vec3 from = self.position();
         Vec3 delta = target.subtract(from);
