@@ -64,6 +64,14 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] In-game spawn/follow/water/knockback/pathfinding/target/skin/model doğrulaması bekleniyor.
 - [ ] GameTest kurulumu ayrı onayda; EULA veya GameTest source set/registration eklenmedi.
 
+## v0.2.1 command + knockback fix — kod ve CI tamam; runtime bekleniyor
+- [x] `CompanionTargets`: anonymous `ArgumentType` kaldırıldı; kayıtlı vanilla string argument ve selector tablosu/çözümü korundu.
+- [x] `CompanionCommand`: tırnaksız `@a/@e/@p/@n/@r/@s` için selector literal'ları target argument'ın sibling'i; quoted isim ve filtreli öneriler korundu.
+- [x] Selector regression testleri ayrıldı; quoted-name ve unquoted selector parse coverage eklendi.
+- [x] `CompanionPlayer`: vanilla cooldown/i-frame korundu; damage/projectile attacker-directed knockback snapshot'ı ve `hurtMarked` temizlenince tek seferlik delta restore eklendi.
+- [x] Actions run `52203245795` / job `161429697787`: `build pass` (46s), selector regression testleri dahil.
+- [ ] In-game login/selector/knockback/i-frame/travel doğrulaması bekleniyor; GameTest ayrı onayda.
+
 ## Phase 3 — Hibrit Baritone + Theta* 3D Voxel Pathfinding (kod ve CI)
 - [x] `VoxelWorldCache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
 - [x] `KinodynamicMovementGraph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.

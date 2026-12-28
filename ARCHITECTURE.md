@@ -37,7 +37,7 @@ com.povrax.aicompanion
 │   └── BoidsSeparation.java     # 0.8-block horizontal swarm separation
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
-│   └── CompanionTargets.java    # özel selector argument + filtreli öneriler + ownership filtreleri
+│   └── CompanionTargets.java    # kayıtlı string target + selector çözümü + filtreli öneriler
 └── mixin
     ├── PlayerListMixin.java     # global PlayerList stats/advancement kayıtlarını atlar
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
@@ -67,8 +67,8 @@ com.povrax.aicompanion
 - **PurePursuitSteering** — Path lookahead, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
 - **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
-- **CompanionTargets** — Özel `ArgumentType<String>` ile tırnaksız `@a/@e/@p/@n/@r/@s` ve quoted isim çözümü yapar; canlı companion'ları `CompanionManager.INSTANCE.all()` üzerinden owner UUID veya `hasPermission(2)` ile filtreler.
-- **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar.
+- **CompanionTargets** — Anonim `ArgumentType` yerine kayıtlı `StringArgumentType.string()` girdisi ve selector tablosuyla tırnaksız `@a/@e/@p/@n/@r/@s`, quoted isim ve ownership/permission filtreli çözüm/öneri sağlar.
+- **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar; selector literal'ları target argument'ın sibling'idir.
 
 ## Önemli Tasarım Kararları
 - Companion global **`PlayerList.players` / `playersByUUID`'a eklenmez**. `ServerLevel.addNewPlayer(...)`
@@ -112,6 +112,8 @@ com.povrax.aicompanion
   knockback uygular; delta movement'ı blackboard'a snapshot'lar. Counter pozitifken `FollowModule` input yazmaz.
   `travel()` yalnızca AI input vektörünü sıfırlar ve vanilla `super.travel(Vec3.ZERO)` üzerinden friction,
   gravity, collision ve wall sliding'i çalıştırır; knockback delta'sını her tick yeniden uygulamaz.
+  Vanilla cooldown sayacı (`>10` eşiğiyle 10 tick i-frame) korunur; `hurtMarked` temizlendikten sonra
+  `companionTick()`/`aiStep()` başında kayıtlı velocity yalnızca bir kez `setDeltaMovement` ile restore edilir.
 - Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
   destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
   vanilla interruption'ı iptal etmez.
@@ -124,10 +126,11 @@ com.povrax.aicompanion
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar özel `targetArgument()`
-  ve canlı companion adı/seçici önerileri kullanır. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını,
-  `@r` rastgele birini, `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme
-  işlemleri owner UUID'si veya `source.hasPermission(2)` kontrolünden geçer.
+  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar kayıtlı string
+  argument ve canlı companion adı/seçici önerileri kullanır; unquoted selector'lar sibling literal
+  dallarıyla parse edilir. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını, `@r` rastgele birini,
+  `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme işlemleri owner UUID'si
+  veya `source.hasPermission(2)` kontrolünden geçer.
 - `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; `changemodel` mevcut
   texture JSON'ındaki model metadata'sını wide/slim olarak değiştirir. Her iki yol da companion'ın
   adını ve UUID'sini korur; appearance refresh PlayerInfo remove/update ve entity re-tracking kullanır.
@@ -146,6 +149,9 @@ com.povrax.aicompanion
   `aicompanion.mixins.json` ve `fabric.mod.json` mixin config'i içerir.
 - v0.2.1 follow-up 1. fazın tamamı Actions run `52187841081` / job `161380299792` ile `build pass` (39s)
   aldı; in-game selector/knockback/model/sprint doğrulaması bekleniyor.
+- Güncel command/knockback revision Actions run `52203245795` / job `161429697787` ile `build pass` (46s)
+  aldı; selector regression testleri geçti. In-game login/selector/knockback/i-frame/travel doğrulaması
+  ve ayrı onaylı GameTest hâlâ bekleniyor.
 - PR #4 HEAD `60a9b0f` için GitHub Actions run `52172236837` gerçek Gradle build ve JAR upload ile başarılıydı
   (48s). Artifact `aicompanion-mod`, ID `18001281273`, 58.937 bayttır. In-game ve GameTest doğrulaması bekleniyor.
 - PR #5 code revision `24c4093` için Actions run `52176236328` / job `161342807027`: Gradle `build` ve JAR upload başarılı (`build pass`, 33s).
