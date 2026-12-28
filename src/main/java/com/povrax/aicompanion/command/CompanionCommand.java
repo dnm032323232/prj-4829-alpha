@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.povrax.aicompanion.core.CompanionBlackboard;
@@ -35,21 +36,27 @@ public final class CompanionCommand {
                                     return 1;
                                 })))
                 .then(Commands.literal("list").executes(CompanionCommand::list))
-                .then(Commands.literal("followdistance")
-                        .executes(ctx -> followingOwner(ctx, false, null))
-                        .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
-                                .executes(ctx -> followingOwner(ctx, false,
-                                        DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(followingTargets(false)))
-                .then(Commands.literal("followrange")
-                        .executes(ctx -> followingOwner(ctx, true, null))
-                        .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
-                                .executes(ctx -> followingOwner(ctx, true,
-                                        DoubleArgumentType.getDouble(ctx, "value"))))
-                        .then(followingTargets(true)))
-                .then(Commands.literal("changeskin").then(skinTargets()))
-                .then(Commands.literal("changemodel").then(modelTargets()))
-                .then(Commands.literal("kill").then(killTargets())));
+                .then(followingCommand(false))
+                .then(followingCommand(true))
+                .then(targetedCommand("changeskin"))
+                .then(targetedCommand("changemodel"))
+                .then(targetedCommand("kill")));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> followingCommand(boolean range) {
+        String command = range ? "followrange" : "followdistance";
+        LiteralArgumentBuilder<CommandSourceStack> literal = Commands.literal(command)
+                .executes(ctx -> followingOwner(ctx, range, null))
+                .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
+                        .executes(ctx -> followingOwner(ctx, range, DoubleArgumentType.getDouble(ctx, "value"))));
+        addTargetArguments(literal, command);
+        return literal;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> targetedCommand(String command) {
+        LiteralArgumentBuilder<CommandSourceStack> literal = Commands.literal(command);
+        addTargetArguments(literal, command);
+        return literal;
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> target() {
@@ -57,55 +64,43 @@ public final class CompanionCommand {
                 .suggests(CompanionTargets.suggestions());
     }
 
-    private static ArgumentBuilder<CommandSourceStack, ?> followingTargets(boolean range) {
+    private static void addTargetArguments(LiteralArgumentBuilder<CommandSourceStack> literal, String command) {
         ArgumentBuilder<CommandSourceStack, ?> target = target();
-        target.then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
-                .executes(ctx -> followingTargets(ctx, range,
-                        DoubleArgumentType.getDouble(ctx, "value"), null)));
-        addSelectors(target, selector -> Commands.literal(selector)
-                .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
-                        .executes(ctx -> followingTargets(ctx, range,
-                                DoubleArgumentType.getDouble(ctx, "value"), selector))));
-        return target;
-    }
-
-    private static ArgumentBuilder<CommandSourceStack, ?> skinTargets() {
-        ArgumentBuilder<CommandSourceStack, ?> target = target();
-        target.then(Commands.argument("player", StringArgumentType.word())
-                .executes(CompanionCommand::changeSkin));
-        addSelectors(target, selector -> Commands.literal(selector)
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .executes(ctx -> changeSkin(ctx, selector))));
-        return target;
-    }
-
-    private static ArgumentBuilder<CommandSourceStack, ?> modelTargets() {
-        ArgumentBuilder<CommandSourceStack, ?> target = target();
-        target.then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false, null)))
-                .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true, null)));
-        addSelectors(target, selector -> Commands.literal(selector)
-                .then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false, selector)))
-                .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true, selector))));
-        return target;
-    }
-
-    private static ArgumentBuilder<CommandSourceStack, ?> killTargets() {
-        ArgumentBuilder<CommandSourceStack, ?> target = target();
-        target.executes(CompanionCommand::kill);
-        addSelectors(target, selector -> Commands.literal(selector)
-                .executes(ctx -> kill(ctx, selector)));
-        return target;
-    }
-
-    private static void addSelectors(ArgumentBuilder<CommandSourceStack, ?> target, SelectorBranch factory) {
+        boolean kill = command.equals("kill");
+        boolean model = command.equals("changemodel");
+        boolean follow = command.startsWith("follow");
+        if (kill) {
+            target.executes(CompanionCommand::kill);
+        } else if (model) {
+            target.then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false, null)))
+                    .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true, null)));
+        } else if (follow) {
+            target.then(followValue(command.equals("followrange"), null));
+        } else {
+            target.then(Commands.argument("player", StringArgumentType.word())
+                    .executes(CompanionCommand::changeSkin));
+        }
+        literal.then(target);
         for (String selector : CompanionTargets.selectors()) {
-            target.then(factory.create(selector));
+            LiteralArgumentBuilder<CommandSourceStack> branch = Commands.literal(selector);
+            if (kill) {
+                branch.executes(ctx -> kill(ctx, selector));
+            } else if (model) {
+                branch.then(Commands.literal("wide").executes(ctx -> changeModel(ctx, false, selector)))
+                        .then(Commands.literal("slim").executes(ctx -> changeModel(ctx, true, selector)));
+            } else if (follow) {
+                branch.then(followValue(command.equals("followrange"), selector));
+            } else {
+                branch.then(Commands.argument("player", StringArgumentType.word())
+                        .executes(ctx -> changeSkin(ctx, selector)));
+            }
+            literal.then(branch);
         }
     }
 
-    @FunctionalInterface
-    private interface SelectorBranch {
-        ArgumentBuilder<CommandSourceStack, ?> create(String selector);
+    private static ArgumentBuilder<CommandSourceStack, ?> followValue(boolean range, String selector) {
+        return Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
+                .executes(ctx -> followingTargets(ctx, range, DoubleArgumentType.getDouble(ctx, "value"), selector));
     }
 
     private static int list(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

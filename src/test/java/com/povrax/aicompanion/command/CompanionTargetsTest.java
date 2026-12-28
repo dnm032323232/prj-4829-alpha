@@ -52,13 +52,7 @@ public class CompanionTargetsTest {
     }
 
     private static void assertFullyParsed(CommandDispatcher<CommandSourceStack> dispatcher, String command) {
-        System.err.println("error: kill usage=" + String.join(" | ", dispatcher.getAllUsage(
-                dispatcher.getRoot().getChild("companion").getChild("kill"), null, false)));
         ParseResults<CommandSourceStack> result = dispatcher.parse(command, null);
-        if (result.getReader().canRead()) {
-            System.err.println("error: " + command + " remaining=" + result.getReader().getRemaining()
-                    + " exceptions=" + result.getExceptions());
-        }
         assertFalse(command + " was not fully parsed: " + result.getExceptions(), result.getReader().canRead());
     }
 }
