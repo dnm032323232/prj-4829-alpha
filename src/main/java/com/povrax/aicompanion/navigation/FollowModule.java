@@ -1,12 +1,10 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 /** Owns follow routing and every companion movement input. */
@@ -89,10 +87,15 @@ public class FollowModule implements CompanionModule {
             return;
         }
         BlockPos next = route.get(nodeIndex);
-        Vec3 delta = next.getBottomCenter().subtract(self.position());
-        double horizontal = Math.hypot(delta.x, delta.z);
-        face(self, separated(self, delta));
-        boolean jump = shouldJump(self.getY(), next.getY(), horizontal);
+        BlockPos steeringTarget = FollowSteering.selectTarget(self, route, nodeIndex);
+        Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
+        double horizontal = delta.horizontalDistance();
+        double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
+        Vec3 direction = FollowSteering.separated(self, delta);
+        boolean sharpTurn = horizontal > 0.1
+                && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
+        face(self, direction);
+        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal);
         if (recoveryTicks > 0) {
             recover(self, delta, jump);
             return;
@@ -107,8 +110,11 @@ public class FollowModule implements CompanionModule {
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(),
-                self.horizontalCollision, next.getY() - self.getY());
+                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn;
         walk(self, jump, sprint);
+        if (sharpTurn) {
+            self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
+        }
         updateStuck(self);
     }
     private void tickWater(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target,
@@ -201,16 +207,6 @@ public class FollowModule implements CompanionModule {
     }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) {
         self.setYRot(board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
-    }
-    private static Vec3 separated(CompanionPlayer self, Vec3 direction) {
-        if (direction.horizontalDistanceSqr() < 1.0E-6) return direction;
-        List<Vec3> neighbours = new ArrayList<>();
-        for (CompanionPlayer other : CompanionManager.INSTANCE.all()) {
-            if (other != self && other.isAlive() && !other.isRemoved() && other.serverLevel() == self.serverLevel()) neighbours.add(other.position());
-        }
-        Vec3 separation = BoidsSeparation.separation(self.position(), neighbours);
-        Vec3 combined = direction.add(separation.scale(0.35));
-        return separation == Vec3.ZERO || combined.horizontalDistanceSqr() < 1.0E-6 ? direction : combined.normalize();
     }
     private static void face(CompanionPlayer self, Vec3 delta) {
         double horizontal = Math.hypot(delta.x, delta.z);
