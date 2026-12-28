@@ -30,6 +30,21 @@ public class FollowTraversalTest {
     }
 
     @Test
+    public void waterTurnGoesDirectNearShoreOrOnWaterExit() {
+        Vec3 self = Vec3.ZERO;
+        Vec3 velocity = new Vec3(2.0, 0.0, 0.0);
+        Vec3 nearShore = new Vec3(4.0, 0.0, 0.0);
+        Vec3 direct = FollowTraversal.waterTurnDirection(self, velocity, nearShore);
+        assertEquals(4.0, direct.x, 0.000001);
+        assertEquals(0.0, direct.z, 0.000001);
+
+        Vec3 farTarget = new Vec3(0.0, 0.0, 20.0);
+        Vec3 exit = FollowTraversal.waterTurnDirection(self, velocity, farTarget, true);
+        assertEquals(0.0, exit.x, 0.000001);
+        assertEquals(20.0, exit.z, 0.000001);
+    }
+
+    @Test
     public void glidingRequiresDistanceOpenSkyAndUsableElytra() {
         assertTrue(FollowTraversal.shouldGlide(8.01, true, true));
         assertFalse(FollowTraversal.shouldGlide(8.0, true, true));
