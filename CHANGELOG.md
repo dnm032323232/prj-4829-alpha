@@ -5,6 +5,8 @@
 ### Eklenenler (Added)
 - Ayrı `aicompanion.client.mixins.json` ile client-only `PlayerInfoMixin` kaydı korunur.
 - Client-tick 64 tick trail, companion hitbox/3-block view ray, renkli route çizimleri ve `3D DEBUG: ON` HUD etiketi.
+- `AirControlController` ile take-off yaw kilidi, reverse-throttle hava freni ve landing/water release policy;
+  `FollowRotation` ayrıştırması ve air-lock regression testleri.
 
 ### Düzeltilenler (Fixed)
 - Geniş mixin kök paketi kaldırıldı; ortak mixin'ler `com.povrax.aicompanion.mixin`, client mixin'i
@@ -12,13 +14,15 @@
 - Debug renderer'da depth/blend/depthMask state'i korunur; normal çizgiler 3.0, route'lar 4.0 width ile çizilir.
 - Snowball/egg `0.0F` dalında hurt animation, nearby packet, hurt sound, velocity-directed knockback ve
   blackboard kaydı uygulanır; pozitif hasar vanilla yolunda kalır ve i-frame sınırı `>10` olur.
+- Zıplama sırasında FollowModule dış yön/input yazmaz; aktif controller sabit yaw + `throttle = -1` uygular.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - `fabric.mod.json` her iki mixin config'ini de kaydeder; MC 1.21.1 / Java 21 ve Mojang mappings korunur.
+- `CompanionPlayer.java` 149 satır, `FollowModule.java` 239 satır, `PreJumpController.java` 242 satırdır.
 
 ### Doğrulama (Verification)
-- Kod head `9fb66ed`: Actions run `52219964024` / job `161483326825`, build pass (35s), JAR upload başarılı.
-- In-game startup, client model uygulaması, 3D çizim ve projectile/knockback doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Kod head `f5def17`: Actions run `52220804191` / job `161486046383`, build pass (39s), JAR upload başarılı.
+- In-game startup, client model uygulaması, 3D çizim, projectile/knockback ve hava kilidi doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
 
 ## v0.2.1 clean-room navigation (MC 1.21.1) - 2026-12-27
 
