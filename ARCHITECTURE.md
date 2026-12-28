@@ -18,6 +18,7 @@ com.povrax.aicompanion
 │   ├── CompanionPersistentState.java # companion-only stats/advancements
 │   ├── CompanionDamageController.java # projectile real-hit/i-frame gate and effect suppression
 │   ├── CompanionFallController.java # server-player fall-damage movement bridge
+│   ├── CompanionModelPreference.java # loader-neutral slim preference and read-only texture metadata
 │   └── CompanionDebugEvents.java # loader-neutral log/frame events; no client imports
 ├── client
 │   ├── AiCompanionClientMod.java # F9 keybinding + AFTER_TRANSLUCENT registration
@@ -26,7 +27,9 @@ com.povrax.aicompanion
 │   ├── CompanionDebugLog.java # bounded thread-safe client log buffer
 │   ├── CompanionDebugBridge.java # immutable client snapshots and 64-point trails
 │   ├── DebugKeyHandler.java # single/double-F9 state machine (400 ms)
-│   └── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
+│   ├── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
+│   └── mixin
+│       └── PlayerInfoMixin.java # client-only PlayerSkin model override
 ├── spawn
 │   ├── CompanionSpawner.java    # async spawn, profil senkronizasyonu ve yaşam döngüsü
 │   ├── CompanionNetwork.java    # private no-socket connection ve packet-discarding listener
@@ -73,11 +76,16 @@ com.povrax.aicompanion
   companion için gerçek hareket delta'sıyla `doCheckFallDamage(...)` çağrısı yapar. `ServerPlayer.checkFallDamage()`
   entity move sırasında boş olduğu için fall-distance accumulation, landing reset ve damage aynı vanilla
   server-player yolundan geçer; explicit ikinci hasar çağrısı yoktur.
+- **CompanionModelPreference** — `aicompanion:slim` profil tercihini loader-safe biçimde okur/yazar ve
+  Mojang texture metadata'sını yalnızca okur; imzalı texture `value`/`signature` alanlarını değiştirmez.
+- **PlayerInfoMixin** — Client-only `PlayerInfo.getSkin()` dönüşünde yalnız `PlayerSkin.Model` değerini
+  SLIM/WIDE yapar; texture, cape, elytra ve secure kayıtlarını aynı record alanlarıyla korur.
 - **CompanionPersistentState** — Companion için kalıcı dosya yazmayan stats/advancement nesneleri üretir.
 - **PlayerListMixin** — Yalnızca `CompanionPlayer` için global stats/advancement map kayıtlarını atlar; gerçek oyuncularda vanilla davranışı değişmez.
 - **CompanionSpawner** — Async spawn'ı, profil senkronizasyonunu, blok çarpışmasını ve cleanup'i orchestrate eder.
 - **CompanionNetwork** — Private no-socket connection ve companion'a adreslenen paketleri discard eden listener'ı yönetir.
-- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` texture URL/metadata'sını koruyup imzasız property üretir, isim/UUID ve gerçek oyuncu profili değiştirmez.
+- **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
+  imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowModule** — 3D takip mesafeleriyle hedefi vanilla player tick/`travel()` ile takip eder; owner UUID ile followTarget'ı her tick yeniden bağlar, knockback sırasında AI input vermez.
 - **PreJumpController** — 0.85 blok minimum ve `horizontalSpeed * 4.2` look-ahead ile one-block step için erken jump üretir; zıplama sırasında sprint collision kesintisi uygulanmaz.
@@ -161,9 +169,11 @@ com.povrax.aicompanion
   dallarıyla parse edilir. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını, `@r` rastgele birini,
   `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme işlemleri owner UUID'si
   veya `source.hasPermission(2)` kontrolünden geçer.
-- `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; `changemodel` mevcut
-  texture JSON'ındaki model metadata'sını wide/slim olarak değiştirir. Her iki yol da companion'ın
-  adını ve UUID'sini korur; appearance refresh PlayerInfo remove/update ve entity re-tracking kullanır.
+- `changeskin` yalnızca Mojang/online player textures property'sini kopyalar; kaynak skin'in model
+  metadata'sı salt-okunur olarak tercihe çevrilir. `changemodel` texture JSON'unu decode/re-encode
+  etmez; yalnız `aicompanion:slim` unsigned profil property'sini ve companion'ın `slimModel` alanını
+  günceller. Existing PlayerInfo remove/update paketi bu property'yi client'a taşır; client mixin'i
+  yalnız model alanını değiştirir. Her iki yol da companion'ın adını ve UUID'sini korur.
 - FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
   owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
 
@@ -194,6 +204,9 @@ com.povrax.aicompanion
 - Fall-damage correction `9e49f24`: Actions run `52212994790` / job `161460997985` ile gerçek Gradle
   `build` ve JAR upload başarılı (`build pass`, 35s). In-game fall-damage doğrulaması ve ayrı onaylı
   GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
+- Step 4 code revision `62fde5e`: Actions run `52214172730` / job `161464794186` ile gerçek Gradle
+  `build` ve JAR upload başarılı (`build pass`, 43s). In-game slim/wide, signed-texture ve client
+  mixin application doğrulaması bekleniyor; runtime tamamlama iddiası yapılmıyor.
 - Debug UI/3D revision `0400e87`: Actions run `52212160883` / job `161458352636` ile gerçek
   Gradle `build` ve JAR upload başarılı (`build pass`, 42s). In-game F9/drag/log/3D doğrulaması
   ve ayrı onaylı GameTest hâlâ bekleniyor; runtime tamamlama iddiası yapılmıyor.
