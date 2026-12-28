@@ -6,12 +6,15 @@
 - Collision Y bounds captured from `BlockState.getCollisionShape` for universal floor, wall and body-clearance decisions; no block-name wall list.
 - 3000-expansion/48-block Theta-star search, empty-route collider safety lock, close-range hysteresis and soft facing.
 - Vanilla water movement, collision-based `WATER_EXIT`, `BlockTags.CLIMBABLE` climbing and persistent F9 debug/console HUD overlays.
+- Async pending-state exposure, vertical radius `12`, segment `oy = -6..+6`, and `0.25`-block center/corner LOS with flat standable validation.
+- Clipped, width-truncated, scrollable debug/console logs with thin right scrollbars and the exact single/double-F9 focus flow.
 - Shared `CompanionBlackboard` air-lock and take-off yaw state.
 
 ### Düzeltilenler (Fixed)
 - High collision walls no longer become jump landings; an empty route with a blocked target line cannot cause direct walking or jumping.
 - Close-range 360 spinning is stopped with input zeroing, horizontal damping and an 18-degree soft yaw limit.
-- Water no longer receives an extra velocity multiplier or forced jump; low shoreline exits and climbing use explicit traversal inputs.
+- Water no longer receives an extra velocity multiplier or forced jump; sprint is off, higher-target exits use collision geometry above or below water, and horizontal collision holds jumping.
+- Empty blocked routes wait for the asynchronous search without cancellation; look-ahead is `1.15` and upward active route nodes request jumping.
 - Debug geometry uses Minecraft's line buffer source with camera-relative coordinates and complete blend/depth state restoration; F9 focus changes no longer hide the HUD.
 
 ### Sürüm Uyumluluğu (Porting/API)
@@ -20,7 +23,8 @@
 
 ### Doğrulama (Verification)
 - Code CI for commit `6f5a8f2`: Actions run `52227741631` / job `161508179416`, build pass (30s), JAR upload successful.
-- In-game startup, navigation, water/climbing, 3D rendering and F9 focus validation remain separate; CI does not establish runtime approval.
+- Code CI for implementation commit `3fb3442`: Actions run `52232848855` / job `161524393464`, build pass (49s), JAR upload successful.
+- In-game startup, navigation, water/climbing, 3D rendering, log scrolling and F9 focus validation remain separate; CI does not establish runtime approval.
 
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
 
