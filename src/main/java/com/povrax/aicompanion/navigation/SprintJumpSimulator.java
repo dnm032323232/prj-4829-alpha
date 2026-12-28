@@ -15,7 +15,7 @@ public final class SprintJumpSimulator {
     public static final int MAX_SIM_TICKS = 40;
     public static final double[] SPEED_MARGINS = {0.85, 1.0, 1.15};
 
-    private SprintJumpSimulator() {
+    public SprintJumpSimulator() {
     }
 
     /** Feet position, velocity and grounded state at a simulation boundary. */
