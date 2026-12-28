@@ -29,7 +29,6 @@ final class FollowNarrowPassage {
         Vec3 activeDirection = active.getBottomCenter().subtract(self.position());
         BlockPos activeFront = FollowDoorController.front(origin, active, activeDirection);
         if (FollowTraversal.hasLowCeiling(level, origin) || FollowTraversal.hasLowCeiling(level, active)
-                || (active.getY() <= self.getY() + 0.1 && hasSolidFront(level, activeFront))
                 || hasCollision(level, activeFront.above(2))) {
             return active;
         }
@@ -70,10 +69,6 @@ final class FollowNarrowPassage {
         return FollowDoorController.withinRange(playerPos, pos, DISTANCE);
     }
 
-    private static boolean hasSolidFront(ServerLevel level, BlockPos pos) {
-        return hasCollision(level, pos) && !FollowTraversal.isStairOrSlab(level.getBlockState(pos));
-    }
-
     private static boolean hasCollision(ServerLevel level, BlockPos pos) {
         return level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
@@ -82,8 +77,6 @@ final class FollowNarrowPassage {
         BlockPos origin = self.blockPosition();
         Vec3 direction = node.getBottomCenter().subtract(self.position());
         BlockPos front = FollowDoorController.front(origin, node, direction);
-        return FollowTraversal.hasLowCeiling(level, node)
-                || (node.getY() <= self.getY() + 0.1 && hasSolidFront(level, front))
-                || hasCollision(level, front.above(2));
+        return FollowTraversal.hasLowCeiling(level, node) || hasCollision(level, front.above(2));
     }
 }

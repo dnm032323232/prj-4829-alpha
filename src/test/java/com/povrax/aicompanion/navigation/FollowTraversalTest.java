@@ -1,6 +1,9 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -68,5 +71,32 @@ public class FollowTraversalTest {
         assertFalse(FollowTraversal.shouldGlide(8.0, true, true));
         assertFalse(FollowTraversal.shouldGlide(9.0, false, true));
         assertFalse(FollowTraversal.shouldGlide(9.0, true, false));
+    }
+
+    @Test
+    public void nearPlayerSuppressesFlatJumpButKeepsRealStepJump() {
+        assertTrue(FollowTraversal.isNearTarget(4.3, 1.8));
+        assertFalse(FollowTraversal.isNearTarget(4.3001, 1.8));
+        assertTrue(FollowTraversal.isNearTarget(Double.NaN, 1.8));
+        assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.2, 1.0, 4.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, true));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, true, false));
+        assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, false));
+        assertTrue(FollowModule.shouldSprint(4.31, true, false, false, 0.0, 4.3));
+        assertFalse(FollowModule.shouldSprint(4.3, true, false, false, 0.0, 4.3));
+    }
+
+    @Test
+    public void collisionStepHeightAndRisingNodesAreBounded() {
+        assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.0));
+        assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.25));
+        assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 64.1));
+        assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 65.26));
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(1, 65, 0));
+        Vec3 self = new Vec3(0.5, 64.0, 0.5);
+        assertFalse(FollowTraversal.hasRisingNode(route, 0, self, 64.0));
+        assertTrue(FollowTraversal.hasRisingNode(route, 1, self, 64.0));
     }
 }
