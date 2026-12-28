@@ -50,6 +50,14 @@ public class FollowTraversalTest {
     }
 
     @Test
+    public void stairAndSlabJumpOnlyWhenAscending() {
+        assertTrue(FollowTraversal.stairJumpAllowed(false, 64.0, 64.0));
+        assertTrue(FollowTraversal.stairJumpAllowed(true, 64.0, 64.11));
+        assertFalse(FollowTraversal.stairJumpAllowed(true, 64.0, 64.10));
+        assertFalse(FollowTraversal.stairJumpAllowed(true, 64.0, 63.0));
+    }
+
+    @Test
     public void glidingRequiresDistanceOpenSkyAndUsableElytra() {
         assertTrue(FollowTraversal.shouldGlide(8.01, true, true));
         assertFalse(FollowTraversal.shouldGlide(8.0, true, true));

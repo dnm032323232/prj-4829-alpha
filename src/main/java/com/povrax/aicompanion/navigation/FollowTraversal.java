@@ -11,6 +11,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -120,6 +122,26 @@ public final class FollowTraversal {
         double top = pos.getY() + shape.max(Direction.Axis.Y);
         double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
         return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
+    }
+
+    static boolean hasLowCeiling(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos.above(2));
+    }
+
+    static boolean isStairOrSlab(ServerLevel level, BlockPos pos) {
+        return isStairOrSlabAt(level, pos) || isStairOrSlabAt(level, pos.below());
+    }
+
+    private static boolean isStairOrSlabAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && isStairOrSlab(level.getBlockState(pos));
+    }
+
+    static boolean isStairOrSlab(BlockState state) {
+        return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock;
+    }
+
+    static boolean stairJumpAllowed(boolean stairOrSlab, double selfY, double nextY) {
+        return !stairOrSlab || nextY > selfY + 0.1;
     }
 
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {
