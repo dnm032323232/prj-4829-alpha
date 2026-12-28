@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.povrax.aicompanion.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerInfoMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "refmap": "aicompanion-refmap.json"
+}
