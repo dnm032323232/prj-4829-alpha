@@ -40,7 +40,7 @@ public class FollowModule implements CompanionModule {
         ServerPlayer target = board.followTarget;
         if (!board.isFollowing() || !target.isAlive() || target.isRemoved()
                 || target.hasDisconnected() || target.serverLevel() != self.serverLevel()) {
-            cancelPath(board);
+            cancelPath(board, self);
             stopInputs(self);
             return;
         }
@@ -48,7 +48,7 @@ public class FollowModule implements CompanionModule {
         Vec3 selfPos = self.position();
         double distance = selfPos.distanceTo(targetPos);
         if (distance > board.followRange) {
-            cancelPath(board);
+            cancelPath(board, self);
             stopInputs(self);
             return;
         }
@@ -63,7 +63,7 @@ public class FollowModule implements CompanionModule {
             }
         }
         if (FollowTraversal.shouldClimb(self, target)) {
-            cancelPath(board);
+            cancelPath(board, self);
             if (horizontalDistance > 0.1) {
                 FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             }
@@ -74,17 +74,17 @@ public class FollowModule implements CompanionModule {
             return;
         }
         if (proximity.tick(self, targetPos)) {
-            paths.cancel();
+            paths.cancel(self);
             stopInputs(self);
             return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
-            cancelPath(board);
+            cancelPath(board, self);
             FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             return;
         }
         if (self.isInWater()) {
-            cancelPath(board);
+            cancelPath(board, self);
             boolean waterExit = FollowTraversal.canWaterExit(self, target);
             if (waterExit) {
                 FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
@@ -116,13 +116,24 @@ public class FollowModule implements CompanionModule {
         boolean flatRoute = HazardEvaluator.isFlatRoute(self, target);
         Vec3 moveTarget = directSafe ? targetPos : selfPos;
         if (directSafe) {
-            cancelPath(board);
+            cancelPath(board, self);
+            if (paths.isExecuting()) {
+                paths.update(self, target);
+                return;
+            }
         } else {
             if (shouldInvalidateDirectRoute(directRouteWasSafe, directSafe)) {
-                cancelPath(board);
+                cancelPath(board, self);
             }
             directRouteWasSafe = false;
             Vec3 direction = hybridDirection(self, target);
+            if (paths.isExecuting()) {
+                return;
+            }
+            if (paths.ownsRoute()) {
+                stopInputs(self);
+                return;
+            }
             if (direction.horizontalDistanceSqr() > 1.0E-6) {
                 moveTarget = selfPos.add(direction);
             } else {
@@ -198,10 +209,12 @@ public class FollowModule implements CompanionModule {
         return combined.horizontalDistanceSqr() < 1.0E-6 ? direction : combined.normalize();
     }
 
-    private void cancelPath(CompanionBlackboard board) {
-        paths.cancel();
+    private void cancelPath(CompanionBlackboard board, CompanionPlayer self) {
+        paths.cancel(self);
         proximity.reset();
-        preJump.cancel(board);
+        if (!paths.isExecuting()) {
+            preJump.cancel(board);
+        }
         directRouteWasSafe = true;
     }
 
@@ -219,7 +232,9 @@ public class FollowModule implements CompanionModule {
     }
 
     private void stopInputs(CompanionPlayer self) {
-        preJump.cancel(self.getBlackboard());
+        if (!paths.isExecuting()) {
+            preJump.cancel(self.getBlackboard());
+        }
         self.zza = 0.0F;
         self.xxa = 0.0F;
         self.setJumping(false);
