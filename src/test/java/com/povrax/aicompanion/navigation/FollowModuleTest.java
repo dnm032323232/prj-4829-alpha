@@ -65,6 +65,15 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void headTurnIsSoftAndLimitedToFiftyFiveDegreesFromBody() {
+        assertEquals(18.0F, FollowRotation.headYaw(0.0F, 0.0F, 90.0F, 18.0F), 0.001F);
+        assertEquals(55.0F, FollowRotation.headYaw(0.0F, 0.0F, 180.0F, 100.0F), 0.001F);
+        assertEquals(-55.0F, FollowRotation.headYaw(0.0F, 0.0F, -180.0F, 100.0F), 0.001F);
+        assertEquals(135.0F, FollowRotation.headYaw(100.0F, 80.0F, 180.0F, 100.0F), 0.001F);
+        assertTrue(FollowRotation.HEAD_YAW_LIMIT == 55.0F);
+    }
+
+    @Test
     public void lowCeilingSteeringUsesExactNodeCenter() {
         BlockPos next = new BlockPos(4, 64, -2);
         Vec3 self = new Vec3(0.0, 64.0, 0.0);

@@ -1,37 +1,62 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
-/** Bounded yaw/pitch rotation shared by follow traversal modes. */
+/** Bounded body/path and head/target rotation shared by follow traversal modes. */
 final class FollowRotation {
     private static final float TURN_LIMIT = 45.0F;
     static final float CLOSE_RANGE_YAW_STEP = 18.0F;
     static final float CLOSE_RANGE_PITCH_STEP = 18.0F;
+    static final float HEAD_YAW_LIMIT = 55.0F;
+    static final float HEAD_TURN_STEP = 18.0F;
 
     private FollowRotation() {
     }
 
     static void faceTarget(CompanionPlayer self, double dx, double dy, double dz, double horizontal) {
-        float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
-        float yawStep = clampDeg(wrapDeg(desiredYaw - self.getYRot()), TURN_LIMIT);
-        float pitchStep = clampDeg(desiredPitch - self.getXRot(), TURN_LIMIT);
-        self.setYRot(wrapDeg(self.getYRot() + yawStep));
-        self.setXRot(clampDeg(self.getXRot() + pitchStep, 90.0F));
+        float bodyYaw = turn(self.getYRot(), yaw(dx, dz), TURN_LIMIT);
+        self.setYRot(bodyYaw);
+        self.yBodyRot = bodyYaw;
+        ServerPlayer target = self.getBlackboard().followTarget;
+        Vec3 look = target == null ? new Vec3(dx, dy, dz)
+                : target.getEyePosition().subtract(self.getEyePosition());
+        double lookHorizontal = target == null ? horizontal : Math.hypot(look.x, look.z);
+        float desiredHeadYaw = lookHorizontal > 1.0E-6 ? yaw(look.x, look.z) : bodyYaw;
+        self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredHeadYaw, HEAD_TURN_STEP);
+        self.setXRot(softPitch(self.getXRot(), look.y, lookHorizontal));
     }
 
     /** Close-range facing uses bounded yaw and pitch steps. */
     static void faceTargetSoft(CompanionPlayer self, double dx, double dy, double dz, double horizontal) {
-        float desiredYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        float yawStep = clampDeg(wrapDeg(desiredYaw - self.getYRot()), CLOSE_RANGE_YAW_STEP);
-        self.setYRot(wrapDeg(self.getYRot() + yawStep));
+        float desiredYaw = yaw(dx, dz);
+        float bodyYaw = turn(self.getYRot(), desiredYaw, CLOSE_RANGE_YAW_STEP);
+        self.setYRot(bodyYaw);
+        self.yBodyRot = bodyYaw;
+        self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredYaw, CLOSE_RANGE_YAW_STEP);
         self.setXRot(softPitch(self.getXRot(), dy, horizontal));
+    }
+
+    static float headYaw(float currentHeadYaw, float bodyYaw, float desiredYaw, float step) {
+        float relativeDesired = clampDeg(wrapDeg(desiredYaw - bodyYaw), HEAD_YAW_LIMIT);
+        float boundedDesired = wrapDeg(bodyYaw + relativeDesired);
+        float next = wrapDeg(currentHeadYaw + clampDeg(wrapDeg(boundedDesired - currentHeadYaw), step));
+        return wrapDeg(bodyYaw + clampDeg(wrapDeg(next - bodyYaw), HEAD_YAW_LIMIT));
     }
 
     static float softPitch(float currentPitch, double dy, double horizontal) {
         float desiredPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
         float pitchStep = clampDeg(desiredPitch - currentPitch, CLOSE_RANGE_PITCH_STEP);
         return clampDeg(currentPitch + pitchStep, TURN_LIMIT);
+    }
+
+    private static float yaw(double dx, double dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, dz));
+    }
+
+    private static float turn(float current, float desired, float step) {
+        return wrapDeg(current + clampDeg(wrapDeg(desired - current), step));
     }
 
     private static float wrapDeg(float value) {
