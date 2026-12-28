@@ -15,6 +15,14 @@ public class HazardEvaluatorTest {
     }
 
     @Test
+    public void shorelineGuardIncludesWaterAndStrictOneBlockDrops() {
+        assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, true, 64.0));
+        assertFalse(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 63.0));
+        assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 62.99));
+        assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, false, Double.NaN));
+    }
+
+    @Test
     public void downhillSlopeDetectsLowerNodesAndSteepDescent() {
         assertTrue(HazardEvaluator.isDownhillSlope(64.0, 63, 64.0, 64.0, 64.0));
         assertTrue(HazardEvaluator.isDownhillSlope(64.0, 64, 64.0, 64.0, 62.49));

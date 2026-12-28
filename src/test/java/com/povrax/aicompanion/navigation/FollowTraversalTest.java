@@ -50,6 +50,11 @@ public class FollowTraversalTest {
     }
 
     @Test
+    public void narrowPassageUsesRequestedDistance() {
+        assertEquals(2.5, FollowTraversal.NARROW_PASSAGE_DISTANCE, 0.0);
+    }
+
+    @Test
     public void stairAndSlabJumpOnlyWhenAscending() {
         assertTrue(FollowTraversal.stairJumpAllowed(false, 64.0, 64.0));
         assertTrue(FollowTraversal.stairJumpAllowed(true, 64.0, 64.11));
