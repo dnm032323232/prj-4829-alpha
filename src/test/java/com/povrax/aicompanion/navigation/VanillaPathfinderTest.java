@@ -41,7 +41,7 @@ public class VanillaPathfinderTest {
     }
 
     @Test
-    public void doorFallbackRunsOnlyWhenOpenRouteIsEmpty() {
+    public void doorFallbackRunsOnlyWhenDoorAwareRouteIsEmpty() {
         assertTrue(VanillaPathfinder.shouldUseDoorFallback(List.of()));
         assertFalse(VanillaPathfinder.shouldUseDoorFallback(List.of(BlockPos.ZERO)));
     }

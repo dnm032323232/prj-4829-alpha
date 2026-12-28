@@ -20,13 +20,24 @@ public class FollowPathEvaluatorTest {
     }
 
     @Test
-    public void closedTrapdoorsRequireFallbackAndExcludeIron() {
+    public void closedTrapdoorsRequireFallbackClearanceAndExcludeIron() {
         BlockState wooden = Blocks.OAK_TRAPDOOR.defaultBlockState();
         BlockState iron = Blocks.IRON_TRAPDOOR.defaultBlockState();
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(wooden, false));
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(iron, false));
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(iron, true));
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(wooden, true, false));
+        assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true, true));
+    }
+
+    @Test
+    public void closedWoodenDoorsUseWalkableDoorOnlyInDoorAwarePass() {
+        BlockState wooden = Blocks.OAK_DOOR.defaultBlockState();
+        BlockState iron = Blocks.IRON_DOOR.defaultBlockState();
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(wooden, false));
+        assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(iron, true));
     }
 
     @Test
@@ -34,6 +45,7 @@ public class FollowPathEvaluatorTest {
         BlockState gate = Blocks.OAK_FENCE_GATE.defaultBlockState();
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(gate, false));
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(gate, true));
+        assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(gate, true, false));
         assertNull(FollowPathEvaluator.closedBlockType(gate.setValue(FenceGateBlock.OPEN, true), true));
     }
 }
