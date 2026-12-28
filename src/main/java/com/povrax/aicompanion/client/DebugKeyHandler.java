@@ -9,8 +9,10 @@ public final class DebugKeyHandler {
     private static final long DUPLICATE_EVENT_MS = 120;
     private static Overlay overlay = Overlay.HIDDEN;
     private static boolean focused;
-    private static boolean doubleCandidate;
-    private static long lastPressAt;
+    private static boolean pending;
+    private static long pendingAt;
+    private static Overlay initialOverlay = Overlay.HIDDEN;
+    private static boolean initialFocused;
     private static long lastHandledAt;
 
     private enum Overlay { HIDDEN, DEBUG, CONSOLE }
@@ -30,45 +32,60 @@ public final class DebugKeyHandler {
         return focused;
     }
 
-    /** One physical F9 gesture changes focus; a double gesture never closes the overlay. */
+    /** Apply one transition per physical gesture, including a double-F9 gesture. */
     public static void toggle(Minecraft minecraft) {
         long now = System.currentTimeMillis();
         if (now - lastHandledAt < DUPLICATE_EVENT_MS) {
             return;
         }
         lastHandledAt = now;
-        boolean doublePress = lastPressAt > 0 && now - lastPressAt <= DOUBLE_PRESS_MS;
-        if (!doublePress) {
-            doubleCandidate = false;
-        }
-        if (doublePress && doubleCandidate && overlay == Overlay.DEBUG && focused) {
-            overlay = Overlay.CONSOLE;
-            lastPressAt = 0;
-            doubleCandidate = false;
-            open(minecraft);
+        if (pending && now - pendingAt <= DOUBLE_PRESS_MS) {
+            pending = false;
+            completeDouble(minecraft);
             return;
         }
-        if (doublePress) {
-            lastPressAt = 0;
-            doubleCandidate = false;
-            return;
-        }
-        lastPressAt = now;
+        pending = true;
+        pendingAt = now;
+        initialOverlay = overlay;
+        initialFocused = focused;
+        single(minecraft);
+    }
+
+    private static void single(Minecraft minecraft) {
         if (overlay == Overlay.HIDDEN) {
-            if (minecraft.screen != null) {
-                return;
+            if (minecraft.screen == null) {
+                overlay = Overlay.DEBUG;
+                open(minecraft);
             }
-            overlay = Overlay.DEBUG;
-            doubleCandidate = true;
-            open(minecraft);
         } else if (focused) {
             focused = false;
-            doubleCandidate = false;
             if (isOverlayScreen(minecraft.screen)) {
                 minecraft.setScreen(null);
             }
         } else if (minecraft.screen == null) {
-            doubleCandidate = false;
+            open(minecraft);
+        }
+    }
+
+    /** The first press already acted; the second press completes the same initial transition. */
+    private static void completeDouble(Minecraft minecraft) {
+        if (initialOverlay == Overlay.HIDDEN) {
+            if (minecraft.screen != null && !isOverlayScreen(minecraft.screen)) {
+                return;
+            }
+            overlay = Overlay.CONSOLE;
+            open(minecraft);
+        } else if (initialFocused) {
+            overlay = initialOverlay;
+            focused = false;
+            if (isOverlayScreen(minecraft.screen)) {
+                minecraft.setScreen(null);
+            }
+        } else {
+            if (minecraft.screen != null && !isOverlayScreen(minecraft.screen)) {
+                return;
+            }
+            overlay = initialOverlay;
             open(minecraft);
         }
     }
@@ -77,8 +94,7 @@ public final class DebugKeyHandler {
     public static void close(Minecraft minecraft) {
         overlay = Overlay.HIDDEN;
         focused = false;
-        doubleCandidate = false;
-        lastPressAt = 0;
+        pending = false;
         lastHandledAt = 0;
         if (isOverlayScreen(minecraft.screen)) {
             minecraft.setScreen(null);
