@@ -4,7 +4,31 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Step 6 — Node-indexed executor / goal selection — code CI complete; in-game pending
+## Current navigation/debug corrections — 2026-12-27
+- [x] **F1** Forward movement: `FollowModule.applyAirControl` and recovery use `zza = 1.0F`; no reverse-throttle
+  air-control path remains. Higher next nodes jump independently of collision, and the step pre-jump range is
+  `horizontalDistance <= 1.25`; general jumping no longer uses `horizontalCollision`.
+- [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
+  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
+- [x] **F3** Water steering uses `targetPos.subtract(selfPos)` for horizontal target distance `<4.5` or active
+  `waterExit`; `waterExit` is passed into `waterTurnDirection`. Forward `zza = 1.0F` and `shouldSurface` remain.
+- [x] **F4** F9 single cycle is `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within
+  `400 ms` toggles focus on the initial non-hidden overlay while retaining its live HUD; another double refocuses it.
+  A double starting at `HIDDEN` opens Debug without a special console mode.
+- [x] **F5** `DebugWorldRenderer` uses `ROUTE_WIDTH = 7.0F`, bright magenta/cyan routes, a bright box at every route
+  `BlockPos.getCenter()`, a bright yellow active-goal frame, and a thin companion-eye-to-target-player line.
+- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
+  policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
+  `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
+  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, and `5da5fc1`/`52317188475`.
+- [ ] In-game movement, water exit, F9 focus, and 3D rendering validation remains separate. CI is not GameTest,
+  dedicated-server runtime, or user in-game approval.
+
+> **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
+> `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
+> synchronous `VanillaPathfinder` pipeline and the rules above; they are not current acceptance criteria.
+
+## Historical Step 6 — Node-indexed executor / goal selection (superseded)
 - [x] **N14** `CompanionPathExecutor` keeps an active `pathIndex`, starts at the route's first node,
   uses inclusive `±0.65` node-center tolerance and never steers back to `current` in `alignStart`/`traverse`.
   Only a non-last grounded `TRAVERSE` node with increasing distance `<1.1` is treated as overshoot and advanced;
@@ -35,7 +59,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [ ] In-game startup, graph-only corner traversal, node overshoot, ascent/descent/parkour, water surfacing,
   route re-request and long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
 
-## v0.2.3 universal navigation / movement / debug HUD — code CI complete; in-game pending
+## Historical v0.2.3 universal navigation / movement / debug HUD — superseded pipeline notes
 - [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
 - [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
 - [x] **N8** `FollowProximityController` and `FollowRotation` implement the close-range input stop, velocity damping, `18.0F` soft yaw and strict `> 3.2` exit hysteresis.

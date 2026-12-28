@@ -5,6 +5,11 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Güncel durum — 2026-12-27:** Paket ağacındaki navigation listesi ve sınıf sorumluluklarındaki
+> `FollowModule`/`VanillaPathfinder` açıklamaları güncel kaynakla eşleştirilmiştir. Aşağıdaki eski
+> executor/Theta*/A* ve `>4.0` sprint / collision-jump / hız ölçekli su look-ahead anlatımları tarihsel kayıttır;
+> güncel davranış için bu dosyadaki güncel navigation kurallarını kullanın.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -28,7 +33,8 @@ com.povrax.aicompanion
 │   ├── CompanionLogView.java # shared bottom-anchored log scrolling calculations
 │   ├── CompanionDebugBridge.java # immutable client snapshots and 64-point trails
 │   ├── DebugKeyHandler.java # single/double-F9 state machine (400 ms)
-│   ├── DebugWorldRenderer.java # camera-relative hitboxes/routes/trails/view rays
+│   ├── DebugOverlayState.java # pure client-side F9 transition values
+│   ├── DebugWorldRenderer.java # camera-relative routes, waypoints, targets and trails
 │   └── mixin
 │       └── PlayerInfoMixin.java # client-only PlayerSkin model override
 ├── spawn
@@ -38,25 +44,13 @@ com.povrax.aicompanion
 │   ├── CompanionAppearance.java # PlayerInfo remove/update ve entity re-tracking
 │   └── CompanionEquipment.java  # companion-only non-empty equipment packet broadcast
 ├── navigation
-│   ├── FollowModule.java        # takip, finished-route fallback, yakın mesafe ve su/elytra orchestration
-│   ├── FollowPathController.java # 48-block immutable route/steering snapshot owner
-│   ├── CompanionPathExecutor.java # active pathIndex, node-center transitions and air-lock retention
-│   ├── PathExecutorGeometry.java # pure node tolerance, transition and route-threshold calculations
-│   ├── FollowProximityController.java # close-range hysteresis, damping ve soft yaw
-│   ├── FollowTraversal.java     # water exit/climb, waterline pitch ve elytra decisions
-│   ├── PreJumpController.java   # step/parkour jump ve sprint kararları
-│   ├── AirControlController.java # take-off yaw kilidi + reverse-throttle air braking
+│   ├── FollowModule.java        # synchronous route ownership and every movement input
+│   ├── VanillaPathfinder.java   # synchronous vanilla PathFinder and immutable route snapshots
+│   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
+│   ├── FollowProximityController.java # close-range hysteresis and damping
+│   ├── FollowTraversal.java     # water exit/climb, direct shore steering and elytra decisions
 │   ├── FollowRotation.java      # bounded follow yaw/pitch rotation
-│   ├── HazardEvaluator.java     # hitbox-margin hazard/drop/düz rota kontrolleri
-│   ├── LocalAStarPathfinder.java# start-centered budgeted async lokal A* snapshot'ları
-│   ├── AStarMovementCosts.java  # exact 20 TPS cost table + distanceToTicks + clamped goal
-│   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
-│   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
-│   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + graph-step-only routes
-│   ├── ThetaStarPathfinder.java # async direct <=40-block goals and 24-block segment requests
-│   ├── SprintJumpSimulator.java # tick-based sprint/jump/air-brake simulation
-│   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
-│   ├── SwarmFlowField.java      # voxel BFS flow field fallback'i
+│   ├── HazardEvaluator.java     # hitbox-margin hazard/drop checks
 │   └── BoidsSeparation.java     # 0.8-block horizontal swarm separation
 ├── command
 │   ├── CompanionCommand.java    # spawn, appearance, follow, list ve kill komutları
@@ -72,18 +66,21 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 ## Sınıf Sorumlulukları (1 satır)
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
 - **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.
-- **AiCompanionClientMod / DebugKeyHandler** — F9 tek/çift basış state machine'i (400 ms), keybinding,
-  `AFTER_TRANSLUCENT` renderer ve client-only HUD callback kaydını yönetir. Single F9 cycles closed → focused DEBUG →
-  unfocused live DEBUG HUD → focused DEBUG. Double F9 enters focused CONSOLE from closed/DEBUG, releases focused
-  CONSOLE to a live HUD, and re-enters focused CONSOLE from playing/HUD. `[X]`/focused `ESC` fully hides the overlay.
+- **AiCompanionClientMod / DebugKeyHandler / DebugOverlayState** — Client-only F9 state machine and pure transitions.
+  A single F9 cycles `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within `400 ms`
+  toggles focus on the gesture's initial non-hidden overlay; unfocused live HUD remains visible with `focused=false`
+  and `minecraft.setScreen(null)`, and another double refocuses it. A double starting at `HIDDEN` has no console mode.
+  `[X]`/focused `ESC` fully hides the overlay.
 - **CompanionDebugScreen / CompanionConsoleScreen / CompanionLogView** — Non-pausing draggable/resizable windows
   with `[X]` controls and persistent unfocused HUD layers. Both log views use scissor clipping,
   `font.plainSubstrByWidth(...)` truncation, bottom-relative `scrollOffset`, wheel scrolling and a thin right scrollbar;
   offset zero keeps new logs at the bottom.
 - **CompanionDebugBridge / DebugWorldRenderer** — Client-only immutable snapshot and client-tick 64 tick trail copy;
   camera-relative hitbox, route, trail and view-ray drawing uses `bufferSource()`, `RenderType.lines()` and
-  `LevelRenderer.renderLineBox`, followed by `endBatch(RenderType.lines())`. Blend factors, depth test/mask,
-  blend enable and line width are restored; routes use 4.0 width. Oyuncu modu yerel oyuncuyu kullanır.
+  `LevelRenderer.renderLineBox`, followed by `endBatch(RenderType.lines())`. Routes use `ROUTE_WIDTH = 7.0F` with
+  bright magenta/cyan lines, white waypoint boxes at every route `BlockPos.getCenter()`, a bright yellow active-goal
+  frame, and a thin companion-eye-to-target-player line. Blend/depth/line-width state is restored; player mode uses
+  the local player.
 - **CompanionModule** — `tick(blackboard, player)` sözleşmesi; her modül tek yetenek.
 - **CompanionBlackboard** — Modüller arası paylaşılan durum (busyWithCombat, state, target, followRange…).
 - **CompanionManager** — Companion'ları isim/UUID ile tutar ve AI pipeline'ını çalıştırır.
@@ -108,25 +105,19 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
-- **FollowModule / FollowPathController** — 48-block collision snapshots with vertical radius `12`, asynchronous pending-state exposure and owner rebinding/knockback yielding. `CompanionPathExecutor` owns active routes and node-by-node inputs; Pure Pursuit (`1.15` look-ahead) is only a fallback when the executor does not own a route. A finished executor route no longer triggers an `ownsRoute()` input stop: flow fallback remains available while its replacement is requested. An empty collider-blocked route stops inputs without cancelling the search. `FollowProximityController` retains its 2.5/3.2-block hold, damping and soft yaw.
-- **CompanionPathExecutor / PathExecutorGeometry** — Active `pathIndex` starts at the first route node. Normal advancement uses inclusive `±0.65` center tolerance; `alignStart` and `traverse` target `next`, never backtrack to `current`. Only a non-last grounded `TRAVERSE` node with increasing distance `<1.1` is treated as overshoot and advances `pathIndex`; `ASCEND`, `DESCEND`, `PARKOUR`, pre-jump and air-lock policies remain protected. `safeToCancel` prevents unsafe route resets. New requests require target movement `>3.5` blocks, companion deviation `>2.5` blocks, or a finished route beyond the proximity exit distance `3.2`. Collision fallback steers to `next.getBottomCenter()` with geometry-checked pre-jump decisions.
-- **FollowTraversal** — Water sprint is disabled and no velocity multiplier is added. Higher-target exits inspect `ahead` and `ahead.below()` collision shapes up to `1.25` above or below water, horizontal collision holds jumping, and `BlockTags.CLIMBABLE` climbing plus waterline/elytra decisions are preserved.
-- **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
-  `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
-  Jump decision'larında `AirControlController` take-off yaw kilidini başlatır.
-- **AirControlController** — Hava ve su dışındaki locked state'te sabit yaw + `throttle = -1` input uygular;
-  locked state ve take-off yaw `CompanionBlackboard` üzerinde paylaşılır; landing/water/cancel durumunda kilidi kaldırır.
-  **FollowRotation** bounded follow rotation'ını ayrı tutar.
-- **HazardEvaluator** — Lava, fire, magma ve cactus için hitbox-margin kontrolü; >3 blok düşüş ve düz rota doğrulaması yapar.
-- **LocalAStarPathfinder** — Başlangıç çevresinde ±14 yatay/±5 dikey, en fazla 25.000 blok snapshot ve 2.000 node bütçesiyle asynchronous A* çalıştırır; uzak hedefe 12–14-block temporary goal seçer ve gerektiğinde en iyi noda kadar kısmi yol döndürür. World access async thread'e taşımaz.
-- **AStarMovementCosts** — Verilen yedi 20 TPS hareket maliyetini, `WALK_OFF_EDGE`, `JUMP_PENALTY` ve
-  verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
-- **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler ve her voxel için collision Y bounds saklar; async search Level referansı tutmaz. `floorTopY`, unjumpable-wall and body-clearance decisions use only captured collision geometry.
-- **KinodynamicMovementGraph** — 3D standable nodes, collision-aware `floorTopY`/passable checks, the `1.05` unjumpable-wall limit, 1.80-body clearance, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
-- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async search korur. Returned routes contain only collision-checked graph steps; `smooth()` and any-angle parent relaxation are disabled. The full 3D target distance `<=40` blocks uses the actual standable `goal` directly; only farther targets select a standable `24`-block segment candidate. The standalone LOS helper samples every `0.25` block with center plus four horizontal corner checks at `0.48` and flat standable validation, but is not used to shortcut routes; segment `oy` searches `-6..+6`.
-- **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
-- **PurePursuitSteering** — `LOOK_AHEAD_BLOCKS = 1.15`, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
-- **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
+- **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous `VanillaPathfinder` route, `nodeIndex`,
+  proximity holding, stuck recovery and all movement inputs. The pathfinder uses vanilla `PathFinder` on the server
+  thread and publishes immutable route snapshots; cross-level changes cancel the old route.
+- **AirControlController** — Stores take-off yaw and air-lock state only. `FollowModule.applyAirControl` writes forward
+  `zza = 1.0F`; there is no reverse-throttle/air-brake input path.
+- **FollowTraversal** — Water exit/climb and elytra decisions remain here. Water steering uses direct
+  `targetPos.subtract(selfPos)` when horizontal target distance is `<4.5` or `waterExit` is active; otherwise the
+  existing speed-scaled look-ahead is retained. Water input remains forward and `shouldSurface` owns jumping.
+- **FollowModule jump/sprint policy** — General jumping no longer uses `horizontalCollision`: it is true for a next node
+  higher than `selfY + 0.1` OR within the `1.25`-block pre-jump range. Sprint requires an active route, target horizontal
+  distance `>4.5`, `onGround()`, not in water, no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables it.
+- **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
+  bounded facing, hazard/drop checks and 0.8-block horizontal separation respectively.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
 - **CompanionTargets** — Anonim `ArgumentType` yerine kayıtlı `StringArgumentType.string()` girdisi ve selector tablosuyla tırnaksız `@a/@e/@p/@n/@r/@s`, quoted isim ve ownership/permission filtreli çözüm/öneri sağlar.
 - **CompanionCommand** — Spawn, hedefli follow/kill, `changeskin`, `changemodel wide|slim` ve yalnızca kendi companion'larını gösteren `list` komutlarını sağlar; selector literal'ları target argument'ın sibling'idir.
@@ -182,15 +173,14 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `fallDistance` birikimi, block `fallOn()`/`causeFallDamage()` ve landing reset'i vanilla kurallarıyla
   çalışır. `ServerPlayer.checkFallDamage()` entity move sırasında boş kaldığı için aynı inişte ikinci
   automatic hasar çağrısı oluşmaz.
-- Sprint interruption collision/hit yollarında korunur. Follow modülü yalnızca grounded, su içinde olmayan,
-  destekli düz rota, target >4.0 blok ve collision yokken `setSprinting(true)` çağırır; aksi halde
-  vanilla interruption'ı iptal etmez.
-- `PreJumpController`, `HazardEvaluator` ve `LocalAStarPathfinder` hareketi `setPos()` ile teleport etmez;
-  tüm hareket vanilla player tick/`travel()` collision ve wall-slide yolundan geçer. A* yalnız immutable
-  block snapshot'ları üzerinde çalışır, node ve snapshot bütçeleri vardır; >3 blok düşüşler kabul edilmez.
-- Companion su içindeyken `LocalAStarPathfinder.update()` çağrılmaz ve aktif yol iptal edilir. Takip
-  mesafesi aşılmışsa hedefe doğrudan yüzmek için `zza=1.0F` ve `setJumping(true)` kullanılır; knockback
-  önceliği ve follow-distance durdurma davranışı korunur.
+- Sprint interruption collision/hit yollarında korunur. Aktif route varken Follow modülü yalnızca target yatay
+  mesafesi `>4.5`, grounded, su içinde değil, horizontal collision yok ve active-node dikey farkı `<=0.1` iken
+  `setSprinting(true)` çağırır; `<=4.5` sprint'i kapatır.
+- `FollowModule`, `HazardEvaluator` ve `VanillaPathfinder` hareketi `setPos()` ile teleport etmez; hareket vanilla
+  player tick/`travel()` collision ve wall-slide yolundan geçer. Vanilla pathfinder synchronous çalışır ve immutable
+  route snapshot'ları yayınlar.
+- Companion su içindeyken aktif route iptal edilir. Yakın hedefte veya `waterExit` aktifken direct target vektörü,
+  diğer suda mevcut look-ahead kullanılır; forward `zza=1.0F` ve mevcut `shouldSurface` jumping davranışı korunur.
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
 - `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
@@ -206,14 +196,17 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   yalnız model alanını değiştirir. Her iki yol da companion'ın adını ve UUID'sini korur.
 - FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
   owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
-- Aktif `CompanionPathExecutor` rotası Pure Pursuit look-ahead ile node-atlamaz; yalnızca onaylanan yakın overshoot
-  koşulunda `pathIndex` ilerler. Bitmiş rota `ownsRoute()` input kilidi oluşturmaz; yeni async rota gelene kadar
-  flow fallback hareketi sürdürür ve yeniden istek proximity exit mesafesi `3.2` üzerinde yapılır. Async tamamlanan rota,
-  executor eşikleri ve güvenli iptal kontrolü geçmeden yeni bir istek tarafından değiştirilemez;
-  kabul edilmeyen tamamlanma bekletilir. Su, tırmanma, knockback ve air-lock dalları mevcut input
-  önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
+- Aktif `FollowModule` rotası synchronous `VanillaPathfinder` snapshot'ından gelir; route değiştiğinde `nodeIndex`
+  sıfırlanır ve cross-level route reset uygulanır. Node ilerlemesi mevcut `0.75` approach/overshoot kurallarını kullanır.
+  Su, tırmanma, knockback ve air-lock dalları input önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
 
 ## Doğrulama Durumu
+- Güncel navigation/debug code head'leri: `d784ad8` run `52314727182`, `3e505f4` run `52314935798`,
+  `4d6ae2d` run `52315175257`, `4c14bb5` run `52315936809`, `eacdee0` run `52316217717`,
+  `56eb525` run `52316557320`, `e9e0712` run `52316738686`, `3684e10` run `52317021891` ve
+  `5da5fc1` run `52317188475`; her biri exact-head Actions `build`/`test` başarılıydı.
+- CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
+- Aşağıdaki eski graph/executor kayıtları tarihseldir; kaldırılan sınıfların güncel mimariyi temsil ettiğini göstermez.
 - Graph-only route `2f76cc9`: Actions run `52243548646` / job `161558321208`, build pass (42s).
 - Proximity exit synchronization `5bcf1a0`: Actions run `52243705007` / job `161558812322`, build pass (47s).
 - Corrected node-overshoot revision `1538ba0`: Actions run `52244309232` / job `161560704613`, build pass (36s).
