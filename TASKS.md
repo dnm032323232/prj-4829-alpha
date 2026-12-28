@@ -4,6 +4,25 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Step 6 — Node-indexed executor / goal selection — code CI complete; in-game pending
+- [x] **N14** `CompanionPathExecutor` keeps an active `pathIndex`, starts at the route's first node,
+  never skips directly between nodes, and advances only inside the inclusive `±0.35` node-center tolerance.
+  `TRAVERSE`, `ASCEND`, `DESCEND` and `PARKOUR` have separate input/advancement policies; `safeToCancel`
+  protects airborne jumps, step transitions and the shared air-control lock from route resets.
+- [x] **N15** `PathExecutorGeometry` owns the pure transition, center-tolerance and route-deviation calculations.
+  New route requests are gated by target movement `>3.5` blocks or companion deviation `>2.5` blocks;
+  asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
+- [x] **N16** `ThetaStarPathfinder` targets the actual standable `goal` directly when the full 3D target
+  distance is `<=40` blocks. Only farther targets select a standable `24`-block segment candidate; the
+  asynchronous search still validates the route and retains `bestSoFar` behavior.
+- [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
+  water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
+- [x] Focused coverage: `CompanionPathExecutorTest` and the updated `ThetaStarPathfinderTest` cover transition
+  classification, tolerance boundaries, strict re-request thresholds, direct goals and 24-block segments.
+- [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
+- [ ] In-game startup, node-by-node traversal, ascent/descent/parkour, water surfacing, route re-request and
+  long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
+
 ## v0.2.3 universal navigation / movement / debug HUD — code CI complete; in-game pending
 - [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
 - [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.

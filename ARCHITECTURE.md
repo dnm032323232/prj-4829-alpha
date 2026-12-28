@@ -40,6 +40,8 @@ com.povrax.aicompanion
 ├── navigation
 │   ├── FollowModule.java        # takip, route=0 kilidi, yakın mesafe ve su/elytra orchestration
 │   ├── FollowPathController.java # 48-block immutable route/steering snapshot owner
+│   ├── CompanionPathExecutor.java # active pathIndex, node-center transitions and air-lock retention
+│   ├── PathExecutorGeometry.java # pure node tolerance, transition and route-threshold calculations
 │   ├── FollowProximityController.java # close-range hysteresis, damping ve soft yaw
 │   ├── FollowTraversal.java     # water exit/climb, waterline pitch ve elytra decisions
 │   ├── PreJumpController.java   # step/parkour jump ve sprint kararları
@@ -51,7 +53,7 @@ com.povrax.aicompanion
 │   ├── VoxelWorldCache.java     # immutable 2-bit/voxel snapshot; world thread ayrımı
 │   ├── KinodynamicMovementGraph.java # 3D kinodynamic ve sınırlı parkour transition'ları
 │   ├── ThetaStarSearch.java     # coefficient-specific bestSoFar + any-angle LOS
-│   ├── ThetaStarPathfinder.java # async 14–16-block segment istekleri
+│   ├── ThetaStarPathfinder.java # async direct <=40-block goals and 24-block segment requests
 │   ├── SprintJumpSimulator.java # tick-based sprint/jump/air-brake simulation
 │   ├── PurePursuitSteering.java # lookahead, whiskers ve unstuck recovery
 │   ├── SwarmFlowField.java      # voxel BFS flow field fallback'i
@@ -106,7 +108,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
-- **FollowModule / FollowPathController** — 48-block collision snapshots with vertical radius `12`, asynchronous pending-state exposure, Theta-star steering and owner rebinding/knockback yielding. An empty collider-blocked route stops inputs without cancelling the search; the next active route node requests jumping when higher, and Pure Pursuit look-ahead is `1.15`. `FollowProximityController` retains its 2.5/3.2-block hold, damping and soft yaw.
+- **FollowModule / FollowPathController** — 48-block collision snapshots with vertical radius `12`, asynchronous pending-state exposure and owner rebinding/knockback yielding. `CompanionPathExecutor` owns active routes and node-by-node inputs; Pure Pursuit (`1.15` look-ahead) is only a fallback when the executor does not own a route. An empty collider-blocked route stops inputs without cancelling the search. `FollowProximityController` retains its 2.5/3.2-block hold, damping and soft yaw.
+- **CompanionPathExecutor / PathExecutorGeometry** — Active `pathIndex` starts at the first route node and never skips to a nearest node. Advancement uses the inclusive `±0.35` center tolerance; `TRAVERSE`, `ASCEND`, `DESCEND` and `PARKOUR` retain their distinct jump, edge-descent and simulator/air-lock policies. `safeToCancel` prevents route resets during unsafe movement. New requests require target movement `>3.5` blocks or companion deviation `>2.5` blocks.
 - **FollowTraversal** — Water sprint is disabled and no velocity multiplier is added. Higher-target exits inspect `ahead` and `ahead.below()` collision shapes up to `1.25` above or below water, horizontal collision holds jumping, and `BlockTags.CLIMBABLE` climbing plus waterline/elytra decisions are preserved.
 - **PreJumpController** — Düz 3 blok geçişinde start center `<0.70` threshold'ını, 2–3 blok ascent'te immediate parkour jump'ı ve diğer geçişlerde sprint+jump kararını uygular.
   `SprintJumpSimulator` safe result'ını kullanır; 1–2 tick pending run-up route/input stop'ta iptal edilir.
@@ -120,7 +123,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   verilen decaying `distanceToTicks` formülünü exact double cost olarak uygular; water/climbable/magma snapshot'larını kullanır.
 - **VoxelWorldCache** — Server-thread snapshot'ını dört voxeli bir byte'ta 2-bit paketler ve her voxel için collision Y bounds saklar; async search Level referansı tutmaz. `floorTopY`, unjumpable-wall and body-clearance decisions use only captured collision geometry.
 - **KinodynamicMovementGraph** — 3D standable nodes, collision-aware `floorTopY`/passable checks, the `1.05` unjumpable-wall limit, 1.80-body clearance, 2–3 blok parkour/ascent, destination+dir feet/head safety ve `+3.5` wall penalty uygular.
-- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async segment goals korur. LOS samples every `0.25` block with center plus four horizontal corner body checks; flat shortcuts also require standable samples, and segment `oy` searches `-6..+6`.
+- **ThetaStarSearch / ThetaStarPathfinder** — Yedi coefficient için ayrı `bestSoFar[i]`, `score = h + g / COEFFICIENTS[i]` ve `MIN_IMPROVEMENT = 0.01`; `MAX_EXPANSIONS = 3000`, 48-block radius ve async search korur. The full 3D target distance `<=40` blocks uses the actual standable `goal` directly; only farther targets select a standable `24`-block segment candidate. LOS samples every `0.25` block with center plus four horizontal corner body checks; flat shortcuts also require standable samples, and segment `oy` searches `-6..+6`.
 - **SprintJumpSimulator** — Verilen friction/acceleration/gravity/jump sabitleriyle tick-based simulation; `0.85/1.0/1.15` speed margins, bonk/fall checks, `throttle = -1` air brake ve 1–2 tick run-up dener.
 - **PurePursuitSteering** — `LOOK_AHEAD_BLOCKS = 1.15`, center/left/right whiskers ve 15-tick stuck sonrası 20-tick recovery sağlar.
 - **SwarmFlowField / BoidsSeparation** — Voxel BFS flow fallback'i ve aynı level companion'lar arasında 0.8-block horizontal separation uygular.
@@ -203,8 +206,15 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   yalnız model alanını değiştirir. Her iki yol da companion'ın adını ve UUID'sini korur.
 - FollowModule, owner UUID'sini `PlayerList.getPlayer(ownerUuid)` ile her tick yeniden çözümler;
   owner geri döndüğünde followTarget otomatik olarak yeniden bağlanır.
+- Aktif `CompanionPathExecutor` rotası Pure Pursuit look-ahead ile node-atlamaz. Async tamamlanan rota,
+  executor eşikleri ve güvenli iptal kontrolü geçmeden yeni bir istek tarafından değiştirilemez;
+  kabul edilmeyen tamamlanma bekletilir. Su, tırmanma, knockback ve air-lock dalları mevcut input
+  önceliklerini korur; runtime/in-game doğrulaması ayrıdır.
 
 ## Doğrulama Durumu
+- Node executor / goal-selection code revision `307c7ce`: Actions run `52237333291` / job `161538568756`,
+  gerçek Gradle `build` ve JAR upload başarılı (`build pass`, 47s). In-game node traversal, water surfacing,
+  parkour and long-range segment validation remain separate; no runtime completion is claimed from CI alone.
 - Resmî 1.21.1 server JAR ve Mojang mappings SHA-1 değerleri doğrulandı; ilgili sınıfların bytecode'u incelendi.
 - Düzeltilmiş mapping/remapper 6.148 sınıfı hatasız işledi. Önceki follow-up production kaynakları,
   ECJ 3.39.0/Java 21 ile named server + bundled libraries + compile-only Fabric/Mixin stubs kullanılarak
