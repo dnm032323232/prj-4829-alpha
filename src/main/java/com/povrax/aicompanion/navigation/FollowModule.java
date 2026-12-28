@@ -62,16 +62,6 @@ public class FollowModule implements CompanionModule {
                 return;
             }
         }
-        if (proximity.tick(self, targetPos)) {
-            paths.cancel();
-            stopInputs(self);
-            return;
-        }
-        if (FollowTraversal.tryStartElytra(self, target, distance)) {
-            cancelPath();
-            FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
-            return;
-        }
         if (FollowTraversal.shouldClimb(self, target)) {
             cancelPath();
             if (horizontalDistance > 0.1) {
@@ -81,6 +71,16 @@ public class FollowModule implements CompanionModule {
             self.xxa = 0.0F;
             self.setJumping(JUMP);
             self.setSprinting(false);
+            return;
+        }
+        if (proximity.tick(self, targetPos)) {
+            paths.cancel();
+            stopInputs(self);
+            return;
+        }
+        if (FollowTraversal.tryStartElytra(self, target, distance)) {
+            cancelPath();
+            FollowRotation.faceTarget(self, dx, targetPos.y - selfPos.y, dz, horizontalDistance);
             return;
         }
         if (self.isInWater()) {
