@@ -10,7 +10,7 @@ import java.util.List;
 
 /** Owns water route snapshots; FollowModule remains the movement-input writer. */
 final class FollowWaterController {
-    private final VanillaPathfinder pathfinder = new VanillaPathfinder();
+    private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;

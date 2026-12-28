@@ -36,7 +36,12 @@ public final class VanillaPathfinder {
     private long lastRefreshTick = Long.MIN_VALUE;
 
     public VanillaPathfinder() {
+        this(false);
+    }
+
+    public VanillaPathfinder(boolean canFloat) {
         evaluator.setCanPassDoors(true);
+        evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
 
