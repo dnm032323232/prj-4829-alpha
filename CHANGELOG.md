@@ -1,5 +1,39 @@
 # CHANGELOG
 
+> Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
+> executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
+
+## v0.2.0 navigation/debug corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added pure client-side `DebugOverlayState` transitions and `DebugOverlayStateTest` coverage for the F9 flow.
+- Added bright route waypoint boxes, an active route-goal/target frame, and a thin companion-eye-to-target-player
+  debug line while preserving client/common isolation.
+
+### Düzeltilenler (Fixed)
+- Removed reverse-throttle movement from air control and recovery; air control and water use forward `zza = 1.0F`.
+- General jumping no longer uses `horizontalCollision`: a higher next node OR the `<=1.25`-block step pre-jump
+  requests jumping. Sprint now requires target horizontal distance `>4.5`, grounded, non-water, no horizontal
+  collision, and active-node vertical difference `<=0.1`; `<=4.5` disables it.
+- Water steering uses the direct target vector for horizontal distance `<4.5` or active `waterExit`, with the
+  existing `shouldSurface` behavior retained.
+- F9 now cycles `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`; double F9 within `400 ms`
+  toggles focus on the initial non-hidden overlay while retaining its live HUD, and another double refocuses it.
+  Double F9 starting at `HIDDEN` has no special console mode.
+- Debug routes now use `ROUTE_WIDTH = 7.0F` with bright magenta/cyan lines and the requested waypoint/target geometry.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Rendering/screens remain in `client/`; common and
+  navigation code do not import client classes. Java classes remain at or below 250 lines and `CompanionPlayer`
+  remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions builds/tests passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
+  `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
+  `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and documentation head
+  `1484307`/`52317523510`.
+- CI does not establish GameTest, dedicated-server runtime, or in-game approval; those validations remain separate.
+
 ## v0.2.3 universal navigation and debug HUD (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
