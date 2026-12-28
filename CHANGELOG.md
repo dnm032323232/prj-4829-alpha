@@ -3,6 +3,36 @@
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
 > executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
 
+## Unreleased follow steering and cliff-edge safety (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowSteering` look-ahead target selection across the `nodeIndex..nodeIndex+3` window. Nodes must be
+  within `0.1` of the companion's Y and have a collision-clear direct line; the farthest clear node's
+  `getBottomCenter()` is used for steering while `nodeIndex` progression remains tied to the next route node.
+- Added shortest-wrapped-angle sharp-turn detection. A difference `>25°` disables sprint and multiplies horizontal
+  velocity by `0.65` for that tick without changing vertical velocity.
+- Added `HazardEvaluator.isNearDropEdge(CompanionPlayer)`, checking forward and left/right support columns one block
+  away for ground drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are
+  suppressed near the edge; the stateless check restores normal flow after the edge.
+- Added unit coverage for look-ahead selection, the strict `>25°` brake boundary and damping, and the `>2`-block
+  edge threshold/unknown-support policy.
+
+### Düzeltilenler (Fixed)
+- Follow steering can now use a clear same-plane node farther ahead without losing next-node progression. Sharp
+  turns no longer sprint, and flat-route cliff edges no longer request jump or sprint while the guard is active.
+- Existing OR jump behavior, the strict `>4.5` sprint threshold, direct water steering conditions, F9 flow,
+  renderer width `7.0F`, forward air control, and the separate backward stuck-recovery input are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Rendering/screens remain isolated in `client/`;
+  Java classes remain at or below 250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for implementation/test heads `54ac225`/`52326971936`,
+  `792dcda`/`52327212985`, `80d4052`/`52327467899`, `30049d8`/`52327937272`, and `0fad963`/`52328102577`.
+  Documentation heads are verified separately; CI does not establish GameTest, dedicated-server runtime, or
+  in-game approval.
+
 ## v0.2.0 navigation/debug corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
