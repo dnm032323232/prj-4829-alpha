@@ -111,9 +111,9 @@ final class FollowLadderController {
     }
     private boolean tickClimb(CompanionPlayer self, ServerPlayer target) {
         BlockPos attached = attachedLadder(self);
-        if (attached != null) {
-            ladderPos = attached;
-        }
+        if (attached != null) ladderPos = attached;
+        doorController.tickTrapdoorAt(self, ladderPos.above());
+        doorController.tickTrapdoorAt(self, ladderPos.above(2));
         if (!isClimbable(self.serverLevel(), ladderPos.above())) {
             BlockPos platform = findPlatform(self, target);
             if (platform == null) {

@@ -38,6 +38,13 @@ final class FollowDoorController {
         return true;
     }
 
+    boolean tickTrapdoorAt(CompanionPlayer self, BlockPos pos) {
+        if (self.serverLevel().getBlockState(pos).getBlock() instanceof TrapDoorBlock) {
+            return tick(self, pos, pos.getBottomCenter().subtract(self.position()));
+        }
+        return false;
+    }
+
     private static BlockPos findInteraction(CompanionPlayer self, BlockPos next, Vec3 direction) {
         ServerLevel level = self.serverLevel();
         BlockPos front = front(self.blockPosition(), next, direction);
