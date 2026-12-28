@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## v0.2.3 universal navigation and debug HUD (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Collision Y bounds captured from `BlockState.getCollisionShape` for universal floor, wall and body-clearance decisions; no block-name wall list.
+- 3000-expansion/48-block Theta-star search, empty-route collider safety lock, close-range hysteresis and soft facing.
+- Vanilla water movement, collision-based `WATER_EXIT`, `BlockTags.CLIMBABLE` climbing and persistent F9 debug/console HUD overlays.
+- Shared `CompanionBlackboard` air-lock and take-off yaw state.
+
+### Düzeltilenler (Fixed)
+- High collision walls no longer become jump landings; an empty route with a blocked target line cannot cause direct walking or jumping.
+- Close-range 360 spinning is stopped with input zeroing, horizontal damping and an 18-degree soft yaw limit.
+- Water no longer receives an extra velocity multiplier or forced jump; low shoreline exits and climbing use explicit traversal inputs.
+- Debug geometry uses Minecraft's line buffer source with camera-relative coordinates and complete blend/depth state restoration; F9 focus changes no longer hide the HUD.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings retained. Inspected APIs include `ClipContext.Block.COLLIDER`, `BlockTags.CLIMBABLE`, `RenderType.lines()` and `LevelRenderer.renderLineBox`.
+- `CompanionPlayer.java` remains below 150 lines and every Java class remains at or below 250 lines.
+
+### Doğrulama (Verification)
+- Code CI for commit `6f5a8f2`: Actions run `52227741631` / job `161508179416`, build pass (30s), JAR upload successful.
+- In-game startup, navigation, water/climbing, 3D rendering and F9 focus validation remain separate; CI does not establish runtime approval.
+
 ## v0.2.2 startup and runtime fixes (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
