@@ -20,6 +20,7 @@ public final class ThetaStarSearch {
     public static final int MAX_EXPANSIONS = 3_000;
     public static final int SEARCH_RADIUS = 48;
     private static final double EPSILON = 1.0E-6;
+    static final double LOS_CORNER_RADIUS = 0.48;
     private final KinodynamicMovementGraph graph;
 
     public ThetaStarSearch() {
@@ -132,9 +133,10 @@ public final class ThetaStarSearch {
             }
             for (int xOffset = -1; xOffset <= 1; xOffset += 2) {
                 for (int zOffset = -1; zOffset <= 1; zOffset += 2) {
-                    BlockPos cornerPos = BlockPos.containing(x + xOffset * 0.35, y,
-                            z + zOffset * 0.35);
-                    if (!graph.isBodyClear(cache, cornerPos)) {
+                    BlockPos cornerPos = BlockPos.containing(x + xOffset * LOS_CORNER_RADIUS, y,
+                            z + zOffset * LOS_CORNER_RADIUS);
+                    if (!graph.isBodyClear(cache, cornerPos)
+                            || (flat && !graph.isStandable(cache, cornerPos))) {
                         return false;
                     }
                 }

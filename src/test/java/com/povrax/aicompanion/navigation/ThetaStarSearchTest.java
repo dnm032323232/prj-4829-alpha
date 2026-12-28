@@ -45,6 +45,18 @@ public class ThetaStarSearchTest {
         assertTrue(search.hasLineOfSight(flat, new BlockPos(1, 2, 3), new BlockPos(5, 2, 3)));
     }
 
+    @Test
+    public void flatLineOfSightUsesHalfBlockStandableCorners() {
+        assertEquals(0.48, ThetaStarSearch.LOS_CORNER_RADIUS, 0.0);
+        VoxelWorldCache flat = flatCache();
+        int[] states = states(flat);
+        states[index(0, 1, 2)] = VoxelWorldCache.OPEN;
+        VoxelWorldCache cornerHole = VoxelWorldCache.fromStates(new BlockPos(0, 0, 0),
+                7, 5, 7, states);
+        assertFalse(search.hasLineOfSight(cornerHole, new BlockPos(1, 2, 3), new BlockPos(5, 2, 3)));
+        assertTrue(search.hasLineOfSight(flat, new BlockPos(1, 2, 3), new BlockPos(5, 2, 3)));
+    }
+
     private static int[] states(VoxelWorldCache source) {
         int[] result = new int[source.volume()];
         for (int z = 0; z < 7; z++) {
