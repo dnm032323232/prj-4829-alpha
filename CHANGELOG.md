@@ -13,20 +13,23 @@
 - Ladder approach, climb and exit now cancel after 30 ticks without progress, or when no platform can be found,
   then return control to normal `VanillaPathfinder` routing. Closed wooden trapdoors above the ladder are opened
   before platform exit. Approach/climb debug frames are published again, failed ladders are ignored for 60 ticks,
-  and a nearby second climbable base can be selected to prevent consecutive-ladder locking.
+  and a nearby second climbable base can be selected to prevent consecutive-ladder locking. Valid platforms retain
+  priority, while distinct attached ladders can be entered directly without reattaching to the previous column.
 - Passed-node advancement requires a following node, a negative `toCurrent · toNext` dot product and full distance
   `<1.8`. Sprint is suppressed when either of the next two nodes differs in height by more than `0.1`.
 - Stair/drop recovery steers to the next node center with jumping enabled; after 10 stationary recovery ticks it
   advances an available node or clears the route.
 - Normal one-block front obstacles no longer suppress jumping as false narrow passages. Near-player movement now
   disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
-  routes use automatic sprint-jump.
+  routes use automatic sprint-jump. Rising-node look-ahead checks both following nodes (`nodeIndex+1..nodeIndex+2`).
 - Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction only on the current/next-two
   route passage window. They open at 1.0–2.2 blocks before entry with a main-hand swing and horizontal-faced
   `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing prefers the shortest passable route,
-  with an open-only empty-route fallback and collision-free space above trapdoors. Controller-opened blocks close
-  only after the inflated hitbox is fully clear and the center is at least 1.2 blocks away. The 3.0-block passage
-  guard suppresses jump/sprint and centers movement on the relevant block or route entry.
+  with an open-only empty-route fallback and collision-free space above trapdoors. Iron doors/trapdoors and
+  obstructed trapdoors remain blocked even when open. Interactions are scoped to the active route segment;
+  controller-opened blocks must be entered before they can close, and closing waits for the inflated hitbox to be
+  fully clear and the center to be at least 1.2 blocks away. The 3.0-block passage guard suppresses jump/sprint and
+  centers movement on the relevant block or route entry.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Existing shoreline/water/NaN handling, narrow

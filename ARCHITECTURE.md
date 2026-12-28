@@ -9,7 +9,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > implemented on PR #8. `VanillaPathfinder` resolves airborne targets to ground and uses door-aware shortest-route
 > selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering, bounded recovery and
 > `FollowLadderController`; `FollowRouteState`, `FollowLadderProgress` and `FollowNarrowPassage` own the
-> focused progression, timeout and passage policies. `FollowPathEvaluator` still excludes iron trapdoors.
+> focused progression, timeout and passage policies. `FollowPathEvaluator` excludes iron doors/trapdoors and
+> obstructed trapdoors in both routing passes.
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
@@ -137,9 +138,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. It opens them at 1.0–2.2 blocks before entry, outside
   the block hitbox, normalizes an upper door half to its lower half, faces the block, calls
   `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a horizontal-faced
-  `BlockHitResult`. Only blocks opened by this controller are tracked for closing: after the inflated (`0.2`) hitbox
-  is fully clear and the block center is at least 1.2 blocks away, it turns back and closes them. Ladder trapdoor
-  interaction retains its direct close-range path; no client class or silent state-only toggle is used.
+  `BlockHitResult`. Candidates are limited to the active route segment, and only blocks opened by this controller
+  are tracked for closing. A tracked block must first be entered; after the inflated (`0.2`) hitbox is fully clear
+  and the block center is at least 1.2 blocks away, it turns back and closes it. Ladder trapdoor interaction retains
+  its direct close-range path; no client class or silent state-only toggle is used.
 - **FollowPathEvaluator / VanillaPathfinder door routing** — `FollowPathEvaluator` explicitly maps closed
   hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
   trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries
@@ -150,9 +152,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   as an intermediate goal. Approach and climb ticks publish loader-neutral debug frames so the route remains visible.
   While attached, `FollowModule.climb` corrects horizontal velocity toward `ladderPos.x + 0.5`/`z + 0.5` and writes
   `zza=1.0F`, `xxa=0.0F`, `jumping=true` without player-relative strafing. Approach, climb and exit reset after 30
-  ticks without progress, or when `findPlatform()` is null. The failed `ladderPos` is then ignored for exactly 60
-  ticks, including across controller resets. `FollowLadderSearch` can select a nearby second climbable base within
-  two blocks of the top for consecutive ladders instead of locking onto the same column. Closed wooden trapdoors at
+  ticks without progress, or when `findPlatform()` is null. A valid platform retains priority over a ladder transition.
+  If no platform exists, `FollowLadderSearch` can select a nearby second climbable base within two blocks of the top;
+  distinct attached ladders can be entered directly while the previous column is excluded from reattachment. The
+  failed `ladderPos` is then ignored for exactly 60 ticks, including across controller resets. Closed wooden trapdoors at
   `ladderPos.above()` and `above(2)` are opened before the supported platform exit and route restart.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
   progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
@@ -190,7 +193,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowModule jump/sprint policy** — `FollowTraversal` owns target-aware jump policy. Within
   `followDistance + 2.5` horizontal blocks, flat pre-jump and sprint are disabled; a higher node or a collision step
   whose top is within `selfY + 1.25` and has body clearance can still jump. Farther grounded routes use automatic
-  sprint-jump. Either of the current/next two nodes within 1.5 blocks can request a rising-node jump. Sprint also
+  sprint-jump. The current next node is checked by `shouldJump`; either of the following two nodes
+  (`nodeIndex+1..nodeIndex+2`) within 1.5 blocks can request a rising-node jump. Sprint also
   requires grounded, non-water, no horizontal collision and a flat next node; edge, downhill, narrow-passage and
   low-ceiling guards retain priority.
   `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
