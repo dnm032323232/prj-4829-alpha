@@ -59,6 +59,9 @@ com.povrax.aicompanion
     └── LivingEntityMixin.java   # companion equipment broadcast yolunu replace eder
 ```
 
+Mixin resources: `aicompanion.mixins.json` common mixin'leri, `aicompanion.client.mixins.json`
+ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
+
 ## Sınıf Sorumlulukları (1 satır)
 - **AiCompanionMod** — komutu, gerçek oyuncunun JOIN profil senkronizasyonunu ve tick hook'larını kaydeder.
 - **CompanionDebugEvents** — Common/navigation kodu client sınıfı import etmeden log ve immutable frame event'leri yayınlar; client yalnız consumer kaydeder.

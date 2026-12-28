@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## v0.2.2 startup / runtime fixes — code CI complete; in-game pending
+- [x] **M1** Common mixin config is scoped to `com.povrax.aicompanion.mixin`; client mixin config is
+  separate and registers only `com.povrax.aicompanion.client.mixin.PlayerInfoMixin`.
+- [x] **M2** `fabric.mod.json` registers both configs, keeping `AiCompanionMod` outside every mixin package.
+- [x] Code CI for commit `e760af7`: run `52219038064` / job `161480363709`, build pass (46s), JAR uploaded.
+- [ ] In-game startup, client model application and 3D/debug/runtime validation remain separate.
+
 ## v0.2.1 debug UI / 3D — Step 1 implementation; CI/runtime pending
 - [x] **D1** Non-pausing debug window and curtain; static window geometry, single-F9 toggle and double-F9 within 400 ms.
 - [x] **D2** Curtain bottom-edge resizing plus Copy/Clear; vanilla menu background is suppressed so the world stays visible.
