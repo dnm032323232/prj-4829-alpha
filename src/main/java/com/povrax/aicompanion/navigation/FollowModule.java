@@ -73,7 +73,7 @@ public class FollowModule implements CompanionModule {
             return;
         }
         if (inWater) {
-            tickWater(board, self, target, targetPos);
+            waterController.tick(board, self, target, targetPos);
             return;
         }
         tickRoute(board, self, target);
@@ -93,18 +93,23 @@ public class FollowModule implements CompanionModule {
             return;
         }
         BlockPos next = route.get(nodeIndex);
-        BlockPos steeringTarget = FollowSteering.selectTarget(self, route, nodeIndex);
+        boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition())
+                || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
+        BlockPos steeringTarget = lowCeiling ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
-        Vec3 direction = FollowSteering.separated(self, delta);
+        Vec3 direction = steeringDirection(next, self.position(), lowCeiling, FollowSteering.separated(self, delta));
         boolean sharpTurn = horizontal > 0.1
                 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
         boolean edgeGuard = next.getY() <= self.getY() + 0.1
                 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
-        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill;
+        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition())
+                || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
+        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill
+                && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
         if (recoveryTicks > 0) {
             recover(self, delta, jump);
             return;
@@ -119,18 +124,18 @@ public class FollowModule implements CompanionModule {
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(),
-                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn && !edgeGuard && !downhill;
+                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn && !edgeGuard && !downhill
+                && !lowCeiling && !stairOrSlab;
         walk(self, jump, sprint);
         if (sharpTurn) {
             self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
         }
         updateStuck(self);
     }
-    private void tickWater(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target,
-                           Vec3 targetPos) {
-        waterController.tick(board, self, target, targetPos);
-    }
 
+    static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean lowCeiling, Vec3 direction) {
+        return lowCeiling ? next.getBottomCenter().subtract(selfPos) : direction;
+    }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) {
         if (direction.horizontalDistanceSqr() > 1.0E-6) {
             face(self, direction);
@@ -218,10 +223,8 @@ public class FollowModule implements CompanionModule {
     }
     private static double horizontalDistance(Vec3 from, Vec3 to) { return Math.hypot(to.x - from.x, to.z - from.z); }
     static boolean shouldAdvance(double previous, double current) {
-        if (current <= NODE_APPROACH_DISTANCE && (previous < 0.0 || current <= previous)) {
-            return true;
-        }
-        return previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
+        return current <= NODE_APPROACH_DISTANCE && (previous < 0.0 || current <= previous)
+                || previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
     }
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 || horizontalDistance <= PRE_JUMP_DISTANCE; }
     static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
@@ -235,14 +238,9 @@ public class FollowModule implements CompanionModule {
     }
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
         UUID ownerUuid = self.getOwner();
-        if (ownerUuid == null || self.getServer() == null) {
-            return;
-        }
+        if (ownerUuid == null || self.getServer() == null) return;
         ServerPlayer owner = self.getServer().getPlayerList().getPlayer(ownerUuid);
-        if (owner != null) {
-            board.followTarget = owner;
-        } else if (board.followTarget != null && !ownerUuid.equals(board.followTarget.getUUID())) {
-            board.followTarget = null;
-        }
+        if (owner != null) board.followTarget = owner;
+        else if (board.followTarget != null && !ownerUuid.equals(board.followTarget.getUUID())) board.followTarget = null;
     }
 }

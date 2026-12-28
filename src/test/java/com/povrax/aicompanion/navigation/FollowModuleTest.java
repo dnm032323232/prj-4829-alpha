@@ -65,6 +65,17 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void lowCeilingSteeringUsesExactNodeCenter() {
+        BlockPos next = new BlockPos(4, 64, -2);
+        Vec3 self = new Vec3(0.0, 64.0, 0.0);
+        Vec3 separated = new Vec3(1.0, 0.0, 1.0);
+        Vec3 centered = FollowModule.steeringDirection(next, self, true, separated);
+        assertEquals(4.5, centered.x, 0.000001);
+        assertEquals(-1.5, centered.z, 0.000001);
+        assertEquals(separated, FollowModule.steeringDirection(next, self, false, separated));
+    }
+
+    @Test
     public void lookAheadUsesFarthestCleanNodeWithinThreeNodes() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0), new BlockPos(4, 64, 0),
