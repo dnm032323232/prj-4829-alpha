@@ -21,7 +21,7 @@ final class FollowSteering {
     private FollowSteering() {
     }
 
-    /** Select the farthest clean node in the contiguous same-plane look-ahead window. */
+    /** Select the farthest clean same-plane node in the look-ahead window. */
     static BlockPos selectTarget(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
         return selectTarget(route, nodeIndex, self.getY(), target -> clearLine(self, target));
     }
@@ -35,7 +35,7 @@ final class FollowSteering {
             BlockPos node = route.get(i);
             if (Math.abs(node.getY() - selfY) > SAME_PLANE_TOLERANCE
                     || !clearLine.test(node.getBottomCenter())) {
-                break;
+                continue;
             }
             selected = node;
         }

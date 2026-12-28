@@ -63,16 +63,16 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void lookAheadStopsAtBlockedOrDifferentPlaneNode() {
+    public void lookAheadSelectsFarthestClearSamePlaneNode() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
         BlockPos selected = FollowSteering.selectTarget(route, 0, 64.0,
                 target -> !target.equals(route.get(2).getBottomCenter()));
-        assertEquals(route.get(1), selected);
+        assertEquals(route.get(3), selected);
 
         List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0),
                 new BlockPos(2, 64, 0));
-        assertEquals(rising.get(0), FollowSteering.selectTarget(rising, 0, 64.0, target -> true));
+        assertEquals(rising.get(2), FollowSteering.selectTarget(rising, 0, 64.0, target -> true));
     }
 
     @Test
