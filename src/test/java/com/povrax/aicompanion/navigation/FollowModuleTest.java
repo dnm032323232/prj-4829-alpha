@@ -1,7 +1,12 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -46,5 +51,39 @@ public class FollowModuleTest {
         assertTrue(FollowProximityController.nextHold(true, 3.2, 0.0));
         assertFalse(FollowProximityController.nextHold(true, 3.21, 0.0));
         assertTrue(FollowRotation.CLOSE_RANGE_YAW_STEP == 18.0F);
+    }
+
+    @Test
+    public void lookAheadUsesFarthestCleanNodeWithinThreeNodes() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0), new BlockPos(3, 64, 0), new BlockPos(4, 64, 0),
+                new BlockPos(5, 64, 0));
+        BlockPos selected = FollowSteering.selectTarget(route, 1, 64.0, target -> true);
+        assertEquals(route.get(4), selected);
+    }
+
+    @Test
+    public void lookAheadStopsAtBlockedOrDifferentPlaneNode() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
+        BlockPos selected = FollowSteering.selectTarget(route, 0, 64.0,
+                target -> !target.equals(route.get(2).getBottomCenter()));
+        assertEquals(route.get(1), selected);
+
+        List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0),
+                new BlockPos(2, 64, 0));
+        assertEquals(rising.get(0), FollowSteering.selectTarget(rising, 0, 64.0, target -> true));
+    }
+
+    @Test
+    public void sharpTurnUsesWrappedAngleAndDampsOnlyHorizontalVelocity() {
+        assertFalse(FollowSteering.isSharpTurn(25.0, 0.0));
+        assertTrue(FollowSteering.isSharpTurn(25.01, 0.0));
+        assertFalse(FollowSteering.isSharpTurn(179.0, -179.0));
+        assertTrue(FollowSteering.isSharpTurn(90.0, 0.0));
+        Vec3 damped = FollowSteering.dampHorizontal(new Vec3(2.0, 3.0, -4.0));
+        assertEquals(1.3, damped.x, 0.000001);
+        assertEquals(3.0, damped.y, 0.000001);
+        assertEquals(-2.6, damped.z, 0.000001);
     }
 }
