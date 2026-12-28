@@ -91,7 +91,7 @@ final class FollowRouteState {
 
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
-                && toCurrent.dot(toNext) < 0.0 && toCurrent.horizontalDistance() < PASSED_NODE_DISTANCE;
+                && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < PASSED_NODE_DISTANCE;
     }
 
     static boolean hasHeightChangeInNextTwoNodes(List<BlockPos> route, int nodeIndex, double selfY) {
