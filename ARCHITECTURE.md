@@ -231,7 +231,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - Follow range/pitch/terrain/water head'leri: `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
   `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
   `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
-  ve `0ac6ee5`/`52340155684`; her biri exact-head Actions `build`/`test` başarılıydı.
+  `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, ve `01dd098`/`52340956658`;
+  her biri exact-head Actions `build`/`test` başarılıydı. Son downhill kuralı current ground’a göre iki forward
+  kolondaki `>1.5` alçalmayı denetler; komşu forward kolonlar arası ayrı bir eşik uygulamaz.
   Documentation-only heads ayrıca exact-head CI'da doğrulanır.
 - CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
 - Aşağıdaki eski graph/executor kayıtları tarihseldir; kaldırılan sınıfların güncel mimariyi temsil ettiğini göstermez.
