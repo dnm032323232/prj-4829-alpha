@@ -83,52 +83,52 @@ public class FollowModule implements CompanionModule {
         List<BlockPos> updated = pathfinder.update(self, target);
         if (!updated.equals(route)) {
             route = updated;
-            nodeIndex = 0;
-            previousNodeDistance = -1.0;
-            resetStuck();
+            nodeIndex = 0; previousNodeDistance = -1.0; resetStuck();
         }
-        advanceNode(self);
+        boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
+        advanceNode(self, shore);
         if (nodeIndex >= route.size()) {
             clearInputs(self);
             resetStuck();
             return;
         }
         BlockPos next = route.get(nodeIndex);
-        boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition())
-                || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
-        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition())
-                || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
-        BlockPos steeringTarget = (lowCeiling || stairOrSlab) ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        boolean narrow = FollowTraversal.isNarrowPassage(self, next);
+        boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition()) || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
+        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
+        boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
+        BlockPos steeringTarget = centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
-        Vec3 direction = steeringDirection(next, self.position(), lowCeiling || stairOrSlab,
-                FollowSteering.separated(self, delta));
-        boolean sharpTurn = horizontal > 0.1
-                && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
+        Vec3 direction = centerNode ? delta : FollowSteering.separated(self, delta);
+        boolean sharpTurn = horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
-        boolean edgeGuard = next.getY() <= self.getY() + 0.1
-                && HazardEvaluator.isNearDropEdge(self);
+        boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
-        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill
-                && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
+        boolean jump = shouldJump(self.getY(), next.getY(), nextHorizontal) && !edgeGuard && !downhill && !narrow && !lowCeiling && FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY());
         if (recoveryTicks > 0) {
-            recover(self, delta, jump);
+            if (HazardEvaluator.isNearDropEdge(self) || stairOrSlab) {
+                resetRoute();
+                face(self, next.getBottomCenter().subtract(self.position()));
+                walk(self, jump, false);
+            } else {
+                recover(self, delta, jump);
+            }
             return;
         }
+        doorController.tick(self, next, direction);
         if (horizontal <= 0.1) {
             clearInputs(self);
             resetStuck();
             return;
         }
-        doorController.tick(self, next, direction);
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(),
-                self.horizontalCollision, next.getY() - self.getY()) && !sharpTurn && !edgeGuard && !downhill
-                && !lowCeiling && !stairOrSlab;
+        boolean sprint = shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision, next.getY() - self.getY())
+                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
         walk(self, jump, sprint);
         if (sharpTurn) {
             self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
@@ -168,10 +168,11 @@ public class FollowModule implements CompanionModule {
                 targetPos.z - self.getZ(), horizontal);
         return true;
     }
-    private void advanceNode(CompanionPlayer self) {
+    private void advanceNode(CompanionPlayer self, boolean shore) {
         while (nodeIndex < route.size()) {
             double distance = horizontalDistance(self.position(), route.get(nodeIndex).getBottomCenter());
-            if (!shouldAdvance(previousNodeDistance, distance)) {
+            double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
+            if (!shouldAdvance(previousNodeDistance, distance, approach)) {
                 previousNodeDistance = distance;
                 return;
             }
@@ -182,13 +183,10 @@ public class FollowModule implements CompanionModule {
     private void updateStuck(CompanionPlayer self) {
         Vec3 position = self.position();
         if (stuckAnchor == null || position.distanceToSqr(stuckAnchor) >= STUCK_DISTANCE_SQR) {
-            stuckAnchor = position;
-            stuckTicks = 0;
-            return;
+            stuckAnchor = position; stuckTicks = 0; return;
         }
         if (++stuckTicks >= STUCK_THRESHOLD_TICKS) {
-            recoveryTicks = RECOVERY_DURATION_TICKS;
-            stuckTicks = 0;
+            recoveryTicks = RECOVERY_DURATION_TICKS; stuckTicks = 0;
         }
     }
     private void recover(CompanionPlayer self, Vec3 delta, boolean jump) {
@@ -226,8 +224,11 @@ public class FollowModule implements CompanionModule {
     }
     private static double horizontalDistance(Vec3 from, Vec3 to) { return Math.hypot(to.x - from.x, to.z - from.z); }
     static boolean shouldAdvance(double previous, double current) {
-        return current <= NODE_APPROACH_DISTANCE && (previous < 0.0 || current <= previous)
-                || previous >= 0.0 && previous <= NODE_APPROACH_DISTANCE && current > previous;
+        return shouldAdvance(previous, current, NODE_APPROACH_DISTANCE);
+    }
+    static boolean shouldAdvance(double previous, double current, double approach) {
+        return current <= approach && (previous < 0.0 || current <= previous)
+                || previous >= 0.0 && previous <= approach && current > previous;
     }
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance) { return nextY > selfY + 0.1 || horizontalDistance <= PRE_JUMP_DISTANCE; }
     static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,

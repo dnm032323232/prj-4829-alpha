@@ -33,6 +33,13 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void shorelineNodeProgressUsesPointThreeFiveApproach() {
+        assertTrue(FollowModule.shouldAdvance(-1.0, 0.35, 0.35));
+        assertFalse(FollowModule.shouldAdvance(-1.0, 0.36, 0.35));
+        assertFalse(FollowModule.shouldAdvance(0.36, 0.40, 0.35));
+    }
+
+    @Test
     public void jumpAllowsHigherNodeOrPreJumpRange() {
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
