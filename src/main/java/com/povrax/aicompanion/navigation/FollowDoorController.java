@@ -69,7 +69,7 @@ final class FollowDoorController {
         BlockPos feet = self.blockPosition();
         for (BlockPos pos : openedBlocks.keySet()) {
             if ((feet.equals(pos) || feet.equals(pos.above()))
-                    && self.position().horizontalDistance(pos.getBottomCenter()) <= 0.75) {
+                    && self.position().subtract(pos.getBottomCenter()).horizontalDistance() <= 0.75) {
                 openedBlocks.put(pos, true);
             }
         }

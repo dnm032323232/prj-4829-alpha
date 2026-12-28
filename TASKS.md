@@ -8,18 +8,21 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ### Live follow-up — jump, passages, doors and ladders
 - [x] **B1** Normal one-block front obstacles no longer activate narrow-passage jump suppression. Near-player
-  movement (`targetHorizontal <= followDistance + 2.5`) disables flat pre-jump and sprint; real rising nodes and
-  clearance-checked collision steps can still jump, while farther grounded routes use automatic sprint-jump.
+  movement (`targetHorizontal <= followDistance + 2.5`) disables flat pre-jump and sprint; the current next node and
+  either following node (`nodeIndex+1..nodeIndex+2`) within 1.5 blocks can request a real rising jump, and
+  clearance-checked collision steps remain supported, while farther grounded routes use automatic sprint-jump.
 - [x] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
-  exclusions and trapdoor-top clearance. Door-aware routing runs first so the shortest passable route can use a
-  closed door directly; an empty route retains the open-only fallback.
-- [x] **B3** Scan only `nodeIndex..nodeIndex+2` route passages, open hand-openable blocks at 1.0–2.2 blocks before
-  entry, track only blocks opened by the controller, and close them after the inflated hitbox is fully clear and
-  the block center is at least 1.2 blocks away. Ladder trapdoor interaction remains direct.
+  doors/trapdoors and obstructed trapdoors blocked in both open and closed states. Door-aware routing runs first so
+  the shortest passable route can use a closed door directly; an empty route retains the open-only fallback.
+- [x] **B3** Scan only `nodeIndex..nodeIndex+2` route passages and their active route-segment fronts, open
+  hand-openable blocks at 1.0–2.2 blocks before entry, and track only blocks opened by the controller. A tracked
+  block must be entered before it can close; closing then requires the inflated hitbox to be fully clear and the
+  block center to be at least 1.2 blocks away. Ladder trapdoor interaction remains direct.
 - [x] **B4** Publish ladder approach/climb debug frames, ignore a failed `ladderPos` for 60 ticks after timeout or
   a missing platform, and search for a new climbable base within two blocks of the top for consecutive ladders.
-  The cooldown survives controller resets; normal routing resumes after cancellation.
-- [ ] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
+  Valid platforms retain priority; distinct attached ladders can be entered directly without reattaching to the
+  previous column. The cooldown survives controller resets; normal routing resumes after cancellation.
+- [x] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
 
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
@@ -35,20 +38,22 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   `x + 0.5, z + 0.5` center. After 10 stationary recovery ticks, an available next node is advanced or the
   route is cleared; backward recovery elsewhere remains unchanged.
 - [x] **A5** `FollowLadderController` (≤250 lines) uses the resolved airborne `groundGoal` for the strict
-  `selfY + 1.5` high-target check. Approach, climb and exit reset after 30 ticks without progress, or when
-  `findPlatform()` is null, then return control to normal `VanillaPathfinder` routing. Closed wooden
+  `selfY + 1.5` high-target check. Approach, climb and exit reset after 30 ticks without progress. B4 supersedes
+  the old missing-platform branch with a 60-tick blacklist and an optional second-base transition; closed wooden
   trapdoors at `ladderPos.above()` and `above(2)` are opened before platform exit.
 - [x] **A6** `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` projects an airborne,
   non-water target downward through at most 32 blocks to the first collidable support and routes to its top;
   normal routing and ladder high-target checks use that resolved goal.
 - [x] **A7** Passed-node advancement requires a following route node, negative `toCurrent · toNext`, and
   distance `<1.8`. Sprint is disabled when either of the next two route nodes differs from `selfY` by `>0.1`.
-- [x] **A8** Hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks,
-  a main-hand swing and a horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. The
-  3.0-block passage guard forces jump/sprint off and centers on the relevant block or next-two-node entry.
-- [x] **Focused coverage** `VanillaPathfinderTest`, `FollowLadderControllerTest`, `FollowRouteStateTest`,
-  `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover ground projection, ladder timeout/reset,
-  passed-node advancement, openable block/fallback policy, recovery, and the 3.0-block passage boundary.
+- [x] **A8** Hand-openable wooden doors, trapdoors and fence gates use vanilla interaction with a main-hand swing
+  and a horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. B3 narrows route opening to the
+  1.0–2.2-block active-segment window. The 3.0-block passage guard forces jump/sprint off and centers on the
+  relevant block or next-two-node entry.
+- [x] **Focused coverage** `VanillaPathfinderTest`, `FollowLadderControllerTest`, `FollowLadderSearchTest`,
+  `FollowRouteStateTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover
+  ground projection, ladder timeout/reset/cooldown, upcoming-node jumps, passed-node advancement, openable
+  block/fallback policy, recovery, door range/hitbox safeguards, and the 3.0-block passage boundary.
   Exact-head validation uses PR #8's `build` workflow. CI is compile/unit-test evidence only; in-game and GameTest
   validation remain separate.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
