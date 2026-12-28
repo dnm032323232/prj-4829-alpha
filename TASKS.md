@@ -48,7 +48,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   terrain/water exact-head runs also passed for `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
   `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
   `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
-  `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, and `01dd098`/`52340956658`.
+  `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, `01dd098`/`52340956658`,
+  and `5d33619`/`52341094983`.
   The final downhill check compares each forward column with the current ground; no separate drop threshold
   between adjacent forward columns is introduced.
 - [ ] In-game movement, configured range/distance, look-ahead target choice, sharp-turn braking, soft pitch,
