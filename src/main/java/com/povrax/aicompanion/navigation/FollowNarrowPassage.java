@@ -33,9 +33,8 @@ final class FollowNarrowPassage {
                 || hasCollision(level, activeFront.above(2))) {
             return active;
         }
-        BlockPos originBlock = nearbyOpenable(self, level, origin);
-        if (originBlock != null) {
-            return originBlock;
+        if (nearbyOpenable(self, level, origin) != null) {
+            return active;
         }
         for (int index = nodeIndex; index <= nodeIndex + 2 && index < route.size(); index++) {
             BlockPos node = route.get(index);

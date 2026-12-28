@@ -39,7 +39,8 @@ final class FollowDoorController {
     }
 
     boolean tickTrapdoorAt(CompanionPlayer self, BlockPos pos) {
-        if (self.serverLevel().getBlockState(pos).getBlock() instanceof TrapDoorBlock) {
+        if (self.serverLevel().isLoaded(pos)
+                && self.serverLevel().getBlockState(pos).getBlock() instanceof TrapDoorBlock) {
             return tick(self, pos, pos.getBottomCenter().subtract(self.position()));
         }
         return false;
