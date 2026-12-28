@@ -1,7 +1,5 @@
 package com.povrax.aicompanion.command;
 
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -24,29 +22,8 @@ final class CompanionTargets {
     private CompanionTargets() {
     }
 
-    /** Reads unquoted selector characters such as '@' without consuming the next argument. */
-    static ArgumentType<String> targetArgument() {
-        return new ArgumentType<>() {
-            @Override
-            public String parse(StringReader reader) throws CommandSyntaxException {
-                if (!reader.canRead()) {
-                    return "";
-                }
-                if (StringReader.isQuotedStringStart(reader.peek())) {
-                    return reader.readString();
-                }
-                int start = reader.getCursor();
-                while (reader.canRead() && !Character.isWhitespace(reader.peek())) {
-                    reader.skip();
-                }
-                return reader.getString().substring(start, reader.getCursor());
-            }
-
-            @Override
-            public Collection<String> getExamples() {
-                return SELECTORS;
-            }
-        };
+    static List<String> selectors() {
+        return SELECTORS;
     }
 
     static SuggestionProvider<CommandSourceStack> suggestions() {
@@ -86,6 +63,7 @@ final class CompanionTargets {
     }
 
     private static List<CompanionPlayer> resolve(ServerPlayer owner, String targetArg, boolean elevated) {
+        targetArg = targetArg.replace("\"", "").trim();
         List<CompanionPlayer> ownedList = ownedForResolution(owner, elevated);
         if (ownedList.isEmpty()) {
             return List.of();
