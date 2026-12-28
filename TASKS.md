@@ -47,8 +47,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
 - [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch
   softly track the target player's eye position. Head yaw uses an 18-degree step and a ±55° body-relative neck limit;
-  air control keeps the locked body yaw and forward input while applying the same head tracking. Close-range pitch
-  retains its 18-degree step and ±45° clamp.
+  air control keeps the locked body yaw and forward input while applying the same head tracking. Normal route/air
+  head pitch keeps the previous ±90° limit with an 18-degree soft step; close-range pitch retains ±45°.
 - [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(followRange + 8)`, and
   `findPath(..., followRange * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and `48.0F`.
 - [x] **F18** In water, a target beyond `board.followDistance` bypasses the normal range cancellation and empty-route
@@ -71,7 +71,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   between adjacent forward columns is introduced. Realism/safety/door/path/water exact-head runs also passed for
   `2f26445`/`52349167704`, `d27b8d2`/`52349415595`, `60af442`/`52349657697`, `2d537de`/`52349836478`,
   `9b712b1`/`52350080790`, `a87bf99`/`52350305828`, `5e6de03`/`52350548553`, `a038bcc`/`52350798866`,
-  `6b2468f`/`52351022750`, `fd69766`/`52351314232`, and `21cc100`/`52352023224`.
+  `6b2468f`/`52351022750`, `fd69766`/`52351314232`, `21cc100`/`52352023224`, and `4e71653`/`52352704099`.
 - [ ] In-game movement, configured range/distance, ceiling/stair centering, door/trapdoor interaction, body/head
   tracking, long-range stair routes, continuous water exit, sharp-turn braking, soft pitch, cliff-edge/downhill
   recovery, F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime,

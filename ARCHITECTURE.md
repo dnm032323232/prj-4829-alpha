@@ -126,8 +126,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowProximityController / FollowRotation** — Uses `enterDistance = max(1.2, board.followDistance)` and
   `exitDistance = enterDistance + 0.7`. Route body yaw follows the path through `setYRot`/`yBodyRot`; head yaw/pitch
   softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Air control keeps
-  the locked body yaw and forward input while applying the same head tracking. Close-range pitch retains its 18-degree
-  step and ±45° clamp.
+  the locked body yaw and forward input while applying the same head tracking. Normal route/air head pitch keeps the
+  previous ±90° limit with an 18-degree soft step; close-range pitch retains its 18-degree step and ±45° clamp.
 - **HazardEvaluator edge guard / downhill policy** — `isNearDropEdge(CompanionPlayer)` checks the forward and left/right support
   columns one block away for drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), a nearby
   edge suppresses jump and sprint; the check is stateless, so normal movement resumes after the edge.
@@ -251,7 +251,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - Realism/safety/door/path/water code heads: `2f26445`/`52349167704`, `d27b8d2`/`52349415595`,
   `60af442`/`52349657697`, `2d537de`/`52349836478`, `9b712b1`/`52350080790`, `a87bf99`/`52350305828`,
   `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, `fd69766`/`52351314232`,
-  ve `21cc100`/`52352023224`;
+  `21cc100`/`52352023224`, ve `4e71653`/`52352704099`;
   her biri exact-head Actions `build`/`test` başarılıydı. `79fa993`/`52341271373` previous clean baseline de doğrulandı.
   Documentation-only heads ayrıca exact-head CI'da doğrulanır.
 - CI yalnız derleme/unit test kanıtıdır; in-game, dedicated-server runtime veya GameTest onayı değildir.
