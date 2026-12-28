@@ -67,10 +67,16 @@ final class FollowWaterController {
     }
 
     private void advanceNode(CompanionPlayer self) {
-        if (nodeIndex + 1 >= route.size()) return;
-        Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
-        Vec3 toNext = route.get(nodeIndex + 1).getBottomCenter().subtract(self.position());
-        if (FollowRouteState.shouldAdvancePassedNode(nodeIndex, route.size(), toCurrent, toNext)) {
+        while (nodeIndex < route.size()) {
+            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+            Vec3 toNext = nodeIndex + 1 < route.size()
+                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
+            double distance = toCurrent.horizontalDistance();
+            if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
+                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE)) {
+                previousNodeDistance = distance;
+                return;
+            }
             nodeIndex++;
             previousNodeDistance = -1.0;
         }

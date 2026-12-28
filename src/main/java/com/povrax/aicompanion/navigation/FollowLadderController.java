@@ -41,9 +41,7 @@ final class FollowLadderController {
         if (ladderPos != null) return tickApproach(self, target);
         BlockPos attached = attachedLadder(self);
         if (attached != null && isHigherTarget(self.getY(), groundGoal.getY())) {
-            ladderPos = attached;
-            climbing = true;
-            progress.reset();
+            ladderPos = attached; climbing = true; progress.reset();
             return tickClimb(self, target);
         }
         if (!isHigherTarget(self.getY(), groundGoal.getY())) return false;
@@ -51,9 +49,7 @@ final class FollowLadderController {
         if (pathfinder.isRouteReachable()) return false;
         BlockPos base = findNearestBase(self, board.followRange);
         if (base == null) return false;
-        ladderPos = base;
-        resetApproach();
-        progress.reset();
+        ladderPos = base; resetApproach(); progress.reset();
         return tickApproach(self, target);
     }
     private boolean tickApproach(CompanionPlayer self, ServerPlayer target) {
@@ -99,10 +95,16 @@ final class FollowLadderController {
         previousNodeDistance = -1.0;
     }
     private void advanceNode(CompanionPlayer self) {
-        if (nodeIndex + 1 >= route.size()) return;
-        Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
-        Vec3 toNext = route.get(nodeIndex + 1).getBottomCenter().subtract(self.position());
-        if (FollowRouteState.shouldAdvancePassedNode(nodeIndex, route.size(), toCurrent, toNext)) {
+        while (nodeIndex < route.size()) {
+            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+            Vec3 toNext = nodeIndex + 1 < route.size()
+                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
+            double distance = toCurrent.horizontalDistance();
+            if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
+                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE)) {
+                previousNodeDistance = distance;
+                return;
+            }
             nodeIndex++;
             previousNodeDistance = -1.0;
         }
