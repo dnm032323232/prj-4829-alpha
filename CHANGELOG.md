@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## v0.2.1 A-package navigation safety (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added client-tick stale debug-visual removal for missing companion players and empty routes.
+- Added open-route-first door pathfinding with an empty-route fallback for closed wooden doors and trapdoors;
+  iron doors and trapdoors remain excluded. Added explicit trapdoor evaluation and reused the vanilla door
+  interaction controller.
+- Added narrow doorway/2×1 center steering with jump, sprint and look-ahead suppression, plus shoreline/turn
+  guarding for water or drops greater than one block with `0.35` node advancement.
+- Added `FollowLadderController` for nearest climbable-base intermediate routing, centered forward/jump climbing,
+  wooden-trapdoor platform exit and immediate post-platform route restart.
+
+### Düzeltilenler (Fixed)
+- Recovery near a drop edge or stair/slab now resets the route and aligns forward to the next node center instead
+  of requesting backward input. Backward stuck recovery remains unchanged in other situations.
+- Preserved the existing OR jump rule, strict `>4.5` sprint threshold, F9 flow, renderer width `7.0F`, forward
+  air control, dynamic proximity hysteresis, water-exit height and close-range pitch limits.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The pathfinder uses verified `Path.canReach()`,
+  `PathfindingContext.getBlockState`, trapdoor and ladder APIs. Client rendering remains isolated in `client/`;
+  Java classes remain at or below 250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head code Actions run `52371326119` for `7d79be74f295699a9feeb4781c2155003a7eb1c3` passed `build` and
+  unit tests, including focused fallback, trapdoor/iron, shoreline/recovery and ladder-height policy tests.
+- CI is compile/unit-test evidence only. GameTest, dedicated-server runtime and in-game validation remain separate.
+
 ## v0.2.0 realism, safety and door corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
