@@ -47,13 +47,13 @@ public class FollowModule implements CompanionModule {
             applyAirControl(self, board);
             return;
         }
+        boolean inWater = self.isInWater();
         Vec3 targetPos = target.position();
         double distance = self.position().distanceTo(targetPos);
-        if (distance > board.followRange) {
+        if (distance > board.followRange && (!inWater || !FollowWaterController.shouldSwim(distance, board.followDistance))) {
             cancel(self);
             return;
         }
-        boolean inWater = self.isInWater();
         if (inWater != wasInWater) {
             resetRoute(); waterController.reset(); wasInWater = inWater;
         }
@@ -138,14 +138,16 @@ public class FollowModule implements CompanionModule {
     static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean lowCeiling, Vec3 direction) {
         return lowCeiling ? next.getBottomCenter().subtract(selfPos) : direction;
     }
-    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) {
-        if (direction.horizontalDistanceSqr() > 1.0E-6) {
-            face(self, direction);
+    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) { waterInput(self, direction, waterExit, surface, false); }
+    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
+        boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
+        if (moving) face(self, direction);
+        if (moving || forceSwim) {
             if (!waterExit) self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
             walk(self, false, false);
         } else clearInputs(self);
         self.setJumping(surface);
-        if (surface) self.zza = 1.0F;
+        if (surface || forceSwim) self.zza = 1.0F;
     }
     private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
         if (self.isInWater() || self.isFallFlying()) {

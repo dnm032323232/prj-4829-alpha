@@ -41,7 +41,7 @@ final class FollowWaterController {
         if (!waterExit && !target.isInWater() && !moving) {
             surface = false;
         }
-        FollowModule.waterInput(self, direction, waterExit, surface);
+        FollowModule.waterInput(self, direction, waterExit, surface, targetFar);
     }
 
     static boolean shouldSwim(double distance, double followDistance) {
