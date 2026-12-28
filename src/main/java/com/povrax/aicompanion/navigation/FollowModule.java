@@ -132,10 +132,6 @@ public class FollowModule implements CompanionModule {
             if (paths.isExecuting()) {
                 return;
             }
-            if (paths.ownsRoute()) {
-                stopInputs(self);
-                return;
-            }
             if (direction.horizontalDistanceSqr() > 1.0E-6) {
                 moveTarget = selfPos.add(direction);
             } else {

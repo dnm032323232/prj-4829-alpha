@@ -48,13 +48,13 @@ public final class FollowPathController {
         Vec3 direction = Vec3.ZERO;
         if (!executor.hasRoute()) {
             direction = steering.steer(self.position(), pathfinder.currentPath(), this::whiskerBlocked);
-            if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
-                flow = swarm.build(cache, target.blockPosition());
-                flowCooldown = CACHE_REFRESH_TICKS;
-            }
-            if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
-                direction = flow.direction(self.blockPosition());
-            }
+        }
+        if (direction.horizontalDistanceSqr() < 1.0E-6 && flowCooldown-- <= 0) {
+            flow = swarm.build(cache, target.blockPosition());
+            flowCooldown = CACHE_REFRESH_TICKS;
+        }
+        if (direction.horizontalDistanceSqr() < 1.0E-6 && flow != null) {
+            direction = flow.direction(self.blockPosition());
         }
         publishDebug(self, target);
         return direction;
