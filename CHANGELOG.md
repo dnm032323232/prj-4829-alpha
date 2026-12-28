@@ -21,9 +21,10 @@
   disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
   routes use automatic sprint-jump.
 - Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction within 2.2 blocks, with a
-  main-hand swing and horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. Closed trapdoors
-  and fence gates retain the open-route-first fallback, and the 3.0-block passage guard suppresses jump/sprint and
-  centers movement on the relevant block or route entry.
+  main-hand swing and horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing
+  now prefers the shortest passable route through these blocks, with an open-only empty-route fallback; trapdoors
+  require collision-free space above. The 3.0-block passage guard suppresses jump/sprint and centers movement on
+  the relevant block or route entry.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Existing shoreline/water/NaN handling, narrow
