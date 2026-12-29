@@ -1,0 +1,37 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.monster.Zombie;
+
+/** Zombie pathfinding proxy with a swimming-height bounding box only in swim mode. */
+final class FollowPathfindingProxy extends Zombie {
+    static final float SWIMMING_HEIGHT = 0.6F;
+
+    FollowPathfindingProxy(ServerLevel level) {
+        super(EntityType.ZOMBIE, level);
+    }
+
+    static Pose pose(boolean waterPathfinding) {
+        return waterPathfinding ? Pose.SWIMMING : Pose.STANDING;
+    }
+
+    static void prepare(Mob proxy, boolean waterPathfinding) {
+        if (!waterPathfinding) return;
+        proxy.setSwimming(true);
+        proxy.setPose(pose(true));
+    }
+
+    static EntityDimensions dimensionsForPose(Pose pose, EntityDimensions fallback) {
+        return pose == Pose.SWIMMING
+                ? EntityDimensions.scalable(SWIMMING_HEIGHT, SWIMMING_HEIGHT) : fallback;
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        return dimensionsForPose(pose, super.getDefaultDimensions(pose));
+    }
+}

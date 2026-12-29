@@ -7,7 +7,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 
 import java.util.function.Predicate;
 
-/** Adds clearance-checked vertical water edges and supported shore exits to the swim graph. */
+/** Adds clearance-checked water edges and supported shore exits to the swim graph. */
 final class FollowWaterGraph {
     interface Access {
         boolean isFloatAllowed();
@@ -40,6 +40,7 @@ final class FollowWaterGraph {
         count = addVertical(access, neighbors, count, current, from.below());
         count = addVertical(access, neighbors, count, current, from.above());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
+            count = addWater(access, neighbors, count, current, from.relative(direction));
             count = addShore(access, neighbors, count, current, from.relative(direction));
             count = addShore(access, neighbors, count, current, from.relative(direction).above());
         }
@@ -68,6 +69,15 @@ final class FollowWaterGraph {
         BlockPos from = current.asBlockPos();
         if (!isVerticalTransition(from, target, access::waterAt, access::clearAt,
                 access::downwardBubbleAt)) {
+            return count;
+        }
+        return add(access, neighbors, count, current, target);
+    }
+
+    private static int addWater(Access access, Node[] neighbors, int count,
+                                Node current, BlockPos target) {
+        BlockPos from = current.asBlockPos();
+        if (!isHorizontalWaterTransition(from, target, access::waterAt, access::clearAt)) {
             return count;
         }
         return add(access, neighbors, count, current, target);
@@ -108,7 +118,15 @@ final class FollowWaterGraph {
         return count;
     }
 
-    /** Both endpoints must contain water; the destination and its head position must be collision-free. */
+    /** A same-Y water neighbor needs only its destination feet position to be collision-free. */
+    static boolean isHorizontalWaterTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
+                                               Predicate<BlockPos> clear) {
+        return from.getY() == to.getY()
+                && Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) == 1
+                && water.test(from) && water.test(to) && clear.test(to);
+    }
+
+    /** Both endpoints must contain water; downward-bubble protection remains destination-specific. */
     static boolean isVerticalTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
                                         Predicate<BlockPos> clear, Predicate<BlockPos> downwardBubble) {
         if (from.getX() != to.getX() || from.getZ() != to.getZ()
@@ -118,7 +136,7 @@ final class FollowWaterGraph {
         if (to.getY() > from.getY() && (downwardBubble.test(from) || downwardBubble.test(to))) {
             return false;
         }
-        return water.test(from) && water.test(to) && clear.test(to) && clear.test(to.above());
+        return water.test(from) && water.test(to) && clear.test(to);
     }
 
     /** A shore node is a horizontal neighbor at the same Y or one block above, with support and two clear blocks. */

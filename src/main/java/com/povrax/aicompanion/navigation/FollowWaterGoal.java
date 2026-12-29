@@ -6,13 +6,27 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
-/** Resolves stable path goals for players bobbing in a water column. */
+/** Resolves real underwater goals and stable top-water goals for surface swimmers. */
 final class FollowWaterGoal {
     private FollowWaterGoal() {
     }
 
     static BlockPos resolve(ServerLevel level, ServerPlayer target) {
+        BlockPos pos = target.blockPosition();
+        return selectGoal(target.isUnderWater(), target.isInWater(), pos, () -> surfaceGoal(level, target));
+    }
+
+    /** Underwater targets keep their real position; only surface swimmers use a top-water goal. */
+    static BlockPos selectGoal(boolean underwater, boolean inWater, BlockPos target,
+                               Supplier<BlockPos> topWater) {
+        if (underwater) return target;
+        return inWater ? topWater.get() : null;
+    }
+
+    /** Finds the surface independently so deep-dive depth does not depend on the path goal. */
+    static BlockPos surfaceGoal(ServerLevel level, ServerPlayer target) {
         BlockPos pos = target.blockPosition();
         boolean currentWater = isWater(level, pos);
         boolean belowWater = isWater(level, pos.below());

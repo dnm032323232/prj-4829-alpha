@@ -54,13 +54,14 @@ final class FollowWaterController {
         boolean targetFar = shouldSwim(distance, board.followDistance);
         BlockPos waterGoal = resolveWaterGoal(self.serverLevel(), target);
         if (route.shouldRefresh(self, target)) route.reset();
-        Vec3 direction;
+        Vec3 direction, aStarDirection = Vec3.ZERO;
         boolean moving;
         if (waterExit) {
             direction = FollowTraversal.waterTurnDirection(self, targetPos, true);
             moving = true;
         } else {
             direction = route.direction(self, target, waterGoal);
+            aStarDirection = direction;
             if (shouldDirectSurfaceSteer(self, target, waterGoal, horizontalDistance, targetPos)) {
                 direction = new Vec3(targetPos.x - self.getX(), 0.0, targetPos.z - self.getZ());
             }
@@ -82,8 +83,7 @@ final class FollowWaterController {
             return;
         }
         if (deepTarget || directTarget) {
-            deepDiveInput(self, targetPos.subtract(self.position()),
-                    directTarget || shouldSprintSwim(distance, board.followDistance));
+            deepDiveInput(self, FollowWaterRoute.deepDiveDirection(self.position(), targetPos, aStarDirection, next, deepTarget, directTarget), directTarget || shouldSprintSwim(distance, board.followDistance));
             if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
             return;
         }
@@ -133,7 +133,7 @@ final class FollowWaterController {
 
     private static double surfaceY(CompanionPlayer self, ServerPlayer target) {
         ServerLevel level = self.serverLevel();
-        BlockPos top = resolveWaterGoal(level, target);
+        BlockPos top = FollowWaterGoal.surfaceGoal(level, target);
         if (top != null) return top.getY() + level.getFluidState(top).getHeight(level, top);
         return target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER);
     }
@@ -190,11 +190,12 @@ final class FollowWaterController {
         return needsSurfaceNudge(eyeY, waterSurfaceY) ? SURFACE_NUDGE_SPEED : currentVy;
     }
 
-    static Vec3 routeDirection(List<BlockPos> route, int nodeIndex, Vec3 selfPos) {
-        if (nodeIndex >= route.size()) {
-            return Vec3.ZERO;
-        }
-        return route.get(nodeIndex).getBottomCenter().subtract(selfPos);
+    static Vec3 routeDirection(List<BlockPos> route, int nodeIndex, Vec3 selfPos) { return routeDirection(route, nodeIndex, selfPos, false); }
+
+    static Vec3 routeDirection(List<BlockPos> route, int nodeIndex, Vec3 selfPos, boolean underwater) {
+        if (nodeIndex >= route.size()) return Vec3.ZERO;
+        BlockPos next = route.get(nodeIndex);
+        return (underwater ? next.getCenter() : next.getBottomCenter()).subtract(selfPos);
     }
 
     private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint) {

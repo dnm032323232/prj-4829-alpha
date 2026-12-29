@@ -20,6 +20,24 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `DamageSource.is(ResourceKey)`, `DamageTypes.DROWN`/`HOT_FLOOR`, `AABB.inflate`/`expandTowards` and `Vec3` 3D
 > distance/direction methods. Local build command: `gradlew.bat build`.
 
+> **Underwater pathfinding fidelity (2026-12-27):** `FollowWaterGraph` adds same-Y water-to-water edges
+> when both endpoints contain water and the destination feet position is collision-free; vertical water edges
+> use the same destination clearance rule. The `clear(to.above())` requirement remains only for supported
+> `isShoreTransition` edges, and the existing downward-bubble/open-surface filters are preserved.
+> `FollowPathEvaluator` classifies clear water as `PathType.WATER` only in float mode while retaining the
+> existing tunnel and closed-door policy order. `VanillaPathfinder` uses the ordinary `Zombie` for land
+> pathfinding; only its swim-enabled proxy uses `SWIMMING` and a 0.6-block-high dimensions override.
+> `FollowWaterGoal.resolve` returns the real `target.blockPosition()` for an underwater target, while only
+> `target.isInWater() && !target.isUnderWater()` selects a top-water goal. A separate `surfaceGoal` keeps
+> deep-dive surface-depth calculation independent of that path goal. `FollowWaterRouteProgress` applies the
+> 15-tick/`distanceSqr < 0.04` stalled-route refresh to both land and underwater targets.
+> `FollowWaterRoute` uses block centers for underwater nodes and full 3D `0.75`-block approach checks;
+> land/shore progression remains unchanged. During a deep dive, a valid original A* direction follows
+> `next.getCenter()`, while direct `targetPos` movement is reserved for `next == null` or `directTarget`.
+> Focused unit tests cover these policies. Final exact-head PR #9 `build` is compile/unit-test evidence only,
+> not GameTest, dedicated-server runtime or live-game validation. All main classes remain ≤250 lines,
+> `CompanionPlayer` remains ≤150 lines, and `client/` isolation is unchanged.
+
 > **v0.3.0 closed-cave navigation correction (current, 2026-12-27):** `FollowAirEscape.find(CompanionPlayer, BlockPos)`
 > passes `FollowSteering.clearLine(self, pos.getCenter())` into a two-predicate `select`; only genuine open exits that
 > are also collision-free/reachable are selected, and otherwise it returns `null`. The nearest-water and sealed-ceiling
@@ -234,7 +252,7 @@ com.povrax.aicompanion
 │   ├── FollowWaterInput.java      # pure water/shore input policies and output values
 │   ├── FollowTunnelController.java # dry/wet one-block tunnel pose and entry policy
 │   ├── FollowAirController.java   # low-air/Water Breathing surfacing and breathing hysteresis
-│   ├── FollowWaterGraph.java      # vertical water edges and supported shore exits with clearance checks
+│   ├── FollowWaterGraph.java      # horizontal/vertical water edges and supported shore exits with clearance checks
 │   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus
 │   ├── FollowLadderController.java # disabled legacy fallback; no longer owned by FollowModule
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
@@ -246,6 +264,7 @@ com.povrax.aicompanion
 │   ├── FollowRouteState.java      # passed-node, sprint-height and bounded recovery policy
 │   ├── FollowPathEvaluator.java # hand-openable door/trapdoor/fence-gate policy and clearance checks
 │   ├── VanillaPathfinder.java   # ground projection, vanilla PathFinder and immutable route snapshots
+│   ├── FollowPathfindingProxy.java # swim-only 0.6-block Zombie proxy dimensions; land keeps vanilla proxy
 │   ├── AirControlController.java # take-off yaw/air-lock state only; no movement inputs
 │   ├── FollowProximityController.java # close-range hysteresis and damping
 │   ├── FollowTraversal.java     # water exit/climb, direct shore steering and elytra decisions

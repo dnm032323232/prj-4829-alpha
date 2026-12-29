@@ -42,6 +42,14 @@ public class FollowPathEvaluatorTest {
     }
 
     @Test
+    public void floatModeClassifiesClearWaterAsWaterPathType() {
+        assertEquals(PathType.WATER, FollowPathEvaluator.waterPathType(true, true, true, PathType.BLOCKED));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.waterPathType(false, true, true, PathType.BLOCKED));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.waterPathType(true, false, true, PathType.BLOCKED));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.waterPathType(true, true, false, PathType.BLOCKED));
+    }
+
+    @Test
     public void closedTrapdoorsRequireFallbackClearanceAndExcludeIron() {
         BlockState wooden = Blocks.OAK_TRAPDOOR.defaultBlockState();
         BlockState iron = Blocks.IRON_TRAPDOOR.defaultBlockState();

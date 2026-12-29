@@ -25,6 +25,24 @@ This section supersedes conflicting historical policy descriptions below.
   included. The final exact-head PR #9 `build` is the compile/unit-test gate; local command is
   `gradlew.bat build`. These tests are helper/policy tests, not GameTest, dedicated-server or live-game validation.
 
+## Underwater pathfinding fidelity — 2026-12-27
+- [x] **One-block water gates:** same-Y and vertical water transitions require water at both endpoints and a
+  collision-free destination feet block, not destination head clearance. Supported shore transitions retain
+  their two-clear-block rule; downward-bubble and open-surface protections remain unchanged.
+- [x] **Evaluator and proxy:** float mode maps clear water to `PathType.WATER` without disturbing existing
+  tunnel/door policy order. Land pathfinding keeps the ordinary Zombie proxy; only swim mode prepares a
+  `SWIMMING` proxy with 0.6-block dimensions.
+- [x] **Real underwater goal and stalled refresh:** underwater targets resolve to `target.blockPosition()`;
+  only surface swimmers use `topWater`, with a separate surface query for deep-dive depth. Both land and
+  underwater targets now refresh a route after 15 ticks below `0.2` blocks of progress (`distanceSqr < 0.04`).
+- [x] **A* node fidelity:** underwater route nodes use `getCenter()` and full 3D `0.75` approach distance.
+  Deep dives follow `next.getCenter()` only for a valid original A* direction; direct target movement remains
+  limited to an exhausted route or `directTarget` fallback. Land/shore progression is unchanged.
+- [x] **Focused validation and records:** graph, evaluator, proxy, goal, progress, route and controller tests
+  are included. `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. Final exact-head PR #9 `build`
+  is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
+  Main classes remain ≤250 lines, `CompanionPlayer` ≤150 lines, and `client/` isolation is unchanged.
+
 ## v0.3.0 closed-cave follow correction — 2026-12-27
 - [x] **Reachable open exits:** `FollowAirEscape.find` uses `CompanionPlayer`/`BlockPos` and
   `FollowSteering.clearLine(self, pos.getCenter())`; `select` requires both open-exit and reachability predicates.

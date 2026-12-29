@@ -30,7 +30,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         }
         boolean clearAbove = !(state.getBlock() instanceof TrapDoorBlock) || hasClearAbove(context, pos);
         PathType closedType = closedBlockType(state, canOpenDoors, clearAbove);
-        return closedType == null ? type : closedType;
+        if (closedType != null) return closedType;
+        return waterPathType(isFloatAllowed(), waterAt(pos), clearAt(pos), type);
     }
 
     static boolean isOpenWoodenTrapdoor(BlockState state) {
@@ -40,6 +41,10 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
 
     static boolean shouldUseSwimmingTunnelType(boolean waterOrSwimming, boolean clear, boolean clearAbove) {
         return waterOrSwimming && clear && !clearAbove;
+    }
+
+    static PathType waterPathType(boolean floatAllowed, boolean water, boolean clear, PathType fallback) {
+        return floatAllowed && water && clear ? PathType.WATER : fallback;
     }
 
     @Override

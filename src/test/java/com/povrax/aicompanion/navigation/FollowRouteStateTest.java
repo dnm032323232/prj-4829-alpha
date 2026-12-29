@@ -34,6 +34,14 @@ public class FollowRouteStateTest {
     }
 
     @Test
+    public void underwaterApproachUsesFullThreeDimensionalDistance() {
+        Vec3 diagonal = new Vec3(0.74, 0.1, 0.1);
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, diagonal, Vec3.ZERO, -1.0, 0.75));
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 1, diagonal, Vec3.ZERO,
+                -1.0, 0.75, true));
+    }
+
+    @Test
     public void sprintHeightGuardChecksBothFollowingNodes() {
         List<BlockPos> flat = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));

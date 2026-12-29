@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## Unreleased underwater pathfinding corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added horizontal one-block water graph edges and destination-only clearance for vertical water edges;
+  supported shore exits retain their two-block clearance and existing hazard filters remain intact.
+- Added a swim-only Zombie pathfinding proxy with 0.6-block swimming dimensions, real underwater target
+  goal resolution, target-independent 15-tick stalled-route refresh, and centered/full-3D underwater A*
+  node progression. Focused unit tests cover graph, evaluator, proxy, goal, progress, route and controller policies.
+
+### Düzeltilenler (Fixed)
+- Underwater targets now keep their actual block position instead of being redirected to `topWater`; only
+  surface swimmers use the top-water goal, while a separate surface query preserves deep-dive depth detection.
+- Deep dives follow a valid original A* direction through `next.getCenter()` instead of bypassing the route
+  for `targetPos`. Direct target movement remains limited to `next == null` or `directTarget` fallback.
+- Land pathfinding, land/shore node progression, damage/knockback, magma protection and vertical-sprint
+  behavior are unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain
+  ≤250 lines and `CompanionPlayer` remains ≤150 lines. `gradlew.bat build` remains the local build command.
+
+### Doğrulama (Verification)
+- Final exact-head PR #9 `build` is required as compile/unit-test evidence. GameTest, dedicated-server runtime
+  and live-game validation are not claimed.
+
 ## v0.3.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

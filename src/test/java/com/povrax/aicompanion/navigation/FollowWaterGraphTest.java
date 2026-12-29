@@ -57,7 +57,7 @@ public class FollowWaterGraphTest {
         assertFalse(FollowWaterGraph.isVerticalTransition(from, from.east().above(), water::contains, clear::contains,
                 pos -> false));
         assertFalse(FollowWaterGraph.isVerticalTransition(from, above, pos -> false, clear::contains, pos -> false));
-        assertFalse(FollowWaterGraph.isVerticalTransition(from, above, water::contains,
+        assertTrue(FollowWaterGraph.isVerticalTransition(from, above, water::contains,
                 pos -> !pos.equals(above.above()), pos -> false));
     }
 

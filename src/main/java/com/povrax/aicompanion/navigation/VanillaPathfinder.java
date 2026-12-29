@@ -229,8 +229,10 @@ public final class VanillaPathfinder {
     private Mob proxy(CompanionPlayer self, ServerLevel level) {
         if (proxyLevel != level) {
             proxyLevel = level;
-            proxy = new Zombie(EntityType.ZOMBIE, level);
+            proxy = evaluator.isFloatAllowed()
+                    ? new FollowPathfindingProxy(level) : new Zombie(EntityType.ZOMBIE, level);
         }
+        FollowPathfindingProxy.prepare(proxy, evaluator.isFloatAllowed());
         proxy.setPos(self.getX(), self.getY(), self.getZ());
         proxy.setOnGround(true);
         proxy.refreshDimensions();

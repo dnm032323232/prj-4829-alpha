@@ -2,7 +2,9 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -23,7 +25,9 @@ final class FollowWaterRoute {
             previousNodeDistance = -1.0;
         }
         advanceNode(self);
-        return FollowWaterController.routeDirection(route, nodeIndex, self.position());
+        BlockPos next = next();
+        return FollowWaterController.routeDirection(route, nodeIndex, self.position(),
+                next != null && isUnderwater(self.serverLevel(), next));
     }
 
     BlockPos next() {
@@ -45,6 +49,22 @@ final class FollowWaterRoute {
                 self.serverLevel().getServer().getTickCount());
     }
 
+    static boolean isUnderwater(ServerLevel level, BlockPos pos) {
+        return level.getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    static Vec3 nodeCenter(BlockPos pos, boolean underwater) {
+        return underwater ? pos.getCenter() : pos.getBottomCenter();
+    }
+
+    /** A deep dive follows a valid A* direction; direct target movement is only the fallback. */
+    static Vec3 deepDiveDirection(Vec3 selfPos, Vec3 targetPos, Vec3 direction, BlockPos next,
+                                  boolean deepTarget, boolean directTarget) {
+        if (directTarget || next == null) return targetPos.subtract(selfPos);
+        if (deepTarget && direction.lengthSqr() > 1.0E-6) return next.getCenter().subtract(selfPos);
+        return direction;
+    }
+
     static boolean shouldClearOnLand(boolean inWater) {
         return !inWater;
     }
@@ -58,13 +78,19 @@ final class FollowWaterRoute {
     }
 
     private void advanceNode(CompanionPlayer self) {
+        ServerLevel level = self.serverLevel();
         while (nodeIndex < route.size()) {
-            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
-            Vec3 toNext = nodeIndex + 1 < route.size()
-                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
-            double distance = FollowRouteState.nodeDistance(toCurrent);
+            BlockPos current = route.get(nodeIndex);
+            boolean underwater = isUnderwater(level, current);
+            Vec3 toCurrent = nodeCenter(current, underwater).subtract(self.position());
+            Vec3 toNext = Vec3.ZERO;
+            if (nodeIndex + 1 < route.size()) {
+                BlockPos next = route.get(nodeIndex + 1);
+                toNext = nodeCenter(next, isUnderwater(level, next)).subtract(self.position());
+            }
+            double distance = underwater ? toCurrent.length() : FollowRouteState.nodeDistance(toCurrent);
             if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
-                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE)) {
+                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE, underwater)) {
                 previousNodeDistance = distance;
                 return;
             }

@@ -84,7 +84,12 @@ final class FollowRouteState {
 
     static boolean shouldAdvanceNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                      double previousDistance, double approach) {
-        double distance = nodeDistance(toCurrent);
+        return shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach, false);
+    }
+
+    static boolean shouldAdvanceNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                     double previousDistance, double approach, boolean fullThreeDimensional) {
+        double distance = fullThreeDimensional ? toCurrent.length() : nodeDistance(toCurrent);
         boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
         return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
     }

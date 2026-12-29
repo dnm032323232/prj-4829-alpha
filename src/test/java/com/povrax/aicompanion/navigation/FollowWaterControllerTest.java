@@ -170,6 +170,18 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void underwaterRouteDirectionUsesTheFullBlockCenter() {
+        BlockPos node = new BlockPos(0, 64, 0);
+        Vec3 selfPos = node.getBottomCenter();
+        Vec3 actual = FollowWaterController.routeDirection(List.of(node), 0, selfPos, true);
+        Vec3 expected = node.getCenter().subtract(selfPos);
+
+        assertEquals(expected.x, actual.x, 0.000001);
+        assertEquals(0.5, actual.y, 0.000001);
+        assertEquals(expected.z, actual.z, 0.000001);
+    }
+
+    @Test
     public void directTargetFallbackCoversBrokenOrStuckWaterRoutes() {
         assertTrue(FollowWaterRoute.shouldDirectTarget(true, true, true, false, 4.0, 3.0));
         assertTrue(FollowWaterRoute.shouldDirectTarget(false, false, true, false, 4.0, 3.0));
