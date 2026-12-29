@@ -8,6 +8,9 @@
   two blocks receive an idempotent `6.0F` malus. Added focused graph, fall-cost and vertical route-progress tests.
 
 ### Düzeltilenler (Fixed)
+- Closed wooden `Half.BOTTOM` trapdoors can now be operated through `canRouteInteract` despite hitbox intersection,
+  within `2.5` blocks of their center and with valid barrier clearance. Climbable blocks, including ladders above a
+  trapdoor, count as passable clearance; ordinary door/gate range and hitbox safeguards are unchanged.
 - Replaced the separate `FollowLadderController` pathfinder flow in `FollowModule` with direct route-owned climbing and
   controlled descent at `DESCENT_SPEED = -0.15`. Vertical route nodes now use full 3D approach distance and ladder
   movement can cancel air-lock ownership without creating a competing route.
