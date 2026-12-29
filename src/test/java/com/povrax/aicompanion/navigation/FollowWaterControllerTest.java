@@ -19,6 +19,21 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void verticalRouteDirectionRetainsTheYComponent() {
+        BlockPos below = new BlockPos(0, 63, 0);
+        BlockPos above = new BlockPos(0, 65, 0);
+        Vec3 selfPos = new Vec3(0.5, 64.0, 0.5);
+
+        Vec3 upward = FollowWaterController.routeDirection(List.of(below, above), 1, selfPos);
+        Vec3 downward = FollowWaterController.routeDirection(List.of(above, below), 1, selfPos);
+
+        assertEquals(1.0, upward.y, 0.000001);
+        assertEquals(-1.0, downward.y, 0.000001);
+        assertEquals(0.0, upward.x, 0.000001);
+        assertEquals(0.0, upward.z, 0.000001);
+    }
+
+    @Test
     public void routeDirectionUsesNextNodeAndStopsAtRouteEnd() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0));
         Vec3 selfPos = route.get(0).getBottomCenter();

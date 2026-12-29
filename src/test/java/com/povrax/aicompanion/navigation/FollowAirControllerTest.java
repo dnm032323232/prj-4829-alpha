@@ -1,0 +1,40 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import org.junit.Test;
+
+import java.util.Set;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class FollowAirControllerTest {
+    @Test
+    public void airThresholdsAreInclusiveAndUseRecoveryHysteresis() {
+        assertTrue(FollowAirController.shouldStartAirSurface(90));
+        assertTrue(FollowAirController.shouldStartAirSurface(0));
+        assertFalse(FollowAirController.shouldStartAirSurface(91));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(239));
+        assertTrue(FollowAirController.shouldResumeAfterAirSurface(240));
+        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300));
+    }
+
+    @Test
+    public void ascentRequiresWaterAndTwoClearBlocksAbove() {
+        assertTrue(FollowAirController.canAscend(true, true, true));
+        assertFalse(FollowAirController.canAscend(false, true, true));
+        assertFalse(FollowAirController.canAscend(true, false, true));
+        assertFalse(FollowAirController.canAscend(true, true, false));
+    }
+
+    @Test
+    public void openSurfaceRequiresWaterBelowAndClearAirAbove() {
+        BlockPos water = new BlockPos(0, 64, 0);
+        Set<BlockPos> waterPositions = Set.of(water);
+        Set<BlockPos> clear = Set.of(water.above(), water.above(2));
+        assertTrue(FollowAirController.isOpenSurface(water, waterPositions::contains, clear::contains));
+        assertFalse(FollowAirController.isOpenSurface(water, pos -> true, clear::contains));
+        assertFalse(FollowAirController.isOpenSurface(water, waterPositions::contains,
+                pos -> !pos.equals(water.above(2))));
+    }
+}
