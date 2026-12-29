@@ -40,6 +40,9 @@ public class FollowPathEvaluatorTest {
         assertEquals(Half.BOTTOM, bottom.getValue(TrapDoorBlock.HALF));
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(bottom, true, true));
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(bottom, false, true));
+        BlockState top = bottom.setValue(TrapDoorBlock.HALF, Half.TOP);
+        assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(top, true, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(top, true, false));
     }
 
     @Test

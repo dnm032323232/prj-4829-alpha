@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
@@ -32,6 +33,8 @@ public class FollowTrapdoorScannerTest {
     @Test
     public void onlyClosedWoodenTrapdoorsAreEligible() {
         assertTrue(FollowTrapdoorScanner.isClosedWoodenTrapdoor(Blocks.OAK_TRAPDOOR.defaultBlockState()));
+        assertTrue(FollowTrapdoorScanner.isClosedWoodenTrapdoor(Blocks.OAK_TRAPDOOR.defaultBlockState()
+                .setValue(TrapDoorBlock.HALF, Half.TOP)));
         assertFalse(FollowTrapdoorScanner.isClosedWoodenTrapdoor(
                 Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true)));
         assertFalse(FollowTrapdoorScanner.isClosedWoodenTrapdoor(Blocks.IRON_TRAPDOOR.defaultBlockState()));

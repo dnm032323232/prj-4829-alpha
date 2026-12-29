@@ -3,8 +3,6 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -13,7 +11,7 @@ import java.util.List;
 
 /** Finds closed wooden trapdoors in the companion's own three-block column. */
 final class FollowTrapdoorScanner {
-    static final double RANGE = 2.5;
+    static final double RANGE = FollowTrapdoorPolicy.RANGE;
 
     private FollowTrapdoorScanner() {
     }
@@ -24,7 +22,9 @@ final class FollowTrapdoorScanner {
             if (!level.isLoaded(candidate)) continue;
             BlockState state = level.getBlockState(candidate);
             if (!isClosedWoodenTrapdoor(state) || !inRange(self.position(), candidate)
-                    || headCollides(self.getBoundingBox(), self.getEyeY(), candidate)) continue;
+                    || headCollides(self.getBoundingBox(), self.getEyeY(), candidate)
+                    || !FollowTrapdoorPolicy.canInteract(self.position(), self.getBoundingBox(), candidate, state)
+                    || !FollowBarrierClearance.hasRearClearance(self, level, candidate)) continue;
             return candidate;
         }
         return null;
@@ -35,12 +35,11 @@ final class FollowTrapdoorScanner {
     }
 
     static boolean isClosedWoodenTrapdoor(BlockState state) {
-        return state.getBlock() instanceof TrapDoorBlock && !state.is(Blocks.IRON_TRAPDOOR)
-                && !state.getValue(TrapDoorBlock.OPEN);
+        return FollowTrapdoorPolicy.isClosedWooden(state);
     }
 
     static boolean inRange(Vec3 playerPos, BlockPos pos) {
-        return playerPos.distanceToSqr(pos.getCenter()) <= RANGE * RANGE;
+        return FollowTrapdoorPolicy.inRange(playerPos, pos);
     }
 
     /** Only the eye-to-top portion of the player box is treated as the head. */

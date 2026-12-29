@@ -4,9 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 
@@ -114,10 +112,9 @@ final class FollowLadderGraph {
     private static boolean passable(FollowPathEvaluator evaluator, BlockPos pos) {
         BlockState state = evaluator.stateAt(pos);
         if (state.is(BlockTags.CLIMBABLE)) return true;
-        if (state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN)) {
-            return state.getValue(TrapDoorBlock.HALF) == Half.BOTTOM
-                    && evaluator.canOpenDoors() && FollowDoorController.isClosedOpenable(state)
-                    && trapdoorAboveClear(evaluator.level(), pos.above());
+        if (FollowTrapdoorPolicy.isClosedWooden(state)) {
+            return FollowTrapdoorPolicy.canPass(state, evaluator.canOpenDoors(),
+                    trapdoorAboveClear(evaluator.level(), pos.above()));
         }
         return state.getCollisionShape(evaluator.level(), pos).isEmpty();
     }
