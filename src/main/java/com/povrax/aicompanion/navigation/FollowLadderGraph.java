@@ -141,8 +141,12 @@ final class FollowLadderGraph {
     }
 
     static boolean isOpenLadderTrapdoor(BlockState state, BlockState below) {
+        return isOpenLadderTrapdoor(state, below.is(BlockTags.CLIMBABLE));
+    }
+
+    static boolean isOpenLadderTrapdoor(BlockState state, boolean climbableBelow) {
         return state.getBlock() instanceof TrapDoorBlock && state.getValue(TrapDoorBlock.OPEN)
-                && FollowDoorController.isOpenable(state) && below.is(BlockTags.CLIMBABLE);
+                && FollowDoorController.isOpenable(state) && climbableBelow;
     }
 
     /** A horizontal top-air entrance needs a climbable block below it and two clear body positions. */

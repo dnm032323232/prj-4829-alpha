@@ -22,6 +22,8 @@
   an active Water Breathing interruption.
 - Extended shared wooden trapdoor handling to `Half.TOP` and `Half.BOTTOM` except iron, with `2.5`-block range,
   barrier clearance, the established bottom hitbox exception, and top lower-bound/hitbox checks.
+- Open wooden trapdoors now evaluate as walkable and can continue a ladder column when directly supported by a
+  climbable block. Door closing is limited to `1.2..2.8` blocks, with tracked blocks forgotten beyond that range.
 - Added supported shore exits to the water graph: horizontal `from.relative(dir).above()` destinations must be
   non-water, have solid non-climbable support below and two clear body positions.
 - Added clearance-checked ladder-top entrance edges with the shared `0.5F` minimum malus and changed ordinary fall

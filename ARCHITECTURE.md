@@ -74,6 +74,13 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > sections and starts it within `1.5` blocks of the entrance. Focused unlock, escape, path and tunnel-entry tests are
 > included; exact-head CI is required.
 
+> **Trapdoor/door-reach follow-up (2026-12-27):** open hand-openable wooden trapdoors evaluate as `WALKABLE`.
+> An open wooden trapdoor with `BlockTags.CLIMBABLE` directly below is also a ladder-column continuation in
+> `FollowLadderGraph`; closed, iron, or unsupported trapdoors retain their ordinary policy. `FollowDoorReach` limits
+> closing to `1.2..2.8` blocks with the existing hitbox guard, and `FollowDoorController` forgets tracked blocks once
+> the companion is beyond `2.8`, preventing remote closing. Focused path, ladder and reach tests are included; exact-head
+> CI is required.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -112,6 +119,7 @@ com.povrax.aicompanion
 │   ├── FollowModule.java        # synchronous route ownership and every movement input
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
+│   ├── FollowDoorReach.java       # bounded 1.2..2.8 block closing and remote-reach guard
 │   ├── FollowTrapdoorScanner.java # own-column closed wooden trapdoor scan and head-clearance guard
 │   ├── FollowTrapdoorPolicy.java  # shared TOP/BOTTOM range, hitbox and passability policy
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard

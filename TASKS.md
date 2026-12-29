@@ -85,6 +85,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   dry route sections within the `1.5`-block entrance policy. Focused unlock, escape, path and entry tests are included;
   exact-head CI is required.
 
+- [x] **P9 — Trapdoor ladder continuation and door reach:** Open wooden trapdoors are `WALKABLE`; open wooden
+  trapdoors with climbable support directly below continue the ladder column. `FollowDoorReach` enforces closing at
+  `1.2..2.8` blocks with hitbox clearance, and `FollowDoorController` removes tracked blocks beyond `2.8` so remote
+  closing cannot occur. Focused path, ladder and reach tests are included; exact-head CI is required.
+
 ## Current navigation/debug corrections — 2026-12-27
 
 ### Live follow-up — jump, passages, doors and ladders
