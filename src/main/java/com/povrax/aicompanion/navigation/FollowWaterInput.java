@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,7 +41,7 @@ final class FollowWaterInput {
         if (surface || forceSwim) {
             self.zza = 1.0F;
         }
-        FollowWaterController.setSwimmingState(self, moving || forceSwim || surface);
+        FollowWaterController.setSwimmingState(self, forceSwim || !surface && moving);
     }
 
     static void surfaceWalkInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
@@ -48,10 +49,16 @@ final class FollowWaterInput {
         applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
     }
 
+    static boolean allowSprint(CompanionPlayer self, boolean requested) {
+        boolean inWaterOrSurface = self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
+        return FollowWaterController.allowSprint(inWaterOrSurface, self.hasPose(Pose.SWIMMING), requested);
+    }
+
     static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {
         FollowWaterController.resetSwimming(self);
         self.setSwimming(input.swimming());
         self.setPose(input.pose());
+        self.setSprinting(false);
         self.getBlackboard().aiStandingUnderwater = true;
         self.setJumping(input.jumping());
         ServerPlayer target = self.getBlackboard().followTarget;
@@ -59,7 +66,6 @@ final class FollowWaterInput {
             self.setXRot(input.pitch());
             return;
         }
-        FollowRotation.faceTargetSoft(self, target);
         if (FollowAirController.shouldFollowSurfaceTarget(self, target)) {
             FollowModule.walk(self, true, false);
         }

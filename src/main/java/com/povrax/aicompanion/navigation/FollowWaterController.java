@@ -111,7 +111,7 @@ final class FollowWaterController {
         boolean swimming = !standing;
         self.getBlackboard().aiSwimming = swimming; self.getBlackboard().aiStandingUnderwater = standing;
         self.setSwimming(swimming); self.setPose(underwaterPose(swimming));
-        if (standing) self.setSprinting(false);
+        if (!self.hasPose(Pose.SWIMMING)) self.setSprinting(false);
     }
 
     static boolean shouldStandUnderwater(boolean targetSwimming, double distance) {
@@ -190,7 +190,7 @@ final class FollowWaterController {
                 divingVerticalSpeed(direction.y), horizontal ? velocity.z : 0.0));
         self.setJumping(false);
         setSwimmingState(self, true);
-        self.setSprinting(allowSprint(self.isInWater(), self.hasPose(Pose.SWIMMING), sprint));
+        self.setSprinting(FollowWaterInput.allowSprint(self, sprint));
     }
 
     private static void surfaceSwimInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {

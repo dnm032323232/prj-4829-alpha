@@ -117,6 +117,7 @@ final class FollowAirController {
 
     private void surface(CompanionPlayer self) {
         FollowModule.clearInputs(self);
+        FollowRotation.faceTargetSoft(self, self.getBlackboard().followTarget);
         if (isAtSurface(self)) {
             FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
             return;
@@ -186,16 +187,12 @@ final class FollowAirController {
 
     static boolean shouldFollowSurfaceTarget(CompanionPlayer self, ServerPlayer target) {
         if (target == null) return false;
-        double surfaceY = target.isInWater()
-                ? target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER) : 0.0;
-        return shouldFollowSurfaceTarget(target.isInWater(), target.isUnderWater(), target.getEyeY(), surfaceY,
+        return shouldFollowSurfaceTarget(!target.isUnderWater(),
                 self.position().distanceTo(target.position()), self.getBlackboard().followDistance);
     }
 
-    static boolean shouldFollowSurfaceTarget(boolean targetInWater, boolean targetUnderwater, double eyeY,
-                                              double surfaceY, double distance, double followDistance) {
-        return targetInWater && (!targetUnderwater || eyeY >= surfaceY - FollowWaterController.SURFACE_EYE_DEPTH)
-                && distance > followDistance;
+    static boolean shouldFollowSurfaceTarget(boolean targetSurfaceOrUpper, double distance, double followDistance) {
+        return targetSurfaceOrUpper && distance > followDistance;
     }
 
     private boolean isAtSurface(CompanionPlayer self) {
