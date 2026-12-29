@@ -134,7 +134,7 @@ final class FollowAirEscape {
         self.setPose(input.pose());
         self.getBlackboard().aiSwimming = true;
         self.getBlackboard().aiStandingUnderwater = false;
-        if (face) FollowModule.face(self, input.direction);
+        if (face) FollowRotation.faceNode(self, input.direction);
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
         Vec3 velocity = self.getDeltaMovement();

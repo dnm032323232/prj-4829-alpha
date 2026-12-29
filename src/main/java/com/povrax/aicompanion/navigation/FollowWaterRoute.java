@@ -89,6 +89,11 @@ final class FollowWaterRoute {
         return underwater ? pos.getCenter() : pos.getBottomCenter();
     }
 
+    static double nodeApproachDistance(boolean underwater) {
+        return underwater ? FollowRouteState.UNDERWATER_NODE_APPROACH_DISTANCE
+                : FollowModule.NODE_APPROACH_DISTANCE;
+    }
+
     /** A deep dive follows a valid A* direction; direct target movement is only the fallback. */
     static Vec3 deepDiveDirection(Vec3 selfPos, Vec3 targetPos, Vec3 direction, BlockPos next,
                                   boolean deepTarget, boolean directTarget) {
@@ -123,8 +128,9 @@ final class FollowWaterRoute {
                 toNext = nodeCenter(next, isUnderwater(level, next)).subtract(self.position());
             }
             double distance = underwater ? toCurrent.length() : FollowRouteState.nodeDistance(toCurrent);
+            double approach = nodeApproachDistance(underwater);
             if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
-                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE, underwater)) {
+                    previousNodeDistance, approach, underwater)) {
                 previousNodeDistance = distance;
                 return;
             }

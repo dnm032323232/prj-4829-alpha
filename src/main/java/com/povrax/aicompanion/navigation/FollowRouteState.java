@@ -11,6 +11,8 @@ final class FollowRouteState {
     static final int RECOVERY_DURATION_TICKS = 20;
     static final int RECOVERY_STUCK_THRESHOLD_TICKS = 10;
     static final double PASSED_NODE_DISTANCE = 1.8;
+    static final double UNDERWATER_NODE_APPROACH_DISTANCE = 1.15;
+    static final double UNDERWATER_PASSED_NODE_DISTANCE = 2.2;
     static final double HEIGHT_DIFFERENCE = 0.1;
     private static final double STUCK_DISTANCE_SQR = 0.04;
     private Vec3 stuckAnchor;
@@ -91,7 +93,8 @@ final class FollowRouteState {
                                      double previousDistance, double approach, boolean fullThreeDimensional) {
         double distance = fullThreeDimensional ? toCurrent.length() : nodeDistance(toCurrent);
         boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
-        return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
+        return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext,
+                fullThreeDimensional ? UNDERWATER_PASSED_NODE_DISTANCE : PASSED_NODE_DISTANCE);
     }
 
     static double nodeDistance(Vec3 toCurrent) {
@@ -99,8 +102,13 @@ final class FollowRouteState {
     }
 
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
+        return shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext, PASSED_NODE_DISTANCE);
+    }
+
+    static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                           double maxDistance) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
-                && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < PASSED_NODE_DISTANCE;
+                && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < maxDistance;
     }
 
     static boolean hasHeightChangeInNextTwoNodes(List<BlockPos> route, int nodeIndex, double selfY) {

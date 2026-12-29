@@ -85,6 +85,15 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void underwaterNodeFacingUsesDirectNodeYawAndPitch() {
+        assertEquals(-90.0F, FollowRotation.nodeYaw(1.0, 0.0, 37.0F), 0.001F);
+        assertEquals(37.0F, FollowRotation.nodeYaw(0.0, 0.0, 37.0F), 0.001F);
+        assertEquals(-45.0F, FollowRotation.nodePitch(1.0, 1.0), 0.001F);
+        assertEquals(-90.0F, FollowRotation.nodePitch(1.0, 0.0), 0.001F);
+        assertEquals(90.0F, FollowRotation.nodePitch(-1.0, 0.0), 0.001F);
+    }
+
+    @Test
     public void targetLookUsesEyeDeltaForSurfaceAndMagmaTracking() {
         Vec3 look = FollowRotation.targetLook(new Vec3(0.0, 64.0, 0.0), new Vec3(2.0, 66.0, 0.0));
         assertEquals(2.0, look.x, 0.000001);

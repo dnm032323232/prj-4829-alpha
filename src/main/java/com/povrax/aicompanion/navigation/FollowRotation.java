@@ -45,6 +45,25 @@ final class FollowRotation {
         faceTargetSoft(self, look.x, look.y, look.z, horizontal);
     }
 
+    /** Faces an underwater route node without borrowing the player's eye direction. */
+    static void faceNode(CompanionPlayer self, Vec3 delta) {
+        if (delta.lengthSqr() <= 1.0E-6) return;
+        double horizontal = Math.hypot(delta.x, delta.z);
+        float yaw = nodeYaw(delta.x, delta.z, self.getYRot());
+        self.setYRot(yaw);
+        self.yBodyRot = yaw;
+        self.yHeadRot = yaw;
+        self.setXRot(nodePitch(delta.y, horizontal));
+    }
+
+    static float nodeYaw(double dx, double dz, float currentYaw) {
+        return Math.hypot(dx, dz) > 1.0E-6 ? yaw(dx, dz) : currentYaw;
+    }
+
+    static float nodePitch(double dy, double horizontal) {
+        return (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
+    }
+
     static Vec3 targetLook(Vec3 selfEye, Vec3 targetEye) {
         return targetEye.subtract(selfEye);
     }

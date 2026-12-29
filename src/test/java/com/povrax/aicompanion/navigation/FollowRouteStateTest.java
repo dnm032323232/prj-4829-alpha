@@ -6,6 +6,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -39,6 +40,24 @@ public class FollowRouteStateTest {
         assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, diagonal, Vec3.ZERO, -1.0, 0.75));
         assertFalse(FollowRouteState.shouldAdvanceNode(0, 1, diagonal, Vec3.ZERO,
                 -1.0, 0.75, true));
+    }
+
+    @Test
+    public void underwaterApproachAndTangentThresholdsDoNotChangeLandPolicy() {
+        assertEquals(1.15, FollowRouteState.UNDERWATER_NODE_APPROACH_DISTANCE, 0.0);
+        assertEquals(2.2, FollowRouteState.UNDERWATER_PASSED_NODE_DISTANCE, 0.0);
+        assertEquals(1.8, FollowRouteState.PASSED_NODE_DISTANCE, 0.0);
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(1.1, 0.0, 0.0),
+                Vec3.ZERO, -1.0, 1.15, true));
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(1.16, 0.0, 0.0),
+                Vec3.ZERO, -1.0, 1.15, true));
+
+        Vec3 passed = new Vec3(-2.1, 0.0, 0.0);
+        Vec3 ahead = new Vec3(1.0, 0.0, 0.0);
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 2, passed, ahead, -1.0, 0.75, true));
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(-2.2, 0.0, 0.0),
+                ahead, -1.0, 0.75, true));
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 2, passed, ahead, -1.0, 0.75));
     }
 
     @Test

@@ -15,6 +15,12 @@ public class FollowWaterRouteTest {
     }
 
     @Test
+    public void underwaterApproachRadiusDoesNotChangeLandRadius() {
+        assertEquals(1.15, FollowWaterRoute.nodeApproachDistance(true), 0.0);
+        assertEquals(0.75, FollowWaterRoute.nodeApproachDistance(false), 0.0);
+    }
+
+    @Test
     public void deepDiveFollowsValidAStarNodeCenter() {
         Vec3 self = new Vec3(0.0, 64.0, 0.0);
         Vec3 target = new Vec3(5.0, 60.0, 0.0);

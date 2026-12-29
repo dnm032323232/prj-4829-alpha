@@ -202,11 +202,9 @@ final class FollowWaterController {
         if (FollowWaterInput.verticalSprintInput(self, direction)) return;
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
+        FollowRotation.faceNode(self, direction);
         if (horizontal) {
-            FollowModule.face(self, direction);
             FollowModule.walk(self, false, sprint);
-        } else {
-            self.setXRot(direction.y > 0.0 ? -90.0F : 90.0F);
         }
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(horizontal ? velocity.x : 0.0,

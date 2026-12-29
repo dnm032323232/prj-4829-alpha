@@ -115,7 +115,6 @@ final class FollowAirController {
 
     private boolean surface(CompanionPlayer self) {
         FollowModule.clearInputs(self);
-        FollowRotation.faceTargetSoft(self, self.getBlackboard().followTarget);
         if (isAtSurface(self)) {
             FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
             FollowWaterInput.applySurfaceBobbing(self);

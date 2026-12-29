@@ -10,8 +10,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Escape progress recovery:** apply the 15-tick/0.2-block progress check to air escapes, reset and reroute
   to another open surface when stalled, and remove recovery suppression while a valid escape exists. Alternative
   target selection and stale-lock clearing have focused tests.
-- [ ] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
+- [x] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
   the 1.15 approach radius and 2.2 tangent-passed threshold, and keep player-eye facing only for proximity holds.
+  Rotation, approach and tangent-boundary tests are included; land thresholds remain unchanged.
 - [ ] **Controlled vertical ascent:** remove the vertical `-90° + W + Jump` double impulse on upward paths and
   cap rising velocity at 0.16 block/tick before and after travel.
 - [ ] **Final tests, records and CI:** complete focused tests, documentation, boundary checks and exact-head PR #9 CI.

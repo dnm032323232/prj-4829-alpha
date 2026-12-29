@@ -25,7 +25,10 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > excluded. The existing downward-bubble and shore-clearance policies are unchanged. Escape movement now checks
 > `FollowWaterRouteProgress` every recovery tick; a stalled route is reset and the previous open-surface target is
 > excluded while selecting the nearest alternative. `airFollowSuppressed` no longer causes an early giving-up return.
-> Node-centered underwater steering and the 0.16-block ascent limit are separate follow-up tasks.
+> Underwater deep-dive and escape movement now use `FollowRotation.faceNode` for direct node-centered yaw/pitch;
+> player-eye soft facing is removed from the air controller and remains in proximity holding. Underwater node
+> approach is `1.15` and tangent-passed distance is `<2.2`, while land retains `0.75`/`1.8`. The 0.16-block
+> ascent limit is a separate follow-up task.
 
 > **Remaining live-test underwater fixes (2026-12-27):** The swim proxy now receives zero malus for
 > `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.
