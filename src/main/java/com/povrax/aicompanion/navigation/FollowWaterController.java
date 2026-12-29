@@ -16,8 +16,7 @@ import java.util.function.Predicate;
 
 /** Owns water route snapshots, real swimming pose and the emergency-air delegate. */
 final class FollowWaterController {
-    static final double DIVE_VERTICAL_SCALE = 0.12;
-    static final double DIVE_VERTICAL_LIMIT = 0.22;
+    static final double DIVE_VERTICAL_SCALE = 0.12, DIVE_VERTICAL_LIMIT = 0.22;
     static final double SURFACE_NUDGE_SPEED = 0.06;
     static final double SURFACE_EYE_DEPTH = 0.4;
     static final double SURFACE_SWIM_MARGIN = 2.5;
@@ -27,8 +26,7 @@ final class FollowWaterController {
     static final double SURFACE_STAND_DISTANCE = 3.8;
     static final double SURFACE_SWIM_DISTANCE = 5.5;
     static final int SURFACE_POSE_LOCK_TICKS = 20;
-    private final FollowAirController airController = new FollowAirController();
-    private final FollowWaterRoute route = new FollowWaterRoute();
+    private final FollowAirController airController = new FollowAirController(); private final FollowWaterRoute route = new FollowWaterRoute();
 
     boolean tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean active = airController.tick(board, self);
@@ -39,6 +37,7 @@ final class FollowWaterController {
     }
 
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
+        try {
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) {
             reset();
             resetSwimming(self);
@@ -94,6 +93,7 @@ final class FollowWaterController {
         } else {
             FollowWaterInput.surfaceWalkInput(self, surfaceDirection, waterExit);
         }
+        } finally { FollowMagmaProtection.protectWater(self); }
     }
 
     static boolean shouldSwim(double distance, double followDistance) {

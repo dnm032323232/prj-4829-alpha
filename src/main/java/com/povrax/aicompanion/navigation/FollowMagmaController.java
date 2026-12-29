@@ -160,8 +160,9 @@ final class FollowMagmaController {
             stand(self, board);
             return;
         }
-        self.setShiftKeyDown(false);
         FollowWaterInput.waterInput(self, delta, false, false, true);
+        self.setShiftKeyDown(true);
+        FollowMagmaProtection.protectController(self, destination);
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x, FollowWaterController.divingVerticalSpeed(delta.y), velocity.z));
     }
@@ -195,6 +196,7 @@ final class FollowMagmaController {
     }
 
     static MagmaInput inputAtDestination() {
-        return new MagmaInput(Pose.STANDING, true);
+        FollowMagmaProtection.ProtectionInput input = FollowMagmaProtection.crouchInput();
+        return new MagmaInput(input.pose(), input.shift());
     }
 }

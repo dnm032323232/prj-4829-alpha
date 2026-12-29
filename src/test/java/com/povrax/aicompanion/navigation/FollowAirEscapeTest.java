@@ -15,16 +15,25 @@ public class FollowAirEscapeTest {
     @Test
     public void caveCandidatesCoverNegativeFourToPositiveTwoVerticalRange() {
         BlockPos eye = new BlockPos(0, 64, 0);
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
         int minY = Integer.MAX_VALUE;
         int maxY = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxZ = Integer.MIN_VALUE;
         int count = 0;
         for (BlockPos pos : FollowAirEscape.candidates(eye)) {
-            minY = Math.min(minY, pos.getY());
-            maxY = Math.max(maxY, pos.getY());
+            minX = Math.min(minX, pos.getX()); maxX = Math.max(maxX, pos.getX());
+            minY = Math.min(minY, pos.getY()); maxY = Math.max(maxY, pos.getY());
+            minZ = Math.min(minZ, pos.getZ()); maxZ = Math.max(maxZ, pos.getZ());
             count++;
         }
+        assertEquals(-12, minX);
+        assertEquals(12, maxX);
         assertEquals(60, minY);
         assertEquals(66, maxY);
+        assertEquals(-12, minZ);
+        assertEquals(12, maxZ);
         assertEquals(25 * 7 * 25, count);
     }
 

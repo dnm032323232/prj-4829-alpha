@@ -82,9 +82,9 @@ public class FollowMagmaControllerTest {
     }
 
     @Test
-    public void magmaDestinationUsesStandingPoseAndShift() {
+    public void magmaDestinationUsesCrouchingPoseAndShift() {
         FollowMagmaController.MagmaInput input = FollowMagmaController.inputAtDestination();
-        assertEquals(Pose.STANDING, input.pose());
+        assertEquals(Pose.CROUCHING, input.pose());
         assertTrue(input.shift());
     }
 }

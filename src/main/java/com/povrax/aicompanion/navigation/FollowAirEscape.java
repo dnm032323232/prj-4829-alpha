@@ -8,7 +8,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -37,22 +36,20 @@ final class FollowAirEscape {
     }
 
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open) {
-        List<BlockPos> sorted = new ArrayList<>(valid);
-        sorted.sort(Comparator.comparingDouble((BlockPos pos) -> origin.distanceToSqr(pos.getCenter())));
-        for (BlockPos pos : sorted) {
-            if (open.test(pos)) return pos;
-        }
-        return sorted.isEmpty() ? null : sorted.get(0);
+        BlockPos nearestOpen = nearest(origin, valid, open);
+        return nearestOpen != null ? nearestOpen : nearest(origin, valid, pos -> true);
     }
 
     private static boolean isOpenExit(ServerLevel level, BlockPos pos) {
-        boolean local = hasOpenExit(FollowAirController.isOpenSurface(level, pos),
-                FollowAirController.isOpenSurface(level, pos.below()), false);
-        return local || FollowAirController.nearestOpenSurfaceY(level, pos) != Integer.MIN_VALUE;
+        boolean openSurface = FollowAirController.isOpenSurface(level, pos)
+                || FollowAirController.isOpenSurface(level, pos.below());
+        boolean twoOpenAir = openAir(level, pos.above()) && openAir(level, pos.above(2));
+        return hasOpenExit(openSurface, level.canSeeSky(pos), twoOpenAir)
+                || FollowAirController.nearestOpenSurfaceY(level, pos) != Integer.MIN_VALUE;
     }
 
-    static boolean hasOpenExit(boolean openSurface, boolean openSurfaceBelow, boolean openSky) {
-        return openSurface || openSurfaceBelow || openSky;
+    static boolean hasOpenExit(boolean openSurface, boolean openSky, boolean twoOpenAir) {
+        return openSurface || openSky || twoOpenAir;
     }
 
     static BlockPos nearest(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
@@ -110,6 +107,10 @@ final class FollowAirEscape {
 
     private static boolean water(ServerLevel level, BlockPos pos) {
         return level.getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    private static boolean openAir(ServerLevel level, BlockPos pos) {
+        return !water(level, pos) && clear(level, pos);
     }
 
     private static boolean clear(ServerLevel level, BlockPos pos) {

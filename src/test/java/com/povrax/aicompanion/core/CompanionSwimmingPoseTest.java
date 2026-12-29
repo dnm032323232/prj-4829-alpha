@@ -31,6 +31,13 @@ public class CompanionSwimmingPoseTest {
     }
 
     @Test
+    public void magmaCrouchingIsNotReplacedBySwimmingRetention() {
+        assertTrue(CompanionSwimmingPose.shouldRetainCrouching(true, true));
+        assertFalse(CompanionSwimmingPose.shouldRetainCrouching(false, true));
+        assertFalse(CompanionSwimmingPose.shouldRetainCrouching(true, false));
+    }
+
+    @Test
     public void solidHeadBlockRetainsSwimmingUntilAboveIsClear() {
         assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, true));

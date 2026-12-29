@@ -16,6 +16,7 @@ public final class CompanionSwimmingPose {
             return true;
         }
         if (self.isPassenger() || self.getAbilities().flying) return false;
+        if (shouldRetainCrouching(self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
         if (self.getBlackboard().aiTunnelSwimming) {
             self.setSwimming(true);
             self.setPose(Pose.SWIMMING);
@@ -56,6 +57,7 @@ public final class CompanionSwimmingPose {
     }
 
     public static boolean shouldRetainSwimming(CompanionPlayer self) {
+        if (shouldRetainCrouching(self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return false;
         return !self.isPassenger() && !self.getAbilities().flying && !self.onClimbable()
                 && (shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self))
                 || shouldRetainSwimmingInLowCeiling(self));
@@ -73,6 +75,10 @@ public final class CompanionSwimmingPose {
     public static boolean shouldRetainSwimmingInLowCeiling(boolean waterContext, boolean clearAbove,
                                                             boolean clearAboveTwo) {
         return waterContext && (!clearAbove || !clearAboveTwo);
+    }
+
+    static boolean shouldRetainCrouching(boolean shiftKeyDown, boolean crouching) {
+        return shiftKeyDown && crouching;
     }
 
     public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove) {
