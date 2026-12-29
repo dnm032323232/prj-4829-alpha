@@ -35,7 +35,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   head positions, or trapdoor `above()`. Route-direction-aware checks reject barrier-backed passages.
 - [x] **C4** `FollowPathEvaluator` keeps thin side-drop/gap nodes traversable and applies an idempotent `3.0F`
   transition-cost malus, preferring wider routes without blocking the only passage.
-- [ ] **C5** Complete focused tests, documentation and exact-head CI validation for C1–C4.
+- [x] **C5** Complete focused tests and documentation for C1–C4; exact-head compile/unit-test validation is
+  tracked by PR #8's `build` workflow (run `52418639013` passed at `be6a436`). No GameTest or runtime approval is claimed.
 
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
