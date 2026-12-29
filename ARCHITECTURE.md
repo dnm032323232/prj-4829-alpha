@@ -34,6 +34,15 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > targets reset the swimming pose and retain normal walk/jump input. Code/tests passed CI run `52440351089` /
 > job `162221593069`; runtime validation remains separate.
 
+> **U7 navigation follow-up (2026-12-27):** `FollowWaterGraph` adds supported horizontal shore exits in addition to
+> vertical water edges. `FollowLadderGraph` uses `FALL_MALUS = 16.0F` and adds clearance-checked ladder-top entrances
+> with the existing `0.5F` malus. `FollowTrapdoorScanner` extends route ticking to the companion's feet, head and
+> above-two column for closed wooden trapdoors within `2.5` blocks without head collision. `followrange` now accepts
+> `64.0` while its default remains `32.0`; pathfinding uses `effectiveRange = min(followRange, 40.0F)` for region and
+> path distances, retaining the `2.0`-block partial-route refresh. Focused tests cover these policies; code head
+> `04406ac` passed CI `52441163451` / job `162224301337`. This is not GameTest, dedicated-server runtime or in-game
+> approval.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -71,10 +80,11 @@ com.povrax.aicompanion
 │   ├── FollowModule.java        # synchronous route ownership and every movement input
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
+│   ├── FollowTrapdoorScanner.java # own-column closed wooden trapdoor scan and head-clearance guard
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water routes, real swimming pose and air delegate
 │   ├── FollowAirController.java   # low-air upward surfacing and breathing hysteresis
-│   ├── FollowWaterGraph.java      # water-only vertical graph edges with fluid/clearance checks
+│   ├── FollowWaterGraph.java      # vertical water edges and supported shore exits with clearance checks
 │   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus
 │   ├── FollowLadderController.java # disabled legacy fallback; no longer owned by FollowModule
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
@@ -161,8 +171,10 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
   `>25°` disables sprint and multiplies horizontal velocity by `0.65` while preserving vertical velocity.
-- **FollowDoorController** — Scans only `nodeIndex..nodeIndex+2` route passages for closed hand-openable wooden
-  `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. Ordinary interactions open at 1.0–2.2 blocks before entry,
+- **FollowDoorController / FollowTrapdoorScanner** — Scans `nodeIndex..nodeIndex+2` route passages for closed
+  hand-openable wooden `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. Before route candidates, it also
+  scans `self.blockPosition()`, `above()` and `above(2)` for closed non-iron wooden trapdoors within `2.5` blocks
+  when the eye-to-top head box does not intersect the candidate. Ordinary interactions open at 1.0–2.2 blocks before entry,
   outside the block hitbox. Closed wooden `Half.BOTTOM` trapdoors are the exception: `canRouteInteract` ignores hitbox
   intersection and accepts a center distance up to `2.5` blocks, while still requiring `FollowBarrierClearance`. It
   normalizes an upper door half to its lower half, faces the block, calls
@@ -185,24 +197,28 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `FollowThinRoute`; max aggregation prevents repeated visits from accumulating it, and negative/blocked nodes stay
   unchanged. `FollowDoorController` performs `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for
   the resulting route nodes.
-- **FollowLadderGraph / FollowPathEvaluator** — Adds horizontal entry to climbable blocks, `y+1`/`y-1` ladder edges
-  and clearance-checked top-platform horizontal edges to the same vanilla neighbor array. Ladder edges use a `0.5F`
-  cost malus; ordinary non-ladder neighbors dropping at least two blocks receive an idempotent `6.0F` malus. Body
-  clearance accepts climbable blocks and operable bottom trapdoors, while blocked/iron/obstructed passages remain excluded.
+- **FollowLadderGraph / FollowPathEvaluator** — Adds horizontal entry to climbable blocks, `y+1`/`y-1` ladder edges,
+  clearance-checked top-platform horizontal edges and horizontal ladder-top entrances to the same vanilla neighbor
+  array. A top entrance requires the horizontal destination's `below()` to be climbable and two clear body positions.
+  Ladder and top-entrance edges use a `0.5F` minimum cost malus; ordinary non-ladder neighbors dropping at least two
+  blocks receive an idempotent `16.0F` malus. Body clearance accepts climbable blocks and operable bottom trapdoors,
+  while blocked/iron/obstructed passages remain excluded.
 - **FollowModule direct ladder movement** — The main route owns ladder steps; `FollowModule` calls its direct climb
   writer and, while attached, writes horizontal centering plus `DESCENT_SPEED = -0.15` downward velocity without jumping.
   Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The old
   `FollowLadderController` is no longer instantiated or ticked by `FollowModule`; its separate pathfinder flow is disabled.
   `FollowLadderSearch` and `FollowLadderDescent` remain helper/policy code, not a competing route owner.
 - **FollowWaterController / FollowAirController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots
-  and node progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the
-  target is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
-  `zza = 1.0F` with `shouldSurface` until land. Water movement writes both `setSwimming(true)` and `Pose.SWIMMING`;
-  stopping, cancellation and leaving water clear the AI swimming flag and reset a swimming pose. `FollowAirController`
-  starts at `getAirSupply() <= 90`, suspends target following, writes only upward velocity toward collision-clear water,
-  and holds at the open surface while vanilla air recovers until `>= 240`. `FollowWaterGraph` adds only same-column
-  `y±1` edges when both endpoints contain water and the destination/head positions are collision-free; land pathfinding
-  does not add these edges. CI run `52429464343` / job `162185070389` covers compilation and focused unit tests only.
+  and node progression. An underwater target or a lower active water node takes priority over surfacing: jumping is
+  disabled, swimming pose is written, and 3D direction uses `vy = clamp(dy * 0.12, -0.22, 0.22)`. Only the existing
+  low-air controller (`airSupply <= 90`) suspends this follow; Water Breathing has no separate interruption. For other
+  targets beyond `followDistance + 2.5`, swimming continues without jumping and only a deep-eye condition adjusts `vy`
+  to `0.06`; nearer targets reset swimming/standing pose and retain normal walk/jump input. Stopping, cancellation and
+  leaving water still clear the AI swimming flag. `FollowAirController` retains its `<=90`/`>=240` hysteresis and
+  collision-clear upward surfacing. `FollowWaterGraph` adds same-column `y±1` water edges and horizontal
+  `from.relative(dir).above()` shore exits only for a non-water destination with solid non-climbable support below and
+  two clear body positions; land pathfinding does not add water edges. CI run `52429464343` / job `162185070389`
+  covers the earlier focused tests; U7 code head `04406ac` passed CI `52441163451` / job `162224301337`.
 - **FollowProximityController / FollowRotation** — Uses `enterDistance = max(1.2, board.followDistance)` and
   `exitDistance = enterDistance + 0.7`. Route body yaw follows the path through `setYRot`/`yBodyRot`; head yaw/pitch
   softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Air control keeps
@@ -225,7 +241,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **FollowTraversal** — Water exit/climb and elytra decisions remain here. `WATER_EXIT_MAX_HEIGHT` is `0.65`, so only
   reachable level/half-step shores count as `waterExit`. Direct `targetPos.subtract(selfPos)` steering remains for a
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
-  by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
+  by `FollowWaterController`. Deep-dive and far-surface modes disable jumping; near targets retain normal walk/jump
+  input and the existing `shouldSurface` policy.
 - **FollowJumpClearance / FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)` for
   flat routes. For a rising or collision step, `FollowJumpClearance` ignores the origin ceiling and requires clear
   `targetStep.above()` and `targetStep.above(2)` instead; collision steps use the same target-clearance check. Low
@@ -244,8 +261,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   Sprint also
   requires grounded, non-water, no horizontal collision and a flat next node; edge, downhill, narrow-passage and
   low-ceiling guards retain priority.
-  `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
-  `followRange * 1.5F` path distance, with an optional swim-enabled constructor for water routes.
+  `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(min(followRange, 40.0F) + 8)` and
+  `min(followRange, 40.0F) * 1.5F` path distance, with an optional swim-enabled constructor for water routes.
 - **FollowProximityController / FollowRotation / HazardEvaluator / BoidsSeparation** — Retain close-range hold/damping,
   bounded facing, hazard/drop checks and 0.8-block horizontal separation respectively.
 - **CompanionEquipment / LivingEntityMixin** — Boş equipment değişikliği için packet göndermez; companion armor/hand değişikliklerini aynı dimension'daki gerçek viewer'lara broadcast eder.
@@ -309,12 +326,12 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - `FollowModule`, `HazardEvaluator` ve `VanillaPathfinder` hareketi `setPos()` ile teleport etmez; hareket vanilla
   player tick/`travel()` collision ve wall-slide yolundan geçer. Vanilla pathfinder synchronous çalışır ve immutable
   route snapshot'ları yayınlar.
-- Companion su içindeyken aktif route iptal edilir. Yakın hedefte veya `waterExit` aktifken direct target vektörü,
-  diğer suda mevcut look-ahead kullanılır; forward `zza=1.0F` ve mevcut `shouldSurface` jumping davranışı korunur.
+- Companion su içindeyken su route snapshot'ı kullanılır. Derin dalış ve uzak yüzey yüzüşünde jumping kapalıdır;
+  yakın hedefte veya `waterExit` aktifken normal walk/jump ve mevcut `shouldSurface` davranışı korunur.
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
-- `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; her ikisi
-  de maksimum 32.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Hedefli formlar kayıtlı string
+- `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; ikisi
+  de maksimum 64.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Pathfinding araması 40.0 blokla sınırlıdır. Hedefli formlar kayıtlı string
   argument ve canlı companion adı/seçici önerileri kullanır; unquoted selector'lar sibling literal
   dallarıyla parse edilir. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını, `@r` rastgele birini,
   `@s` ilkini seçer; diğer girdi büyük/küçük harf duyarsız tam isimdir. Değiştirme işlemleri owner UUID'si

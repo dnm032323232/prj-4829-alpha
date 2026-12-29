@@ -7,7 +7,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 ## Unified 3D navigation upgrade — 2026-12-27
 - [x] **U1 — Unified ladder graph:** `FollowLadderGraph` is called by `FollowPathEvaluator.getNeighbors`; it adds
   climbable entry and `y+1`/`y-1` edges plus clearance-checked top-platform horizontal edges with `0.5F` malus.
-  Ordinary non-ladder drops of at least two blocks receive an idempotent `6.0F` malus. `FollowModule` owns the single
+  Ordinary non-ladder drops of at least two blocks receive an idempotent `16.0F` malus. `FollowModule` owns the single
   main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the separate `FollowLadderController` flow is
   disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
 - [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
@@ -30,6 +30,22 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   beyond `followDistance + 2.5` swim without jumping, with `vy = 0.06` only at eye depth `>=0.4`; nearer targets reset
   swimming/standing pose and use normal walk/jump input. Focused policy tests are included; code head `1936cfb` passed
   CI `52440351089` / job `162221593069`. CI is compile/unit-test evidence only.
+- [x] **U7 — Supported shore edges:** `FollowWaterGraph` adds horizontal `from.relative(dir).above()` exits only from
+  water nodes to non-water destinations with solid non-climbable support below and two clear body positions. Focused
+  geometry, fluid, support, clearance and closed-node tests are included.
+- [x] **U8 — Ladder fall/top entrances:** `FALL_MALUS` is `16.0F`; horizontal ladder-top entrances require a climbable
+  destination `below()` and two clear body positions and use the shared `0.5F` minimum malus. Focused fall and entrance
+  policy tests are included.
+- [x] **U9 — Own-column trapdoors:** `FollowDoorController.tickRoute` uses `FollowTrapdoorScanner` to check feet,
+  `above()` and `above(2)` for closed non-iron wooden trapdoors within `2.5` blocks without eye-to-top head collision.
+  The scanner is separate so `FollowDoorController` remains within 250 lines.
+- [x] **U10 — Follow range and search horizon:** `followrange` accepts `64.0` while the blackboard default remains
+  `32.0`; `VanillaPathfinder` caps region/path calculations at `effectiveRange = min(followRange, 40.0F)` and retains
+  the `2.0`-block partial-route refresh. Focused command and pathfinder tests are included.
+- [x] **U11 — Focused validation and records:** Water, shore, ladder, trapdoor, command and pathfinder unit tests are
+  present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` record the changes. Code head `04406ac` passed CI
+  `52441163451` / job `162224301337`. CI is compile/unit-test evidence only, not GameTest, dedicated-server runtime or
+  in-game approval; the final documentation head is checked by PR #9's exact-head `build` workflow.
 
 ## Current navigation/debug corrections — 2026-12-27
 
@@ -150,11 +166,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   softly track the target player's eye position. Head yaw uses an 18-degree step and a ±55° body-relative neck limit;
   air control keeps the locked body yaw and forward input while applying the same head tracking. Normal route/air
   head pitch keeps the previous ±90° limit with an 18-degree soft step; close-range pitch retains ±45°.
-- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(followRange + 8)`, and
-  `findPath(..., followRange * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and `48.0F`.
+- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(min(followRange, 40.0F) + 8)`,
+  and `findPath(..., min(followRange, 40.0F) * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and
+  `48.0F`, plus the 40/64-block capped values `48` and `60.0F`.
 - [x] **F18** In water, a target beyond `board.followDistance` bypasses the normal range cancellation and empty-route
-  fallback points toward the target. Forced forward input keeps `zza = 1.0F` and preserves `shouldSurface` until land;
-  invalid targets, knockback, and other safety cancellations still retain priority.
+  fallback points toward the target. The U6 deep-dive/far-surface policy owns jumping and swimming pose; invalid targets,
+  knockback, and other safety cancellations still retain priority.
 - [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, `FollowWaterControllerTest`,
   `HazardEvaluatorTest`, `VanillaPathfinderTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
