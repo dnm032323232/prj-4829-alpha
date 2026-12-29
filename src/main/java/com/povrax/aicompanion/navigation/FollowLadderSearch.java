@@ -59,6 +59,17 @@ final class FollowLadderSearch {
         return nearest;
     }
 
+    boolean canAttach(CompanionPlayer self, BlockPos attached, BlockPos previous) {
+        long tick = self.serverLevel().getServer().getTickCount();
+        return !isIgnored(attached, tick)
+                && (previous == null || !isSameLadder(self.serverLevel(), attached, previous));
+    }
+
+    static BlockPos attachedLadder(CompanionPlayer self) {
+        if (!self.onClimbable()) return null;
+        return self.getLastClimbablePos().orElse(self.blockPosition()).immutable();
+    }
+
     /** True only for two positions in one uninterrupted climbable column. */
     static boolean isSameLadder(ServerLevel level, BlockPos first, BlockPos second) {
         if (first == null || second == null || first.getX() != second.getX() || first.getZ() != second.getZ()) {
