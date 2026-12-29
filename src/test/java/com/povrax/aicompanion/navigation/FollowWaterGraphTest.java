@@ -23,7 +23,7 @@ public class FollowWaterGraphTest {
                 Set.of(base, above, above.above(), below, below.above()));
         Node[] neighbors = new Node[32];
 
-        int count = FollowWaterGraph.addNeighbors(evaluator, neighbors, 0, evaluator.nodeAt(base));
+        int count = FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(base), evaluator);
 
         assertEquals(2, count);
         assertTrue(contains(neighbors, count, above));
@@ -50,7 +50,7 @@ public class FollowWaterGraphTest {
                 Set.of(base, base.above(), base.above(2), base.below()));
         Node[] neighbors = new Node[32];
 
-        assertEquals(0, FollowWaterGraph.addNeighbors(evaluator, neighbors, 0, evaluator.nodeAt(base)));
+        assertEquals(0, FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(base), evaluator));
     }
 
     @Test
@@ -62,7 +62,7 @@ public class FollowWaterGraphTest {
         evaluator.nodeAt(above).closed = true;
         Node[] neighbors = new Node[32];
 
-        assertEquals(0, FollowWaterGraph.addNeighbors(evaluator, neighbors, 0, evaluator.nodeAt(base)));
+        assertEquals(0, FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(base), evaluator));
     }
 
     private static boolean contains(Node[] neighbors, int count, BlockPos pos) {
@@ -74,7 +74,7 @@ public class FollowWaterGraphTest {
         return false;
     }
 
-    private static final class TestEvaluator extends FollowPathEvaluator {
+    private static final class TestEvaluator implements FollowWaterGraph.Access {
         private final boolean canFloat;
         private final Set<BlockPos> water;
         private final Set<BlockPos> clear;
@@ -92,27 +92,27 @@ public class FollowWaterGraphTest {
         }
 
         @Override
-        boolean waterAt(BlockPos pos) {
+        public boolean waterAt(BlockPos pos) {
             return water.contains(pos);
         }
 
         @Override
-        boolean clearAt(BlockPos pos) {
+        public boolean clearAt(BlockPos pos) {
             return clear.contains(pos);
         }
 
         @Override
-        Node nodeAt(BlockPos pos) {
+        public Node nodeAt(BlockPos pos) {
             return nodes.computeIfAbsent(pos, key -> new Node(key.getX(), key.getY(), key.getZ()));
         }
 
         @Override
-        PathType pathTypeAt(BlockPos pos) {
+        public PathType pathTypeAt(BlockPos pos) {
             return PathType.WATER;
         }
 
         @Override
-        float pathMalus(PathType type) {
+        public float pathMalus(PathType type) {
             return 8.0F;
         }
     }
