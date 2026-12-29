@@ -105,12 +105,21 @@ final class FollowLadderDescent {
     }
 
     static double safeGroundY(ServerLevel level, BlockPos pos) {
-        for (int y = pos.getY(); y >= level.getMinBuildHeight(); y--) {
+        return safeGroundY(pos, level.getMinBuildHeight(), below -> hasCollision(level, below),
+                below -> FollowLadderSearch.isClimbable(level, below),
+                feet -> level.isLoaded(feet) && (FollowLadderSearch.isClimbable(level, feet)
+                        || !hasCollision(level, feet)));
+    }
+
+    static double safeGroundY(BlockPos pos, int minY, java.util.function.Predicate<BlockPos> collision,
+                              java.util.function.Predicate<BlockPos> climbable,
+                              java.util.function.Predicate<BlockPos> passable) {
+        for (int y = pos.getY(); y >= minY; y--) {
             BlockPos feet = new BlockPos(pos.getX(), y, pos.getZ());
-            if (hasCollision(level, feet.below()) && !hasCollision(level, feet)
-                    && !hasCollision(level, feet.above())) return y;
+            if (collision.test(feet.below()) && !climbable.test(feet.below())
+                    && passable.test(feet) && passable.test(feet.above())) return y;
         }
-        return pos.getY();
+        return minY;
     }
 
     private static Vec3 centerDelta(CompanionPlayer self, BlockPos pos) {

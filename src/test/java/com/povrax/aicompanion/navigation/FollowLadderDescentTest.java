@@ -3,6 +3,8 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
+import java.util.Set;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -15,6 +17,20 @@ public class FollowLadderDescentTest {
         assertTrue(FollowLadderDescent.shouldStart(64.0, 62.0, false));
         assertFalse(FollowLadderDescent.shouldStart(64.0, 62.0, true));
         assertFalse(FollowLadderDescent.shouldStart(64.0, 66.0, false));
+    }
+
+    @Test
+    public void safeGroundSkipsClimbableCollisionAndFindsTheLadderBase() {
+        BlockPos top = new BlockPos(0, 66, 0);
+        BlockPos ground = new BlockPos(0, 63, 0);
+        Set<BlockPos> ladder = Set.of(new BlockPos(0, 64, 0), new BlockPos(0, 65, 0),
+                new BlockPos(0, 66, 0));
+        double safeY = FollowLadderDescent.safeGroundY(top, -64,
+                pos -> pos.equals(ground) || ladder.contains(pos), ladder::contains,
+                pos -> !pos.equals(ground));
+        assertEquals(64.0, safeY, 0.0);
+        assertEquals(-64.0, FollowLadderDescent.safeGroundY(top, -64,
+                pos -> false, pos -> false, pos -> true), 0.0);
     }
 
     @Test
