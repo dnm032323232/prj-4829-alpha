@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.PathType;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -31,6 +32,14 @@ public class FollowPathEvaluatorTest {
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true));
         assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(wooden, true, false));
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(wooden, true, true));
+    }
+
+    @Test
+    public void closedWoodenBottomTrapdoorUsesDoorAwareRoute() {
+        BlockState bottom = Blocks.OAK_TRAPDOOR.defaultBlockState();
+        assertEquals(Half.BOTTOM, bottom.getValue(TrapDoorBlock.HALF));
+        assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(bottom, true, true));
+        assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(bottom, false, true));
     }
 
     @Test
