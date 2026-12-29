@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## Unreleased bounded water, tunnel and oxygen corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused coverage for the clamped `eyeY-6..eyeY+18` surface scan band, `1200`-node water A* budget,
+  companion swimming-state proxy selection, supported dry-tunnel `WALKABLE` edges, narrow-passage look-ahead
+  suppression/centering and full-oxygen recovery.
+
+### Düzeltilenler (Fixed)
+- `WaterSurfaceFinder.scan` no longer scans the whole build-height range and its cache refreshes when `eyeY` changes.
+- Land pathfinding can use the swimming proxy for in-water, swimming, `Pose.SWIMMING` or `aiTunnelSwimming` states;
+  dry one-block tunnels retain supported horizontal `WALKABLE` transitions without changing the water-only engine.
+- Narrow/tunnel routes disable three-node look-ahead and center on the next node; swimming narrow passages also
+  apply the current-block horizontal axis and next-node full-center pulls.
+- Normal air-surfacing recovery now uses the entity's full `maxAir` supply (`AIR_RESUME=300`) instead of the old fixed
+  `240` threshold. Water Breathing interruption behavior and the separate magma recovery threshold are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the final compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
 ## Unreleased narrow-water and debug corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
