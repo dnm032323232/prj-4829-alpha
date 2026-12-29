@@ -24,7 +24,7 @@ final class FollowMagmaController {
     private BlockPos magmaPos;
 
     boolean tick(CompanionPlayer self, ServerPlayer target, ServerLevel level, CompanionBlackboard board) {
-        if (!self.isInWater()) {
+        if (!board.isFollowing() || !self.isInWater()) {
             reset(self);
             return false;
         }
@@ -63,12 +63,12 @@ final class FollowMagmaController {
     static boolean isTargetOnMagma(ServerLevel level, ServerPlayer target) {
         if (target == null) return false;
         BlockPos below = target.blockPosition().below();
-        return isTargetOnMagma(target.isUnderWater(), target.onGround(),
+        return isTargetOnMagma(target.isUnderWater(),
                 level.isLoaded(below) && level.getBlockState(below).is(Blocks.MAGMA_BLOCK));
     }
 
-    static boolean isTargetOnMagma(boolean underwater, boolean onGround, boolean magmaBelow) {
-        return underwater && onGround && magmaBelow;
+    static boolean isTargetOnMagma(boolean underwater, boolean magmaBelow) {
+        return underwater && magmaBelow;
     }
 
     static boolean withinSearchRadius(double distanceSqr) {
@@ -84,25 +84,31 @@ final class FollowMagmaController {
             if (!withinSearchRadius(origin.getCenter().distanceToSqr(pos.getCenter()))) continue;
             candidates.add(pos.immutable());
         }
-        return selectMagma(origin.getCenter(), targetMagma, candidates, pos -> isEmptyMagma(level, pos));
+        return selectMagma(origin.getCenter(), targetMagma, origin, candidates, pos -> isEmptyMagma(level, pos));
     }
 
     static BlockPos selectMagma(Vec3 origin, BlockPos targetMagma, List<BlockPos> candidates,
                                 Predicate<BlockPos> empty) {
-        if (targetMagma != null && candidates.contains(targetMagma)) {
-            BlockPos adjacent = nearest(origin, candidates,
-                    pos -> !pos.equals(targetMagma) && isAdjacent(targetMagma, pos) && empty.test(pos));
-            return adjacent != null ? adjacent : targetMagma;
-        }
-        BlockPos nearestEmpty = nearest(origin, candidates, empty);
-        return nearestEmpty != null ? nearestEmpty : nearest(origin, candidates, pos -> true);
+        return selectMagma(origin, targetMagma, null, candidates, empty);
     }
 
-    private static BlockPos nearest(Vec3 origin, List<BlockPos> candidates, Predicate<BlockPos> filter) {
+    static BlockPos selectMagma(Vec3 origin, BlockPos targetMagma, BlockPos playerPos,
+                                List<BlockPos> candidates, Predicate<BlockPos> empty) {
+        if (targetMagma != null && candidates.contains(targetMagma) && !targetMagma.equals(playerPos)) {
+            BlockPos adjacent = nearest(origin, candidates,
+                    pos -> !pos.equals(targetMagma) && isAdjacent(targetMagma, pos) && empty.test(pos), playerPos);
+            return adjacent != null ? adjacent : targetMagma;
+        }
+        BlockPos nearestEmpty = nearest(origin, candidates, empty, playerPos);
+        return nearestEmpty != null ? nearestEmpty : nearest(origin, candidates, pos -> true, playerPos);
+    }
+
+    private static BlockPos nearest(Vec3 origin, List<BlockPos> candidates, Predicate<BlockPos> filter,
+                                    BlockPos playerPos) {
         BlockPos nearest = null;
         double best = Double.MAX_VALUE;
         for (BlockPos candidate : candidates) {
-            if (!filter.test(candidate)) continue;
+            if (candidate.equals(playerPos) || !filter.test(candidate)) continue;
             double distance = origin.distanceToSqr(candidate.getCenter());
             if (distance < best) {
                 best = distance;

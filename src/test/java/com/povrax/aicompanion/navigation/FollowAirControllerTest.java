@@ -1,10 +1,12 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -52,6 +54,33 @@ public class FollowAirControllerTest {
         assertEquals(2.0, direction.x, 0.0);
         assertEquals(0.0, direction.y, 0.0);
         assertEquals(0.0, direction.z, 0.0);
+    }
+
+    @Test
+    public void sufficientWaterBreathingClearsBothSurfacingLocks() {
+        CompanionBlackboard board = new CompanionBlackboard();
+        board.airSurfacing = true;
+        board.waterBreathingSurfacing = true;
+        assertTrue(FollowAirController.releaseSurfacingLocks(board, true));
+        assertFalse(board.airSurfacing);
+        assertFalse(board.waterBreathingSurfacing);
+        board.airSurfacing = true;
+        board.waterBreathingSurfacing = true;
+        assertFalse(FollowAirController.releaseSurfacingLocks(board, false));
+        assertTrue(board.airSurfacing);
+        assertTrue(board.waterBreathingSurfacing);
+    }
+
+    @Test
+    public void blockedTunnelEscapeSelectsNearestCandidateWithClearAbove() {
+        BlockPos blocked = new BlockPos(1, 64, 0);
+        BlockPos near = new BlockPos(2, 64, 0);
+        BlockPos far = new BlockPos(4, 64, 0);
+        Set<BlockPos> clearAbove = Set.of(near.above(), far.above());
+        BlockPos selected = FollowAirController.nearestEscape(new Vec3(0.5, 64.0, 0.5),
+                List.of(far, blocked, near),
+                pos -> FollowAirController.isEscapeCandidate(true, true, clearAbove.contains(pos.above())));
+        assertEquals(near, selected);
     }
 
     @Test

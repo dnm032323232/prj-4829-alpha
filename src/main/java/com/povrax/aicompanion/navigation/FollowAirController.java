@@ -22,12 +22,7 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
-        if (shouldReleaseSurfacingLock(hasSufficientWaterBreathing(self), board.airSurfacing,
-                board.waterBreathingSurfacing)) {
-            board.airSurfacing = false;
-            board.waterBreathingSurfacing = false;
-            return false;
-        }
+        if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
             board.waterBreathingSurfacing = true;
@@ -89,6 +84,12 @@ final class FollowAirController {
         return sufficient && (airSurfacing || waterBreathingSurfacing);
     }
 
+    static boolean releaseSurfacingLocks(CompanionBlackboard board, boolean sufficient) {
+        if (!shouldReleaseSurfacingLock(sufficient, board.airSurfacing, board.waterBreathingSurfacing)) return false;
+        board.airSurfacing = false; board.waterBreathingSurfacing = false;
+        return true;
+    }
+
     static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) {
         return shouldSurfaceForWaterBreathing(remainingDuration, depth);
     }
@@ -146,16 +147,18 @@ final class FollowAirController {
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
         ServerLevel level = self.serverLevel();
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        return nearestEscape(self.position(), BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, 0, -ESCAPE_RADIUS),
+                        eye.offset(ESCAPE_RADIUS, 0, ESCAPE_RADIUS)),
+                pos -> isEscapeCandidate(isWater(level, pos), clear(level, pos), clear(level, pos.above())));
+    }
+
+    static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
         BlockPos nearest = null;
         double best = Double.MAX_VALUE;
-        for (BlockPos pos : BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, 0, -ESCAPE_RADIUS),
-                eye.offset(ESCAPE_RADIUS, 0, ESCAPE_RADIUS))) {
-            if (!isEscapeCandidate(isWater(level, pos), clear(level, pos), clear(level, pos.above()))) continue;
-            double distance = self.position().distanceToSqr(pos.getCenter());
-            if (distance < best) {
-                best = distance;
-                nearest = pos.immutable();
-            }
+        for (BlockPos pos : candidates) {
+            if (!valid.test(pos)) continue;
+            double distance = origin.distanceToSqr(pos.getCenter());
+            if (distance < best) { best = distance; nearest = pos.immutable(); }
         }
         return nearest;
     }

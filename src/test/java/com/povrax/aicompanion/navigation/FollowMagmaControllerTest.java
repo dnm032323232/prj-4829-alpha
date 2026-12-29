@@ -1,0 +1,73 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class FollowMagmaControllerTest {
+    @Test
+    public void magmaTriggerUsesWaterTargetOrLowAirWithoutWaterBreathing() {
+        assertTrue(FollowMagmaController.shouldTrigger(true, true, 300, true));
+        assertTrue(FollowMagmaController.shouldTrigger(true, false, 150, false));
+        assertFalse(FollowMagmaController.shouldTrigger(true, false, 151, false));
+        assertFalse(FollowMagmaController.shouldTrigger(true, false, 150, true));
+        assertFalse(FollowMagmaController.shouldTrigger(false, true, 0, false));
+        assertTrue(FollowMagmaController.shouldRelease(false, 240));
+        assertFalse(FollowMagmaController.shouldRelease(false, 239));
+        assertFalse(FollowMagmaController.shouldRelease(true, 300));
+    }
+
+    @Test
+    public void targetMustBeUnderwaterAndAboveMagma() {
+        assertTrue(FollowMagmaController.isTargetOnMagma(true, true));
+        assertFalse(FollowMagmaController.isTargetOnMagma(false, true));
+        assertFalse(FollowMagmaController.isTargetOnMagma(true, false));
+    }
+
+    @Test
+    public void searchUsesNearestCandidateAndInclusiveTwelveBlockRadius() {
+        Vec3 origin = new Vec3(0.5, 64.5, 0.5);
+        BlockPos near = new BlockPos(1, 64, 0);
+        BlockPos far = new BlockPos(4, 64, 0);
+        BlockPos selected = FollowMagmaController.selectMagma(origin, null, List.of(far, near),
+                pos -> pos.equals(near));
+        assertEquals(near, selected);
+        assertTrue(FollowMagmaController.withinSearchRadius(12.0 * 12.0));
+        assertFalse(FollowMagmaController.withinSearchRadius(12.0 * 12.0 + 0.01));
+    }
+
+    @Test
+    public void adjacentEmptyMagmaIsPreferredBeforeSameBlockFallback() {
+        Vec3 origin = new Vec3(0.5, 64.5, 0.5);
+        BlockPos target = new BlockPos(0, 64, 0);
+        BlockPos adjacent = target.east();
+        List<BlockPos> candidates = List.of(target, adjacent);
+        assertEquals(adjacent, FollowMagmaController.selectMagma(origin, target, candidates,
+                pos -> pos.equals(adjacent)));
+        assertEquals(target, FollowMagmaController.selectMagma(origin, target, candidates, pos -> false));
+    }
+
+    @Test
+    public void playerBlockIsExcludedFromMagmaSelection() {
+        Vec3 origin = new Vec3(0.5, 64.5, 0.5);
+        BlockPos player = new BlockPos(1, 64, 0);
+        BlockPos other = new BlockPos(2, 64, 0);
+        BlockPos selected = FollowMagmaController.selectMagma(origin, null, player, List.of(player, other),
+                pos -> true);
+        assertEquals(other, selected);
+    }
+
+    @Test
+    public void magmaDestinationUsesStandingPoseAndShift() {
+        FollowMagmaController.MagmaInput input = FollowMagmaController.inputAtDestination();
+        assertEquals(Pose.STANDING, input.pose());
+        assertTrue(input.shift());
+    }
+}
