@@ -24,7 +24,7 @@ public final class FollowProximityController {
         }
         double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         if (water) {
-            holding = nextWaterHold(holding, self.position().distanceTo(targetPos), followDistance);
+            holding = nextWaterHold(holding, distance3D(self.position(), targetPos), followDistance);
         } else {
             holding = nextHold(holding, horizontal, targetPos.y - self.getY(), followDistance);
         }
@@ -64,6 +64,10 @@ public final class FollowProximityController {
     /** Water uses full 3D distance, with the same exit hysteresis but no horizontal/height split. */
     static boolean nextWaterHold(boolean current, double distance, double followDistance) {
         return current ? distance <= followDistance + WATER_EXIT_HYSTERESIS : distance <= followDistance;
+    }
+
+    static double distance3D(Vec3 self, Vec3 target) {
+        return self.distanceTo(target);
     }
 
     static Vec3 waterVelocity(Vec3 velocity, boolean underwater) {
