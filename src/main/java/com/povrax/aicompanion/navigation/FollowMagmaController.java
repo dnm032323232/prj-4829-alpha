@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 final class FollowMagmaController {
     static final int SEARCH_RADIUS = 12;
     static final int LOW_AIR_TRIGGER = FollowAirController.AIR_SURFACE_TRIGGER;
-    static final int AIR_RESUME = FollowAirController.AIR_RESUME;
+    static final int AIR_RESUME = 240; // Magma recovery keeps its established threshold.
     private static final double ARRIVAL_DISTANCE_SQR = 0.25;
     private boolean active;
     private BlockPos magmaPos;

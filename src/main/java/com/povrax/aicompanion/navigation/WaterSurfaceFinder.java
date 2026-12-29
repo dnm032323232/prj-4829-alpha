@@ -50,7 +50,7 @@ final class WaterSurfaceFinder {
     /** Search the bounded vertical band in the approved horizontal radius, nearest first. */
     static List<BlockPos> find(ServerLevel level, BlockPos eye, int radius) {
         long tick = level.getServer() == null ? 0 : level.getServer().getTickCount();
-        BlockPos column = new BlockPos(eye.getX(), 0, eye.getZ());
+        BlockPos column = new BlockPos(eye.getX(), eye.getY(), eye.getZ());
         if (cachedLevel != level || !column.equals(cachedColumn) || cachedRadius != radius
                 || tick < cachedTick || tick - cachedTick >= FollowWaterRouteProgress.REFRESH_TICKS) {
             cached = scan(level, eye, radius);
