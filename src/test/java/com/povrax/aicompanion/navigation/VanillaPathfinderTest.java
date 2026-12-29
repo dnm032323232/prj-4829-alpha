@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -78,6 +79,21 @@ public class VanillaPathfinderTest {
         BlockPos deepest = VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 8);
         assertEquals(new BlockPos(0, 9, 0), deepest);
         assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 7));
+    }
+
+    @Test
+    public void airborneGoalChecksBoundingBoxCornerSupportBeforeLowerCenter() {
+        BlockPos target = new BlockPos(4, 80, -2);
+        AABB box = new AABB(3.8, 79.0, -2.2, 4.2, 81.0, -1.8);
+        List<BlockPos> columns = VanillaPathfinder.groundColumns(target, box);
+        BlockPos corner = new BlockPos(3, 80, -3);
+        assertTrue(columns.contains(target));
+        assertTrue(columns.contains(corner));
+        BlockPos cornerSupport = corner.below(5);
+        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, columns, true,
+                pos -> pos.equals(cornerSupport) || pos.equals(target.below(20)));
+        assertEquals(cornerSupport.above(), goal);
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, columns, false, pos -> true));
     }
 
     @Test

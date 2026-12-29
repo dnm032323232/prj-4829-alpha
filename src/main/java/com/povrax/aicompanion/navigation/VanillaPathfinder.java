@@ -11,6 +11,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -79,18 +80,36 @@ public final class VanillaPathfinder {
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
         boolean airborne = !target.onGround() && !target.isInWater();
-        return resolveGroundGoal(targetPos, airborne, pos -> level.isLoaded(pos)
-                && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+        return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
+                pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+    }
+
+    static List<BlockPos> groundColumns(BlockPos target, AABB box) {
+        List<BlockPos> columns = new ArrayList<>();
+        columns.add(target);
+        addGroundColumn(columns, target.getY(), box.minX, box.minZ);
+        addGroundColumn(columns, target.getY(), box.minX, box.maxZ);
+        addGroundColumn(columns, target.getY(), box.maxX, box.minZ);
+        addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
+        return columns;
+    }
+
+    private static void addGroundColumn(List<BlockPos> columns, int y, double x, double z) {
+        BlockPos pos = BlockPos.containing(x, y, z);
+        if (!columns.contains(pos)) columns.add(pos);
     }
 
     static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
-        if (!airborne) {
-            return target;
-        }
+        return resolveGroundGoal(target, List.of(target), airborne, solidGround);
+    }
+
+    static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
+                                      Function<BlockPos, Boolean> solidGround) {
+        if (!airborne) return target;
         for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
-            BlockPos candidate = target.below(distance);
-            if (solidGround.apply(candidate)) {
-                return candidate.above();
+            for (BlockPos column : columns) {
+                BlockPos candidate = column.below(distance);
+                if (solidGround.apply(candidate)) return candidate.above();
             }
         }
         return target;
