@@ -20,14 +20,24 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
-        if (!board.airSurfacing && shouldWaterBreathingSurface(self)) {
+        boolean breathingSurface = shouldWaterBreathingSurface(self);
+        if (breathingSurface) {
+            board.waterBreathingSurfacing = true;
             board.airSurfacing = true;
+        } else if (board.waterBreathingSurfacing) {
+            board.waterBreathingSurfacing = false;
+            board.airSurfacing = false;
+            FollowWaterController.resetSwimming(self);
         }
         if (!board.airSurfacing) {
             if (!self.isInWater() || !shouldStartAirSurface(air)) {
                 return false;
             }
             board.airSurfacing = true;
+        }
+        if (board.waterBreathingSurfacing) {
+            surface(self);
+            return true;
         }
         if (shouldResumeAfterAirSurface(air)) {
             board.airSurfacing = false;

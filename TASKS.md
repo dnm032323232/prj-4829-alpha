@@ -63,7 +63,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   collision-free swimming tunnel position to `WALKABLE`; focused retention and path-policy tests are included.
 - [x] **P4 — Water Breathing:** While underwater, `FollowAirController` checks `MobEffects.WATER_BREATHING`, calculates
   remaining `effect.getDuration()` and nearest-open-surface depth, and suspends target following with `airSurfacing` when
-  duration is at most `(int) Math.ceil(depth) * 8 + 60`. Existing low-air `90`/`240` hysteresis is preserved.
+  duration is at most `(int) Math.ceil(depth) * 8 + 60`. The interruption reason is tracked separately, and existing
+  low-air `90`/`240` hysteresis is preserved without cancelling an active Water Breathing interruption.
 - [x] **P5 — Wooden trapdoors:** `FollowTrapdoorPolicy`, `FollowLadderGraph`, `FollowDoorController.canRouteInteract`
   and `FollowTrapdoorScanner` support closed hand-openable wooden `Half.TOP` and `Half.BOTTOM` except iron. Shared range
   is `<=2.5` blocks with `FollowBarrierClearance`; the established bottom hitbox exception and top `1.0`-block lower-bound

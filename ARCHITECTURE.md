@@ -53,7 +53,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > forward input. Deep-dive and non-underwater sprint thresholds remain `followDistance + 2.5`. `CompanionSwimmingPose`
 > preserves swimming while the block above has collision, and `FollowPathEvaluator` marks that swimming tunnel
 > `WALKABLE`. Water Breathing can suspend following when its remaining duration is at most
-> `(int) Math.ceil(depth) * 8 + 60`, using the nearest open surface; the existing `90`/`240` air hysteresis is unchanged.
+> `(int) Math.ceil(depth) * 8 + 60`, using the nearest open surface. Its reason is tracked separately from low-air
+> surfacing, so the existing `90`/`240` air hysteresis is unchanged and does not cancel an active Water Breathing interruption.
 > `FollowTrapdoorPolicy` covers closed non-iron wooden TOP and BOTTOM trapdoors, shared `2.5`-block range, rear
 > clearance and the established bottom hitbox exception plus the top `1.0`-block/hitbox rules. Focused pure policy tests
 > cover these boundaries; final exact-head CI is required. CI is compile/unit-test evidence only, not GameTest,

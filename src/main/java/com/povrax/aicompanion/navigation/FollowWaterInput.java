@@ -47,15 +47,17 @@ final class FollowWaterInput {
         boolean retainSwimming = CompanionSwimmingPose.shouldRetainSwimming(self);
         FollowWaterController.resetSwimming(self);
         ShoreExitInputs inputs = shoreExitInputs(retainSwimming);
+        self.setSwimming(inputs.swimming());
         self.setPose(inputs.pose());
         self.setJumping(inputs.jumping());
         self.zza = inputs.forward();
     }
 
     static ShoreExitInputs shoreExitInputs(boolean retainSwimming) {
-        return new ShoreExitInputs(CompanionSwimmingPose.poseAfterWaterEnds(retainSwimming), true, 1.0F);
+        return new ShoreExitInputs(CompanionSwimmingPose.poseAfterWaterEnds(retainSwimming), retainSwimming,
+                true, 1.0F);
     }
 
-    record ShoreExitInputs(Pose pose, boolean jumping, float forward) {
+    record ShoreExitInputs(Pose pose, boolean swimming, boolean jumping, float forward) {
     }
 }

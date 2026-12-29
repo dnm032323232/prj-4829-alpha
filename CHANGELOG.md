@@ -13,7 +13,8 @@
   swimming in a blocked one-block tunnel), `jumping = true`, and `zza = 1.0F`.
 - Added narrow-tunnel swimming pose preservation after water ends and swimming-tunnel `WALKABLE` path evaluation.
 - Added Water Breathing interruption when remaining duration is at most `(int) Math.ceil(depth) * 8 + 60`, measured to
-  the nearest open surface, while retaining the existing `90`/`240` air hysteresis.
+  the nearest open surface. The reason is tracked separately so the existing `90`/`240` air hysteresis does not cancel
+  an active Water Breathing interruption.
 - Extended shared wooden trapdoor handling to `Half.TOP` and `Half.BOTTOM` except iron, with `2.5`-block range,
   barrier clearance, the established bottom hitbox exception, and top lower-bound/hitbox checks.
 - Added supported shore exits to the water graph: horizontal `from.relative(dir).above()` destinations must be

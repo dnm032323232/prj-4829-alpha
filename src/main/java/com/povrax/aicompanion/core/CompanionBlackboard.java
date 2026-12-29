@@ -27,8 +27,10 @@ public final class CompanionBlackboard {
     public Vec3 lastKnownTargetPos = null;
     /** AI-requested swimming state preserved across vanilla entity-tick updates. */
     public boolean aiSwimming = false;
-    /** Low-air surfacing/breathing suspends target following until air recovers. */
+    /** Low-air or Water Breathing surfacing suspends target following. */
     public boolean airSurfacing = false;
+    /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
+    public boolean waterBreathingSurfacing = false;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -82,6 +84,7 @@ public final class CompanionBlackboard {
         lastKnownTargetPos = null;
         aiSwimming = false;
         airSurfacing = false;
+        waterBreathingSurfacing = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

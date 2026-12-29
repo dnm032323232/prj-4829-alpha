@@ -207,7 +207,11 @@ final class FollowWaterController {
 
     static void resetSwimming(CompanionPlayer self) {
         self.getBlackboard().aiSwimming = false;
-        if (CompanionSwimmingPose.shouldRetainSwimming(self)) return;
+        if (CompanionSwimmingPose.shouldRetainSwimming(self)) {
+            self.setSwimming(true);
+            self.setPose(Pose.SWIMMING);
+            return;
+        }
         self.setSwimming(false);
         if (self.hasPose(Pose.SWIMMING)) {
             self.setPose(Pose.STANDING);
