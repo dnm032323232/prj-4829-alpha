@@ -22,6 +22,7 @@ import java.util.function.Function;
 public final class VanillaPathfinder {
     public static final int REFRESH_INTERVAL_TICKS = 15;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
+    static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 2.0;
     static final int MAX_VISITED_NODES = 4000;
     private static final int REACH_RANGE = 1;
     private static final int GROUND_SEARCH_DEPTH = 32;
@@ -61,7 +62,8 @@ public final class VanillaPathfinder {
         long tick = level.getServer().getTickCount();
         BlockPos goal = resolveGroundGoal(level, target);
         Vec3 targetPosition = target.position();
-        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick) || !goal.equals(lastGoal)) {
+        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick,
+                routeReachable, route, self.position()) || !goal.equals(lastGoal)) {
             route = calculate(self, goal);
             lastGoal = goal;
             lastTargetPosition = targetPosition;
@@ -172,6 +174,21 @@ public final class VanillaPathfinder {
             return true;
         }
         return previousTarget.distanceToSqr(target) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
+    }
+
+    static boolean shouldRefresh(Vec3 previousTarget, Vec3 target, long previousTick, long tick,
+                                 boolean routeReachable, List<BlockPos> route, Vec3 selfPos) {
+        return shouldRefreshPartialRoute(routeReachable, route, selfPos)
+                || shouldRefresh(previousTarget, target, previousTick, tick);
+    }
+
+    static boolean shouldRefreshPartialRoute(boolean routeReachable, List<BlockPos> route, Vec3 selfPos) {
+        if (routeReachable || route.isEmpty()) {
+            return false;
+        }
+        BlockPos lastNode = route.get(route.size() - 1);
+        double distance = PARTIAL_ROUTE_REFRESH_DISTANCE;
+        return selfPos.distanceToSqr(lastNode.getBottomCenter()) <= distance * distance;
     }
 
     static List<BlockPos> immutableRoute(List<BlockPos> nodes) {

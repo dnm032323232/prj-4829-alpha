@@ -33,6 +33,18 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void partialRouteNearLastNodeRefreshesBeforeTheInterval() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0));
+        Vec3 lastNode = route.get(1).getBottomCenter();
+
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.0, 0, 0)));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.01, 0, 0)));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, true, route, lastNode));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, List.of(), lastNode));
+    }
+
+    @Test
     public void followRangeControlsSearchRegionDistanceAndNodeBudget() {
         assertEquals(4000, VanillaPathfinder.MAX_VISITED_NODES);
         assertEquals(40, VanillaPathfinder.regionRadius(32.0F));
