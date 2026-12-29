@@ -37,6 +37,10 @@ public final class CompanionSwimmingPose {
         return swimming && !clearAbove;
     }
 
+    public static Pose poseAfterWaterEnds(boolean retainSwimming) {
+        return retainSwimming ? Pose.SWIMMING : Pose.STANDING;
+    }
+
     private static boolean clearAbove(CompanionPlayer self) {
         BlockPos above = self.blockPosition().above();
         return self.serverLevel().getBlockState(above)

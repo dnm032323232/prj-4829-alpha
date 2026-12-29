@@ -77,7 +77,7 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void waterBreathingDoesNotCreateAnAirInterrupt() {
+    public void lowAirThresholdRemainsIndependentOfDeepDivePolicy() {
         assertFalse(FollowAirController.shouldStartAirSurface(300));
         assertTrue(FollowWaterController.shouldDeepDive(true, null, 64.0, pos -> false));
     }

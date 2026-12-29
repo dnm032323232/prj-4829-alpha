@@ -28,5 +28,7 @@ public class FollowProximityControllerTest {
         assertEquals(-0.8, underwater.z, 0.000001);
         Vec3 surface = FollowProximityController.waterVelocity(velocity, false);
         assertEquals(-0.4, surface.y, 0.0);
+        assertFalse(FollowProximityController.shouldSurfaceHoldResetAndJump(true));
+        assertTrue(FollowProximityController.shouldSurfaceHoldResetAndJump(false));
     }
 }

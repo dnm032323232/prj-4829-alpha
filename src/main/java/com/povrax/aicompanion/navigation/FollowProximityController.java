@@ -33,10 +33,9 @@ public final class FollowProximityController {
         if (water) {
             boolean underwater = self.isUnderWater();
             self.setDeltaMovement(waterVelocity(self.getDeltaMovement(), underwater));
-            if (!underwater) {
-                FollowWaterController.resetSwimming(self);
-                self.setJumping(true);
-            }
+            boolean surfaceHold = shouldSurfaceHoldResetAndJump(underwater);
+            if (surfaceHold) FollowWaterController.resetSwimming(self);
+            self.setJumping(surfaceHold);
         } else {
             Vec3 velocity = self.getDeltaMovement();
             self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,
@@ -68,6 +67,10 @@ public final class FollowProximityController {
 
     static double distance3D(Vec3 self, Vec3 target) {
         return self.distanceTo(target);
+    }
+
+    static boolean shouldSurfaceHoldResetAndJump(boolean underwater) {
+        return !underwater;
     }
 
     static Vec3 waterVelocity(Vec3 velocity, boolean underwater) {

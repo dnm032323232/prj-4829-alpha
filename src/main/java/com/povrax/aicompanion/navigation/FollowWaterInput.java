@@ -1,6 +1,8 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionSwimmingPose;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 /** Writes water movement inputs without growing the route controller. */
@@ -42,8 +44,18 @@ final class FollowWaterInput {
 
     static void shoreExitInput(CompanionPlayer self) {
         FollowModule.clearInputs(self);
+        boolean retainSwimming = CompanionSwimmingPose.shouldRetainSwimming(self);
         FollowWaterController.resetSwimming(self);
-        self.setJumping(true);
-        self.zza = 1.0F;
+        ShoreExitInputs inputs = shoreExitInputs(retainSwimming);
+        self.setPose(inputs.pose());
+        self.setJumping(inputs.jumping());
+        self.zza = inputs.forward();
+    }
+
+    static ShoreExitInputs shoreExitInputs(boolean retainSwimming) {
+        return new ShoreExitInputs(CompanionSwimmingPose.poseAfterWaterEnds(retainSwimming), true, 1.0F);
+    }
+
+    record ShoreExitInputs(Pose pose, boolean jumping, float forward) {
     }
 }

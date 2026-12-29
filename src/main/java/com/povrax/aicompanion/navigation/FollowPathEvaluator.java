@@ -21,13 +21,16 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         PathType type = super.getPathType(context, x, y, z);
         BlockPos pos = new BlockPos(x, y, z);
         BlockState state = context.getBlockState(pos);
-        if (type != PathType.BLOCKED && clearAt(pos) && !clearAt(pos.above())
-                && mob.isSwimming()) {
+        if (shouldUseSwimmingTunnelType(mob.isSwimming(), clearAt(pos), clearAt(pos.above()))) {
             return PathType.WALKABLE;
         }
         boolean clearAbove = !(state.getBlock() instanceof TrapDoorBlock) || hasClearAbove(context, pos);
         PathType closedType = closedBlockType(state, canOpenDoors, clearAbove);
         return closedType == null ? type : closedType;
+    }
+
+    static boolean shouldUseSwimmingTunnelType(boolean swimming, boolean clear, boolean clearAbove) {
+        return swimming && clear && !clearAbove;
     }
 
     @Override

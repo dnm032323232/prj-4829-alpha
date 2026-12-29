@@ -14,12 +14,22 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 
 public class FollowPathEvaluatorTest {
     @BeforeClass
     public static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    public void swimmingTunnelUsesWalkableOnlyWithClearFeetAndBlockedHead() {
+        assertTrue(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, true, false));
+        assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(false, true, false));
+        assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, false, false));
+        assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, true, true));
     }
 
     @Test

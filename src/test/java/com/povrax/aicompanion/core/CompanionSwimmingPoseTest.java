@@ -1,7 +1,9 @@
 package com.povrax.aicompanion.core;
 
+import net.minecraft.world.entity.Pose;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -11,5 +13,7 @@ public class CompanionSwimmingPoseTest {
         assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, true));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(false, false));
+        assertEquals(Pose.SWIMMING, CompanionSwimmingPose.poseAfterWaterEnds(true));
+        assertEquals(Pose.STANDING, CompanionSwimmingPose.poseAfterWaterEnds(false));
     }
 }

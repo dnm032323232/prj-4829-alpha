@@ -62,14 +62,14 @@ final class FollowWaterController {
         }
         BlockPos next = nodeIndex < route.size() ? route.get(nodeIndex) : null;
         Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
+        if (shouldShoreExit(waterExit, next, self.getY(), water)) {
+            FollowWaterInput.shoreExitInput(self);
+            return;
+        }
         if (shouldDeepDive(target.isUnderWater(), next, self.getY(), water)) {
             Vec3 diveDirection = direction.lengthSqr() > 1.0E-6 ? direction : targetPos.subtract(self.position());
             deepDiveInput(self, diveDirection,
                     shouldSprintSwim(distance, board.followDistance));
-            return;
-        }
-        if (!target.isUnderWater() && shouldShoreExit(waterExit, next, self.getY(), water)) {
-            FollowWaterInput.shoreExitInput(self);
             return;
         }
         boolean surface = FollowTraversal.shouldSurface(self, waterExit)
