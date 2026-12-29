@@ -67,6 +67,13 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > breathing uses pitch `0.0F`, jumping and `Pose.STANDING` instead of the upward `-90` pose or a zero-velocity lock.
 > Focused default, threshold, pose and breathing-input tests are included; exact-head CI is required.
 
+> **Underwater tunnel follow-up (2026-12-27):** sufficient Water Breathing duration releases an existing surfacing
+> lock immediately instead of waiting for low-air recovery. A blocked eye-above tunnel uses a nearest same-level
+> water candidate with clear feet/head for horizontal escape instead of zero velocity. `FollowPathEvaluator` accepts
+> one-block tunnels when the mob is in water or swimming; `FollowTunnelController` preserves that pose on dry route
+> sections and starts it within `1.5` blocks of the entrance. Focused unlock, escape, path and tunnel-entry tests are
+> included; exact-head CI is required.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -110,6 +117,7 @@ com.povrax.aicompanion
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water routes, real swimming pose and air delegate
 │   ├── FollowWaterInput.java      # pure water/shore input policies and output values
+│   ├── FollowTunnelController.java # dry/wet one-block tunnel pose and entry policy
 │   ├── FollowAirController.java   # low-air/Water Breathing surfacing and breathing hysteresis
 │   ├── FollowWaterGraph.java      # vertical water edges and supported shore exits with clearance checks
 │   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus

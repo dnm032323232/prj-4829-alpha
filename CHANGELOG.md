@@ -15,6 +15,8 @@
 - Added explicit shore-exit input for non-water/rising active nodes and `waterExit`: standing when clear (or retained
   swimming in a blocked one-block tunnel), `jumping = true`, and `zza = 1.0F`.
 - Added narrow-tunnel swimming pose preservation after water ends and swimming-tunnel `WALKABLE` path evaluation.
+- Fixed Water Breathing surfacing locks by releasing sufficient-effect interruptions immediately and added horizontal
+  escape for blocked eye-above tunnels. Dry one-block route tunnels now retain swimming pose through `FollowTunnelController`.
 - Added Water Breathing interruption when remaining duration is at most `(int) Math.ceil(depth) * 8 + 60`, measured to
   the nearest open surface. The reason is tracked separately so the existing `90`/`240` air hysteresis does not cancel
   an active Water Breathing interruption.

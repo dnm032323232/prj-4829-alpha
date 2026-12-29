@@ -79,6 +79,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   with an `aiStandingUnderwater` override. Open-surface air breathing writes pitch `0.0F`, jumping and `STANDING`.
   Focused default, threshold, pose and breathing-input tests are included; exact-head CI is required.
 
+- [x] **P8 — Underwater tunnel and breathing locks:** Sufficient Water Breathing duration immediately releases an
+  existing surfacing lock. Blocked eye-above tunnels use horizontal escape toward a clear-head water candidate;
+  `FollowPathEvaluator` accepts water/swimming one-block tunnels and `FollowTunnelController` preserves swim pose on
+  dry route sections within the `1.5`-block entrance policy. Focused unlock, escape, path and entry tests are included;
+  exact-head CI is required.
+
 ## Current navigation/debug corrections — 2026-12-27
 
 ### Live follow-up — jump, passages, doors and ladders
