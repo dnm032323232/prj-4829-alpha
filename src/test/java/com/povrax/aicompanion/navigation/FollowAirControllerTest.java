@@ -17,6 +17,9 @@ public class FollowAirControllerTest {
         assertFalse(FollowAirController.shouldResumeAfterAirSurface(239));
         assertTrue(FollowAirController.shouldResumeAfterAirSurface(240));
         assertTrue(FollowAirController.shouldResumeAfterAirSurface(300));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(300, true));
+        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, false));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(90, false));
     }
 
     @Test

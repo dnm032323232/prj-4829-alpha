@@ -35,11 +35,7 @@ final class FollowAirController {
             }
             board.airSurfacing = true;
         }
-        if (board.waterBreathingSurfacing) {
-            surface(self);
-            return true;
-        }
-        if (shouldResumeAfterAirSurface(air)) {
+        if (shouldResumeAfterAirSurface(air, board.waterBreathingSurfacing)) {
             board.airSurfacing = false;
             FollowWaterController.resetSwimming(self);
             return false;
@@ -76,6 +72,10 @@ final class FollowAirController {
 
     static boolean shouldResumeAfterAirSurface(int airSupply) {
         return airSupply >= AIR_RESUME;
+    }
+
+    static boolean shouldResumeAfterAirSurface(int airSupply, boolean waterBreathingSurfacing) {
+        return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply);
     }
 
     private void surface(CompanionPlayer self) {
