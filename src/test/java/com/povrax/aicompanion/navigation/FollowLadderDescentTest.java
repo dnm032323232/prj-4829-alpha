@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
