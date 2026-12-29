@@ -101,10 +101,10 @@ public class FollowModule implements CompanionModule {
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean risingAhead = FollowTraversal.hasRisingNode(route, nodeIndex, self.position(), self.getY());
-        boolean jump = (FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
-                targetHorizontal, board.followDistance, self.onGround(), collisionJump) || risingAhead)
-                && !edgeGuard && !downhill && !narrow && !lowCeiling
+        boolean risingAhead = FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex),
+                currentJump = FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
+                        targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
+        boolean jump = (currentJump || risingAhead) && !edgeGuard && !downhill
                 && (collisionJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
             if (shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab)) {
