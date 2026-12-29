@@ -102,17 +102,18 @@ public final class VanillaPathfinder {
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
         float followRange = (float) self.getBlackboard().followRange;
-        int regionRadius = regionRadius(followRange);
+        float effectiveRange = Math.min(followRange, 40.0F);
+        int regionRadius = regionRadius(effectiveRange);
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
                 start.offset(regionRadius, regionRadius, regionRadius));
         // Door-aware routing prefers the shortest passable route, including a closed hand-openable block.
         evaluator.setCanOpenDoors(true);
         try {
-            List<BlockPos> nodes = findRoute(region, mob, goal, followRange);
+            List<BlockPos> nodes = findRoute(region, mob, goal, effectiveRange);
             if (shouldUseDoorFallback(nodes)) {
                 evaluator.setCanOpenDoors(false);
-                nodes = findRoute(region, mob, goal, followRange);
+                nodes = findRoute(region, mob, goal, effectiveRange);
             }
             return nodes;
         } finally {
@@ -140,11 +141,11 @@ public final class VanillaPathfinder {
     }
 
     static int regionRadius(float followRange) {
-        return (int) Math.ceil(followRange + 8);
+        return (int) Math.ceil(Math.min(followRange, 40.0F) + 8);
     }
 
     static float pathDistance(float followRange) {
-        return followRange * 1.5F;
+        return Math.min(followRange, 40.0F) * 1.5F;
     }
 
     public List<BlockPos> currentPath() {

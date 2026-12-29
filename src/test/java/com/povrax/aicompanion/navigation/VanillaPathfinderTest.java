@@ -50,6 +50,11 @@ public class VanillaPathfinderTest {
         assertEquals(40, VanillaPathfinder.regionRadius(32.0F));
         assertEquals(41, VanillaPathfinder.regionRadius(32.1F));
         assertEquals(48.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+        assertEquals(48, VanillaPathfinder.regionRadius(40.0F));
+        assertEquals(48, VanillaPathfinder.regionRadius(64.0F));
+        assertEquals(60.0F, VanillaPathfinder.pathDistance(40.0F), 0.0F);
+        assertEquals(60.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
+        assertEquals(2.0, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
     }
 
     @Test
