@@ -29,7 +29,7 @@ public class FollowBarrierClearanceTest {
     public void bottomTrapdoorIgnoresIntersectionInsideTwoPointFiveBlocks() {
         BlockPos trapdoor = new BlockPos(0, 64, 0);
         Vec3 center = trapdoor.getCenter();
-        AABB intersecting = new AABB(center).inflate(0.2);
+        AABB intersecting = new AABB(trapdoor).inflate(0.2);
         assertTrue(FollowBarrierClearance.bottomTrapdoorInRange(center, intersecting, trapdoor));
         assertTrue(FollowBarrierClearance.bottomTrapdoorInRange(center.add(0.0, -0.5, 0.0),
                 intersecting, trapdoor));
