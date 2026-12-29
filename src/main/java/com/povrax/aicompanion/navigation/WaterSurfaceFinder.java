@@ -37,6 +37,14 @@ final class WaterSurfaceFinder {
                 && isOpenSurface(water, pos -> isWater(level, pos), pos -> clear(level, pos));
     }
 
+    static boolean isClearColumn(BlockPos start, int surfaceY, Predicate<BlockPos> validNode) {
+        if (surfaceY < start.getY()) return false;
+        for (int y = start.getY(); y <= surfaceY; y++) {
+            if (!validNode.test(new BlockPos(start.getX(), y, start.getZ()))) return false;
+        }
+        return true;
+    }
+
     /** Search every build-height layer in the approved horizontal radius, nearest first. */
     static List<BlockPos> find(ServerLevel level, BlockPos eye, int radius) {
         long tick = level.getServer() == null ? 0 : level.getServer().getTickCount();

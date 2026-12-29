@@ -76,8 +76,9 @@ final class WaterAStarPathfinder {
             route = EMPTY;
             return route;
         }
-        BlockPos start = nearestNode(access, self.blockPosition(), self.position(), SNAP_RADIUS);
-        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS);
+        BlockPos start = nearestNode(access, self.blockPosition(), self.position(), SNAP_RADIUS,
+                self.position(), allowAirLine);
+        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS, targetPosition, allowAirLine);
         if (start == null || end == null) {
             route = EMPTY;
             return route;
@@ -117,11 +118,21 @@ final class WaterAStarPathfinder {
     }
 
     static BlockPos nearestNode(WaterVoxelGraph.Access access, BlockPos origin, Vec3 reference, int radius) {
+        return nearestNode(access, origin, reference, radius, null, false);
+    }
+
+    private static BlockPos nearestNode(WaterVoxelGraph.Access access, BlockPos origin, Vec3 reference, int radius,
+                                        Vec3 lineFrom, boolean allowAirLine) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -radius, -radius),
                 origin.offset(radius, radius, radius))) {
             if (!WaterVoxelGraph.isNode(access, pos)) continue;
+            if (lineFrom != null) {
+                Vec3 center = pos.getCenter();
+                boolean line = allowAirLine ? access.directLine(lineFrom, center) : access.clearLine(lineFrom, center);
+                if (!line) continue;
+            }
             double distance = reference.distanceToSqr(pos.getCenter());
             if (distance < bestDistance) {
                 bestDistance = distance;

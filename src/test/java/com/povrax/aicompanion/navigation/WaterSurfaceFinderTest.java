@@ -24,6 +24,17 @@ public class WaterSurfaceFinderTest {
     }
 
     @Test
+    public void clearColumnRejectsAnyGapBeforeTheSurface() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        BlockPos surface = start.above(2);
+        assertTrue(WaterSurfaceFinder.isClearColumn(start, surface.getY(),
+                Set.of(start, start.above(), surface)::contains));
+        assertFalse(WaterSurfaceFinder.isClearColumn(start, surface.getY(),
+                Set.of(start, surface)::contains));
+        assertFalse(WaterSurfaceFinder.isClearColumn(start, start.getY() - 1, pos -> true));
+    }
+
+    @Test
     public void waterAboveOrSealedCeilingIsNotAnOpenSurface() {
         BlockPos water = new BlockPos(0, 64, 0);
         Set<BlockPos> waterPositions = Set.of(water, water.below(), water.above());

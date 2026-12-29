@@ -18,6 +18,7 @@ final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
     private final FollowWaterRoute escapeRoute = new FollowWaterRoute();
+    private long escapeRetryTick = Long.MIN_VALUE;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
@@ -131,7 +132,10 @@ final class FollowAirController {
             return false;
         }
         BlockPos escape = findHorizontalEscape(self);
-        if (escape != null && swimHorizontally(self, escape)) return true;
+        if (escape != null) {
+            if (swimHorizontally(self, escape)) return true;
+            escapeRetryTick = self.serverLevel().getServer().getTickCount() + FollowWaterRouteProgress.REFRESH_TICKS;
+        }
         escapeRoute.reset();
         return followPlayerInstead(self.getBlackboard());
     }
@@ -143,9 +147,14 @@ final class FollowAirController {
     }
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
-        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
         BlockPos previous = escapeRoute.currentEscapeGoal();
-        return previous != null ? previous : FollowAirEscape.find(self, eye);
+        if (previous != null) return previous;
+        long tick = self.serverLevel().getServer().getTickCount();
+        if (tick < escapeRetryTick) return null;
+        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        BlockPos found = FollowAirEscape.find(self, eye);
+        escapeRetryTick = found == null ? tick + FollowWaterRouteProgress.REFRESH_TICKS : Long.MIN_VALUE;
+        return found;
     }
 
     static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
@@ -195,17 +204,23 @@ final class FollowAirController {
     private boolean shouldAscend(CompanionPlayer self) {
         ServerLevel level = self.serverLevel();
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        if (self.isEyeInFluid(FluidTags.WATER)) {
-            return nearestOpenSurfaceY(level, eye) != Integer.MIN_VALUE
-                    && canAscend(isWater(level, eye), clear(level, eye.above()), clear(level, eye.above(2)));
-        }
+        if (self.isEyeInFluid(FluidTags.WATER)) return canAscend(self, level, eye);
         BlockPos feet = self.blockPosition();
         if (!self.isInWater() || isOpenSurface(level, feet) || isOpenSurface(level, feet.below())) {
             return false;
         }
         BlockPos water = isWater(level, feet) ? feet : feet.below();
-        return nearestOpenSurfaceY(level, water) != Integer.MIN_VALUE
-                && canAscend(isWater(level, water), clear(level, water.above()), clear(level, water.above(2)));
+        return canAscend(self, level, water);
+    }
+
+    private boolean canAscend(CompanionPlayer self, ServerLevel level, BlockPos start) {
+        int surfaceY = nearestOpenSurfaceY(level, start);
+        if (surfaceY == Integer.MIN_VALUE
+                || !canAscend(isWater(level, start), clear(level, start.above()), clear(level, start.above(2)))) {
+            return false;
+        }
+        WaterVoxelGraph.Access access = new WaterVoxelGraph.ServerAccess(self);
+        return WaterSurfaceFinder.isClearColumn(start, surfaceY, pos -> WaterVoxelGraph.isNode(access, pos));
     }
 
     static boolean canAscend(boolean waterAtEye, boolean clearAbove, boolean clearAboveTwo) {
