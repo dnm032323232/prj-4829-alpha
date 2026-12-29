@@ -55,8 +55,7 @@ final class FollowAirEscape {
                 key -> highestOpenSurfaceY(level, key, minY));
         boolean openSurface = FollowAirController.isOpenSurface(level, pos)
                 || FollowAirController.isOpenSurface(level, pos.below()) || highestSurface >= pos.getY();
-        boolean twoOpenAir = openAir(level, pos.above()) && openAir(level, pos.above(2));
-        return hasOpenExit(openSurface, level.canSeeSky(pos), twoOpenAir);
+        return hasOpenExit(openSurface, level.canSeeSky(pos));
     }
 
     private static int highestOpenSurfaceY(ServerLevel level, BlockPos column, int minY) {
@@ -67,8 +66,8 @@ final class FollowAirEscape {
         return Integer.MIN_VALUE;
     }
 
-    static boolean hasOpenExit(boolean openSurface, boolean openSky, boolean twoOpenAir) {
-        return openSurface || openSky || twoOpenAir;
+    static boolean hasOpenExit(boolean openSurface, boolean openSky) {
+        return openSurface || openSky;
     }
 
     static BlockPos nearest(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
@@ -118,10 +117,6 @@ final class FollowAirEscape {
 
     private static boolean water(ServerLevel level, BlockPos pos) {
         return level.getFluidState(pos).is(FluidTags.WATER);
-    }
-
-    private static boolean openAir(ServerLevel level, BlockPos pos) {
-        return !water(level, pos) && clear(level, pos);
     }
 
     private static boolean clear(ServerLevel level, BlockPos pos) {

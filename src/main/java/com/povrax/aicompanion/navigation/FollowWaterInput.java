@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
-    static final double VERTICAL_SPRINT_THRESHOLD = 0.25;
+    static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
 
     private FollowWaterInput() {
@@ -190,7 +190,8 @@ final class FollowWaterInput {
         VerticalSprintInput input = verticalSprintInputs(direction.y);
         FollowWaterController.setSwimmingState(self, true);
         self.setPose(input.pose());
-        self.setXRot(input.pitch());
+        if (isVerticalDirection(direction)) self.setXRot(input.pitch());
+        else FollowModule.face(self, direction);
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
         self.setJumping(input.jumping());
@@ -200,6 +201,10 @@ final class FollowWaterInput {
 
     static boolean shouldVerticalSprint(double vertical) {
         return Math.abs(vertical) > VERTICAL_SPRINT_THRESHOLD;
+    }
+
+    static boolean isVerticalDirection(Vec3 direction) {
+        return direction.horizontalDistanceSqr() <= 1.0E-6;
     }
 
     static VerticalSprintInput verticalSprintInputs(double vertical) {

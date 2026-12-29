@@ -28,4 +28,12 @@ public class CompanionDamageControllerTest {
     public void projectileFullHitUsesTwentyTickCounter() {
         assertEquals(20, CompanionDamageController.PROJECTILE_IFRAME_TICKS);
     }
+
+    @Test
+    public void environmentalDamageSkipsKnockbackPolicy() {
+        assertTrue(CompanionDamageController.isEnvironmentalDamage(true, false, false));
+        assertTrue(CompanionDamageController.isEnvironmentalDamage(false, true, false));
+        assertTrue(CompanionDamageController.isEnvironmentalDamage(false, false, true));
+        assertFalse(CompanionDamageController.isEnvironmentalDamage(false, false, false));
+    }
 }

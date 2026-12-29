@@ -30,6 +30,16 @@ final class FollowWaterRoute {
         return nodeIndex < route.size() ? route.get(nodeIndex) : null;
     }
 
+    boolean needsDirectTarget(boolean moving, double distance, double followDistance) {
+        return shouldDirectTarget(route.isEmpty(), pathfinder.isRouteReachable(), moving,
+                nodeIndex >= route.size(), distance, followDistance);
+    }
+
+    static boolean shouldDirectTarget(boolean empty, boolean reachable, boolean moving, boolean finished,
+                                      double distance, double followDistance) {
+        return distance > followDistance && (empty || !reachable || !moving || finished);
+    }
+
     boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
         return progress.shouldRefresh(self.position(), !target.isInWater(),
                 self.serverLevel().getServer().getTickCount());

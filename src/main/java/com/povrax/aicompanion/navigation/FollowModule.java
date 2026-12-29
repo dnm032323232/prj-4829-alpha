@@ -32,7 +32,7 @@ public class FollowModule implements CompanionModule {
         rebindOwner(board, self);
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) { waterController.reset(); FollowWaterInput.resetSurfacePose(self); }
         if (board.isKnockbackActive()) {
-            resetRoute(); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
+            resetRoute(); if (shouldResetSwimmingOnKnockback(self.isInWater())) FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
             airControl.cancel(board);
             clearInputs(self);
             return;
@@ -40,7 +40,7 @@ public class FollowModule implements CompanionModule {
         ServerPlayer target = board.followTarget;
         ServerLevel level = self.serverLevel();
         if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); FollowWaterInput.resetSurfacePose(self); return; }
-        if (magmaController.tick(self, target, level, board)) return;
+        if (!board.airFollowSuppressed && magmaController.tick(self, target, level, board)) return;
         if (!canFollow(board, self, target)) {
             cancel(self);
             return;
@@ -221,6 +221,7 @@ public class FollowModule implements CompanionModule {
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     static void face(CompanionPlayer self, Vec3 delta) { double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
     static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) { return nearDropEdge || stairOrSlab; }
+    static boolean shouldResetSwimmingOnKnockback(boolean inWater) { return !inWater; }
     static boolean shouldAdvance(double previous, double current) {
         return shouldAdvance(previous, current, NODE_APPROACH_DISTANCE);
     }

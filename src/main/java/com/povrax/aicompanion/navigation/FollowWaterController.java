@@ -72,18 +72,19 @@ final class FollowWaterController {
                 }
             }
         }
+        boolean directTarget = !waterExit && route.needsDirectTarget(moving, distance, board.followDistance);
         BlockPos next = route.next();
         Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
         Predicate<BlockPos> solid = pos -> !self.serverLevel().getBlockState(pos).is(BlockTags.CLIMBABLE)
                 && !self.serverLevel().getBlockState(pos).getCollisionShape(self.serverLevel(), pos).isEmpty();
-        if (shouldShoreExit(waterExit, next, self.getY(), water, solid)) {
+        if (!directTarget && shouldShoreExit(waterExit, next, self.getY(), water, solid)) {
             FollowWaterInput.shoreExitInput(self);
             return;
         }
-        if (deepTarget) {
+        if (deepTarget || directTarget) {
             deepDiveInput(self, targetPos.subtract(self.position()),
-                    shouldSprintSwim(distance, board.followDistance));
-            syncUnderwaterPose(self, target);
+                    directTarget || shouldSprintSwim(distance, board.followDistance));
+            if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
             return;
         }
         Vec3 surfaceDirection = new Vec3(direction.x, 0.0, direction.z);

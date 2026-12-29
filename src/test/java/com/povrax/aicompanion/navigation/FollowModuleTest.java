@@ -47,6 +47,12 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void knockbackOnlyResetsSwimmingOnLand() {
+        assertTrue(FollowModule.shouldResetSwimmingOnKnockback(false));
+        assertFalse(FollowModule.shouldResetSwimmingOnKnockback(true));
+    }
+
+    @Test
     public void jumpAllowsHigherNodeOrPreJumpRange() {
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));

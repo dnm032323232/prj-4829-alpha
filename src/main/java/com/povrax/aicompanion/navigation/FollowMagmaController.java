@@ -17,7 +17,7 @@ import java.util.function.Predicate;
 /** Seeks a clear magma-top position while following an underwater magma target or recovering air. */
 final class FollowMagmaController {
     static final int SEARCH_RADIUS = 12;
-    static final int LOW_AIR_TRIGGER = 150;
+    static final int LOW_AIR_TRIGGER = FollowAirController.AIR_SURFACE_TRIGGER;
     static final int AIR_RESUME = FollowAirController.AIR_RESUME;
     private static final double ARRIVAL_DISTANCE_SQR = 0.25;
     private boolean active;
@@ -35,7 +35,9 @@ final class FollowMagmaController {
         int air = self.getAirSupply();
         boolean waterBreathing = self.hasEffect(MobEffects.WATER_BREATHING);
         if (!active) {
-            if (!shouldTrigger(true, targetOnMagma, air, waterBreathing)) {
+            boolean reachableOpenSurface = !targetOnMagma && air <= LOW_AIR_TRIGGER && !waterBreathing
+                    && hasReachableOpenSurface(self);
+            if (!shouldTrigger(true, targetOnMagma, air, waterBreathing, reachableOpenSurface)) {
                 reset(self);
                 return false;
             }
@@ -58,7 +60,13 @@ final class FollowMagmaController {
     }
 
     static boolean shouldTrigger(boolean inWater, boolean targetOnMagma, int air, boolean waterBreathing) {
-        return inWater && (targetOnMagma || air <= LOW_AIR_TRIGGER && !waterBreathing);
+        return shouldTrigger(inWater, targetOnMagma, air, waterBreathing, false);
+    }
+
+    static boolean shouldTrigger(boolean inWater, boolean targetOnMagma, int air, boolean waterBreathing,
+                                 boolean reachableOpenSurface) {
+        return inWater && (targetOnMagma || air <= LOW_AIR_TRIGGER && !waterBreathing
+                && !reachableOpenSurface);
     }
 
     static boolean shouldRelease(boolean targetOnMagma, int air) {
@@ -67,6 +75,11 @@ final class FollowMagmaController {
 
     static boolean shouldEscape(boolean targetWasOnMagma, boolean targetOnMagma, int air) {
         return targetWasOnMagma && !targetOnMagma || shouldRelease(targetOnMagma, air);
+    }
+
+    private boolean hasReachableOpenSurface(CompanionPlayer self) {
+        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        return FollowAirEscape.find(self, eye) != null;
     }
 
     static boolean isTargetOnMagma(ServerLevel level, ServerPlayer target) {

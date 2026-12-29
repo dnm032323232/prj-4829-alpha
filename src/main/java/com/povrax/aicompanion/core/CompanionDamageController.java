@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
@@ -97,13 +98,21 @@ final class CompanionDamageController {
         }
     }
 
+    static boolean isEnvironmentalDamage(boolean attackerNull, boolean drown, boolean hotFloor) {
+        return attackerNull || drown || hotFloor;
+    }
+
     private void finishOther(DamageSource source, boolean hurt) {
         Entity attacker = source.getEntity();
-        if (!player.isDying() && attacker != null && hurt) {
-            player.knockback(0.4D, attacker.getX() - player.getX(), attacker.getZ() - player.getZ());
-            player.getBlackboard().recordKnockback(player.getDeltaMovement());
-        } else if (hurt) {
-            player.recordKnockback();
+        boolean environmental = isEnvironmentalDamage(attacker == null,
+                source.is(DamageTypes.DROWN), source.is(DamageTypes.HOT_FLOOR));
+        if (!environmental && hurt) {
+            if (!player.isDying() && attacker != null) {
+                player.knockback(0.4D, attacker.getX() - player.getX(), attacker.getZ() - player.getZ());
+                player.getBlackboard().recordKnockback(player.getDeltaMovement());
+            } else {
+                player.recordKnockback();
+            }
         }
         player.afterHurt(hurt);
     }

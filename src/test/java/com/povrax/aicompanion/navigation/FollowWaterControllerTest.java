@@ -168,4 +168,14 @@ public class FollowWaterControllerTest {
         assertEquals(0.0, finished.y, 0.0);
         assertEquals(0.0, finished.z, 0.0);
     }
+
+    @Test
+    public void directTargetFallbackCoversBrokenOrStuckWaterRoutes() {
+        assertTrue(FollowWaterRoute.shouldDirectTarget(true, true, true, false, 4.0, 3.0));
+        assertTrue(FollowWaterRoute.shouldDirectTarget(false, false, true, false, 4.0, 3.0));
+        assertTrue(FollowWaterRoute.shouldDirectTarget(false, true, false, false, 4.0, 3.0));
+        assertTrue(FollowWaterRoute.shouldDirectTarget(false, true, true, true, 4.0, 3.0));
+        assertFalse(FollowWaterRoute.shouldDirectTarget(false, true, true, false, 4.0, 3.0));
+        assertFalse(FollowWaterRoute.shouldDirectTarget(true, false, true, false, 3.0, 3.0));
+    }
 }

@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.AABB;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -26,14 +27,21 @@ public class FollowMagmaProtectionTest {
     }
 
     @Test
-    public void waterFallbackProtectsUnderfootAndApproachThroughFourTenths() {
-        assertEquals(0.4, FollowMagmaProtection.WATER_APPROACH_HEIGHT, 0.0);
-        assertTrue(FollowMagmaProtection.shouldHoldShiftOnMagma(true, true, 0.5));
-        assertTrue(FollowMagmaProtection.shouldHoldShiftOnMagma(true, false, 0.0));
-        assertTrue(FollowMagmaProtection.shouldHoldShiftOnMagma(true, false, 0.4));
-        assertFalse(FollowMagmaProtection.shouldHoldShiftOnMagma(true, false, 0.4001));
-        assertFalse(FollowMagmaProtection.shouldHoldShiftOnMagma(true, false, -0.1));
-        assertFalse(FollowMagmaProtection.shouldHoldShiftOnMagma(false, true, 0.0));
-        assertFalse(FollowMagmaProtection.shouldHoldShiftOnMagma(true, false, Double.NaN));
+    public void swimmingMagmaProtectionKeepsPoseAndOnlyUnderfootCrouches() {
+        assertFalse(FollowMagmaProtection.shouldCrouchInWater(true, true));
+        assertFalse(FollowMagmaProtection.shouldCrouchInWater(true, false));
+        assertTrue(FollowMagmaProtection.shouldCrouchInWater(false, true));
+        assertFalse(FollowMagmaProtection.shouldCrouchInWater(false, false));
+    }
+
+    @Test
+    public void magmaScanInflatesSidesAndExtendsHalfBlockBelow() {
+        AABB scan = FollowMagmaProtection.magmaScanBox(new AABB(0.0, 64.0, 0.0, 1.0, 65.0, 1.0));
+        assertEquals(-0.25, scan.minX, 0.0);
+        assertEquals(1.25, scan.maxX, 0.0);
+        assertEquals(63.0, scan.minY, 0.0);
+        assertEquals(65.5, scan.maxY, 0.0);
+        assertEquals(-0.25, scan.minZ, 0.0);
+        assertEquals(1.25, scan.maxZ, 0.0);
     }
 }
