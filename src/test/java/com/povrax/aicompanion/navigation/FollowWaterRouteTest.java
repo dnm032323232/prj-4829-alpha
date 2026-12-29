@@ -48,6 +48,20 @@ public class FollowWaterRouteTest {
                 self, target, routeDirection, null, true, false));
     }
 
+    @Test
+    public void escapeDirectionUsesRouteNodeBeforeGoalFallback() {
+        Vec3 self = new Vec3(0.0, 64.0, 0.0);
+        BlockPos goal = new BlockPos(4, 66, 0);
+        BlockPos next = new BlockPos(1, 64, 0);
+
+        assertVector(next.getCenter().subtract(self), FollowWaterRoute.escapeNodeDirection(
+                self, goal, next, true));
+        assertVector(next.getBottomCenter().subtract(self), FollowWaterRoute.escapeNodeDirection(
+                self, goal, next, false));
+        assertVector(goal.getCenter().subtract(self), FollowWaterRoute.escapeNodeDirection(
+                self, goal, null, false));
+    }
+
     private static void assertVector(Vec3 expected, Vec3 actual) {
         assertEquals(expected.x, actual.x, 0.000001);
         assertEquals(expected.y, actual.y, 0.000001);

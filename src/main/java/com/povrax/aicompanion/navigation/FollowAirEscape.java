@@ -45,7 +45,8 @@ final class FollowAirEscape {
 
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open,
                            Predicate<BlockPos> reachable) {
-        return nearest(origin, valid, pos -> open.test(pos) && reachable.test(pos));
+        BlockPos direct = nearest(origin, valid, pos -> open.test(pos) && reachable.test(pos));
+        return direct != null ? direct : nearest(origin, valid, open);
     }
 
     private static boolean isOpenExit(ServerLevel level, BlockPos pos, int minY,
@@ -95,7 +96,12 @@ final class FollowAirEscape {
     }
 
     static boolean swim(CompanionPlayer self, BlockPos target) {
-        EscapeInput input = input(self.position(), target);
+        return swim(self, target.getCenter().subtract(self.position()));
+    }
+
+    static boolean swim(CompanionPlayer self, Vec3 direction) {
+        EscapeInput input = new EscapeInput(Pose.SWIMMING, true, 1.0F, direction,
+                FollowWaterController.divingVerticalSpeed(direction.y));
         if (input.direction.lengthSqr() <= 1.0E-6) return false;
         write(self, input, true);
         return true;

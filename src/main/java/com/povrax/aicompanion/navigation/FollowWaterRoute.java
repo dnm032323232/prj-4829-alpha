@@ -16,6 +16,8 @@ final class FollowWaterRoute {
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
+    private BlockPos escapeGoal;
+    private long escapeRefreshTick = Long.MIN_VALUE;
 
     Vec3 direction(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
         List<BlockPos> updated = pathfinder.update(self, target, goal);
@@ -28,6 +30,31 @@ final class FollowWaterRoute {
         BlockPos next = next();
         return FollowWaterController.routeDirection(route, nodeIndex, self.position(),
                 next != null && isUnderwater(self.serverLevel(), next));
+    }
+
+    Vec3 escapeDirection(CompanionPlayer self, BlockPos goal) {
+        long tick = self.serverLevel().getServer().getTickCount();
+        boolean goalChanged = !goal.equals(escapeGoal);
+        if (goalChanged || escapeRefreshTick == Long.MIN_VALUE
+                || tick - escapeRefreshTick >= VanillaPathfinder.REFRESH_INTERVAL_TICKS) {
+            List<BlockPos> updated = pathfinder.calculate(self, goal);
+            if (goalChanged || !updated.equals(route)) {
+                route = updated;
+                nodeIndex = 0;
+                previousNodeDistance = -1.0;
+            }
+            escapeGoal = goal.immutable();
+            escapeRefreshTick = tick;
+        }
+        advanceNode(self);
+        BlockPos next = next();
+        return escapeNodeDirection(self.position(), goal, next,
+                next != null && isUnderwater(self.serverLevel(), next));
+    }
+
+    static Vec3 escapeNodeDirection(Vec3 selfPos, BlockPos goal, BlockPos next, boolean underwater) {
+        if (next == null) return goal.getCenter().subtract(selfPos);
+        return FollowWaterController.routeDirection(List.of(next), 0, selfPos, underwater);
     }
 
     BlockPos next() {
@@ -75,6 +102,8 @@ final class FollowWaterRoute {
         nodeIndex = 0;
         previousNodeDistance = -1.0;
         progress.reset();
+        escapeGoal = null;
+        escapeRefreshTick = Long.MIN_VALUE;
     }
 
     private void advanceNode(CompanionPlayer self) {

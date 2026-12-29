@@ -17,6 +17,7 @@ import java.util.function.Predicate;
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
+    private final FollowWaterRoute escapeRoute = new FollowWaterRoute();
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
@@ -162,7 +163,9 @@ final class FollowAirController {
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        return FollowAirEscape.find(self, eye);
+        BlockPos escape = FollowAirEscape.find(self, eye);
+        if (escape == null) escapeRoute.reset();
+        return escape;
     }
 
     static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
@@ -170,7 +173,8 @@ final class FollowAirController {
     }
 
     private boolean swimHorizontally(CompanionPlayer self, BlockPos target) {
-        return FollowAirEscape.swim(self, target);
+        if (FollowSteering.clearLine(self, target.getCenter())) return FollowAirEscape.swim(self, target);
+        return FollowAirEscape.swim(self, escapeRoute.escapeDirection(self, target));
     }
 
     static boolean isEscapeCandidate(boolean water, boolean clear, boolean clearAbove) {

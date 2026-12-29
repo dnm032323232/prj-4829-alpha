@@ -24,7 +24,10 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.
 > `FollowPathfindingProxy.prepare` refreshes dimensions before explicitly rebuilding the swimming AABB from
 > the 0.6-block dimensions and the proxy position. Focused tests cover the malus policy and AABB extents.
-> The indirect air-escape and controlled-ascent tasks remain separate; no GameTest or live-game validation is claimed.
+> `FollowAirEscape.select` now prefers the nearest direct clear-line open exit, then falls back to the nearest
+> genuine open exit in the existing ±12-block/`dy=-4..+2` volume. `FollowAirController` uses a dedicated
+> `FollowWaterRoute` A* direction for that indirect target and resets the escape route when no exit exists.
+> Controlled ascent remains a separate task; no GameTest or live-game validation is claimed.
 
 > **Underwater pathfinding fidelity (2026-12-27):** `FollowWaterGraph` adds same-Y water-to-water edges
 > when both endpoints contain water and the destination feet position is collision-free; vertical water edges

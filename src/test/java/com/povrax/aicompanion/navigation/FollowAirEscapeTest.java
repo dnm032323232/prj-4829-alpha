@@ -53,14 +53,14 @@ public class FollowAirEscapeTest {
     }
 
     @Test
-    public void clearLinePredicateRejectsBlockedOpenCandidates() {
+    public void clearLineOpenExitHasPriorityAndBlockedLineFallsBackToNearestOpenExit() {
         Vec3 origin = new Vec3(0.5, 64.0, 0.5);
-        BlockPos blocked = new BlockPos(1, 64, 0);
-        BlockPos reachable = new BlockPos(4, 66, 0);
-        List<BlockPos> valid = List.of(blocked, reachable);
-        assertEquals(reachable, FollowAirEscape.select(origin, valid, pos -> true,
-                pos -> pos.equals(reachable)));
-        assertNull(FollowAirEscape.select(origin, valid, pos -> true, pos -> false));
+        BlockPos nearIndirect = new BlockPos(1, 64, 0);
+        BlockPos farDirect = new BlockPos(4, 66, 0);
+        List<BlockPos> valid = List.of(nearIndirect, farDirect);
+        assertEquals(farDirect, FollowAirEscape.select(origin, valid, pos -> true,
+                pos -> pos.equals(farDirect)));
+        assertEquals(nearIndirect, FollowAirEscape.select(origin, valid, pos -> true, pos -> false));
         assertNull(FollowAirEscape.select(origin, valid, pos -> false, pos -> true));
     }
 
