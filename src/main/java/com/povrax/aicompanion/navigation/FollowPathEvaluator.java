@@ -80,11 +80,15 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
             BlockPos to = from.relative(direction);
             if (!isDryTunnelHorizontalTransition(from, to, this::clearAt, this::solidAt)) continue;
             Node neighbor = nodeAt(to);
-            if (neighbor == null || neighbor.closed || neighbor.type != PathType.WALKABLE
-                    || neighbor.costMalus < 0.0F) continue;
+            if (neighbor == null || neighbor.closed) continue;
+            PathType type = pathTypeAt(to);
+            float base = pathMalus(type);
+            if (type != PathType.WALKABLE || base < 0.0F) continue;
+            neighbor.type = type;
+            neighbor.costMalus = Math.max(neighbor.costMalus, base);
             boolean duplicate = false;
             for (int index = 0; index < count; index++) {
-                if (neighbors[index].equals(neighbor)) {
+                if (neighbors[index] != null && neighbors[index].equals(neighbor)) {
                     duplicate = true;
                     break;
                 }
