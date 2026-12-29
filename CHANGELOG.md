@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## Unreleased unified ladder graph (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowLadderGraph` to the main `FollowPathEvaluator` neighbor flow: climbable entry, upward/downward ladder
+  edges and clearance-checked top-platform horizontal edges use a `0.5F` malus. Ordinary non-ladder drops of at least
+  two blocks receive an idempotent `6.0F` malus. Added focused graph, fall-cost and vertical route-progress tests.
+
+### Düzeltilenler (Fixed)
+- Replaced the separate `FollowLadderController` pathfinder flow in `FollowModule` with direct route-owned climbing and
+  controlled descent at `DESCENT_SPEED = -0.15`. Vertical route nodes now use full 3D approach distance and ladder
+  movement can cancel air-lock ownership without creating a competing route.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Vanilla walking neighbors and client isolation are
+  preserved; `FollowModule` remains within the 250-line class limit.
+
+### Doğrulama (Verification)
+- Focused unit tests and the PR #9 `build` workflow provide compile/unit-test evidence. GameTest, dedicated-server
+  runtime and in-game validation remain separate.
+
 ## Unreleased airborne, ladder and route safety corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
