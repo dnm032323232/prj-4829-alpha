@@ -40,7 +40,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (airControl.tick(board, self)) {
+        if (airControl.tick(board, self) && !self.onClimbable()) {
             applyAirControl(self, board);
             return;
         }
@@ -159,7 +159,7 @@ public class FollowModule implements CompanionModule {
             Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
             Vec3 toNext = nodeIndex + 1 < route.size()
                     ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
-            double distance = toCurrent.horizontalDistance();
+            double distance = FollowRouteState.nodeDistance(toCurrent);
             if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
                     previousNodeDistance, approach)) {
                 previousNodeDistance = distance;
