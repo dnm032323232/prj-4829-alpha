@@ -33,15 +33,33 @@ public class FollowLadderGraphTest {
     }
 
     @Test
-    public void ordinaryFallMalusIsSixAndIdempotent() {
+    public void ordinaryFallMalusIsSixteenAndIdempotent() {
         Node from = new Node(0, 70, 0);
         Node dropped = new Node(0, 68, 0);
         Node oneBlock = new Node(0, 69, 0);
         assertTrue(FollowLadderGraph.isOrdinaryFall(from, dropped, pos -> false));
         assertFalse(FollowLadderGraph.isOrdinaryFall(from, oneBlock, pos -> false));
-        assertEquals(6.0F, FollowLadderGraph.fallMalus(0.0F, 0.0F, 2), 0.0F);
-        assertEquals(6.0F, FollowLadderGraph.fallMalus(6.0F, 0.0F, 2), 0.0F);
+        assertEquals(16.0F, FollowLadderGraph.FALL_MALUS, 0.0F);
+        assertEquals(16.0F, FollowLadderGraph.fallMalus(0.0F, 0.0F, 2), 0.0F);
+        assertEquals(16.0F, FollowLadderGraph.fallMalus(16.0F, 0.0F, 2), 0.0F);
         assertEquals(2.0F, FollowLadderGraph.fallMalus(2.0F, 0.0F, 1), 0.0F);
+        assertEquals(0.5F, FollowLadderGraph.LADDER_MALUS, 0.0F);
+    }
+
+    @Test
+    public void ladderTopEntranceRequiresAdjacentLadderBelowAndTwoClearBlocks() {
+        BlockPos platform = new BlockPos(1, 65, 0);
+        BlockPos top = new BlockPos(0, 65, 0);
+        BlockPos ladder = top.below();
+        Set<BlockPos> ladders = Set.of(ladder);
+        Set<BlockPos> clear = Set.of(top, top.above());
+
+        assertTrue(FollowLadderGraph.isLadderTopEntry(platform, top, ladders::contains, clear::contains));
+        assertFalse(FollowLadderGraph.isLadderTopEntry(platform, top, ladders::contains,
+                pos -> !pos.equals(top.above())));
+        assertFalse(FollowLadderGraph.isLadderTopEntry(platform, top.east(), ladders::contains, clear::contains));
+        assertFalse(FollowLadderGraph.isLadderTopEntry(platform, top,
+                pos -> true, clear::contains));
         assertEquals(0.5F, FollowLadderGraph.LADDER_MALUS, 0.0F);
     }
 

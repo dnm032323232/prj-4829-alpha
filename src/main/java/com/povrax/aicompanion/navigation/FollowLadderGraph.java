@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 /** Adds clearance-checked ladder and ladder-top edges to the vanilla walking graph. */
 final class FollowLadderGraph {
     static final float LADDER_MALUS = 0.5F;
-    static final float FALL_MALUS = 6.0F;
+    static final float FALL_MALUS = 16.0F;
 
     private FollowLadderGraph() {
     }
@@ -36,6 +36,19 @@ final class FollowLadderGraph {
                 count = addPlatforms(evaluator, neighbors, count, current, pos);
             } else if (above) {
                 count = addVertical(evaluator, neighbors, count, current, pos.above());
+            }
+        }
+        return addLadderTopEntries(evaluator, neighbors, count, current, pos);
+    }
+
+    private static int addLadderTopEntries(FollowPathEvaluator evaluator, Node[] neighbors, int count,
+                                           Node current, BlockPos pos) {
+        Predicate<BlockPos> climbableAt = p -> climbable(evaluator.level(), p);
+        Predicate<BlockPos> clear = p -> passable(evaluator, p);
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos target = pos.relative(direction);
+            if (isLadderTopEntry(pos, target, climbableAt, clear) && pathPassable(evaluator, target)) {
+                count = add(evaluator, neighbors, count, current, target);
             }
         }
         return count;
@@ -123,6 +136,16 @@ final class FollowLadderGraph {
 
     static boolean climbable(BlockGetter level, BlockPos pos) {
         return level.getBlockState(pos).is(BlockTags.CLIMBABLE);
+    }
+
+    /** A horizontal top-air entrance needs a climbable block below it and two clear body positions. */
+    static boolean isLadderTopEntry(BlockPos from, BlockPos to, Predicate<BlockPos> climbable,
+                                    Predicate<BlockPos> clear) {
+        if (from.getY() != to.getY() || Math.abs(from.getX() - to.getX())
+                + Math.abs(from.getZ() - to.getZ()) != 1) {
+            return false;
+        }
+        return isTopPlatform(to, climbable) && clear.test(to) && clear.test(to.above());
     }
 
     /** Route-edge classification shared by graph construction and direct ladder movement. */
