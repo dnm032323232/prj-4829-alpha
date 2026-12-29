@@ -24,6 +24,16 @@ public class FollowRouteStateTest {
     }
 
     @Test
+    public void verticalNodeProgressUsesFullThreeDimensionalDistance() {
+        assertTrue(Math.abs(FollowRouteState.nodeDistance(new Vec3(0.0, 1.0, 0.0)) - 1.0) < 0.0001);
+        assertTrue(Math.abs(FollowRouteState.nodeDistance(new Vec3(0.5, 0.0, 0.0)) - 0.5) < 0.0001);
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(0.0, 1.0, 0.0),
+                Vec3.ZERO, -1.0, 0.75));
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(0.0, 0.5, 0.0),
+                Vec3.ZERO, -1.0, 0.75));
+    }
+
+    @Test
     public void sprintHeightGuardChecksBothFollowingNodes() {
         List<BlockPos> flat = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
