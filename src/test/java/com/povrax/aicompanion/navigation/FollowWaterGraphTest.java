@@ -20,7 +20,7 @@ public class FollowWaterGraphTest {
         BlockPos above = base.above();
         BlockPos below = base.below();
         TestEvaluator evaluator = new TestEvaluator(true, Set.of(base, above, below),
-                Set.of(base, above, above.above(), below, below.above()));
+                Set.of(base, above, above.above(), below));
         Node[] neighbors = new Node[32];
 
         int count = FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(base), evaluator);
