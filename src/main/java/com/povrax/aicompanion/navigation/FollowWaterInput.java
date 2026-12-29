@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
+    static final double SURFACE_BOB_FLUID_HEIGHT = 0.35;
 
     private FollowWaterInput() {
     }
@@ -37,7 +38,7 @@ final class FollowWaterInput {
         } else {
             FollowModule.clearInputs(self);
         }
-        self.setJumping(surface);
+        self.setJumping(surface && shouldSurfaceJump(self));
         if (surface || forceSwim) {
             self.zza = 1.0F;
         }
@@ -47,6 +48,19 @@ final class FollowWaterInput {
     static void surfaceWalkInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
         waterInput(self, direction, waterExit, true, false);
         applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+        applySurfaceBobbing(self);
+    }
+
+    static boolean shouldSurfaceJump(CompanionPlayer self) {
+        return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER), self.isEyeInFluid(FluidTags.WATER));
+    }
+
+    static boolean shouldSurfaceJump(double fluidHeight, boolean eyeInWater) {
+        return fluidHeight >= SURFACE_BOB_FLUID_HEIGHT || eyeInWater;
+    }
+
+    static void applySurfaceBobbing(CompanionPlayer self) {
+        self.setJumping(shouldSurfaceJump(self));
     }
 
     static boolean allowSprint(CompanionPlayer self, boolean requested) {

@@ -35,7 +35,7 @@ public final class FollowProximityController {
             self.setDeltaMovement(waterVelocity(self.getDeltaMovement(), underwater));
             boolean surfaceHold = shouldSurfaceHoldResetAndJump(underwater);
             if (surfaceHold) FollowWaterController.resetSwimming(self);
-            self.setJumping(surfaceHold);
+            self.setJumping(surfaceHold && FollowWaterInput.shouldSurfaceJump(self));
         } else {
             Vec3 velocity = self.getDeltaMovement();
             self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,

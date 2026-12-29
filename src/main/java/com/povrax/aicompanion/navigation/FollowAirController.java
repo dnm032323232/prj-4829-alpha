@@ -120,6 +120,7 @@ final class FollowAirController {
         FollowRotation.faceTargetSoft(self, self.getBlackboard().followTarget);
         if (isAtSurface(self)) {
             FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
+            FollowWaterInput.applySurfaceBobbing(self);
             return;
         }
         if (shouldAscend(self)) {

@@ -9,6 +9,16 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowWaterInputTest {
     @Test
+    public void surfaceBobbingUsesFluidHeightAndEyeContact() {
+        assertEquals(0.35, FollowWaterInput.SURFACE_BOB_FLUID_HEIGHT, 0.0);
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.349, false));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.35, false));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.55, false));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.20, true));
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.0, false));
+    }
+
+    @Test
     public void shoreExitRequestsStandingJumpAndForwardUnlessTunnelRetainsSwimming() {
         FollowWaterInput.ShoreExitInputs open = FollowWaterInput.shoreExitInputs(false);
         assertEquals(Pose.STANDING, open.pose());
