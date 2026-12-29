@@ -4,6 +4,24 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Rising-node, oxygen-lock and underwater-ceiling corrections — 2026-12-27
+This section supersedes conflicting historical air-surface and sprint descriptions below.
+- [x] **1 — Oxygen surfacing lock:** `FollowAirController.AIR_SURFACE_TRIGGER=45`; while `board.airSurfacing` is
+  active, `air < maxAir` retains the surface lock and only `air >= maxAir` releases it. Water Breathing helper
+  policies remain available; the shared magma low-air trigger follows `45`, while magma recovery remains `240`.
+- [x] **2 — Rising-node traversal:** land node advancement, including forward-recovery progression, is held while
+  `self.getY() < next.getY() - 0.15`. Rising/active and next-two-node height-change routes suppress sprint;
+  `collisionJump` uses forward recovery with jump instead of backward recovery and remains a valid jump request.
+- [x] **3 — Ceiling-aware swimmer targets:** `FollowWaterCentering.swimmerCenter(pos, ceilingBlocked)` keeps the
+  horizontal center and uses `pos.getY()+0.20` for a solid ceiling, otherwise the normal `+0.5` center. Progression,
+  centering and look-ahead in `FollowWaterRoute` and `WaterRouteSteering` use the same target; land bottom centers
+  and the `WaterVoxelGraph` engine are unchanged.
+- [x] **4 — Focused tests:** Updated air/magma boundary tests and added rising-node, collision-recovery, solid-ceiling,
+  centering, route-progression and look-ahead coverage without changing the water pathfinding engine.
+- [x] **5 — Final records and exact-head CI:** `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated; production
+  classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Exact-head PR #9 `build`
+  is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Bounded water, tunnel and oxygen corrections — 2026-12-27
 - [x] **1 — Bounded surface search:** `WaterSurfaceFinder.scan` uses only the clamped `eyeY-6..eyeY+18` vertical band
   (`max(minBuildHeight, ...)` / `min(maxBuildHeight-1, ...)`), includes `eyeY` in its cache key, and
@@ -90,7 +108,7 @@ This section supersedes conflicting historical policy descriptions below.
 - [x] **Closed-cave exits:** `FollowAirEscape` keeps the 3D search and clear-line reachability check, but an exit
   must have an open surface or open sky. Two clear air blocks alone and nearest closed-water fallback are not
   accepted; no reachable exit returns `null` for selection, while an existing escape goal is retained for retry.
-- [x] **Magma protection:** low-air magma following uses the shared air threshold (`90`), yields to a reachable
+- [x] **Magma protection:** low-air magma following uses the shared air threshold (`45`), yields to a reachable
   open surface, and retains target-on-magma priority. Approach/destination protection keeps Shift/crouching;
   the water fallback scans an expanded AABB, includes magma at the feet or below with non-positive height, and
   does not replace a swimming pose with crouching. Water-scoped crouch retention remains in

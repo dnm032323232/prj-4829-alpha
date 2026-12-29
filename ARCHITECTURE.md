@@ -5,6 +5,17 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Rising-node, oxygen-lock and underwater-ceiling corrections (2026-12-27; supersedes conflicting historical air-surface descriptions below):** `FollowAirController` starts normal
+> low-air surfacing at `45` and keeps an active `board.airSurfacing` lock until `air >= maxAir`; Water Breathing
+> helper policies remain separate, and magma recovery retains `240` while its shared low-air trigger follows `45`.
+> `FollowRouteState` guards land progression while `self.getY() < next.getY()-0.15`, including recovery progression;
+> `FollowModule` suppresses sprint on rising/height-change routes and uses forward+jump for `collisionJump` recovery.
+> `FollowWaterCentering.swimmerCenter(pos, ceilingBlocked)` uses `pos.getY()+0.20` beneath a solid ceiling and the
+> normal center height otherwise. `FollowWaterRoute` and `WaterRouteSteering` share that target for progression,
+> centering and look-ahead; land bottom centers, `WaterVoxelGraph`, and `client/` isolation are unchanged. Focused
+> unit tests cover these policies. Exact-head PR #9 `build` is the compile/unit-test gate; no GameTest,
+> dedicated-server runtime or live-game validation is claimed.
+
 > **Bounded water, tunnel and oxygen corrections (2026-12-27):** `WaterSurfaceFinder.scan` searches only the clamped
 > `max(minBuildHeight, eyeY-6)` through `min(maxBuildHeight-1, eyeY+18)` band, and its cache key includes `eyeY`.
 > `WaterAStarPathfinder.MAX_VISITED_NODES` is `1200`. `VanillaPathfinder.proxy` selects `FollowPathfindingProxy` and
@@ -45,7 +56,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > air blocks and closed-water fallback do not qualify. Magma fallback uses an AABB scan (`inflate(0.25,0.5,0.25)`
 > followed by `expandTowards(0,-0.5,0)`), treats feet/below magma as underfoot only at non-positive height, and keeps
 > swimming pose rather than forcing crouch for a swimming companion. The controller retains its 1.5-block approach
-> and destination Shift/crouch policy, with low-air trigger shared with the air controller (`90`) and reachable-open-
+> and destination Shift/crouch policy, with low-air trigger shared with the air controller (`45`) and reachable-open-
 > surface priority. Water direct-target fallback requires distance beyond `followDistance` and an empty, unreachable,
 > stalled or finished route; it bypasses shore exit and requests swimming. Vertical sprint uses strict `abs(dy)>0.65`
 > and reserves ±90-degree pitch for fully vertical directions. Knockback yields inputs but resets swimming only on
@@ -383,7 +394,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionSkin** — Bağımsız UUID profili hazırlar; `changemodel` yalnız companion tercihini günceller,
   imzalı texture property'sini byte-for-byte korur; isim/UUID ve gerçek oyuncu profili değiştirmez.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
-- **FollowRouteState** — Owns approach/passed-node decisions, next-two-node sprint height checks and bounded stuck/recovery state.
+- **FollowWaterCentering / FollowWaterRoute / WaterRouteSteering** — Share ceiling-aware swimmer targets for underwater progression, centering and look-ahead; solid ceilings use `pos.getY()+0.20`.
+- **FollowRouteState** — Owns approach/passed-node decisions, rising-node holds, next-two-node sprint height checks, collision-recovery policy and bounded stuck/recovery state.
 - **FollowLadderProgress** — Tracks stationary progress independently for ladder approach, climb and exit phases.
 - **FollowNarrowPassage** — Finds the exact openable block or next-two-node 2×1 entry requiring centered no-jump/no-sprint movement.
 - **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous route, `nodeIndex`, proximity holding,
@@ -393,8 +405,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   when that route is empty.
   Approach advancement retains `0.75` (`0.35` at shore); passed-node overshoot requires a following node, negative
   `toCurrent · toNext`, and full distance `<1.8`. Narrow passages and shore/turn guards use exact block/node centers.
-  Stair/drop recovery forces forward input and `jumping=true`; after 10 stationary recovery ticks it advances an
-  available next node or clears the route, while other backward recovery remains unchanged.
+  Stair/drop and `collisionJump` recovery force forward input and `jumping=true`; rising-node holds also block
+  recovery-time advancement. After 10 stationary recovery ticks it advances an available next node or clears the
+  route, while other backward recovery remains unchanged.
 - **FollowSteering** — Selects the farthest same-plane, collision-clear node in the `nodeIndex..nodeIndex+3`
   window and uses its `getBottomCenter()` for steering without advancing `nodeIndex`; the active/next node still
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;

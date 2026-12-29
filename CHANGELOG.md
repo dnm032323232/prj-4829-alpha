@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## Unreleased rising-node, oxygen-lock and underwater-ceiling corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowWaterCentering.swimmerCenter(pos, ceilingBlocked)` and shared ceiling-aware targets for underwater
+  progression, centering and three-node look-ahead. Solid ceilings use `pos.getY()+0.20`; open nodes retain their
+  normal center and land nodes retain `getBottomCenter()`.
+- Added focused rising-node, collision-recovery, oxygen-lock, magma-boundary and solid-ceiling unit coverage.
+
+### Düzeltilenler (Fixed)
+- `FollowAirController.AIR_SURFACE_TRIGGER` is now `45`; an active `board.airSurfacing` lock is held while
+  `air < maxAir` and released only when `air >= maxAir`. Water Breathing helper policies remain available, the shared
+  magma low-air trigger follows `45`, and magma recovery remains `240`.
+- Land and recovery-time node advancement no longer skips a rising node while `self.getY() < next.getY()-0.15`.
+  Rising/active and next-two-node height-change routes suppress sprint. `collisionJump` recovery now moves forward
+  with jump instead of backward recovery.
+- `FollowWaterRoute` and `WaterRouteSteering` use the same ceiling-aware swimmer target as `FollowWaterCentering`.
+  The existing water pathfinding behavior and `WaterVoxelGraph` engine are otherwise unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the final compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
 ## Unreleased bounded water, tunnel and oxygen corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
