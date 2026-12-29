@@ -31,7 +31,7 @@ public final class CompanionBlackboard {
     public boolean aiStandingUnderwater = false;
     /** Keeps the swimming pose while crossing a dry one-block-high route tunnel. */
     public boolean aiTunnelSwimming = false;
-    /** Surface follow pose selected by the 4.2/4.8 block distance hysteresis. */
+    /** Surface follow pose selected by the 3.8/5.5 block distance hysteresis. */
     public boolean aiSurfaceSwimming = false;
     /** Remaining ticks during which the selected surface pose must not change. */
     public int aiSurfacePoseLockTicks = 0;

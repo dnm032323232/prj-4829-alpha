@@ -23,10 +23,10 @@ final class FollowWaterController {
     static final double SURFACE_SWIM_MARGIN = 2.5;
     static final double UNDERWATER_WALK_DISTANCE = 3.0;
     static final double DIRECT_SURFACE_DISTANCE = 6.0;
-    static final double DEEP_DIVE_DEPTH = 0.8;
-    static final double SURFACE_STAND_DISTANCE = 4.2;
-    static final double SURFACE_SWIM_DISTANCE = 4.8;
-    static final int SURFACE_POSE_LOCK_TICKS = 10;
+    static final double DEEP_DIVE_DEPTH = 1.35;
+    static final double SURFACE_STAND_DISTANCE = 3.8;
+    static final double SURFACE_SWIM_DISTANCE = 5.5;
+    static final int SURFACE_POSE_LOCK_TICKS = 20;
     private final FollowAirController airController = new FollowAirController();
     private final FollowWaterRoute route = new FollowWaterRoute();
 

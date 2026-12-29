@@ -44,11 +44,11 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void deepDiveRequiresEightTenthsDepth() {
-        assertTrue(FollowWaterController.shouldDeepDive(0.8, 0.0));
-        assertFalse(FollowWaterController.shouldDeepDive(0.799, 0.0));
-        assertTrue(FollowWaterController.shouldDeepDive(1.0, 0.0));
-        assertFalse(FollowWaterController.shouldDeepDive(0.5, 0.0));
+    public void deepDiveRequiresOnePointThreeFiveDepth() {
+        assertTrue(FollowWaterController.shouldDeepDive(1.35, 0.0));
+        assertFalse(FollowWaterController.shouldDeepDive(1.349, 0.0));
+        assertFalse(FollowWaterController.shouldDeepDive(1.2, 0.0));
+        assertFalse(FollowWaterController.shouldDeepDive(0.8, 0.0));
     }
 
     @Test
@@ -62,22 +62,22 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void surfacePoseUsesFourPointTwoAndFourPointEightHysteresis() {
-        assertEquals(4.2, FollowWaterController.SURFACE_STAND_DISTANCE, 0.0);
-        assertEquals(4.8, FollowWaterController.SURFACE_SWIM_DISTANCE, 0.0);
-        assertEquals(10, FollowWaterController.SURFACE_POSE_LOCK_TICKS);
-        assertFalse(FollowWaterInput.nextSurfaceSwim(false, 4.8));
-        assertTrue(FollowWaterInput.nextSurfaceSwim(false, 4.81));
-        assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.21));
-        assertFalse(FollowWaterInput.nextSurfaceSwim(true, 4.2));
+    public void surfacePoseUsesThreePointEightAndFivePointFiveHysteresis() {
+        assertEquals(3.8, FollowWaterController.SURFACE_STAND_DISTANCE, 0.0);
+        assertEquals(5.5, FollowWaterController.SURFACE_SWIM_DISTANCE, 0.0);
+        assertEquals(20, FollowWaterController.SURFACE_POSE_LOCK_TICKS);
+        assertFalse(FollowWaterInput.nextSurfaceSwim(false, 5.5));
+        assertTrue(FollowWaterInput.nextSurfaceSwim(false, 5.51));
+        assertTrue(FollowWaterInput.nextSurfaceSwim(true, 3.81));
+        assertFalse(FollowWaterInput.nextSurfaceSwim(true, 3.8));
         assertFalse(FollowWaterInput.nextSurfaceSwim(false, 4.5));
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.5));
-        assertFalse(FollowWaterController.shouldSurfaceSprint(4.8));
-        assertTrue(FollowWaterController.shouldSurfaceSprint(4.81));
+        assertFalse(FollowWaterController.shouldSurfaceSprint(5.5));
+        assertTrue(FollowWaterController.shouldSurfaceSprint(5.51));
         assertFalse(FollowWaterController.allowSprint(true, false,
-                FollowWaterController.shouldSurfaceSprint(5.0)));
+                FollowWaterController.shouldSurfaceSprint(6.0)));
         assertTrue(FollowWaterController.allowSprint(true, true,
-                FollowWaterController.shouldSurfaceSprint(5.0)));
+                FollowWaterController.shouldSurfaceSprint(6.0)));
         FollowWaterInput.ShoreExitInputs near = FollowWaterInput.shoreExitInputs(false);
         assertEquals(Pose.STANDING, near.pose());
         assertFalse(near.swimming());

@@ -35,19 +35,19 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void surfacePoseLockLastsTenTicksAndHysteresisKeepsMiddleBand() {
-        assertEquals(10, FollowWaterInput.nextPoseLock(0, true));
-        assertEquals(9, FollowWaterInput.nextPoseLock(10, false));
+    public void surfacePoseLockLastsTwentyTicksAndHysteresisKeepsMiddleBand() {
+        assertEquals(20, FollowWaterInput.nextPoseLock(0, true));
+        assertEquals(19, FollowWaterInput.nextPoseLock(20, false));
         assertEquals(0, FollowWaterInput.nextPoseLock(1, false));
         assertEquals(0, FollowWaterInput.nextPoseLock(0, false));
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.5));
         assertFalse(FollowWaterInput.nextSurfaceSwim(false, 4.5));
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, Double.NaN));
         assertFalse(FollowWaterInput.nextSurfaceSwim(false, Double.NaN));
-        assertTrue(FollowWaterInput.nextSurfacePose(true, 4.0, 5));
-        assertFalse(FollowWaterInput.nextSurfacePose(false, 5.0, 5));
-        assertFalse(FollowWaterInput.nextSurfacePose(true, 4.0, 0));
-        assertTrue(FollowWaterInput.nextSurfacePose(false, 5.0, 0));
+        assertTrue(FollowWaterInput.nextSurfacePose(true, 3.8, 5));
+        assertFalse(FollowWaterInput.nextSurfacePose(false, 5.51, 5));
+        assertFalse(FollowWaterInput.nextSurfacePose(true, 3.8, 0));
+        assertTrue(FollowWaterInput.nextSurfacePose(false, 5.51, 0));
     }
 
     @Test
