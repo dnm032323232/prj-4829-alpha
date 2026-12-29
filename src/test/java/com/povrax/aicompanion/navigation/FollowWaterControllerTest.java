@@ -48,6 +48,13 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void sprintSwimStartsOnlyBeyondFollowDistancePlusTwoPointFive() {
+        assertTrue(FollowWaterController.shouldSprintSwim(5.51, 3.0));
+        assertFalse(FollowWaterController.shouldSprintSwim(5.5, 3.0));
+        assertFalse(FollowWaterController.shouldSprintSwim(2.0, 3.0));
+    }
+
+    @Test
     public void surfaceNudgeStartsAtFourTenthsBelowAndIsOnlyPointZeroSix() {
         assertTrue(FollowWaterController.needsSurfaceNudge(64.0 - 0.4, 64.0));
         assertFalse(FollowWaterController.needsSurfaceNudge(64.0 - 0.4 + 0.001, 64.0));

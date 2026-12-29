@@ -64,7 +64,8 @@ final class FollowWaterController {
         if (shouldDeepDive(target.isUnderWater(), next, self.getY(),
                 pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER))) {
             Vec3 diveDirection = direction.lengthSqr() > 1.0E-6 ? direction : targetPos.subtract(self.position());
-            deepDiveInput(self, diveDirection);
+            deepDiveInput(self, diveDirection,
+                    shouldSprintSwim(distance, board.followDistance));
             return;
         }
         boolean surface = FollowTraversal.shouldSurface(self, waterExit)
@@ -78,6 +79,8 @@ final class FollowWaterController {
             } else {
                 waterInput(self, direction, waterExit, surface, false);
                 resetSwimming(self);
+                self.setJumping(true);
+                self.zza = 1.0F;
             }
             return;
         }
@@ -93,6 +96,10 @@ final class FollowWaterController {
     }
 
     static boolean shouldSurfaceSwim(double distance, double followDistance) {
+        return shouldSprintSwim(distance, followDistance);
+    }
+
+    static boolean shouldSprintSwim(double distance, double followDistance) {
         return distance > followDistance + SURFACE_SWIM_MARGIN;
     }
 
@@ -142,12 +149,12 @@ final class FollowWaterController {
         }
     }
 
-    private static void deepDiveInput(CompanionPlayer self, Vec3 direction) {
+    private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint) {
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
         if (horizontal) {
             FollowModule.face(self, direction);
-            FollowModule.walk(self, false, false);
+            FollowModule.walk(self, false, sprint);
         } else {
             self.setXRot(direction.y > 0.0 ? -90.0F : 90.0F);
         }
@@ -155,6 +162,7 @@ final class FollowWaterController {
         self.setDeltaMovement(new Vec3(horizontal ? velocity.x : 0.0,
                 divingVerticalSpeed(direction.y), horizontal ? velocity.z : 0.0));
         self.setJumping(false);
+        self.setSprinting(sprint);
         setSwimmingState(self, true);
     }
 
@@ -175,10 +183,6 @@ final class FollowWaterController {
         self.setDeltaMovement(new Vec3(velocity.x, vertical, velocity.z));
         self.setJumping(false);
         setSwimmingState(self, true);
-    }
-
-    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) {
-        waterInput(self, direction, waterExit, surface, false);
     }
 
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
