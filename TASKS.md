@@ -4,6 +4,27 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Live-game stability corrections — 2026-12-27
+- [x] **S1 — Climbable pose override:** `CompanionSwimmingPose.updateSwimming` and `FollowTunnelController.update`
+  clear `aiTunnelSwimming`/`aiSwimming`, call `setSwimming(false)`, and force `Pose.STANDING` on climbable blocks.
+- [x] **S2 — Ladder-top exits:** `FollowLadderGraph.hasSupport` accepts the top above a `CLIMBABLE` block when the
+  position is not a `TrapDoorBlock`; `FollowModule.ladderStep` aligns top exits to `x+0.5`, `z+0.5`.
+- [x] **S3 — Airborne goals:** `VanillaPathfinder.resolveGroundGoal` checks support columns touched by the horizontal
+  corners of an airborne target's bounding box, not only its center column.
+- [x] **S4 — Surface and air following:** `SURFACE_WALK_DISTANCE=3.5` uses `STANDING + jumping` at `<=3.5` and swimming
+  above it. Air-surface following keeps standing/jumping, softly faces every tick, follows a non-underwater
+  surface/upper-layer target beyond `followDistance` with `zza=1.0F` and `sprint=false`, and resumes diving after the
+  target dives and `airSupply>=240`.
+- [x] **S5 — Underwater pose and sprint:** A walking/`STANDING` underwater target synchronizes to `STANDING` only at
+  3D distance `<=3.0`; farther targets remain `SWIMMING`. Water/surface ticks clear sprint whenever the companion is
+  not in `SWIMMING`.
+- [x] **S6 — Magma seating:** `FollowMagmaController.stand` retains `STANDING + Shift`, damps horizontal velocity by
+  `0.2`, uses `Math.min(vy, -0.08)`, and soft-faces the target on every active tick.
+- [x] **S7 — Focused tests and records:** Added boundary/policy tests for these rules, updated the three project docs,
+  preserved `client/` isolation, and kept all Java classes within 250 lines (`CompanionPlayer` within 150). PR #9's
+  exact-head `build` workflow is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game
+  validation remain separate.
+
 ## Magma following and regression coverage — 2026-12-29
 - [x] **M1 — Underwater magma following:** `FollowMagmaController` is integrated after `waterController.tickAir(...)`.
   It remains water-only, triggers for an underwater target above `Blocks.MAGMA_BLOCK` or air `<=150` without Water

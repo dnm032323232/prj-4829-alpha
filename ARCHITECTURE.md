@@ -15,6 +15,21 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
+> **Live-game stability follow-up (2026-12-27):** Climbable blocks now force `STANDING` and clear tunnel/swimming
+> flags in both swimming-pose owners. Ladder-top support accepts a clear position above a climbable block when no
+> trapdoor occupies that position, and ladder exits use exact node-center x/z alignment. Airborne ground goals also
+> inspect support columns touched by the target bounding-box corners, preventing cliff-bottom goal jumps.
+> The surface walk threshold is now horizontal `3.5` (`<=3.5`: `STANDING + jumping`; `>3.5`: swimming), superseding
+> the earlier `5.0` policy. At the air surface, the companion keeps `STANDING + jumping`, softly faces the target
+> every tick, and follows a non-underwater surface/upper-layer target beyond `followDistance` with `zza=1.0F` and
+> `sprint=false`. After the target dives, normal diving resumes when `airSupply>=240`. Underwater `STANDING`
+> synchronization requires 3D distance `<=3.0`, while farther targets retain `SWIMMING`; whenever the companion is
+> in water or at the surface and is not `SWIMMING`, sprint is cleared. Magma seating damps horizontal velocity to
+> `0.2`, clamps vertical velocity with `Math.min(vy, -0.08)`, retains `STANDING + Shift`, and softly tracks the
+> target every active tick. Focused tests cover these policies and the shared eye-delta look calculation. Current
+> line counts are `FollowModule=248`, `FollowWaterController=249`, `FollowAirController=243`, and `CompanionPlayer=147`.
+> Final exact-head CI is compile/unit-test evidence only, not GameTest or live-game approval.
+
 > **Magma follow-up (2026-12-29):** `FollowMagmaController` is water-only and runs after the air delegate in
 > `FollowModule`. It triggers for an underwater target above `Blocks.MAGMA_BLOCK`, or at air `<=150` without Water
 > Breathing; searches the nearest magma within `12` blocks; preserves adjacent-empty/same-block selection while

@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## Unreleased live-game stability corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused unit coverage for climbable pose overrides, ladder-top support/centered exits, bounding-box corner
+  support columns, the `3.5` surface threshold, surface/upper-layer following, underwater `3.0` pose synchronization,
+  water/surface sprint gating, magma seating velocity, and soft target tracking.
+- Added the shared surface-input and sprint policy helpers while preserving the existing water, air, tunnel, ladder,
+  and door behavior outside these requested corrections.
+
+### Düzeltilenler (Fixed)
+- Climbable blocks now clear tunnel/swimming flags and force `STANDING`; ladder-top exits use exact node-center x/z
+  alignment, and airborne ground goals inspect bounding-box corner support columns.
+- Surface walking uses `STANDING + jumping` at horizontal distance `<=3.5` and swimming above `3.5`. Air-surface
+  following softly faces the target every tick, follows a non-underwater surface/upper-layer target beyond
+  `followDistance` with `zza=1.0F` and `sprint=false`, and resumes diving after the target dives and `airSupply>=240`.
+- Underwater walking targets synchronize to `STANDING` only at 3D distance `<=3.0`; farther targets remain `SWIMMING`.
+  Water/surface ticks clear sprint whenever the companion is not `SWIMMING`.
+- Magma seating no longer zeroes velocity: horizontal velocity is damped by `0.2`, vertical velocity uses
+  `Math.min(vy, -0.08)`, and `STANDING + Shift` plus soft target tracking are retained.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and class limits are preserved;
+  current limits are `FollowModule=248`, `FollowWaterController=249`, `FollowAirController=243`, and `CompanionPlayer=147`.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests are included. Code head `48326f9` passed CI run `52472166738` / job `162326202101`; the final
+  documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only; no local
+  GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to separate
+  user approval.
+
 ## Unreleased magma following and regression coverage (MC 1.21.1) - 2026-12-29
 
 ### Eklenenler (Added)
