@@ -1,0 +1,149 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.PathType;
+
+/** Adds clearance-checked ladder and ladder-top edges to the vanilla walking graph. */
+final class FollowLadderGraph {
+    static final float LADDER_MALUS = 0.5F;
+    static final float FALL_MALUS = 6.0F;
+
+    private FollowLadderGraph() {
+    }
+
+    static int addNeighbors(FollowPathEvaluator evaluator, Node[] neighbors, int count, Node current) {
+        BlockPos pos = current.asBlockPos();
+        boolean here = climbable(evaluator.level(), pos);
+        boolean below = climbable(evaluator.level(), pos.below());
+        boolean above = climbable(evaluator.level(), pos.above());
+        if (here) {
+            count = addVertical(evaluator, neighbors, count, current, pos.above());
+            count = addVertical(evaluator, neighbors, count, current, pos.below());
+            if (!above) count = addPlatforms(evaluator, neighbors, count, current, pos);
+        } else {
+            count = addLadderEntries(evaluator, neighbors, count, current, pos);
+            if (below) {
+                count = addVertical(evaluator, neighbors, count, current, pos.below());
+                count = addPlatforms(evaluator, neighbors, count, current, pos);
+            } else if (above) {
+                count = addVertical(evaluator, neighbors, count, current, pos.above());
+            }
+        }
+        return count;
+    }
+
+    private static int addLadderEntries(FollowPathEvaluator evaluator, Node[] neighbors, int count,
+                                        Node current, BlockPos pos) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos target = pos.relative(direction);
+            if (!climbable(evaluator.level(), target) || !pathPassable(evaluator, target)
+                    || !bodyClear(evaluator, target)) continue;
+            count = add(evaluator, neighbors, count, current, target);
+        }
+        return count;
+    }
+
+    private static int addVertical(FollowPathEvaluator evaluator, Node[] neighbors, int count,
+                                   Node current, BlockPos target) {
+        if (!pathPassable(evaluator, target) || !bodyClear(evaluator, target)) return count;
+        return add(evaluator, neighbors, count, current, target);
+    }
+
+    private static int addPlatforms(FollowPathEvaluator evaluator, Node[] neighbors, int count,
+                                    Node current, BlockPos top) {
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos target = top.relative(direction);
+            if (!hasSupport(evaluator.level(), target) || !pathPassable(evaluator, target)
+                    || !bodyClear(evaluator, target)) continue;
+            count = add(evaluator, neighbors, count, current, target);
+        }
+        return count;
+    }
+
+    private static int add(FollowPathEvaluator evaluator, Node[] neighbors, int count,
+                           Node current, BlockPos target) {
+        Node candidate = evaluator.nodeAt(target);
+        if (candidate.closed || candidate.equals(current)) return count;
+        PathType type = evaluator.pathTypeAt(target);
+        float base = evaluator.pathMalus(type);
+        if (base < 0.0F) return count;
+        candidate.type = type;
+        candidate.costMalus = Math.max(candidate.costMalus, Math.max(base, LADDER_MALUS));
+        for (int i = 0; i < count; i++) {
+            if (neighbors[i].equals(candidate)) {
+                neighbors[i].costMalus = Math.max(neighbors[i].costMalus, candidate.costMalus);
+                return count;
+            }
+        }
+        if (count >= neighbors.length) return count;
+        neighbors[count++] = candidate;
+        return count;
+    }
+
+    private static boolean pathPassable(FollowPathEvaluator evaluator, BlockPos pos) {
+        return evaluator.pathMalus(evaluator.pathTypeAt(pos)) >= 0.0F;
+    }
+
+    /** Two body positions must be clear; climbable blocks and operable bottom trapdoors are passable. */
+    private static boolean bodyClear(FollowPathEvaluator evaluator, BlockPos pos) {
+        return passable(evaluator, pos) && passable(evaluator, pos.above());
+    }
+
+    private static boolean passable(FollowPathEvaluator evaluator, BlockPos pos) {
+        BlockState state = evaluator.stateAt(pos);
+        if (state.is(BlockTags.CLIMBABLE)) return true;
+        if (state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN)) {
+            return state.getValue(TrapDoorBlock.HALF) == Half.BOTTOM
+                    && evaluator.canOpenDoors() && FollowDoorController.isClosedOpenable(state)
+                    && trapdoorAboveClear(evaluator.level(), pos.above());
+        }
+        return state.getCollisionShape(evaluator.level(), pos).isEmpty();
+    }
+
+    private static boolean trapdoorAboveClear(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(BlockTags.CLIMBABLE) || state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static boolean hasSupport(BlockGetter level, BlockPos pos) {
+        BlockPos below = pos.below();
+        BlockState state = level.getBlockState(below);
+        return !state.is(BlockTags.CLIMBABLE)
+                && !state.getCollisionShape(level, below).isEmpty();
+    }
+
+    static boolean climbable(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos).is(BlockTags.CLIMBABLE);
+    }
+
+    static boolean isLadderTransition(BlockGetter level, Node from, Node to) {
+        BlockPos a = from.asBlockPos();
+        BlockPos b = to.asBlockPos();
+        if (climbable(level, a) || climbable(level, b) || isTopPlatform(level, a) || isTopPlatform(level, b)) {
+            return true;
+        }
+        return a.getX() == b.getX() && a.getZ() == b.getZ() && Math.abs(a.getY() - b.getY()) == 1
+                && (climbable(level, a.below()) || climbable(level, b.below())
+                || climbable(level, a.above()) || climbable(level, b.above()));
+    }
+
+    private static boolean isTopPlatform(BlockGetter level, BlockPos pos) {
+        return !climbable(level, pos) && climbable(level, pos.below());
+    }
+
+    static boolean isOrdinaryFall(BlockGetter level, Node from, Node to) {
+        return from.y - to.y >= 2 && !isLadderTransition(level, from, to);
+    }
+
+    /** Max aggregation makes repeated neighbor visits idempotent. */
+    static float fallMalus(float current, float base, int drop) {
+        return drop >= 2 ? Math.max(current, base + FALL_MALUS) : current;
+    }
+}

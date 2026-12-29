@@ -1,6 +1,8 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -28,13 +30,40 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         int count = super.getNeighbors(neighbors, node);
         for (int index = 0; index < count; index++) {
             Node neighbor = neighbors[index];
-            if (neighbor == null || neighbor.costMalus < 0.0F) continue;
+            if (neighbor == null || neighbor.costMalus < 0.0F
+                    || FollowLadderGraph.isLadderTransition(currentContext.level(), node, neighbor)) continue;
             BlockPos pos = new BlockPos(neighbor.x, neighbor.y, neighbor.z);
-            if (!FollowThinRoute.hasThinSideGround(currentContext, pos)) continue;
-            float base = mob.getPathfindingMalus(neighbor.type);
-            neighbor.costMalus = FollowThinRoute.transitionMalus(neighbor.costMalus, base);
+            if (FollowThinRoute.hasThinSideGround(currentContext, pos)) {
+                float base = mob.getPathfindingMalus(neighbor.type);
+                neighbor.costMalus = FollowThinRoute.transitionMalus(neighbor.costMalus, base);
+            }
+            if (FollowLadderGraph.isOrdinaryFall(currentContext.level(), node, neighbor)) {
+                float base = mob.getPathfindingMalus(neighbor.type);
+                neighbor.costMalus = FollowLadderGraph.fallMalus(
+                        neighbor.costMalus, base, node.y - neighbor.y);
+            }
         }
-        return count;
+        return FollowLadderGraph.addNeighbors(this, neighbors, count, node);
+    }
+
+    Node nodeAt(BlockPos pos) {
+        return getNode(pos);
+    }
+
+    PathType pathTypeAt(BlockPos pos) {
+        return getCachedPathType(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    float pathMalus(PathType type) {
+        return mob.getPathfindingMalus(type);
+    }
+
+    BlockState stateAt(BlockPos pos) {
+        return currentContext.getBlockState(pos);
+    }
+
+    CollisionGetter level() {
+        return currentContext.level();
     }
 
     static PathType closedBlockType(BlockState state, boolean canOpen) {
@@ -62,6 +91,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
 
     private static boolean hasClearAbove(PathfindingContext context, BlockPos pos) {
         BlockPos above = pos.above();
-        return context.level().getBlockState(above).getCollisionShape(context.level(), above).isEmpty();
+        BlockState state = context.level().getBlockState(above);
+        return state.is(BlockTags.CLIMBABLE)
+                || state.getCollisionShape(context.level(), above).isEmpty();
     }
 }
