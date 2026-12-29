@@ -16,11 +16,11 @@ public class FollowBarrierClearanceTest {
         BlockPos rear = door.north();
         assertTrue(FollowBarrierClearance.rearClearance(door, Direction.SOUTH, false, pos -> true));
         assertFalse(FollowBarrierClearance.rearClearance(door, Direction.SOUTH, false,
-                pos -> pos.equals(rear)));
+                pos -> !pos.equals(rear)));
         assertFalse(FollowBarrierClearance.rearClearance(door, Direction.SOUTH, false,
-                pos -> pos.equals(rear.above())));
+                pos -> !pos.equals(rear.above())));
         assertFalse(FollowBarrierClearance.rearClearance(door, Direction.SOUTH, false,
-                pos -> Set.of(rear, rear.above()).contains(pos)));
+                pos -> !Set.of(rear, rear.above()).contains(pos)));
     }
 
     @Test
@@ -30,6 +30,6 @@ public class FollowBarrierClearanceTest {
         assertTrue(FollowBarrierClearance.rearClearance(trapdoor, Direction.SOUTH, true,
                 pos -> !pos.equals(rear) && !pos.equals(rear.above())));
         assertFalse(FollowBarrierClearance.rearClearance(trapdoor, Direction.SOUTH, true,
-                pos -> pos.equals(trapdoor.above())));
+                pos -> !pos.equals(trapdoor.above())));
     }
 }
