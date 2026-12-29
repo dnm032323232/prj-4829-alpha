@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -39,6 +40,22 @@ public class FollowPathEvaluatorTest {
         assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(false, true, false));
         assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, false, false));
         assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, true, true));
+    }
+
+    @Test
+    public void dryTunnelHorizontalEdgeRequiresClearFeetBlockedHeadAndSupport() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos to = new BlockPos(1, 64, 0);
+        assertTrue(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, to,
+                pos -> !pos.equals(to.above()), pos -> pos.equals(to.below())));
+        assertFalse(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, to,
+                pos -> true, pos -> pos.equals(to.below())));
+        assertFalse(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, to,
+                pos -> !pos.equals(to.above()), pos -> false));
+        assertFalse(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, to,
+                pos -> pos.equals(to.above()), pos -> pos.equals(to.below())));
+        assertFalse(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, new BlockPos(1, 65, 1),
+                pos -> !pos.equals(to.above()), pos -> pos.equals(to.below())));
     }
 
     @Test

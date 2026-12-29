@@ -10,7 +10,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 public class FollowPathfindingProxyTest {
     @BeforeClass
@@ -23,6 +25,16 @@ public class FollowPathfindingProxyTest {
     public void onlyWaterPathfindingUsesSwimmingPose() {
         assertEquals(Pose.SWIMMING, FollowPathfindingProxy.pose(true));
         assertEquals(Pose.STANDING, FollowPathfindingProxy.pose(false));
+    }
+
+    @Test
+    public void anyCompanionSwimmingStateSelectsSwimmingProxyOnLandPathfinding() {
+        assertFalse(FollowPathfindingProxy.shouldUseSwimmingProxy(false, false, false, false, false));
+        assertTrue(FollowPathfindingProxy.shouldUseSwimmingProxy(false, true, false, false, false));
+        assertTrue(FollowPathfindingProxy.shouldUseSwimmingProxy(false, false, true, false, false));
+        assertTrue(FollowPathfindingProxy.shouldUseSwimmingProxy(false, false, false, true, false));
+        assertTrue(FollowPathfindingProxy.shouldUseSwimmingProxy(false, false, false, false, true));
+        assertTrue(FollowPathfindingProxy.shouldUseSwimmingProxy(true, false, false, false, false));
     }
 
     @Test

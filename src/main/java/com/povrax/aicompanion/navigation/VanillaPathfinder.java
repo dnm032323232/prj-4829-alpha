@@ -223,16 +223,15 @@ public final class VanillaPathfinder {
     }
 
     private Mob proxy(CompanionPlayer self, ServerLevel level) {
-        if (proxyLevel != level) {
+        boolean swimProxy = FollowPathfindingProxy.shouldUseSwimmingProxy(self, evaluator.isFloatAllowed());
+        if (proxyLevel != level || proxy == null || (proxy instanceof FollowPathfindingProxy) != swimProxy) {
             proxyLevel = level;
-            proxy = evaluator.isFloatAllowed()
-                    ? new FollowPathfindingProxy(level) : new Zombie(EntityType.ZOMBIE, level);
+            proxy = swimProxy ? new FollowPathfindingProxy(level) : new Zombie(EntityType.ZOMBIE, level);
         }
         proxy.setPos(self.getX(), self.getY(), self.getZ());
         proxy.setOnGround(true);
-        boolean waterPathfinding = evaluator.isFloatAllowed();
-        FollowPathfindingProxy.prepare(proxy, waterPathfinding);
-        if (waterPathfinding) {
+        FollowPathfindingProxy.prepare(proxy, swimProxy);
+        if (evaluator.isFloatAllowed()) {
             proxy.setPathfindingMalus(PathType.WATER, waterMalus(true, proxy.getPathfindingMalus(PathType.WATER)));
             proxy.setPathfindingMalus(PathType.WATER_BORDER,
                     waterMalus(true, proxy.getPathfindingMalus(PathType.WATER_BORDER)));

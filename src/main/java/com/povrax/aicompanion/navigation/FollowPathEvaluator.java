@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
@@ -15,6 +16,8 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+
+import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
 final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
@@ -66,7 +69,38 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
             }
         }
         count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
-        return FollowWaterGraph.addNeighbors(this, neighbors, count, node);
+        count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
+        return addDryTunnelNeighbors(neighbors, count, node);
+    }
+
+    private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
+        if (!mob.hasPose(Pose.SWIMMING)) return count;
+        BlockPos from = node.asBlockPos();
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos to = from.relative(direction);
+            if (!isDryTunnelHorizontalTransition(from, to, this::clearAt, this::solidAt)) continue;
+            Node neighbor = nodeAt(to);
+            if (neighbor == null || neighbor.closed || neighbor.type != PathType.WALKABLE
+                    || neighbor.costMalus < 0.0F) continue;
+            boolean duplicate = false;
+            for (int index = 0; index < count; index++) {
+                if (neighbors[index].equals(neighbor)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate && count < neighbors.length) neighbors[count++] = neighbor;
+        }
+        return count;
+    }
+
+    static boolean isDryTunnelHorizontalTransition(BlockPos from, BlockPos to,
+                                                    Predicate<BlockPos> clear, Predicate<BlockPos> solid) {
+        if (from.getY() != to.getY()
+                || Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) != 1) {
+            return false;
+        }
+        return clear.test(to) && !clear.test(to.above()) && solid.test(to.below());
     }
 
     @Override

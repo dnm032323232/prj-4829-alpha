@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -15,6 +16,16 @@ final class FollowPathfindingProxy extends Zombie {
 
     FollowPathfindingProxy(ServerLevel level) {
         super(EntityType.ZOMBIE, level);
+    }
+
+    static boolean shouldUseSwimmingProxy(CompanionPlayer self, boolean waterPathfinding) {
+        return shouldUseSwimmingProxy(waterPathfinding, self.isInWater(), self.isSwimming(),
+                self.hasPose(Pose.SWIMMING), self.getBlackboard().aiTunnelSwimming);
+    }
+
+    static boolean shouldUseSwimmingProxy(boolean waterPathfinding, boolean inWater,
+                                          boolean swimming, boolean swimmingPose, boolean tunnelSwimming) {
+        return waterPathfinding || inWater || swimming || swimmingPose || tunnelSwimming;
     }
 
     static Pose pose(boolean waterPathfinding) {
