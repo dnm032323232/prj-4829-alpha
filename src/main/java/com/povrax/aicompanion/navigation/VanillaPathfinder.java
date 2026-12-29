@@ -11,6 +11,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,7 +29,6 @@ public final class VanillaPathfinder {
     private static final int REACH_RANGE = 1;
     private static final int GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
-
     private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
     private ServerLevel proxyLevel;
@@ -39,23 +39,19 @@ public final class VanillaPathfinder {
     private BlockPos lastGoal;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
-
     public VanillaPathfinder() {
         this(false);
     }
-
     public VanillaPathfinder(boolean canFloat) {
         evaluator.setCanPassDoors(true);
         evaluator.setCanOpenDoors(false);
         evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
-
     /** Recalculate only for a moved target or the periodic refresh, then publish the current route. */
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
         return update(self, target, null);
     }
-
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
@@ -79,7 +75,6 @@ public final class VanillaPathfinder {
         publish(self, target);
         return route;
     }
-
     /** Resolve an airborne player to the standing position above the first collidable support below. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
@@ -171,6 +166,7 @@ public final class VanillaPathfinder {
         return Math.min(followRange, 40.0F) * 1.5F;
     }
 
+    static float waterMalus(boolean waterPathfinding, float fallback) { return waterPathfinding ? 0.0F : fallback; }
     public List<BlockPos> currentPath() {
         return route;
     }
@@ -232,10 +228,15 @@ public final class VanillaPathfinder {
             proxy = evaluator.isFloatAllowed()
                     ? new FollowPathfindingProxy(level) : new Zombie(EntityType.ZOMBIE, level);
         }
-        FollowPathfindingProxy.prepare(proxy, evaluator.isFloatAllowed());
         proxy.setPos(self.getX(), self.getY(), self.getZ());
         proxy.setOnGround(true);
-        proxy.refreshDimensions();
+        boolean waterPathfinding = evaluator.isFloatAllowed();
+        FollowPathfindingProxy.prepare(proxy, waterPathfinding);
+        if (waterPathfinding) {
+            proxy.setPathfindingMalus(PathType.WATER, waterMalus(true, proxy.getPathfindingMalus(PathType.WATER)));
+            proxy.setPathfindingMalus(PathType.WATER_BORDER,
+                    waterMalus(true, proxy.getPathfindingMalus(PathType.WATER_BORDER)));
+        }
         return proxy;
     }
 

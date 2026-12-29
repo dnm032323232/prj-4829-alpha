@@ -4,6 +4,16 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Remaining live-test underwater fixes — 2026-12-27
+- [x] **Swim path malus and proxy AABB:** float mode sets `WATER` and `WATER_BORDER` malus to `0.0F`;
+  land retains its fallback. The swimming proxy refreshes dimensions and explicitly rebuilds a `0.6 × 0.6`
+  AABB. Focused policy and bounding-box tests are included.
+- [ ] **Indirect air escape:** prefer a direct clear-line open exit, then use the nearest genuine open exit
+  in the approved search volume with a water A* route; return `null` only when no such exit exists.
+- [ ] **Controlled ascent:** disable ascent sprint and cap vertical velocity at `0.26` while retaining the
+  requested swimming pose, pitch, jump and forward input.
+- [ ] **Final records and CI:** complete focused tests, documentation, line/client-boundary checks and exact-head PR #9 CI.
+
 ## Current hazard and navigation hardening — 2026-12-27
 This section supersedes conflicting historical policy descriptions below.
 - [x] **Damage/knockback scope:** `CompanionDamageController` skips the custom knockback/recording path for an

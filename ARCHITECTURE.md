@@ -20,6 +20,12 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `DamageSource.is(ResourceKey)`, `DamageTypes.DROWN`/`HOT_FLOOR`, `AABB.inflate`/`expandTowards` and `Vec3` 3D
 > distance/direction methods. Local build command: `gradlew.bat build`.
 
+> **Remaining live-test underwater fixes (2026-12-27):** The swim proxy now receives zero malus for
+> `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.
+> `FollowPathfindingProxy.prepare` refreshes dimensions before explicitly rebuilding the swimming AABB from
+> the 0.6-block dimensions and the proxy position. Focused tests cover the malus policy and AABB extents.
+> The indirect air-escape and controlled-ascent tasks remain separate; no GameTest or live-game validation is claimed.
+
 > **Underwater pathfinding fidelity (2026-12-27):** `FollowWaterGraph` adds same-Y water-to-water edges
 > when both endpoints contain water and the destination feet position is collision-free; vertical water edges
 > use the same destination clearance rule. The `clear(to.above())` requirement remains only for supported

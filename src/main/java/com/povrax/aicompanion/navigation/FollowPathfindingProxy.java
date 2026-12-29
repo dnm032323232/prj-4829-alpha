@@ -6,6 +6,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Zombie pathfinding proxy with a swimming-height bounding box only in swim mode. */
 final class FollowPathfindingProxy extends Zombie {
@@ -20,9 +22,18 @@ final class FollowPathfindingProxy extends Zombie {
     }
 
     static void prepare(Mob proxy, boolean waterPathfinding) {
-        if (!waterPathfinding) return;
-        proxy.setSwimming(true);
-        proxy.setPose(pose(true));
+        if (waterPathfinding) {
+            proxy.setSwimming(true);
+            proxy.setPose(pose(true));
+        }
+        proxy.refreshDimensions();
+        if (waterPathfinding) {
+            proxy.setBoundingBox(boundingBox(proxy.getDimensions(Pose.STANDING), proxy.position()));
+        }
+    }
+
+    static AABB boundingBox(EntityDimensions standing, Vec3 position) {
+        return dimensionsForPose(Pose.SWIMMING, standing).makeBoundingBox(position);
     }
 
     static EntityDimensions dimensionsForPose(Pose pose, EntityDimensions fallback) {

@@ -121,4 +121,11 @@ public class VanillaPathfinderTest {
         assertTrue(VanillaPathfinder.immutableRoute(null).isEmpty());
         assertTrue(VanillaPathfinder.immutableRoute(List.of()).isEmpty());
     }
+
+    @Test
+    public void swimModeZeroesWaterMalusAndLandKeepsItsFallback() {
+        assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 8.0F), 0.0F);
+        assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 3.0F), 0.0F);
+        assertEquals(8.0F, VanillaPathfinder.waterMalus(false, 8.0F), 0.0F);
+    }
 }
