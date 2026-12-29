@@ -25,6 +25,14 @@ public class FollowMagmaControllerTest {
     }
 
     @Test
+    public void targetDepartureEscapesButInitialLowAirSearchDoesNot() {
+        assertTrue(FollowMagmaController.shouldEscape(true, false, 100));
+        assertFalse(FollowMagmaController.shouldEscape(false, false, 100));
+        assertTrue(FollowMagmaController.shouldEscape(false, false, 240));
+        assertFalse(FollowMagmaController.shouldEscape(true, true, 300));
+    }
+
+    @Test
     public void targetMustBeUnderwaterAndAboveMagma() {
         assertTrue(FollowMagmaController.isTargetOnMagma(true, true));
         assertFalse(FollowMagmaController.isTargetOnMagma(false, true));

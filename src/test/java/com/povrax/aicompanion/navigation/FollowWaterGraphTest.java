@@ -55,11 +55,37 @@ public class FollowWaterGraphTest {
         BlockPos above = from.above();
         Set<BlockPos> water = Set.of(from, above);
         Set<BlockPos> clear = Set.of(above, above.above());
-        assertTrue(FollowWaterGraph.isVerticalTransition(from, above, water::contains, clear::contains));
-        assertFalse(FollowWaterGraph.isVerticalTransition(from, from.east().above(), water::contains, clear::contains));
-        assertFalse(FollowWaterGraph.isVerticalTransition(from, above, pos -> false, clear::contains));
+        assertTrue(FollowWaterGraph.isVerticalTransition(from, above, water::contains, clear::contains,
+                pos -> false));
+        assertFalse(FollowWaterGraph.isVerticalTransition(from, from.east().above(), water::contains, clear::contains,
+                pos -> false));
+        assertFalse(FollowWaterGraph.isVerticalTransition(from, above, pos -> false, clear::contains, pos -> false));
         assertFalse(FollowWaterGraph.isVerticalTransition(from, above, water::contains,
-                pos -> !pos.equals(above.above())));
+                pos -> !pos.equals(above.above()), pos -> false));
+    }
+
+    @Test
+    public void upwardWaterEdgesRejectDownwardBubbleAtEitherEndpoint() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos above = from.above();
+        BlockPos below = from.below();
+        Set<BlockPos> water = Set.of(from, above, below);
+        Set<BlockPos> clear = Set.of(from, above, above.above(), below);
+        assertFalse(FollowWaterGraph.isVerticalTransition(from, above, water::contains, clear::contains,
+                pos -> pos.equals(from)));
+        assertFalse(FollowWaterGraph.isVerticalTransition(from, above, water::contains, clear::contains,
+                pos -> pos.equals(above)));
+        assertTrue(FollowWaterGraph.isVerticalTransition(above, from, water::contains, clear::contains,
+                pos -> pos.equals(above)));
+
+        TestEvaluator evaluator = new TestEvaluator(true, water, clear);
+        evaluator.downwardBubbles = Set.of(from);
+        Node[] neighbors = new Node[32];
+        neighbors[0] = evaluator.nodeAt(above);
+        int count = FollowWaterGraph.addNeighbors(neighbors, 1, evaluator.nodeAt(from), evaluator);
+        assertEquals(1, count);
+        assertTrue(contains(neighbors, count, below));
+        assertFalse(contains(neighbors, count, above));
     }
 
     @Test
@@ -169,6 +195,7 @@ public class FollowWaterGraphTest {
         private final Set<BlockPos> water;
         private final Set<BlockPos> clear;
         private final Set<BlockPos> solid;
+        private Set<BlockPos> downwardBubbles = Set.of();
         private final Map<BlockPos, Node> nodes = new HashMap<>();
 
         private TestEvaluator(boolean canFloat, Set<BlockPos> water, Set<BlockPos> clear) {
@@ -191,6 +218,11 @@ public class FollowWaterGraphTest {
         @Override
         public boolean waterAt(BlockPos pos) {
             return water.contains(pos);
+        }
+
+        @Override
+        public boolean downwardBubbleAt(BlockPos pos) {
+            return downwardBubbles.contains(pos);
         }
 
         @Override

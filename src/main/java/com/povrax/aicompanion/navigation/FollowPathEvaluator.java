@@ -6,6 +6,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -70,6 +71,12 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
 
     public boolean waterAt(BlockPos pos) {
         return currentContext.level().getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    @Override
+    public boolean downwardBubbleAt(BlockPos pos) {
+        BlockState state = stateAt(pos);
+        return state.is(Blocks.BUBBLE_COLUMN) && state.getValue(BubbleColumnBlock.DRAG_DOWN);
     }
 
     public boolean clearAt(BlockPos pos) {

@@ -12,6 +12,9 @@ final class FollowWaterGraph {
     interface Access {
         boolean isFloatAllowed();
         boolean waterAt(BlockPos pos);
+        default boolean downwardBubbleAt(BlockPos pos) {
+            return false;
+        }
         boolean clearAt(BlockPos pos);
         default boolean solidAt(BlockPos pos) {
             return !clearAt(pos);
@@ -33,6 +36,7 @@ final class FollowWaterGraph {
             return count;
         }
         BlockPos from = current.asBlockPos();
+        count = removeDownwardBubbleUpwardEdges(access, neighbors, count, from);
         count = addVertical(access, neighbors, count, current, from.below());
         count = addVertical(access, neighbors, count, current, from.above());
         count = addSurfaceExit(access, neighbors, count, current, from.above());
@@ -43,10 +47,26 @@ final class FollowWaterGraph {
         return count;
     }
 
+    private static int removeDownwardBubbleUpwardEdges(Access access, Node[] neighbors, int count, BlockPos from) {
+        int write = 0;
+        for (int read = 0; read < count; read++) {
+            Node neighbor = neighbors[read];
+            if (neighbor == null) continue;
+            BlockPos to = neighbor.asBlockPos();
+            if (to.getY() > from.getY() && (access.downwardBubbleAt(from) || access.downwardBubbleAt(to))) {
+                continue;
+            }
+            neighbors[write++] = neighbor;
+        }
+        for (int index = write; index < count; index++) neighbors[index] = null;
+        return write;
+    }
+
     private static int addVertical(Access access, Node[] neighbors, int count,
                                    Node current, BlockPos target) {
         BlockPos from = current.asBlockPos();
-        if (!isVerticalTransition(from, target, access::waterAt, access::clearAt)) {
+        if (!isVerticalTransition(from, target, access::waterAt, access::clearAt,
+                access::downwardBubbleAt)) {
             return count;
         }
         return add(access, neighbors, count, current, target);
@@ -98,9 +118,12 @@ final class FollowWaterGraph {
 
     /** Both endpoints must contain water; the destination and its head position must be collision-free. */
     static boolean isVerticalTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
-                                        Predicate<BlockPos> clear) {
+                                        Predicate<BlockPos> clear, Predicate<BlockPos> downwardBubble) {
         if (from.getX() != to.getX() || from.getZ() != to.getZ()
                 || Math.abs(from.getY() - to.getY()) != 1) {
+            return false;
+        }
+        if (to.getY() > from.getY() && (downwardBubble.test(from) || downwardBubble.test(to))) {
             return false;
         }
         return water.test(from) && water.test(to) && clear.test(to) && clear.test(to.above());

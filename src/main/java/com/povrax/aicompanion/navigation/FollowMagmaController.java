@@ -22,8 +22,11 @@ final class FollowMagmaController {
     private static final double ARRIVAL_DISTANCE_SQR = 0.25;
     private boolean active;
     private BlockPos magmaPos;
+    private boolean targetWasOnMagma;
+    private final FollowMagmaEscape escape = new FollowMagmaEscape();
 
     boolean tick(CompanionPlayer self, ServerPlayer target, ServerLevel level, CompanionBlackboard board) {
+        if (escape.isActive()) return tickEscape(self, level);
         if (!board.isFollowing() || !self.isInWater()) {
             reset(self);
             return false;
@@ -37,10 +40,11 @@ final class FollowMagmaController {
                 return false;
             }
             active = true;
-        } else if (shouldRelease(targetOnMagma, air)) {
-            reset(self);
-            return false;
+            targetWasOnMagma = targetOnMagma;
+        } else if (shouldEscape(targetWasOnMagma, targetOnMagma, air)) {
+            return beginEscape(self);
         }
+        targetWasOnMagma = targetOnMagma;
         BlockPos targetMagma = targetOnMagma ? target.blockPosition().below() : null;
         BlockPos selected = findMagma(level, self.blockPosition(), targetMagma);
         if (selected == null) {
@@ -61,6 +65,10 @@ final class FollowMagmaController {
         return !targetOnMagma && air >= AIR_RESUME;
     }
 
+    static boolean shouldEscape(boolean targetWasOnMagma, boolean targetOnMagma, int air) {
+        return targetWasOnMagma && !targetOnMagma || shouldRelease(targetOnMagma, air);
+    }
+
     static boolean isTargetOnMagma(ServerLevel level, ServerPlayer target) {
         if (target == null) return false;
         BlockPos below = target.blockPosition().below();
@@ -74,6 +82,19 @@ final class FollowMagmaController {
 
     static boolean withinSearchRadius(double distanceSqr) {
         return distanceSqr <= SEARCH_RADIUS * SEARCH_RADIUS;
+    }
+
+    private boolean beginEscape(CompanionPlayer self) {
+        active = false;
+        targetWasOnMagma = false;
+        escape.start(magmaPos, self);
+        return tickEscape(self, self.serverLevel());
+    }
+
+    private boolean tickEscape(CompanionPlayer self, ServerLevel level) {
+        boolean escaping = escape.tick(self, level);
+        if (!escaping) magmaPos = null;
+        return escaping;
     }
 
     private BlockPos findMagma(ServerLevel level, BlockPos origin, BlockPos targetMagma) {
@@ -162,10 +183,11 @@ final class FollowMagmaController {
     }
 
     void reset(CompanionPlayer self) {
-        boolean wasActive = active || magmaPos != null;
+        boolean wasActive = active || magmaPos != null || escape.isActive();
         active = false;
         magmaPos = null;
-        self.setShiftKeyDown(false);
+        targetWasOnMagma = false;
+        escape.reset(self);
         if (wasActive) FollowWaterController.resetSwimming(self);
     }
 
