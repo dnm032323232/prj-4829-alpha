@@ -48,6 +48,19 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void shoreExitAcceptsLandRisingNodeOrDetectedWaterExit() {
+        BlockPos water = new BlockPos(0, 64, 0);
+        BlockPos land = water.east();
+        BlockPos risingWater = water.above();
+        assertTrue(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false));
+        assertTrue(FollowWaterController.shouldShoreExit(false, risingWater, 64.0, pos -> true));
+        assertTrue(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(false, water.below(), 64.0, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true));
+    }
+
+    @Test
     public void sprintSwimStartsOnlyBeyondFollowDistancePlusTwoPointFive() {
         assertTrue(FollowWaterController.shouldSprintSwim(5.51, 3.0));
         assertFalse(FollowWaterController.shouldSprintSwim(5.5, 3.0));
