@@ -28,6 +28,13 @@
   null selection, flag release, suppression and resume behavior.
 
 ### Düzeltilenler (Fixed)
+- Hardened environmental knockback and navigation fallback policies: attacker-null/`DROWN`/`HOT_FLOOR` sources skip
+  custom knockback recording; cave exits require open surface/sky and clear-line reachability; magma underfoot
+  scanning includes feet and preserves swimming pose; direct water targets handle empty/unreachable/stalled/finished
+  routes; vertical sprint uses `abs(dy)>0.65` with 90-degree pitch only for fully vertical directions.
+- Added focused policy tests for these boundaries and updated `ARCHITECTURE.md`/`TASKS.md`. Final exact-head PR #9
+  `build` is compile/unit-test evidence only; local command is `gradlew.bat build`. No GameTest, dedicated-server
+  runtime or live-game validation is claimed.
 - Sealed underwater caves no longer force the companion into a ceiling/wall fallback. When ascent is impossible
   and no reachable breathing point exists, `FollowAirController` clears both surfacing flags and returns control
   to normal player following; valid ascent/escape, leaving water, or air recovery resumes normal breathing.

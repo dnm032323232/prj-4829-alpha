@@ -23,6 +23,10 @@ final class FollowMagmaProtection {
         return underfoot && !swimming;
     }
 
+    static boolean isUnderfoot(boolean magmaAtFeet, boolean magmaBelow, double heightAboveMagma) {
+        return magmaAtFeet || magmaBelow && Double.isFinite(heightAboveMagma) && heightAboveMagma <= 0.0;
+    }
+
     static AABB magmaScanBox(AABB box) {
         return box.inflate(0.25, 0.5, 0.25).expandTowards(0.0, -0.5, 0.0);
     }
@@ -45,7 +49,7 @@ final class FollowMagmaProtection {
         BlockPos below = feet.below();
         boolean magmaBelow = isMagma(level, below);
         double height = self.getY() - (below.getY() + 1.0);
-        boolean underfoot = magmaBelow && height <= 0.0;
+        boolean underfoot = isUnderfoot(isMagma(level, feet), magmaBelow, height);
         if (shouldCrouchInWater(self.hasPose(Pose.SWIMMING), underfoot)) crouch(self);
         else self.setShiftKeyDown(true);
     }

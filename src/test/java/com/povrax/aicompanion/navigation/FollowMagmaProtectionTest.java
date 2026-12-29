@@ -35,6 +35,16 @@ public class FollowMagmaProtectionTest {
     }
 
     @Test
+    public void underfootIncludesFeetAndOnlyNonPositiveMagmaHeight() {
+        assertTrue(FollowMagmaProtection.isUnderfoot(true, false, Double.NaN));
+        assertTrue(FollowMagmaProtection.isUnderfoot(false, true, 0.0));
+        assertTrue(FollowMagmaProtection.isUnderfoot(false, true, -0.1));
+        assertFalse(FollowMagmaProtection.isUnderfoot(false, true, 0.1));
+        assertFalse(FollowMagmaProtection.isUnderfoot(false, false, 0.0));
+        assertFalse(FollowMagmaProtection.isUnderfoot(false, true, Double.NaN));
+    }
+
+    @Test
     public void magmaScanInflatesSidesAndExtendsHalfBlockBelow() {
         AABB scan = FollowMagmaProtection.magmaScanBox(new AABB(0.0, 64.0, 0.0, 1.0, 65.0, 1.0));
         assertEquals(-0.25, scan.minX, 0.0);

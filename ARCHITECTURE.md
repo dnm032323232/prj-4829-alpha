@@ -5,6 +5,21 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Current hazard/navigation hardening (2026-12-27; supersedes conflicting historical entries):** Damage handling
+> skips custom knockback/recording for attacker-null sources and `DROWN`/`HOT_FLOOR`, while preserving hurt lifecycle
+> bookkeeping. Cave escape selection requires an open surface or open sky plus `FollowSteering.clearLine`; two open
+> air blocks and closed-water fallback do not qualify. Magma fallback uses an AABB scan (`inflate(0.25,0.5,0.25)`
+> followed by `expandTowards(0,-0.5,0)`), treats feet/below magma as underfoot only at non-positive height, and keeps
+> swimming pose rather than forcing crouch for a swimming companion. The controller retains its 1.5-block approach
+> and destination Shift/crouch policy, with low-air trigger shared with the air controller (`90`) and reachable-open-
+> surface priority. Water direct-target fallback requires distance beyond `followDistance` and an empty, unreachable,
+> stalled or finished route; it bypasses shore exit and requests swimming. Vertical sprint uses strict `abs(dy)>0.65`
+> and reserves ±90-degree pitch for fully vertical directions. Knockback yields inputs but resets swimming only on
+> land. Focused tests cover these pure policy boundaries; exact-head CI is compile/unit-test evidence only, not
+> GameTest, dedicated-server runtime or live-game validation. The 1.21.1 mapping signatures used here include
+> `DamageSource.is(ResourceKey)`, `DamageTypes.DROWN`/`HOT_FLOOR`, `AABB.inflate`/`expandTowards` and `Vec3` 3D
+> distance/direction methods. Local build command: `gradlew.bat build`.
+
 > **v0.3.0 closed-cave navigation correction (current, 2026-12-27):** `FollowAirEscape.find(CompanionPlayer, BlockPos)`
 > passes `FollowSteering.clearLine(self, pos.getCenter())` into a two-predicate `select`; only genuine open exits that
 > are also collision-free/reachable are selected, and otherwise it returns `null`. The nearest-water and sealed-ceiling

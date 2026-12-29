@@ -4,6 +4,27 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Current hazard and navigation hardening — 2026-12-27
+This section supersedes conflicting historical policy descriptions below.
+- [x] **Damage/knockback scope:** `CompanionDamageController` skips the custom knockback/recording path for an
+  attacker-null source or `DamageTypes.DROWN`/`HOT_FLOOR`; hurt lifecycle bookkeeping still runs. Other attacker
+  damage keeps the existing knockback path. The focused policy test covers all three predicate inputs.
+- [x] **Closed-cave exits:** `FollowAirEscape` keeps the 3D search and clear-line reachability check, but an exit
+  must have an open surface or open sky. Two clear air blocks alone and nearest closed-water fallback are not
+  accepted; no reachable exit returns `null` for the existing player-follow handoff.
+- [x] **Magma protection:** low-air magma following uses the shared air threshold (`90`), yields to a reachable
+  open surface, and retains target-on-magma priority. Approach/destination protection keeps Shift/crouching;
+  the water fallback scans an expanded AABB, includes magma at the feet or below with non-positive height, and
+  does not replace a swimming pose with crouching. Water-scoped crouch retention remains in
+  `CompanionSwimmingPose`.
+- [x] **Water fallback and 3D input:** direct-target fallback requires distance beyond `followDistance` plus an
+  empty, unreachable, stalled, or finished route. It bypasses the shore-exit branch and requests swimming. The
+  vertical sprint threshold is strict `abs(dy)>0.65`; ninety-degree pitch is used only for a fully vertical
+  direction (`horizontalDistanceSqr()<=1.0E-6`), while diagonal directions use normal facing.
+- [x] **Focused tests and records:** the changed damage, air, magma, knockback, route and water-input tests are
+  included. The final exact-head PR #9 `build` is the compile/unit-test gate; local command is
+  `gradlew.bat build`. These tests are helper/policy tests, not GameTest, dedicated-server or live-game validation.
+
 ## v0.3.0 closed-cave follow correction — 2026-12-27
 - [x] **Reachable open exits:** `FollowAirEscape.find` uses `CompanionPlayer`/`BlockPos` and
   `FollowSteering.clearLine(self, pos.getCenter())`; `select` requires both open-exit and reachability predicates.
