@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Owns close-range hold state and its movement inputs. */
 public final class FollowProximityController {
-    public static final double MAX_HEIGHT_DIFFERENCE = 1.0;
+    public static final double MAX_HEIGHT_DIFFERENCE = 0.35;
     private static final double VELOCITY_DAMPING = 0.2;
     private static final double WATER_EXIT_HYSTERESIS = 0.7;
     private boolean holding;
@@ -55,7 +55,7 @@ public final class FollowProximityController {
         double enterDistance = Math.max(1.2, followDistance);
         double exitDistance = enterDistance + 0.7;
         if (current) {
-            return horizontal <= exitDistance;
+            return horizontal <= exitDistance && Math.abs(dy) <= MAX_HEIGHT_DIFFERENCE;
         }
         return horizontal <= enterDistance && Math.abs(dy) <= MAX_HEIGHT_DIFFERENCE;
     }
