@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
+    static final double VERTICAL_SPRINT_THRESHOLD = 0.25;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.35;
 
     private FollowWaterInput() {
@@ -168,6 +169,33 @@ final class FollowWaterInput {
     }
 
     record AscentInput(float pitch, boolean swimming, boolean sprinting, boolean jumping, float forward) {
+    }
+
+    static boolean verticalSprintInput(CompanionPlayer self, Vec3 direction) {
+        if (!shouldVerticalSprint(direction.y)) return false;
+        FollowModule.clearInputs(self);
+        VerticalSprintInput input = verticalSprintInputs(direction.y);
+        FollowWaterController.setSwimmingState(self, true);
+        self.setPose(input.pose());
+        self.setXRot(input.pitch());
+        self.zza = input.forward();
+        self.setSprinting(input.sprinting());
+        self.setJumping(input.jumping());
+        self.setShiftKeyDown(input.shift());
+        return true;
+    }
+
+    static boolean shouldVerticalSprint(double vertical) {
+        return Math.abs(vertical) > VERTICAL_SPRINT_THRESHOLD;
+    }
+
+    static VerticalSprintInput verticalSprintInputs(double vertical) {
+        return new VerticalSprintInput(Pose.SWIMMING, vertical > 0.0 ? -90.0F : 90.0F,
+                true, vertical > 0.0, 1.0F, false);
+    }
+
+    record VerticalSprintInput(Pose pose, float pitch, boolean sprinting, boolean jumping, float forward,
+                               boolean shift) {
     }
 
     static void shoreExitInput(CompanionPlayer self) {

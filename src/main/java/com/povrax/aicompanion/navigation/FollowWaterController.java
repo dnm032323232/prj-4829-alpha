@@ -193,6 +193,7 @@ final class FollowWaterController {
     }
 
     private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint) {
+        if (FollowWaterInput.verticalSprintInput(self, direction)) return;
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
         if (horizontal) {

@@ -58,4 +58,34 @@ public class FollowWaterInputTest {
         assertTrue(input.jumping());
         assertEquals(1.0F, input.forward(), 0.0F);
     }
+
+    @Test
+    public void verticalSprintUsesOppositeJumpForDownwardAndUpwardMotion() {
+        FollowWaterInput.VerticalSprintInput down = FollowWaterInput.verticalSprintInputs(-0.26);
+        assertEquals(Pose.SWIMMING, down.pose());
+        assertEquals(90.0F, down.pitch(), 0.0F);
+        assertTrue(down.pitch() > 0.0F);
+        assertTrue(down.sprinting());
+        assertFalse(down.jumping());
+        assertFalse(down.shift());
+        assertEquals(1.0F, down.forward(), 0.0F);
+
+        FollowWaterInput.VerticalSprintInput up = FollowWaterInput.verticalSprintInputs(0.26);
+        assertEquals(Pose.SWIMMING, up.pose());
+        assertEquals(-90.0F, up.pitch(), 0.0F);
+        assertTrue(up.sprinting());
+        assertTrue(up.jumping());
+        assertFalse(up.shift());
+        assertEquals(1.0F, up.forward(), 0.0F);
+    }
+
+    @Test
+    public void verticalSprintThresholdRequiresStrictlyGreaterThanPoint25() {
+        assertEquals(0.25, FollowWaterInput.VERTICAL_SPRINT_THRESHOLD, 0.0);
+        assertFalse(FollowWaterInput.shouldVerticalSprint(-0.25));
+        assertFalse(FollowWaterInput.shouldVerticalSprint(0.25));
+        assertFalse(FollowWaterInput.shouldVerticalSprint(0.0));
+        assertTrue(FollowWaterInput.shouldVerticalSprint(-0.2501));
+        assertTrue(FollowWaterInput.shouldVerticalSprint(0.2501));
+    }
 }
