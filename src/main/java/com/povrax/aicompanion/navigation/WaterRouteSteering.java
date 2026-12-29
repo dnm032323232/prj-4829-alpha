@@ -30,7 +30,7 @@ final class WaterRouteSteering {
     static Vec3 direction(List<BlockPos> route, int nodeIndex, Vec3 selfPos, boolean underwater,
                           boolean centerNext, Predicate<Vec3> clearLine) {
         if (nodeIndex < 0 || nodeIndex >= route.size()) return Vec3.ZERO;
-        if (centerNext) return nodeCenter(route.get(nodeIndex), underwater).subtract(selfPos);
+        if (centerNext) return route.get(nodeIndex).getCenter().subtract(selfPos);
         BlockPos selected = route.get(nodeIndex);
         int last = Math.min(route.size() - 1, nodeIndex + LOOK_AHEAD_NODES);
         for (int i = nodeIndex + 1; i <= last; i++) {

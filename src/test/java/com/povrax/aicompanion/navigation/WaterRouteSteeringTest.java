@@ -25,8 +25,9 @@ public class WaterRouteSteeringTest {
         Vec3 self = route.get(0).getCenter().add(0.2, 0.1, 0.2);
 
         Vec3 actual = WaterRouteSteering.direction(route, 0, self, true, true, target -> true);
-
         assertVector(route.get(0).getCenter().subtract(self), actual);
+        Vec3 surface = WaterRouteSteering.direction(route, 0, self, false, true, target -> true);
+        assertVector(route.get(0).getCenter().subtract(self), surface);
     }
 
     @Test
