@@ -235,9 +235,9 @@ final class FollowWaterController {
             return;
         }
         self.setSwimming(false);
-        if (self.hasPose(Pose.SWIMMING)) {
-            self.setPose(Pose.STANDING);
-        }
+        if (self.hasPose(Pose.SWIMMING)) self.setPose(Pose.STANDING);
+        self.getBlackboard().aiStandingUnderwater = self.isInWater() && !self.hasPose(Pose.SWIMMING);
+        if (!self.hasPose(Pose.SWIMMING) && (self.isInWater() || self.isEyeInFluid(FluidTags.WATER))) self.setSprinting(false);
     }
 
     void reset() {
