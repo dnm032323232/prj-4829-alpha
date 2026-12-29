@@ -12,8 +12,7 @@ public final class FollowAscentPolicy {
     /** Level look only for vanilla physics; the node pitch is restored after travel. */
     public void beforeTravel(CompanionPlayer self) {
         Vec3 velocity = self.getDeltaMovement();
-        Vec3 direction = self.getBlackboard().aiControlledAscent
-                ? self.getBlackboard().aiAscentDirection : velocity;
+        Vec3 direction = self.getBlackboard().aiAscentDirection;
         if (self.isInWater() && !self.getBlackboard().isKnockbackActive()) {
             self.setDeltaMovement(FollowWaterCentering.ascentCenterVelocity(
                     velocity, self.position(), self.blockPosition(), direction));

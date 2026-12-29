@@ -20,6 +20,7 @@ final class FollowWaterInput {
 
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface,
                            boolean forceSwim) {
+        self.getBlackboard().aiAscentDirection = direction;
         boolean vertical = direction.horizontalDistanceSqr() <= 1.0E-6 && Math.abs(direction.y) > 0.1;
         boolean moving = vertical || direction.horizontalDistanceSqr() > 1.0E-6;
         if (vertical) {
@@ -102,6 +103,7 @@ final class FollowWaterInput {
     }
 
     static void surfaceSwimInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean sprint) {
+        self.getBlackboard().aiAscentDirection = direction;
         boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
         if (moving) {
             FollowModule.face(self, direction);
