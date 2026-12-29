@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## Unreleased partial-route refresh and validation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `VanillaPathfinder` now refreshes immediately for a non-empty partial route when the companion is within `2.0` blocks
+  of its last node, without waiting for `REFRESH_INTERVAL_TICKS`. Reachable and empty routes retain the previous policy.
+- Completed the focused ladder/fall, bottom-trapdoor, underwater vertical-node, air-threshold and partial-route test
+  coverage, with architecture, task and changelog records.
+
+### Düzeltilenler (Fixed)
+- Partial routes near their final node no longer remain stale until the next periodic refresh; ordinary target movement,
+  goal changes and the 15-tick refresh behavior are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. No client code or runtime-only validation claim was added.
+
+### Doğrulama (Verification)
+- U4 code head `87bebffcbc963949dbdc00c5c99edcb2cf42f032` passed CI run `52429727761` / job `162185890675`.
+  The final documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only;
+  GameTest, dedicated-server runtime and in-game validation remain separate.
+
 ## Unreleased swimming and air navigation (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
