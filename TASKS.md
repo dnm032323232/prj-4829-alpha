@@ -4,6 +4,24 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Navigation input and hazard corrections — 2026-12-27
+- [x] **N1 — Air and surface inputs:** Ascent uses `SWIMMING`, negative pitch, Sprint+W+Jump. Air-surface breathing
+  uses `STANDING` and fluid-height-only bobbing (`<0.35` false, `>=0.35` true); far horizontal targets use W+jump
+  without sprint, near targets use `zza=0` and bobbing, and air `>=240` resumes normal diving.
+- [x] **N2 — Vertical dive inputs:** Strict `abs(direction.y)>0.25` selects `SWIMMING` input. Downward uses positive
+  pitch, Sprint+W, no jump/Shift; upward uses upward look, Sprint+W+Jump. Boundary and input tests are included.
+- [x] **N3 — Bubble and magma safety:** Downward bubble columns cannot add upward graph edges, including pre-existing
+  neighbors. Magma/target departure holds Shift on magma or in a downward bubble, seeks the nearest safe horizontal
+  water at `magmaPos.above().relative(N/S/E/W)`, and releases only after safe water; magma escape retains `STANDING`.
+- [x] **N4 — Supported shore routing:** Open-water vertical air exits are removed. Only horizontal same-Y/`Y+1`
+  shore transitions with non-climbable solid support below are accepted; `shouldShoreExit` checks `next.below()`.
+  The `>4.8` sprint-swim and `<=4.2` standing+bobbing hysteresis is preserved.
+- [x] **N5 — Focused tests and records:** Added far/near surface, both vertical directions/thresholds, downward-bubble
+  graph, magma Shift, open-water exit and solid-ground shore coverage. Updated `ARCHITECTURE.md`, this file and
+  `CHANGELOG.md`; these rules supersede conflicting earlier W1/W2/M1 descriptions. Class limits remain 250 lines and
+  `CompanionPlayer` remains within 150. Final PR #9 exact-head `build` is the compile/unit-test gate; GameTest,
+  dedicated-server runtime and live-game validation remain separate.
+
 ## Five live-game water-surface corrections — 2026-12-27
 - [x] **W1 — Natural surface bobbing:** `FollowWaterInput`, `FollowProximityController` and `FollowAirController`
   disable jumping below fluid height `0.35`, enable it at `>=0.35` or eye-near-water contact, and cover standing

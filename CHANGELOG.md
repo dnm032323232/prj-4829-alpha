@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## Unreleased navigation input and hazard corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added explicit air-ascent and surface input records, strict vertical dive inputs for both directions, downward-bubble
+  graph filtering, and a magma escape helper that seeks safe horizontal water while protecting Shift.
+- Added focused tests for far/near surface W+jump versus bobbing, both `dy` thresholds and inputs, bubble graph edges,
+  magma Shift protection, open-water surface-exit removal and solid-ground shore conditions.
+
+### Düzeltilenler (Fixed)
+- Air ascent now writes `SWIMMING`, negative pitch, Sprint+W+Jump. Air-surface bobbing uses only fluid height (`<0.35`
+  false, `>=0.35` true); far horizontal targets use W+jump without sprint, near targets use `zza=0` and bobbing.
+- Deep-dive input switches at strict `abs(direction.y)>0.25`: downward uses positive pitch, Sprint+W, no jump/Shift;
+  upward uses upward look, Sprint+W+Jump. Air `>=240` resumes normal follow/dive.
+- Downward bubble columns suppress upward graph edges. Magma/target departure holds Shift on magma or in a downward
+  bubble, seeks `magmaPos.above().relative(N/S/E/W)` for the nearest safe water, and releases only after safe water;
+  magma escape retains `STANDING`. Open-water vertical air exits are removed and shore exits require supported,
+  non-climbable land. The `>4.8` sprint-swim and `<=4.2` standing+bobbing hysteresis is preserved. These corrections
+  supersede conflicting earlier bobbing, open-air graph-exit and immediate magma-release entries below.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within 250
+  lines and `CompanionPlayer` within 150 (`FollowModule=249`, `FollowWaterController=248`, `FollowAirController=239`,
+  `FollowWaterInput=235`, `FollowMagmaController=200`, `FollowMagmaEscape=138`, `CompanionPlayer=147`).
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests and all three documentation updates are included. Final PR #9 exact-head `build` is the
+  compile/unit-test gate; no GameTest, dedicated-server runtime or live-game validation is claimed.
+
 ## Unreleased five water-surface corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

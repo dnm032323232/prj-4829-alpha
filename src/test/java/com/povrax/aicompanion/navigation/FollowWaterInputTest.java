@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -50,8 +51,32 @@ public class FollowWaterInputTest {
     }
 
     @Test
+    public void farSurfaceTargetWAndJumpDifferFromNearTargetBobbing() {
+        Vec3 self = new Vec3(0.0, 64.0, 0.0);
+        FollowAirController.SurfaceBreathingInput breathing = FollowAirController.surfaceBreathingInput();
+        FollowWaterInput.SurfaceAirInput far = FollowWaterInput.surfaceAirInputs(true, self,
+                new Vec3(4.0, 60.0, 0.0), 3.0, 0.35, breathing);
+        assertEquals(1.0F, far.forward(), 0.0F);
+        assertTrue(far.jumping());
+        assertFalse(far.sprinting());
+
+        FollowWaterInput.SurfaceAirInput near = FollowWaterInput.surfaceAirInputs(true, self,
+                new Vec3(2.0, 60.0, 0.0), 3.0, 0.35, breathing);
+        assertEquals(0.0F, near.forward(), 0.0F);
+        assertTrue(near.jumping());
+        assertFalse(near.sprinting());
+        assertEquals(Pose.STANDING, breathing.pose());
+
+        FollowWaterInput.SurfaceAirInput low = FollowWaterInput.surfaceAirInputs(true, self,
+                new Vec3(2.0, 60.0, 0.0), 3.0, 0.349, breathing);
+        assertEquals(0.0F, low.forward(), 0.0F);
+        assertFalse(low.jumping());
+    }
+
+    @Test
     public void ascentCombinesLookAngleSprintSwimForwardAndJump() {
         FollowWaterInput.AscentInput input = FollowWaterInput.ascentInputs();
+        assertEquals(Pose.SWIMMING, input.pose());
         assertEquals(-90.0F, input.pitch(), 0.0F);
         assertTrue(input.swimming());
         assertTrue(input.sprinting());

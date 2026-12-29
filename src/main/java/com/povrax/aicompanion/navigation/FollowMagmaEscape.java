@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.phys.Vec3;
@@ -30,13 +31,14 @@ final class FollowMagmaEscape {
 
     boolean tick(CompanionPlayer self, ServerLevel level) {
         if (!active) return false;
-        if (!self.isInWater()) {
+        BlockPos current = self.blockPosition();
+        boolean onMagma = onMagma(level, current);
+        boolean hazard = onMagma || isDownwardBubble(level, current) || isDownwardBubble(level, current.below());
+        if (!self.isInWater() && !hazard) {
             reset(self);
             return false;
         }
-        BlockPos current = self.blockPosition();
-        boolean hazard = onMagmaOrDownwardBubble(level, current);
-        boolean safe = safeWater(level, current);
+        boolean safe = self.isInWater() && safeWater(level, current);
         if (!shouldHoldShift(hazard, safe)) {
             reset(self);
             return false;
@@ -48,10 +50,19 @@ final class FollowMagmaEscape {
             FollowModule.clearInputs(self);
             self.setShiftKeyDown(true);
             self.setDeltaMovement(Vec3.ZERO);
+            applyEscapePose(self, onMagma);
             return true;
         }
         Vec3 delta = destination.getBottomCenter().subtract(self.position());
-        FollowWaterInput.waterInput(self, new Vec3(delta.x, 0.0, delta.z), false, false, true);
+        Vec3 horizontal = new Vec3(delta.x, 0.0, delta.z);
+        FollowModule.clearInputs(self);
+        FollowModule.face(self, horizontal);
+        FollowModule.walk(self, false, false);
+        applyEscapePose(self, onMagma);
+        if (onMagma) {
+            Vec3 velocity = self.getDeltaMovement();
+            self.setDeltaMovement(new Vec3(velocity.x, 0.0, velocity.z));
+        }
         self.setShiftKeyDown(true);
         return true;
     }
@@ -84,9 +95,20 @@ final class FollowMagmaEscape {
         return nearest;
     }
 
-    private static boolean onMagmaOrDownwardBubble(ServerLevel level, BlockPos pos) {
-        return isMagma(level, pos) || isMagma(level, pos.below())
-                || isDownwardBubble(level, pos) || isDownwardBubble(level, pos.below());
+    private static boolean onMagma(ServerLevel level, BlockPos pos) {
+        return isMagma(level, pos) || isMagma(level, pos.below());
+    }
+
+    private static void applyEscapePose(CompanionPlayer self, boolean onMagma) {
+        if (!onMagma) {
+            FollowWaterController.setSwimmingState(self, true);
+            return;
+        }
+        self.getBlackboard().aiSwimming = false;
+        self.getBlackboard().aiStandingUnderwater = true;
+        self.getBlackboard().aiTunnelSwimming = false;
+        self.setSwimming(false);
+        self.setPose(Pose.STANDING);
     }
 
     private static boolean safeWater(ServerLevel level, BlockPos pos) {

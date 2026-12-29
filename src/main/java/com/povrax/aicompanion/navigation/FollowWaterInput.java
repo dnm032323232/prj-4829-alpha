@@ -139,6 +139,7 @@ final class FollowWaterInput {
         FollowModule.clearInputs(self);
         AscentInput input = ascentInputs();
         FollowWaterController.setSwimmingState(self, input.swimming());
+        self.setPose(input.pose());
         self.setXRot(input.pitch());
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
@@ -146,7 +147,7 @@ final class FollowWaterInput {
     }
 
     static AscentInput ascentInputs() {
-        return new AscentInput(-90.0F, true, true, true, 1.0F);
+        return new AscentInput(Pose.SWIMMING, -90.0F, true, true, true, 1.0F);
     }
 
     static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {
@@ -154,21 +155,33 @@ final class FollowWaterInput {
         FollowWaterController.resetSwimming(self);
         self.setSwimming(input.swimming());
         self.setPose(input.pose());
-        self.setSprinting(false);
         self.getBlackboard().aiStandingUnderwater = true;
         ServerPlayer target = self.getBlackboard().followTarget;
+        SurfaceAirInput inputs = surfaceAirInputs(target != null, self.position(),
+                target == null ? null : target.position(), self.getBlackboard().followDistance,
+                self.getFluidHeight(FluidTags.WATER), input);
+        self.setSprinting(inputs.sprinting());
         if (target == null) {
             self.setXRot(input.pitch());
         } else {
             Vec3 horizontal = new Vec3(target.getX() - self.getX(), 0.0, target.getZ() - self.getZ());
             FollowModule.face(self, horizontal);
-            self.zza = FollowAirController.surfaceAirForward(self.position(), target.position(),
-                    self.getBlackboard().followDistance);
+            self.zza = inputs.forward();
         }
-        self.setJumping(input.jumping() && shouldSurfaceJump(self));
+        self.setJumping(inputs.jumping());
     }
 
-    record AscentInput(float pitch, boolean swimming, boolean sprinting, boolean jumping, float forward) {
+    static SurfaceAirInput surfaceAirInputs(boolean hasTarget, Vec3 selfPos, Vec3 targetPos, double followDistance,
+                                            double fluidHeight, FollowAirController.SurfaceBreathingInput input) {
+        float forward = hasTarget && targetPos != null
+                ? FollowAirController.surfaceAirForward(selfPos, targetPos, followDistance) : 0.0F;
+        return new SurfaceAirInput(forward, input.jumping() && shouldSurfaceJump(fluidHeight), false);
+    }
+
+    record SurfaceAirInput(float forward, boolean jumping, boolean sprinting) {
+    }
+
+    record AscentInput(Pose pose, float pitch, boolean swimming, boolean sprinting, boolean jumping, float forward) {
     }
 
     static boolean verticalSprintInput(CompanionPlayer self, Vec3 direction) {

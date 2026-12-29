@@ -5,6 +5,23 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Navigation input and hazard corrections (current, 2026-12-27):** Air ascent writes `SWIMMING`, `-90` pitch,
+> Sprint+W+Jump. Air-surface breathing uses `STANDING`; bobbing depends only on fluid height (`<0.35` no jump,
+> `>=0.35` jump). Horizontal target distance `>followDistance` uses W+jump with `sprint=false`; near targets use
+> `zza=0` and bobbing, and air `>=240` resumes normal diving. Deep-dive input switches at strict
+> `abs(direction.y)>0.25`: downward uses `SWIMMING`, positive pitch, Sprint+W, no jump/Shift; upward uses `SWIMMING`,
+> upward look, Sprint+W+Jump. Downward bubble columns suppress upward graph edges, including pre-existing neighbors.
+> Magma/target departure keeps Shift while on magma or in a downward bubble, seeks the nearest safe horizontal water
+> at `magmaPos.above().relative(N/S/E/W)`, and releases Shift only after safe water; on magma the escape retains
+> `STANDING`. Open-water vertical air exits are removed; shore exits require horizontal same-Y/`Y+1` supported
+> non-climbable land. The `>4.8` sprint-swim and `<=4.2` standing+bobbing hysteresis remains. Focused tests cover
+> these inputs, thresholds, graph edges, magma Shift protection and shore support. Current line counts are
+> `FollowModule=249`, `FollowWaterController=248`, `FollowAirController=239`, `FollowWaterInput=235`,
+> `FollowMagmaController=200`, `FollowMagmaEscape=138`, and `CompanionPlayer=147`; all classes remain within 250
+> lines and `CompanionPlayer` within 150. These rules supersede the earlier eye-contact bobbing, open-air graph exit
+> and immediate magma-release descriptions below. Final exact-head CI is compile/unit-test evidence only, not
+> GameTest, dedicated-server runtime or live-game approval.
+
 > **Güncel durum — 2026-12-27:** A-package navigation/debug corrections and the airborne/route follow-up are
 > implemented on PR #9. `VanillaPathfinder` resolves airborne targets to ground and uses door-aware shortest-route
 > selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering,
