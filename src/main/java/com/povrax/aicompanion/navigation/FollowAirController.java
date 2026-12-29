@@ -5,6 +5,8 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
@@ -18,6 +20,9 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
+        if (!board.airSurfacing && shouldWaterBreathingSurface(self)) {
+            board.airSurfacing = true;
+        }
         if (!board.airSurfacing) {
             if (!self.isInWater() || !shouldStartAirSurface(air)) {
                 return false;
@@ -31,6 +36,27 @@ final class FollowAirController {
         }
         surface(self);
         return true;
+    }
+
+    static boolean shouldWaterBreathingSurface(CompanionPlayer self) {
+        if (!self.isEyeInFluid(FluidTags.WATER)) return false;
+        MobEffectInstance effect = self.getEffect(MobEffects.WATER_BREATHING);
+        if (effect == null) return false;
+        int surfaceY = nearestOpenSurfaceY(self.serverLevel(), self.blockPosition());
+        if (surfaceY == Integer.MIN_VALUE) return false;
+        return shouldWaterBreathingSurface(effect.getDuration(), surfaceY + 1.0 - self.getY());
+    }
+
+    static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) {
+        return remainingDuration <= (int) Math.ceil(depth) * 8 + 60;
+    }
+
+    static int nearestOpenSurfaceY(ServerLevel level, BlockPos start) {
+        for (int y = start.getY(); y < level.getMaxBuildHeight(); y++) {
+            BlockPos pos = new BlockPos(start.getX(), y, start.getZ());
+            if (isOpenSurface(level, pos)) return y;
+        }
+        return Integer.MIN_VALUE;
     }
 
     static boolean shouldStartAirSurface(int airSupply) {

@@ -20,6 +20,14 @@ public class FollowAirControllerTest {
     }
 
     @Test
+    public void waterBreathingUsesDepthDurationThresholdWithIntegerCast() {
+        assertTrue(FollowAirController.shouldWaterBreathingSurface(140, 10.0));
+        assertFalse(FollowAirController.shouldWaterBreathingSurface(141, 10.0));
+        assertTrue(FollowAirController.shouldWaterBreathingSurface(76, 1.01));
+        assertFalse(FollowAirController.shouldWaterBreathingSurface(77, 1.01));
+    }
+
+    @Test
     public void ascentRequiresWaterAndTwoClearBlocksAbove() {
         assertTrue(FollowAirController.canAscend(true, true, true));
         assertFalse(FollowAirController.canAscend(false, true, true));
