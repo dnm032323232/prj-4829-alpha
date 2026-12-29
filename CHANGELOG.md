@@ -3,8 +3,8 @@
 ## v0.3.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- Release scope was derived from the actual PR #9 diff (merge-base `ef8b25f`, 92 commits and 55 changed files),
-  not only the closed-cave fix. The complete innovation groups in that diff are:
+- Release scope was derived from the actual PR #9 diff from merge-base `ef8b25f`, including the final
+  version and documentation changes, not only the closed-cave fix. The complete innovation groups in that diff are:
   - **Ladder and vertical routing:** unified climbable-entry, upward/downward and top-platform graph edges;
     route-owned climbing and controlled descent, 3D vertical progress, ladder air-control handoff, top exits,
     safe-ground selection and ladder/trapdoor continuation.
