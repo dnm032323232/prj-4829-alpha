@@ -83,22 +83,24 @@ public class FollowModule implements CompanionModule {
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) { clearInputs(self); resetStuck(); return; }
         BlockPos next = route.get(nodeIndex);
+        Vec3 nextDelta = next.getBottomCenter().subtract(self.position());
+        boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
+        boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
+                self.getY(), collisionJump, nextDelta);
         BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex);
         boolean narrow = narrowTarget != null;
-        boolean lowCeiling = FollowTraversal.hasLowCeiling(self.serverLevel(), self.blockPosition()) || FollowTraversal.hasLowCeiling(self.serverLevel(), next);
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
         boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
         BlockPos steeringTarget = narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = steeringTarget.getBottomCenter().subtract(self.position());
         double horizontal = delta.horizontalDistance();
-        double nextHorizontal = horizontalDistance(self.position(), next.getBottomCenter());
+        double nextHorizontal = nextDelta.horizontalDistance();
         Vec3 direction = centerNode ? delta : FollowSteering.separated(self, delta);
         boolean sharpTurn = horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean collisionJump = FollowTraversal.canJumpCollision(self, next, direction);
         boolean risingAhead = FollowTraversal.hasRisingNode(route, nodeIndex, self.position(), self.getY());
         boolean jump = (FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
                 targetHorizontal, board.followDistance, self.onGround(), collisionJump) || risingAhead)
