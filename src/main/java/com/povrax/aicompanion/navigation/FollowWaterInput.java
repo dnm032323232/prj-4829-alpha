@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSwimmingPose;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,6 +46,23 @@ final class FollowWaterInput {
     static void surfaceWalkInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
         waterInput(self, direction, waterExit, true, false);
         applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+    }
+
+    static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {
+        FollowWaterController.resetSwimming(self);
+        self.setSwimming(input.swimming());
+        self.setPose(input.pose());
+        self.getBlackboard().aiStandingUnderwater = true;
+        self.setJumping(input.jumping());
+        ServerPlayer target = self.getBlackboard().followTarget;
+        if (target == null) {
+            self.setXRot(input.pitch());
+            return;
+        }
+        FollowRotation.faceTargetSoft(self, target);
+        if (FollowAirController.shouldFollowSurfaceTarget(self, target)) {
+            FollowModule.walk(self, true, false);
+        }
     }
 
     static void shoreExitInput(CompanionPlayer self) {

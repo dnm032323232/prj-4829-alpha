@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -117,12 +118,7 @@ final class FollowAirController {
     private void surface(CompanionPlayer self) {
         FollowModule.clearInputs(self);
         if (isAtSurface(self)) {
-            SurfaceBreathingInput input = surfaceBreathingInput();
-            FollowWaterController.resetSwimming(self);
-            self.setXRot(input.pitch());
-            self.setSwimming(input.swimming());
-            self.setJumping(input.jumping());
-            self.setPose(input.pose());
+            FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
             return;
         }
         if (shouldAscend(self)) {
@@ -186,6 +182,20 @@ final class FollowAirController {
 
     static SurfaceBreathingInput surfaceBreathingInput() {
         return new SurfaceBreathingInput(0.0F, false, true, Pose.STANDING);
+    }
+
+    static boolean shouldFollowSurfaceTarget(CompanionPlayer self, ServerPlayer target) {
+        if (target == null) return false;
+        double surfaceY = target.isInWater()
+                ? target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER) : 0.0;
+        return shouldFollowSurfaceTarget(target.isInWater(), target.isUnderWater(), target.getEyeY(), surfaceY,
+                self.position().distanceTo(target.position()), self.getBlackboard().followDistance);
+    }
+
+    static boolean shouldFollowSurfaceTarget(boolean targetInWater, boolean targetUnderwater, double eyeY,
+                                              double surfaceY, double distance, double followDistance) {
+        return targetInWater && (!targetUnderwater || eyeY >= surfaceY - FollowWaterController.SURFACE_EYE_DEPTH)
+                && distance > followDistance;
     }
 
     private boolean isAtSurface(CompanionPlayer self) {

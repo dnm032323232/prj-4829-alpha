@@ -19,7 +19,8 @@ final class FollowWaterController {
     static final double SURFACE_NUDGE_SPEED = 0.06;
     static final double SURFACE_EYE_DEPTH = 0.4;
     static final double SURFACE_SWIM_MARGIN = 2.5;
-    static final double SURFACE_WALK_DISTANCE = 5.0;
+    static final double SURFACE_WALK_DISTANCE = 3.5;
+    static final double UNDERWATER_WALK_DISTANCE = 3.0;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
     private final FollowAirController airController = new FollowAirController();
     private List<BlockPos> route = List.of();
@@ -105,11 +106,20 @@ final class FollowWaterController {
 
     static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
         if (!target.isUnderWater()) return;
-        boolean swimming = target.hasPose(Pose.SWIMMING);
-        self.getBlackboard().aiSwimming = swimming;
-        self.getBlackboard().aiStandingUnderwater = !swimming;
-        self.setSwimming(swimming);
-        self.setPose(underwaterPose(swimming));
+        boolean standing = shouldStandUnderwater(target.hasPose(Pose.SWIMMING),
+                self.position().distanceTo(target.position()));
+        boolean swimming = !standing;
+        self.getBlackboard().aiSwimming = swimming; self.getBlackboard().aiStandingUnderwater = standing;
+        self.setSwimming(swimming); self.setPose(underwaterPose(swimming));
+        if (standing) self.setSprinting(false);
+    }
+
+    static boolean shouldStandUnderwater(boolean targetSwimming, double distance) {
+        return !targetSwimming && distance <= UNDERWATER_WALK_DISTANCE;
+    }
+
+    static boolean allowSprint(boolean inWater, boolean swimmingPose, boolean requested) {
+        return requested && (!inWater || swimmingPose);
     }
 
     static Pose underwaterPose(boolean targetSwimming) {
@@ -179,8 +189,8 @@ final class FollowWaterController {
         self.setDeltaMovement(new Vec3(horizontal ? velocity.x : 0.0,
                 divingVerticalSpeed(direction.y), horizontal ? velocity.z : 0.0));
         self.setJumping(false);
-        self.setSprinting(sprint);
         setSwimmingState(self, true);
+        self.setSprinting(allowSprint(self.isInWater(), self.hasPose(Pose.SWIMMING), sprint));
     }
 
     private static void surfaceSwimInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {

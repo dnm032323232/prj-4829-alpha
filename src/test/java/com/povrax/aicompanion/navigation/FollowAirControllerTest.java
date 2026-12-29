@@ -93,6 +93,15 @@ public class FollowAirControllerTest {
     }
 
     @Test
+    public void surfaceTargetFollowRequiresNearSurfaceAndConfiguredDistance() {
+        assertTrue(FollowAirController.shouldFollowSurfaceTarget(true, false, 64.0, 64.0, 3.01, 3.0));
+        assertFalse(FollowAirController.shouldFollowSurfaceTarget(true, false, 64.0, 64.0, 3.0, 3.0));
+        assertFalse(FollowAirController.shouldFollowSurfaceTarget(false, false, 64.0, 64.0, 4.0, 3.0));
+        assertFalse(FollowAirController.shouldFollowSurfaceTarget(true, true, 63.0, 64.0, 4.0, 3.0));
+        assertTrue(FollowAirController.shouldFollowSurfaceTarget(true, true, 63.6, 64.0, 4.0, 3.0));
+    }
+
+    @Test
     public void ascentRequiresWaterAndTwoClearBlocksAbove() {
         assertTrue(FollowAirController.canAscend(true, true, true));
         assertFalse(FollowAirController.canAscend(false, true, true));

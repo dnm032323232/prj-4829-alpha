@@ -42,9 +42,10 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void surfaceSwimUsesHorizontalFiveBlockThreshold() {
-        assertTrue(FollowWaterController.shouldSurfaceSwim(5.01));
-        assertFalse(FollowWaterController.shouldSurfaceSwim(5.0));
+    public void surfaceSwimUsesHorizontalThreePointFiveBlockThreshold() {
+        assertEquals(3.5, FollowWaterController.SURFACE_WALK_DISTANCE, 0.0);
+        assertTrue(FollowWaterController.shouldSurfaceSwim(3.51));
+        assertFalse(FollowWaterController.shouldSurfaceSwim(3.5));
         assertFalse(FollowWaterController.shouldSurfaceSwim(2.0));
         FollowWaterInput.ShoreExitInputs near = FollowWaterInput.shoreExitInputs(false);
         assertEquals(Pose.STANDING, near.pose());
@@ -56,6 +57,17 @@ public class FollowWaterControllerTest {
     public void underwaterPoseMirrorsTargetSwimmingAndStanding() {
         assertEquals(Pose.SWIMMING, FollowWaterController.underwaterPose(true));
         assertEquals(Pose.STANDING, FollowWaterController.underwaterPose(false));
+        assertTrue(FollowWaterController.shouldStandUnderwater(false, 3.0));
+        assertFalse(FollowWaterController.shouldStandUnderwater(false, 3.01));
+        assertFalse(FollowWaterController.shouldStandUnderwater(true, 2.0));
+    }
+
+    @Test
+    public void standingWalkModeCannotSprintInWater() {
+        assertFalse(FollowWaterController.allowSprint(true, false, true));
+        assertFalse(FollowWaterController.allowSprint(true, false, false));
+        assertTrue(FollowWaterController.allowSprint(true, true, true));
+        assertTrue(FollowWaterController.allowSprint(false, false, true));
     }
 
     @Test
