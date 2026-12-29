@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -150,16 +151,17 @@ final class FollowDoorController {
     }
 
     private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
-        return level.isLoaded(pos) && withinRange(self.position(), pos, INTERACTION_DISTANCE)
-                && isClosedOpenable(level.getBlockState(pos))
-                && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
+        return canRouteInteract(self, level, pos, direction);
     }
 
-    private static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
+    static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
         if (!level.isLoaded(pos)) return false;
         BlockState state = level.getBlockState(pos);
-        return isClosedOpenable(state) && canInteractFrom(self.position(), self.getBoundingBox(), pos,
-                state.getBlock() instanceof DoorBlock)
+        boolean bottomTrapdoor = state.getBlock() instanceof TrapDoorBlock
+                && state.getValue(TrapDoorBlock.HALF) == Half.BOTTOM;
+        return isClosedOpenable(state) && (bottomTrapdoor
+                ? FollowBarrierClearance.bottomTrapdoorInRange(self.position(), self.getBoundingBox(), pos)
+                : canInteractFrom(self.position(), self.getBoundingBox(), pos, state.getBlock() instanceof DoorBlock))
                 && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
     }
 
