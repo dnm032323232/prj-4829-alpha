@@ -35,6 +35,27 @@ public class FollowRouteStateTest {
     }
 
     @Test
+    public void risingNodeWaitsUntilPointOneFiveBelowTop() {
+        Vec3 toCurrent = new Vec3(0.5, 0.0, 0.0);
+        assertTrue(FollowRouteState.shouldHoldRisingNode(64.0, 65.0));
+        assertFalse(FollowRouteState.shouldHoldRisingNode(64.85, 65.0));
+        assertFalse(FollowRouteState.shouldHoldRisingNode(64.0, 64.1));
+        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+                -1.0, 0.75, 64.0, 65.0));
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+                -1.0, 0.75, 64.85, 65.0));
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+                -1.0, 0.75, 64.0, 64.0));
+    }
+
+    @Test
+    public void collisionJumpForcesForwardRecovery() {
+        assertTrue(FollowRouteState.shouldRecoverForward(false, false, true));
+        assertFalse(FollowRouteState.shouldRecoverForward(false, false, false));
+        assertTrue(FollowRouteState.shouldRecoverForward(true, false, false));
+    }
+
+    @Test
     public void underwaterApproachUsesFullThreeDimensionalDistance() {
         Vec3 diagonal = new Vec3(0.74, 0.1, 0.1);
         assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, diagonal, Vec3.ZERO, -1.0, 0.75));

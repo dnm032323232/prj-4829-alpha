@@ -98,6 +98,16 @@ final class FollowRouteState {
                 fullThreeDimensional ? UNDERWATER_PASSED_NODE_DISTANCE : PASSED_NODE_DISTANCE);
     }
 
+    static boolean shouldHoldRisingNode(double selfY, double nextY) {
+        return nextY > selfY + 0.1 && selfY < nextY - 0.15;
+    }
+
+    static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                         double previousDistance, double approach, double selfY, double nextY) {
+        return !shouldHoldRisingNode(selfY, nextY)
+                && shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
+    }
+
     static double nodeDistance(Vec3 toCurrent) {
         return Math.abs(toCurrent.y) > 0.1 ? toCurrent.length() : toCurrent.horizontalDistance();
     }
@@ -110,6 +120,14 @@ final class FollowRouteState {
                                            double maxDistance) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
                 && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < maxDistance;
+    }
+
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) {
+        return nearDropEdge || stairOrSlab;
+    }
+
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab, boolean collisionJump) {
+        return collisionJump || shouldRecoverForward(nearDropEdge, stairOrSlab);
     }
 
     static boolean hasHeightChangeInNextTwoNodes(List<BlockPos> route, int nodeIndex, double selfY) {
