@@ -17,7 +17,6 @@ import java.util.function.Predicate;
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
-    private static final int ESCAPE_RADIUS = 12;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
@@ -128,8 +127,7 @@ final class FollowAirController {
                 BlockPos escape = findHorizontalEscape(self);
                 if (escape != null && swimHorizontally(self, escape)) return;
             }
-            self.setDeltaMovement(Vec3.ZERO);
-            FollowWaterController.resetSwimming(self);
+            FollowAirEscape.fallback(self);
         }
     }
 
@@ -139,38 +137,20 @@ final class FollowAirController {
     }
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
-        ServerLevel level = self.serverLevel();
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        return nearestEscape(self.position(), BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, 0, -ESCAPE_RADIUS),
-                        eye.offset(ESCAPE_RADIUS, 0, ESCAPE_RADIUS)),
-                pos -> isEscapeCandidate(isWater(level, pos), clear(level, pos), clear(level, pos.above())));
+        return FollowAirEscape.find(self.serverLevel(), self.position(), eye);
     }
 
     static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
-        BlockPos nearest = null;
-        double best = Double.MAX_VALUE;
-        for (BlockPos pos : candidates) {
-            if (!valid.test(pos)) continue;
-            double distance = origin.distanceToSqr(pos.getCenter());
-            if (distance < best) { best = distance; nearest = pos.immutable(); }
-        }
-        return nearest;
+        return FollowAirEscape.nearest(origin, candidates, valid);
     }
 
     private boolean swimHorizontally(CompanionPlayer self, BlockPos target) {
-        Vec3 direction = horizontalDirection(self.position(), target);
-        if (direction.horizontalDistanceSqr() <= 1.0E-6) return false;
-        FollowModule.clearInputs(self);
-        FollowModule.face(self, direction);
-        FollowModule.walk(self, false, false);
-        Vec3 velocity = self.getDeltaMovement();
-        self.setDeltaMovement(new Vec3(velocity.x, 0.0, velocity.z));
-        FollowWaterController.setSwimmingState(self, true);
-        return true;
+        return FollowAirEscape.swim(self, target);
     }
 
     static boolean isEscapeCandidate(boolean water, boolean clear, boolean clearAbove) {
-        return water && clear && clearAbove;
+        return FollowAirEscape.isCandidate(water, clear, clearAbove);
     }
 
     static Vec3 horizontalDirection(Vec3 selfPos, BlockPos target) {
@@ -194,8 +174,11 @@ final class FollowAirController {
     private boolean isAtSurface(CompanionPlayer self) {
         ServerLevel level = self.serverLevel();
         BlockPos feet = self.blockPosition();
-        return self.isInWater() && (!self.isEyeInFluid(FluidTags.WATER)
-                || isOpenSurface(level, feet) || isOpenSurface(level, feet.below()));
+        return isAtSurface(self.isInWater(), isOpenSurface(level, feet), isOpenSurface(level, feet.below()));
+    }
+
+    static boolean isAtSurface(boolean inWater, boolean openSurface, boolean openSurfaceBelow) {
+        return inWater && (openSurface || openSurfaceBelow);
     }
 
     record SurfaceBreathingInput(float pitch, boolean swimming, boolean jumping,

@@ -1,0 +1,58 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class FollowAirEscapeTest {
+    @Test
+    public void caveCandidatesCoverNegativeFourToPositiveTwoVerticalRange() {
+        BlockPos eye = new BlockPos(0, 64, 0);
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        int count = 0;
+        for (BlockPos pos : FollowAirEscape.candidates(eye)) {
+            minY = Math.min(minY, pos.getY());
+            maxY = Math.max(maxY, pos.getY());
+            count++;
+        }
+        assertEquals(60, minY);
+        assertEquals(66, maxY);
+        assertEquals(25 * 7 * 25, count);
+    }
+
+    @Test
+    public void openExitHasPriorityButFallbackIsNearestClearWater() {
+        Vec3 origin = new Vec3(0.5, 64.0, 0.5);
+        BlockPos nearFallback = new BlockPos(1, 64, 0);
+        BlockPos farOpen = new BlockPos(4, 66, 0);
+        List<BlockPos> valid = List.of(nearFallback, farOpen);
+        assertEquals(farOpen, FollowAirEscape.select(origin, valid, pos -> pos.equals(farOpen)));
+        assertEquals(nearFallback, FollowAirEscape.select(origin, valid, pos -> false));
+        assertTrue(FollowAirEscape.hasOpenExit(true, false, false));
+        assertTrue(FollowAirEscape.hasOpenExit(false, true, false));
+        assertTrue(FollowAirEscape.hasOpenExit(false, false, true));
+        assertFalse(FollowAirEscape.hasOpenExit(false, false, false));
+    }
+
+    @Test
+    public void escapeInputSprintsSwimsForwardAndUsesTargetVerticalSpeed() {
+        Vec3 self = new Vec3(0.5, 64.0, 0.5);
+        FollowAirEscape.EscapeInput down = FollowAirEscape.input(self, new BlockPos(2, 60, 0));
+        assertEquals(Pose.SWIMMING, down.pose());
+        assertTrue(down.sprinting());
+        assertEquals(1.0F, down.forward(), 0.0F);
+        assertEquals(-3.5, down.direction().y, 0.0);
+        assertEquals(-0.22, down.verticalSpeed(), 0.000001);
+
+        FollowAirEscape.EscapeInput up = FollowAirEscape.input(self, new BlockPos(0, 67, 0));
+        assertEquals(0.22, up.verticalSpeed(), 0.000001);
+    }
+}

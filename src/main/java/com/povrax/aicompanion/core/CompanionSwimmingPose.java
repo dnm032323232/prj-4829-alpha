@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.core;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 
 /** Keeps a swimming hitbox while a one-block-high tunnel still blocks the head. */
@@ -55,8 +56,23 @@ public final class CompanionSwimmingPose {
     }
 
     public static boolean shouldRetainSwimming(CompanionPlayer self) {
-        return !self.isPassenger() && !self.getAbilities().flying
-                && shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self), self.onClimbable());
+        return !self.isPassenger() && !self.getAbilities().flying && !self.onClimbable()
+                && (shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self))
+                || shouldRetainSwimmingInLowCeiling(self));
+    }
+
+    private static boolean shouldRetainSwimmingInLowCeiling(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        boolean waterContext = self.isInWater() || self.isEyeInFluid(FluidTags.WATER)
+                || board.aiSwimming || board.aiStandingUnderwater || self.hasPose(Pose.SWIMMING);
+        BlockPos feet = self.blockPosition();
+        return shouldRetainSwimmingInLowCeiling(waterContext, clear(self, feet.above()),
+                clear(self, feet.above(2)));
+    }
+
+    public static boolean shouldRetainSwimmingInLowCeiling(boolean waterContext, boolean clearAbove,
+                                                            boolean clearAboveTwo) {
+        return waterContext && (!clearAbove || !clearAboveTwo);
     }
 
     public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove) {
@@ -72,8 +88,11 @@ public final class CompanionSwimmingPose {
     }
 
     private static boolean clearAbove(CompanionPlayer self) {
-        BlockPos above = self.blockPosition().above();
-        return self.serverLevel().getBlockState(above)
-                .getCollisionShape(self.serverLevel(), above).isEmpty();
+        return clear(self, self.blockPosition().above());
+    }
+
+    private static boolean clear(CompanionPlayer self, BlockPos pos) {
+        return self.serverLevel().getBlockState(pos)
+                .getCollisionShape(self.serverLevel(), pos).isEmpty();
     }
 }

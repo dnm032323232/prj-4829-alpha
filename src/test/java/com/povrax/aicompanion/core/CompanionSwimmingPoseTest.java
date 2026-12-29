@@ -23,6 +23,14 @@ public class CompanionSwimmingPoseTest {
     }
 
     @Test
+    public void lowCeilingRetainsSwimmingInsteadOfStanding() {
+        assertTrue(CompanionSwimmingPose.shouldRetainSwimmingInLowCeiling(true, false, true));
+        assertTrue(CompanionSwimmingPose.shouldRetainSwimmingInLowCeiling(true, true, false));
+        assertFalse(CompanionSwimmingPose.shouldRetainSwimmingInLowCeiling(true, true, true));
+        assertFalse(CompanionSwimmingPose.shouldRetainSwimmingInLowCeiling(false, false, false));
+    }
+
+    @Test
     public void solidHeadBlockRetainsSwimmingUntilAboveIsClear() {
         assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, true));

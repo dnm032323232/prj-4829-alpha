@@ -104,6 +104,14 @@ public class FollowAirControllerTest {
     }
 
     @Test
+    public void lowCeilingAirPocketIsNotASurfaceForStanding() {
+        assertFalse(FollowAirController.isAtSurface(true, false, false));
+        assertFalse(FollowAirController.isAtSurface(false, true, true));
+        assertTrue(FollowAirController.isAtSurface(true, true, false));
+        assertTrue(FollowAirController.isAtSurface(true, false, true));
+    }
+
+    @Test
     public void ascentRequiresWaterAndTwoClearBlocksAbove() {
         assertTrue(FollowAirController.canAscend(true, true, true));
         assertFalse(FollowAirController.canAscend(false, true, true));
