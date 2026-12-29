@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
     static final double VERTICAL_SPRINT_THRESHOLD = 0.25;
-    static final double SURFACE_BOB_FLUID_HEIGHT = 0.35;
+    static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
 
     private FollowWaterInput() {
     }

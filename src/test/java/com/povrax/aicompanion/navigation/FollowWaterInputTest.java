@@ -11,10 +11,10 @@ import static org.junit.Assert.assertTrue;
 public class FollowWaterInputTest {
     @Test
     public void surfaceBobbingUsesOnlyTheFluidHeightThreshold() {
-        assertEquals(0.35, FollowWaterInput.SURFACE_BOB_FLUID_HEIGHT, 0.0);
-        assertFalse(FollowWaterInput.shouldSurfaceJump(0.349));
+        assertEquals(0.22, FollowWaterInput.SURFACE_BOB_FLUID_HEIGHT, 0.0);
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.219));
         assertFalse(FollowWaterInput.shouldSurfaceJump(0.20));
-        assertTrue(FollowWaterInput.shouldSurfaceJump(0.35));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.22));
         assertTrue(FollowWaterInput.shouldSurfaceJump(0.55));
         assertFalse(FollowWaterInput.shouldSurfaceJump(0.0));
     }
@@ -55,20 +55,20 @@ public class FollowWaterInputTest {
         Vec3 self = new Vec3(0.0, 64.0, 0.0);
         FollowAirController.SurfaceBreathingInput breathing = FollowAirController.surfaceBreathingInput();
         FollowWaterInput.SurfaceAirInput far = FollowWaterInput.surfaceAirInputs(true, self,
-                new Vec3(4.0, 60.0, 0.0), 3.0, 0.35, breathing);
+                new Vec3(4.0, 60.0, 0.0), 3.0, 0.22, breathing);
         assertEquals(1.0F, far.forward(), 0.0F);
         assertTrue(far.jumping());
         assertFalse(far.sprinting());
 
         FollowWaterInput.SurfaceAirInput near = FollowWaterInput.surfaceAirInputs(true, self,
-                new Vec3(2.0, 60.0, 0.0), 3.0, 0.35, breathing);
+                new Vec3(2.0, 60.0, 0.0), 3.0, 0.22, breathing);
         assertEquals(0.0F, near.forward(), 0.0F);
         assertTrue(near.jumping());
         assertFalse(near.sprinting());
         assertEquals(Pose.STANDING, breathing.pose());
 
         FollowWaterInput.SurfaceAirInput low = FollowWaterInput.surfaceAirInputs(true, self,
-                new Vec3(2.0, 60.0, 0.0), 3.0, 0.349, breathing);
+                new Vec3(2.0, 60.0, 0.0), 3.0, 0.219, breathing);
         assertEquals(0.0F, low.forward(), 0.0F);
         assertFalse(low.jumping());
     }
