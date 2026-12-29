@@ -17,11 +17,14 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   destination/head positions. Low air (`<=90`) suspends target following for direct upward surfacing and holds breathing
   until `>=240`. Added `FollowAirController`, `FollowWaterGraph`, focused graph/air/vertical-route tests; code head
   `0bc39e1` passed CI `52429464343` / job `162185070389`. CI is compile/unit-test evidence only.
-- [ ] **U4 — Partial-route refresh:** Refresh immediately when `!routeReachable && !route.isEmpty()` and the companion
-  is within `2.0` blocks of its last node, without waiting for `REFRESH_INTERVAL_TICKS`.
-- [ ] **U5 — Validation:** Complete focused bottom-trapdoor, underwater vertical-node and air-threshold tests; update
-  `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md`; obtain green exact-head CI. CI is compile/unit-test evidence only,
-  not GameTest, dedicated-server runtime or in-game approval.
+- [x] **U4 — Partial-route refresh:** `VanillaPathfinder` refreshes immediately when `!routeReachable && !route.isEmpty()`
+  and the companion is within `2.0` blocks of the last node, bypassing only the periodic wait. Focused tests cover the
+  distance boundary, reachable/empty routes and the pre-interval case; code head `87bebff` passed CI `52429727761` /
+  job `162185890675`.
+- [x] **U5 — Validation:** Focused ladder/fall, bottom-trapdoor, underwater vertical-node, air-threshold and partial-route
+  tests are present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` are updated. CI is compile/unit-test evidence only,
+  not GameTest, dedicated-server runtime or in-game approval; the final documentation head is validated by PR #9's
+  exact-head `build` workflow.
 
 ## Current navigation/debug corrections — 2026-12-27
 

@@ -21,6 +21,11 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > surfacing; breathing continues until air supply `>=240`. Code/tests passed CI run `52429464343` / job
 > `162185070389`; this is not GameTest, dedicated-server runtime or in-game approval.
 
+> **U4 partial-route refresh (2026-12-27):** `VanillaPathfinder` now refreshes immediately when the current route is
+> partial (`!routeReachable && !route.isEmpty()`) and the companion is within `2.0` blocks of its last node. This bypasses
+> only the periodic refresh wait; target movement, goal changes and the existing `REFRESH_INTERVAL_TICKS` policy remain.
+> Code/tests passed CI run `52429727761` / job `162185890675`.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -165,7 +170,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
   trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision unless it is climbable.
   The pathfinder tries
-  this door-aware route first and retains an open-only retry for an empty route. `FollowPathEvaluator.getNeighbors`
+  this door-aware route first and retains an open-only retry for an empty route. A non-empty partial route refreshes
+  immediately when the companion is within `2.0` blocks of its last node, without waiting for the 15-tick interval.
+  `FollowPathEvaluator.getNeighbors`
   also gives traversable nodes with side ground drops/gaps greater than `1.5` a `3.0F` transition-cost malus via
   `FollowThinRoute`; max aggregation prevents repeated visits from accumulating it, and negative/blocked nodes stay
   unchanged. `FollowDoorController` performs `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for
