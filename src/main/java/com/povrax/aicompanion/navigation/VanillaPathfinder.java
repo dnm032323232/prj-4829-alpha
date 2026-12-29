@@ -11,32 +11,41 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
-import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Synchronous vanilla pathfinding over a live server region, with immutable route snapshots. */
 public final class VanillaPathfinder {
     public static final int REFRESH_INTERVAL_TICKS = 15;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
-    private static final int MAX_VISITED_NODES = 1000;
+    static final int MAX_VISITED_NODES = 4000;
     private static final int REACH_RANGE = 1;
+    private static final int GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
 
-    private final WalkNodeEvaluator evaluator = new WalkNodeEvaluator();
+    private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
     private ServerLevel proxyLevel;
     private ServerLevel routeLevel;
     private Mob proxy;
     private List<BlockPos> route = List.of();
+    private boolean routeReachable;
+    private BlockPos lastGoal;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
 
     public VanillaPathfinder() {
+        this(false);
+    }
+
+    public VanillaPathfinder(boolean canFloat) {
         evaluator.setCanPassDoors(true);
+        evaluator.setCanOpenDoors(false);
+        evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
 
@@ -45,14 +54,16 @@ public final class VanillaPathfinder {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
             routeLevel = level;
+            lastGoal = null;
             lastTargetPosition = null;
             lastRefreshTick = Long.MIN_VALUE;
         }
         long tick = level.getServer().getTickCount();
-        BlockPos goal = target.blockPosition();
+        BlockPos goal = resolveGroundGoal(level, target);
         Vec3 targetPosition = target.position();
-        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick)) {
+        if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick) || !goal.equals(lastGoal)) {
             route = calculate(self, goal);
+            lastGoal = goal;
             lastTargetPosition = targetPosition;
             lastRefreshTick = tick;
             CompanionDebugEvents.log("VanillaPathfinder",
@@ -62,21 +73,59 @@ public final class VanillaPathfinder {
         return route;
     }
 
+    /** Resolve an airborne player to the standing position above the first collidable support below. */
+    public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
+        BlockPos targetPos = target.blockPosition();
+        boolean airborne = !target.onGround() && !target.isInWater();
+        return resolveGroundGoal(targetPos, airborne, pos -> level.isLoaded(pos)
+                && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+    }
+
+    static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
+        if (!airborne) {
+            return target;
+        }
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
+            BlockPos candidate = target.below(distance);
+            if (solidGround.apply(candidate)) {
+                return candidate.above();
+            }
+        }
+        return target;
+    }
+
     /** Calculate one path on the server thread; the proxy is deliberately never added to the level. */
     public List<BlockPos> calculate(CompanionPlayer self, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
         float followRange = (float) self.getBlackboard().followRange;
-        int regionRadius = (int) (followRange + REACH_RANGE);
+        int regionRadius = regionRadius(followRange);
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-regionRadius, -regionRadius, -regionRadius),
                 start.offset(regionRadius, regionRadius, regionRadius));
-        Path path = pathFinder.findPath(region, mob, Set.of(goal), followRange, REACH_RANGE,
+        // Door-aware routing prefers the shortest passable route, including a closed hand-openable block.
+        evaluator.setCanOpenDoors(true);
+        try {
+            List<BlockPos> nodes = findRoute(region, mob, goal, followRange);
+            if (shouldUseDoorFallback(nodes)) {
+                evaluator.setCanOpenDoors(false);
+                nodes = findRoute(region, mob, goal, followRange);
+            }
+            return nodes;
+        } finally {
+            evaluator.setCanOpenDoors(false);
+        }
+    }
+
+    private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
+        Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
         if (path == null) {
+            routeReachable = false;
             return List.of();
         }
+        routeReachable = path.canReach();
         List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
         for (int i = 0; i < path.getNodeCount(); i++) {
             nodes.add(path.getNodePos(i).immutable());
@@ -84,12 +133,30 @@ public final class VanillaPathfinder {
         return immutableRoute(nodes);
     }
 
+    static boolean shouldUseDoorFallback(List<BlockPos> route) {
+        return route.isEmpty();
+    }
+
+    static int regionRadius(float followRange) {
+        return (int) Math.ceil(followRange + 8);
+    }
+
+    static float pathDistance(float followRange) {
+        return followRange * 1.5F;
+    }
+
     public List<BlockPos> currentPath() {
         return route;
     }
 
+    public boolean isRouteReachable() {
+        return routeReachable;
+    }
+
     public void cancel() {
         route = List.of();
+        routeReachable = false;
+        lastGoal = null;
         lastTargetPosition = null;
         lastRefreshTick = Long.MIN_VALUE;
         proxy = null;

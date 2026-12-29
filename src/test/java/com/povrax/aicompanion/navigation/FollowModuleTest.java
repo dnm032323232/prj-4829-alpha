@@ -1,7 +1,12 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -28,6 +33,20 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void shorelineNodeProgressUsesPointThreeFiveApproach() {
+        assertTrue(FollowModule.shouldAdvance(-1.0, 0.35, 0.35));
+        assertFalse(FollowModule.shouldAdvance(-1.0, 0.36, 0.35));
+        assertFalse(FollowModule.shouldAdvance(0.36, 0.40, 0.35));
+    }
+
+    @Test
+    public void dropAndStairRecoveryAlwaysUseForwardAlignment() {
+        assertTrue(FollowModule.shouldRecoverForward(true, false));
+        assertTrue(FollowModule.shouldRecoverForward(false, true));
+        assertFalse(FollowModule.shouldRecoverForward(false, false));
+    }
+
+    @Test
     public void jumpAllowsHigherNodeOrPreJumpRange() {
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
@@ -39,12 +58,84 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void closeRangeHoldHasSeparateEnterAndExitDistances() {
-        assertTrue(FollowProximityController.nextHold(false, 2.5, 1.0));
-        assertFalse(FollowProximityController.nextHold(false, 2.5, 1.01));
-        assertFalse(FollowProximityController.nextHold(false, 2.6, 0.0));
-        assertTrue(FollowProximityController.nextHold(true, 3.2, 0.0));
-        assertFalse(FollowProximityController.nextHold(true, 3.21, 0.0));
+    public void closeRangeHoldUsesConfiguredDistanceAndHysteresis() {
+        assertTrue(FollowProximityController.nextHold(false, 3.0, 1.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.01, 0.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.0, 1.01, 3.0));
+        assertTrue(FollowProximityController.nextHold(true, 3.7, 0.0, 3.0));
+        assertFalse(FollowProximityController.nextHold(true, 3.71, 0.0, 3.0));
+        assertTrue(FollowProximityController.nextHold(false, 1.2, 0.0, 0.5));
+        assertFalse(FollowProximityController.nextHold(false, 1.21, 0.0, 0.5));
         assertTrue(FollowRotation.CLOSE_RANGE_YAW_STEP == 18.0F);
+    }
+
+    @Test
+    public void softPitchLooksUpAndDownWithBoundedSteps() {
+        assertEquals(-18.0F, FollowRotation.softPitch(0.0F, 2.0, 1.0), 0.001F);
+        assertEquals(18.0F, FollowRotation.softPitch(0.0F, -2.0, 1.0), 0.001F);
+        assertEquals(-45.0F, FollowRotation.softPitch(-40.0F, 10.0, 0.0), 0.001F);
+        assertEquals(45.0F, FollowRotation.softPitch(40.0F, -10.0, 0.0), 0.001F);
+        assertTrue(FollowRotation.CLOSE_RANGE_PITCH_STEP == 18.0F);
+    }
+
+    @Test
+    public void normalHeadPitchKeepsSoftStepAndNinetyDegreeLimit() {
+        assertEquals(-18.0F, FollowRotation.headPitch(0.0F, 2.0, 1.0), 0.001F);
+        assertEquals(-90.0F, FollowRotation.headPitch(-80.0F, 10.0, 0.0), 0.001F);
+        assertEquals(90.0F, FollowRotation.headPitch(80.0F, -10.0, 0.0), 0.001F);
+    }
+
+    @Test
+    public void headTurnIsSoftAndLimitedToFiftyFiveDegreesFromBody() {
+        assertEquals(18.0F, FollowRotation.headYaw(0.0F, 0.0F, 90.0F, 18.0F), 0.001F);
+        assertEquals(55.0F, FollowRotation.headYaw(0.0F, 0.0F, 180.0F, 100.0F), 0.001F);
+        assertEquals(-55.0F, FollowRotation.headYaw(0.0F, 0.0F, -180.0F, 100.0F), 0.001F);
+        assertEquals(135.0F, FollowRotation.headYaw(100.0F, 80.0F, 180.0F, 100.0F), 0.001F);
+        assertTrue(FollowRotation.HEAD_YAW_LIMIT == 55.0F);
+    }
+
+    @Test
+    public void lowCeilingSteeringUsesExactNodeCenter() {
+        BlockPos next = new BlockPos(4, 64, -2);
+        Vec3 self = new Vec3(0.0, 64.0, 0.0);
+        Vec3 separated = new Vec3(1.0, 0.0, 1.0);
+        Vec3 centered = FollowModule.steeringDirection(next, self, true, separated);
+        assertEquals(4.5, centered.x, 0.000001);
+        assertEquals(-1.5, centered.z, 0.000001);
+        assertEquals(separated, FollowModule.steeringDirection(next, self, false, separated));
+    }
+
+    @Test
+    public void lookAheadUsesFarthestCleanNodeWithinThreeNodes() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0), new BlockPos(3, 64, 0), new BlockPos(4, 64, 0),
+                new BlockPos(5, 64, 0));
+        BlockPos selected = FollowSteering.selectTarget(route, 1, 64.0, target -> true);
+        assertEquals(route.get(4), selected);
+    }
+
+    @Test
+    public void lookAheadSelectsFarthestClearSamePlaneNode() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
+        BlockPos selected = FollowSteering.selectTarget(route, 0, 64.0,
+                target -> !target.equals(route.get(2).getBottomCenter()));
+        assertEquals(route.get(3), selected);
+
+        List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0),
+                new BlockPos(2, 64, 0));
+        assertEquals(rising.get(2), FollowSteering.selectTarget(rising, 0, 64.0, target -> true));
+    }
+
+    @Test
+    public void sharpTurnUsesWrappedAngleAndDampsOnlyHorizontalVelocity() {
+        assertFalse(FollowSteering.isSharpTurn(25.0, 0.0));
+        assertTrue(FollowSteering.isSharpTurn(25.01, 0.0));
+        assertFalse(FollowSteering.isSharpTurn(179.0, -179.0));
+        assertTrue(FollowSteering.isSharpTurn(90.0, 0.0));
+        Vec3 damped = FollowSteering.dampHorizontal(new Vec3(2.0, 3.0, -4.0));
+        assertEquals(1.3, damped.x, 0.000001);
+        assertEquals(3.0, damped.y, 0.000001);
+        assertEquals(-2.6, damped.z, 0.000001);
     }
 }

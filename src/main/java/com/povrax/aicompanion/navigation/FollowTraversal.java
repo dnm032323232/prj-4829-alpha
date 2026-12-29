@@ -11,9 +11,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
 
 /** Server-side water, climbing and elytra decisions used by the follow module. */
 public final class FollowTraversal {
@@ -21,7 +25,7 @@ public final class FollowTraversal {
     public static final double WATER_TURN_LOOK_AHEAD = 5.0;
     static final double WATER_EXIT_DIRECT_DISTANCE = 4.5;
     public static final double ELYTRA_DISTANCE = 8.0;
-    public static final double WATER_EXIT_MAX_HEIGHT = 1.25;
+    public static final double WATER_EXIT_MAX_HEIGHT = 0.65;
 
     private FollowTraversal() {
     }
@@ -120,6 +124,79 @@ public final class FollowTraversal {
         double top = pos.getY() + shape.max(Direction.Axis.Y);
         double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
         return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
+    }
+
+    static final double NARROW_PASSAGE_DISTANCE = FollowNarrowPassage.DISTANCE;
+    static final double NEAR_TARGET_MARGIN = 2.5;
+    static final double MAX_STEP_HEIGHT = 1.25;
+
+    /** Unknown distances use the conservative near-player policy instead of auto-sprint jumping. */
+    static boolean isNearTarget(double targetHorizontal, double followDistance) {
+        return !Double.isFinite(targetHorizontal) || !Double.isFinite(followDistance)
+                || targetHorizontal <= followDistance + NEAR_TARGET_MARGIN;
+    }
+
+    static boolean shouldJump(double selfY, double nextY, double horizontalDistance,
+                              double targetHorizontal, double followDistance, boolean grounded,
+                              boolean collisionJump) {
+        if (!isNearTarget(targetHorizontal, followDistance)) {
+            return nextY > selfY + 0.1 || Double.isFinite(horizontalDistance)
+                    && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);
+        }
+        return nextY > selfY + 0.1 || collisionJump;
+    }
+
+    static boolean hasRisingNode(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
+        if (nodeIndex < 0) return false;
+        for (int index = nodeIndex + 1; index <= nodeIndex + 2 && index < route.size(); index++) {
+            BlockPos node = route.get(index);
+            if (node.getY() > selfY + 0.1
+                    && node.getBottomCenter().subtract(selfPos).horizontalDistance() <= 1.5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean isJumpableStepHeight(double selfY, double topY) {
+        return Double.isFinite(topY) && topY > selfY + 0.1 && topY <= selfY + MAX_STEP_HEIGHT;
+    }
+
+    static boolean canJumpCollision(CompanionPlayer self, BlockPos next, Vec3 direction) {
+        if (!self.horizontalCollision) return false;
+        ServerLevel level = self.serverLevel();
+        BlockPos front = FollowDoorController.front(self.blockPosition(), next, direction);
+        if (!level.isLoaded(front)) return false;
+        VoxelShape shape = level.getBlockState(front).getCollisionShape(level, front);
+        if (shape.isEmpty()) return false;
+        double top = front.getY() + shape.max(Direction.Axis.Y);
+        return isJumpableStepHeight(self.getY(), top)
+                && FollowJumpClearance.hasTargetClearance(front, pos -> hasCollision(level, pos));
+    }
+
+    static boolean hasLowCeiling(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos.above(2));
+    }
+
+    /** A doorway or collision-backed 2×1 entrance requires exact center steering. */
+    static boolean isNarrowPassage(CompanionPlayer self, BlockPos next) {
+        return FollowNarrowPassage.isNarrowPassage(self, next);
+    }
+
+    static boolean isStairOrSlab(ServerLevel level, BlockPos pos) {
+        return isStairOrSlabAt(level, pos) || isStairOrSlabAt(level, pos.below());
+    }
+
+    private static boolean isStairOrSlabAt(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && isStairOrSlab(level.getBlockState(pos));
+    }
+
+    static boolean isStairOrSlab(BlockState state) {
+        return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock;
+    }
+
+    static boolean stairJumpAllowed(boolean stairOrSlab, double selfY, double nextY) {
+        return !stairOrSlab || nextY > selfY + 0.1;
     }
 
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {

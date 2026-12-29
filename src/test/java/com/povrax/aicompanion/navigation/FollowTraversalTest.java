@@ -1,6 +1,9 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -8,6 +11,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class FollowTraversalTest {
+    @Test
+    public void waterExitAcceptsOnlyHalfStepHeight() {
+        assertEquals(0.65, FollowTraversal.WATER_EXIT_MAX_HEIGHT, 0.0);
+    }
+
     @Test
     public void waterlinePitchIsLevelOnlyInsideTheDepthBand() {
         assertEquals(0.0F, FollowTraversal.waterPitch(35.0F, 0.10), 0.0F);
@@ -45,10 +53,53 @@ public class FollowTraversalTest {
     }
 
     @Test
+    public void narrowPassageUsesRequestedDistance() {
+        assertEquals(3.0, FollowTraversal.NARROW_PASSAGE_DISTANCE, 0.0);
+    }
+
+    @Test
+    public void stairAndSlabJumpOnlyWhenAscending() {
+        assertTrue(FollowTraversal.stairJumpAllowed(false, 64.0, 64.0));
+        assertTrue(FollowTraversal.stairJumpAllowed(true, 64.0, 64.11));
+        assertFalse(FollowTraversal.stairJumpAllowed(true, 64.0, 64.10));
+        assertFalse(FollowTraversal.stairJumpAllowed(true, 64.0, 63.0));
+    }
+
+    @Test
     public void glidingRequiresDistanceOpenSkyAndUsableElytra() {
         assertTrue(FollowTraversal.shouldGlide(8.01, true, true));
         assertFalse(FollowTraversal.shouldGlide(8.0, true, true));
         assertFalse(FollowTraversal.shouldGlide(9.0, false, true));
         assertFalse(FollowTraversal.shouldGlide(9.0, true, false));
+    }
+
+    @Test
+    public void nearPlayerSuppressesFlatJumpButKeepsRealStepJump() {
+        assertTrue(FollowTraversal.isNearTarget(4.3, 1.8));
+        assertFalse(FollowTraversal.isNearTarget(4.3001, 1.8));
+        assertTrue(FollowTraversal.isNearTarget(Double.NaN, 1.8));
+        assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.2, 1.0, 4.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, true));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, true, false));
+        assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, false));
+        assertTrue(FollowModule.shouldSprint(4.31, true, false, false, 0.0, 4.3));
+        assertFalse(FollowModule.shouldSprint(4.3, true, false, false, 0.0, 4.3));
+    }
+
+    @Test
+    public void collisionStepHeightAndRisingNodesAreBounded() {
+        assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.0));
+        assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.25));
+        assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 64.1));
+        assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 65.26));
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(1, 65, 0));
+        Vec3 self = new Vec3(0.5, 64.0, 0.5);
+        assertTrue(FollowTraversal.hasRisingNode(route, 0, self, 64.0));
+        assertTrue(FollowTraversal.hasRisingNode(route, 1, self, 64.0));
+        List<BlockPos> distantRise = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(5, 65, 0));
+        assertFalse(FollowTraversal.hasRisingNode(distantRise, 0, self, 64.0));
     }
 }

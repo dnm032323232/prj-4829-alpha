@@ -1,0 +1,36 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class FollowWaterControllerTest {
+    @Test
+    public void distantWaterTargetRequestsContinuousSwim() {
+        assertTrue(FollowWaterController.shouldSwim(3.01, 3.0));
+        assertFalse(FollowWaterController.shouldSwim(3.0, 3.0));
+        assertFalse(FollowWaterController.shouldSwim(2.0, 3.0));
+    }
+
+    @Test
+    public void routeDirectionUsesNextNodeAndStopsAtRouteEnd() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0));
+        Vec3 selfPos = route.get(0).getBottomCenter();
+        Vec3 expected = route.get(1).getBottomCenter().subtract(selfPos);
+        Vec3 actual = FollowWaterController.routeDirection(route, 1, selfPos);
+        assertEquals(expected.x, actual.x, 0.000001);
+        assertEquals(expected.y, actual.y, 0.000001);
+        assertEquals(expected.z, actual.z, 0.000001);
+
+        Vec3 finished = FollowWaterController.routeDirection(route, 2, selfPos);
+        assertEquals(0.0, finished.x, 0.0);
+        assertEquals(0.0, finished.y, 0.0);
+        assertEquals(0.0, finished.z, 0.0);
+    }
+}

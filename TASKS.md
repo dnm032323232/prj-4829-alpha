@@ -5,26 +5,151 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Current navigation/debug corrections — 2026-12-27
+
+### Live follow-up — jump, passages, doors and ladders
+- [x] **B1** Normal one-block front obstacles no longer activate narrow-passage jump suppression. Near-player
+  movement (`targetHorizontal <= followDistance + 2.5`) disables flat pre-jump and sprint; the current next node and
+  either following node (`nodeIndex+1..nodeIndex+2`) within 1.5 blocks can request a real rising jump, and
+  clearance-checked collision steps remain supported, while farther grounded routes use automatic sprint-jump.
+- [x] **B2** Route all hand-openable wooden doors, trapdoors and fence gates through `WALKABLE_DOOR`, with iron
+  doors/trapdoors and obstructed trapdoors blocked in both open and closed states. Door-aware routing runs first so
+  the shortest passable route can use a closed door directly; an empty route retains the open-only fallback.
+- [x] **B3** Scan only `nodeIndex..nodeIndex+2` route passages and their active route-segment fronts, open
+  hand-openable blocks at 1.0–2.2 blocks before entry, and track only blocks opened by the controller. A tracked
+  block must be entered before it can close; closing then requires the inflated hitbox to be fully clear and the
+  block center to be at least 1.2 blocks away. Ladder trapdoor interaction remains direct.
+- [x] **B4** Publish ladder approach/climb debug frames, ignore a failed `ladderPos` for 60 ticks after timeout or
+  a missing platform, and search for a new climbable base within two blocks of the top for consecutive ladders.
+  Valid platforms retain priority; distinct attached ladders can be entered directly without reattaching to the
+  previous column. The cooldown survives controller resets; normal routing resumes after cancellation.
+- [x] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
+
+### Live gameplay corrections — 2026-12-27
+- [x] **C1** Rising steps use target-step `above()`/`above(2)` clearance instead of the origin ceiling guard;
+  `FollowJumpClearance` shares the policy with narrow-passage and follow movement, with focused boundary tests.
+- [x] **C2** Ladder ascent/exit opens wooden trapdoors at `ladderPos.above()`, `above(2)` and `above(3)`;
+  `tickExit` opens the front trapdoor and writes forward/jump inputs. Lower unreachable targets find the nearest
+  climbable within `followRange`, approach its center and descend at `-0.15`; missing platform/second ladder
+  blacklists the failed ladder for 60 ticks and descends the same column to safe ground.
+- [x] **C3** Door, fence-gate and trapdoor opening/closing requires rear passage clearance: door/gate rear feet and
+  head positions, or trapdoor `above()`. Route-direction-aware checks reject barrier-backed passages.
+- [x] **C4** `FollowPathEvaluator` keeps thin side-drop/gap nodes traversable and applies an idempotent `3.0F`
+  transition-cost malus, preferring wider routes without blocking the only passage.
+- [x] **C5** Complete focused tests and documentation for C1–C4; exact-head compile/unit-test validation is
+  tracked by PR #8's `build` workflow (run `52418639013` passed at `be6a436`). No GameTest or runtime approval is claimed.
+
+- [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
+  `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
+- [x] **A2** The earlier open-route-first door fallback is retained as an empty-route fallback, while B2 makes
+  door-aware routing primary so a passable closed door is not bypassed for a detour. `FollowPathEvaluator` covers
+  wooden doors, trapdoors and fence gates with iron exclusions and trapdoor-top clearance; `FollowDoorController`
+  performs the vanilla interaction. Narrow doorway/2×1 routes disable look-ahead, jump and sprint and steer directly
+  to the relevant block/route center within 3.0 blocks or below a collision ceiling.
+- [x] **A3** `HazardEvaluator.isNearWaterOrDrop(self)` checks forward/left/right water and drops `>1.0`.
+  Active shore/turn guarding disables look-ahead and steers to `next.getBottomCenter()`; its `0.35` approach
+  is retained, while passed-node overshoot uses the common dot-product and `<1.8` rule.
+- [x] **A4** During stair/drop recovery, forward input and `jumping=true` steer to the exact next-node
+  `x + 0.5, z + 0.5` center. After 10 stationary recovery ticks, an available next node is advanced or the
+  route is cleared; backward recovery elsewhere remains unchanged.
+- [x] **A5** `FollowLadderController` (≤250 lines) uses the resolved airborne `groundGoal` for the strict
+  `selfY + 1.5` high-target check. Approach, climb and exit reset after 30 ticks without progress. B4 supersedes
+  the old missing-platform branch with a 60-tick blacklist and an optional second-base transition; closed wooden
+  trapdoors at `ladderPos.above()` and `above(2)` are opened before platform exit.
+- [x] **A6** `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` projects an airborne,
+  non-water target downward through at most 32 blocks to the first collidable support and routes to its top;
+  normal routing and ladder high-target checks use that resolved goal.
+- [x] **A7** Passed-node advancement requires a following route node, negative `toCurrent · toNext`, and
+  distance `<1.8`. Sprint is disabled when either of the next two route nodes differs from `selfY` by `>0.1`.
+- [x] **A8** Hand-openable wooden doors, trapdoors and fence gates use vanilla interaction with a main-hand swing
+  and a horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. B3 narrows route opening to the
+  1.0–2.2-block active-segment window. The 3.0-block passage guard forces jump/sprint off and centers on the
+  relevant block or next-two-node entry.
+- [x] **Focused coverage** `VanillaPathfinderTest`, `FollowLadderControllerTest`, `FollowLadderSearchTest`,
+  `FollowRouteStateTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover
+  ground projection, ladder timeout/reset/cooldown, upcoming-node jumps, passed-node advancement, openable
+  block/fallback policy, recovery, door range/hitbox safeguards, and the 3.0-block passage boundary.
+  Exact-head validation uses PR #8's `build` workflow. CI is compile/unit-test evidence only; in-game and GameTest
+  validation remain separate.
 - [x] **F1** Forward air control: `FollowModule.applyAirControl` uses `zza = 1.0F`; no reverse-throttle
-  air-control path remains. The separate stuck `recover` backward input is intentionally unchanged. Higher next
-  nodes jump independently of collision, and the step pre-jump range is `horizontalDistance <= 1.25`; general
-  jumping no longer uses `horizontalCollision`.
-- [x] **F2** Sprint requires an active route, target horizontal distance `>4.5`, `onGround()`, not in water,
-  no horizontal collision, and `abs(nextY-selfY) <= 0.1`; `<=4.5` disables sprint.
-- [x] **F3** Water steering uses `targetPos.subtract(selfPos)` for horizontal target distance `<4.5` or active
-  `waterExit`; `waterExit` is passed into `waterTurnDirection`. Forward `zza = 1.0F` and `shouldSurface` remain.
+  air-control path remains. The separate stuck `recover` backward input is unchanged except for the A4 drop/stair
+  forward-recovery exception. B1 now owns target-aware jump decisions; the legacy flat pre-jump rule applies only
+  outside the near-player policy, and clearance-checked collision steps remain supported.
+- [x] **F2** The base sprint policy requires an active route, `onGround()`, not in water, no horizontal collision,
+  and `abs(nextY-selfY) <= 0.1`. B1 replaces the fixed route threshold with `followDistance + 2.5`: near-player
+  movement disables sprint, while farther routes can sprint; either of the next two nodes with `>0.1` height
+  difference also disables sprint.
+- [x] **F3** Valid `waterExit` uses direct `targetPos.subtract(selfPos)` steering; the near-shore water-target
+  fallback uses it below horizontal distance `4.5`. Forward `zza = 1.0F` and `shouldSurface` remain. The no-exit
+  shore route and distant empty-route fallback are handled by `FollowWaterController` as described in F12/F18.
 - [x] **F4** F9 single cycle is `HIDDEN -> DEBUG focused -> CONSOLE focused -> HIDDEN unfocused`. A double F9 within
   `400 ms` toggles focus on the initial non-hidden overlay while retaining its live HUD; another double refocuses it.
   A double starting at `HIDDEN` opens Debug without a special console mode.
 - [x] **F5** `DebugWorldRenderer` uses `ROUTE_WIDTH = 7.0F`, bright magenta/cyan routes, a bright box at every route
   `BlockPos.getCenter()`, a bright yellow active-goal frame, and a thin companion-eye-to-target-player line.
-- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, and `DebugOverlayStateTest` cover the revised pure
+- [x] **F6** `FollowSteering` inspects `nodeIndex..min(route.size()-1, nodeIndex+3)`, considers only nodes within
+  `0.1` of `selfY` with a collision-clear direct line, and selects the farthest clear node's `getBottomCenter()`
+  as the steering target. `nodeIndex` advancement remains tied to the active/next route node.
+- [x] **F7** The shortest wrapped requested-yaw/current-yaw difference `>25°` disables sprint and damps `vx` and
+  `vz` by `0.65` for that tick; vertical velocity and backward recovery remain unchanged outside the A4
+  drop/stair forward-recovery exception.
+- [x] **F8** `HazardEvaluator.isNearDropEdge(CompanionPlayer)` checks forward/left/right support columns one block
+  away for drops `>2` blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are suppressed near the
+  edge; the stateless guard restores normal flow after the edge.
+- [x] **F9** On land, `followrange` gates route/input cancellation while the target is outside the configured range
+  and resumes through `VanillaPathfinder.update` on re-entry; the F18 water exception is explicit. Proximity uses
+  `enterDistance = max(1.2, board.followDistance)` and `exitDistance = enterDistance + 0.7`.
+- [x] **F10** `FollowRotation.faceTargetSoft` accepts `dy` and `horizontal`, tracks pitch with
+  `CLOSE_RANGE_PITCH_STEP = 18.0F`, and clamps soft pitch to `±45°`; `FollowModule` supplies the target delta.
+- [x] **F11** `HazardEvaluator.isDownhillSlope(self, next)` detects a lower next node or a `>1.5`-block descent in
+  the next two support columns. `FollowModule` forces `jump = false` and `sprint = false` on downhill routes only.
+- [x] **F12** `WATER_EXIT_MAX_HEIGHT = 0.65`. `FollowWaterController` owns swim-enabled water route snapshots and
+  follows them when no valid exit exists instead of driving into an unclimbable shore; valid exits use `shouldSurface`.
+  Water-target direct swimming remains as a fallback when the route is unavailable.
+- [x] **F13** `FollowTraversal.hasLowCeiling` checks collision at `pos.above(2)`. A low-ceiling current/next node
+  disables jump and sprint and replaces look-ahead/separation steering with the exact next-node `x + 0.5, z + 0.5`
+  center direction; this guard takes precedence over the other jump/sprint policies.
+- [x] **F14** `FollowDoorController` handles closed hand-openable wooden doors, trapdoors and fence gates
+  (iron doors/trapdoors excluded). B3 limits route opening to the current/next-two-node passage window at
+  1.0–2.2 blocks; it faces the block, calls `swing(MAIN_HAND, true)`, and uses vanilla `state.useWithoutItem`
+  with a horizontal-faced `BlockHitResult`. Upper door halves resolve to the lower half, and tracked blocks are
+  closed only after the B3 hitbox/distance safeguards pass.
+- [x] **F19** `FollowLadderController` publishes approach/climb debug frames through the loader-neutral debug
+  event path. `FollowLadderSearch` ignores a failed ladder for exactly 60 ticks after a 30-tick timeout or missing
+  platform, preserves that cooldown across resets, and can select a nearby second climbable base before platform
+  exit. Consecutive ladders no longer reuse the failed column as the same ladder.
+- [x] **F15** Stair/slab support disables sprint. `FollowTraversal.stairJumpAllowed` permits jumping only when
+  `nextY > selfY + 0.1`; flat and descending stair/slab routes do not jump and retain center/slow traversal.
+- [x] **F16** `FollowRotation` keeps body yaw on the path through `setYRot`/`yBodyRot`, while head yaw and pitch
+  softly track the target player's eye position. Head yaw uses an 18-degree step and a ±55° body-relative neck limit;
+  air control keeps the locked body yaw and forward input while applying the same head tracking. Normal route/air
+  head pitch keeps the previous ±90° limit with an 18-degree soft step; close-range pitch retains ±45°.
+- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(followRange + 8)`, and
+  `findPath(..., followRange * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and `48.0F`.
+- [x] **F18** In water, a target beyond `board.followDistance` bypasses the normal range cancellation and empty-route
+  fallback points toward the target. Forced forward input keeps `zza = 1.0F` and preserves `shouldSurface` until land;
+  invalid targets, knockback, and other safety cancellations still retain priority.
+- [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, `FollowWaterControllerTest`,
+  `HazardEvaluatorTest`, `VanillaPathfinderTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,
   `4d6ae2d`/`52315175257`, `4c14bb5`/`52315936809`, `eacdee0`/`52316217717`, `56eb525`/`52316557320`,
   `e9e0712`/`52316738686`, `3684e10`/`52317021891`, `5da5fc1`/`52317188475`, and
-  `c693eb3`/`52317876273`.
-- [ ] In-game movement, water exit, F9 focus, and 3D rendering validation remains separate. CI is not GameTest,
-  dedicated-server runtime, or user in-game approval.
+  `c693eb3`/`52317876273`. Follow look-ahead/edge-safety exact-head runs also passed for `54ac225`/`52326971936`,
+  `792dcda`/`52327212985`, `80d4052`/`52327467899`, `30049d8`/`52327937272`, and `0fad963`/`52328102577`.
+  `HazardEvaluatorTest` and the new look-ahead/brake cases cover the pure policy boundaries. Follow range/pitch/
+  terrain/water exact-head runs also passed for `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
+  `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
+  `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
+  `0ac6ee5`/`52340155684`, `b3dac47`/`52340447131`, `48d703d`/`52340632467`, `01dd098`/`52340956658`,
+  and `5d33619`/`52341094983`.
+  The final downhill check compares each forward column with the current ground; no separate drop threshold
+  between adjacent forward columns is introduced. Realism/safety/door/path/water exact-head runs also passed for
+  `2f26445`/`52349167704`, `d27b8d2`/`52349415595`, `60af442`/`52349657697`, `2d537de`/`52349836478`,
+  `9b712b1`/`52350080790`, `a87bf99`/`52350305828`, `5e6de03`/`52350548553`, `a038bcc`/`52350798866`,
+  `6b2468f`/`52351022750`, `fd69766`/`52351314232`, `21cc100`/`52352023224`, and `4e71653`/`52352704099`.
+- [ ] In-game movement, configured range/distance, ceiling/stair centering, door/trapdoor interaction, body/head
+  tracking, long-range stair routes, continuous water exit, sharp-turn braking, soft pitch, cliff-edge/downhill
+  recovery, F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime,
+  or user in-game approval.
 
 > **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current

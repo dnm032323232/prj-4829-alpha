@@ -1,7 +1,185 @@
 # CHANGELOG
 
+## Unreleased airborne, ladder and route safety corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` for airborne, non-water targets: scan at
+  most 32 blocks downward for the first collidable support and route to its top. Routing and ladder high-target
+  checks use the resolved goal.
+- Added focused unit coverage for ground projection, ladder timeout/reset/descent and safe-ground selection,
+  passed-node advancement, all three hand-openable block types, closed-block fallback, rear barrier clearance,
+  thin-route drop/malus boundaries, and the 3.0-block jump prohibition.
+
+### Düzeltilenler (Fixed)
+- Ladder approach, climb and exit now cancel after 30 ticks without progress, or when no platform can be found,
+  then return control to normal `VanillaPathfinder` routing. Closed wooden trapdoors above the ladder are opened
+  before platform exit. Approach/climb debug frames are published again, failed ladders are ignored for 60 ticks,
+  and a nearby second climbable base can be selected to prevent consecutive-ladder locking. Valid platforms retain
+  priority, while distinct attached ladders can be entered directly without reattaching to the previous column.
+- Passed-node advancement requires a following node, a negative `toCurrent · toNext` dot product and full distance
+  `<1.8`. Sprint is suppressed when either of the next two nodes differs in height by more than `0.1`.
+- Stair/drop recovery steers to the next node center with jumping enabled; after 10 stationary recovery ticks it
+  advances an available node or clears the route.
+- Normal one-block front obstacles no longer suppress jumping as false narrow passages. Near-player movement now
+  disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
+  routes use automatic sprint-jump. Rising-node look-ahead checks both following nodes (`nodeIndex+1..nodeIndex+2`).
+  Rising steps under a two-block ceiling now check the target step's `above()` and `above(2)` clearance instead of
+  suppressing the jump because of the origin ceiling. Rising look-ahead also validates the current segment and the
+  candidate target before requesting a jump.
+- Ladder ascent/exit now opens closed wooden trapdoors at `ladderPos.above()`, `above(2)` and `above(3)` before head
+  contact; platform exit opens the front trapdoor and writes forward/jump inputs. Unreachable lower targets use the
+  nearest climbable within `followRange`, approach its center and descend under control. If no platform or second
+  ladder exists, the failed ladder is blacklisted for 60 ticks and the same column is descended to safe ground.
+- Door, fence-gate and trapdoor interactions now verify the rear passage before opening or closing: rear feet/head
+  positions for doors/gates and `above()` for trapdoors. Barrier-backed passages are not interacted with.
+- Thin routes with side ground drops/gaps greater than `1.5` blocks remain traversable but receive an idempotent
+  `3.0F` transition-cost malus, preferring wider safe routes without blocking the only passage.
+- Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction only on the current/next-two
+  route passage window. They open at 1.0–2.2 blocks before entry with a main-hand swing and horizontal-faced
+  `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing prefers the shortest passable route,
+  with an open-only empty-route fallback and collision-free space above trapdoors. Iron doors/trapdoors and
+  obstructed trapdoors remain blocked even when open. Interactions are scoped to the active route segment;
+  controller-opened blocks must be entered before they can close, and closing waits for the inflated hitbox to be
+  fully clear and the center to be at least 1.2 blocks away. The 3.0-block passage guard suppresses jump/sprint and
+  centers movement on the relevant block or route entry.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Existing shoreline/water/NaN handling, narrow
+  passage behavior, recovery, ladder behavior and A1 debug behavior are preserved.
+
+### Doğrulama (Verification)
+- Exact-head validation is provided by PR #8's `build` workflow. CI is compile/unit-test evidence only; GameTest,
+  dedicated-server runtime and in-game validation remain separate.
+
+## v0.2.1 A-package navigation safety (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added client-tick stale debug-visual removal for missing companion players and empty routes.
+- Added open-route-first door pathfinding with an empty-route fallback for closed wooden doors and trapdoors;
+  iron doors and trapdoors remain excluded. Added explicit trapdoor evaluation and reused the vanilla door
+  interaction controller.
+- Added narrow doorway/2×1 center steering with jump, sprint and look-ahead suppression, plus shoreline/turn
+  guarding for water or drops greater than one block with `0.35` node advancement.
+- Added `FollowLadderController` for nearest climbable-base intermediate routing, centered forward/jump climbing,
+  wooden-trapdoor platform exit and immediate post-platform route restart.
+
+### Düzeltilenler (Fixed)
+- Recovery near a drop edge or stair/slab now resets the route and aligns forward to the next node center instead
+  of requesting backward input. Backward stuck recovery remains unchanged in other situations.
+- Preserved the existing OR jump rule, strict `>4.5` sprint threshold, F9 flow, renderer width `7.0F`, forward
+  air control, dynamic proximity hysteresis, water-exit height and close-range pitch limits.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The pathfinder uses verified `Path.canReach()`,
+  `PathfindingContext.getBlockState`, trapdoor and ladder APIs. Client rendering remains isolated in `client/`;
+  Java classes remain at or below 250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head code Actions run `52372246379` for `cf00e0a65dbe46662b70be0b90e1a98108070766` passed `build` and
+  unit tests, including focused fallback, trapdoor/iron, shoreline/recovery and ladder-height policy tests.
+- CI is compile/unit-test evidence only. GameTest, dedicated-server runtime and in-game validation remain separate.
+
+## v0.2.0 realism, safety and door corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added low-ceiling detection at `pos.above(2)` with exact next-node center alignment and unconditional jump/sprint
+  suppression in 2×1 entrances. Stair/slab routes now disable sprint, allow jump only for an ascending node, and use
+  careful center traversal on flat and descending steps.
+- Added `FollowDoorController` for closed non-iron doors and trapdoors. It turns the head, broadcasts the main-hand
+  swing with `swing(InteractionHand.MAIN_HAND, true)`, and calls vanilla `BlockState.useWithoutItem` with a
+  `BlockHitResult`, preserving the vanilla interaction sound/animation path instead of silently toggling state.
+- Added body/path yaw separation from soft head yaw/pitch tracking of the target player's eyes, with an 18-degree
+  head step and a ±55° body-relative neck limit.
+- Extended `VanillaPathfinder` to `4000` visited nodes, `regionRadius = ceil(followRange + 8)`, and
+  `followRange * 1.5F` path distance for long and multi-floor routes.
+- Added continuous distant-target swimming when the water route is empty or has one node, retaining `zza = 1.0F`
+  and the vanilla `shouldSurface` decision until land.
+
+### Düzeltilenler (Fixed)
+- Prevented jump/sprint requests into low ceilings and unsafe stair/slab edges, and stopped companions from remaining
+  stuck at a shore merely because their temporary water route was empty.
+- Closed wooden doors and trapdoors now use the same server-side interaction path as a player right-click; iron doors
+  and trapdoors remain excluded. Existing OR jump behavior, strict `>4.5` sprint threshold, F9 flow, renderer width
+  `7.0F`, forward air control, sharp-turn braking, cliff-edge guarding, and separate backward stuck recovery remain.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The door interaction uses the verified
+  `BlockState.useWithoutItem`, `BlockHitResult`, and `LivingEntity.swing` signatures; pathfinding retains the verified
+  `PathFinder.findPath` signature. Rendering/screens remain isolated in `client/`; Java classes remain at or below
+  250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for `2f26445`/`52349167704`, `d27b8d2`/`52349415595`,
+  `60af442`/`52349657697`, `2d537de`/`52349836478`, `9b712b1`/`52350080790`, `a87bf99`/`52350305828`,
+  `5e6de03`/`52350548553`, `a038bcc`/`52350798866`, `6b2468f`/`52351022750`, `fd69766`/`52351314232`,
+  `21cc100`/`52352023224` (including air-control head tracking), and `4e71653`/`52352704099` (normal head-pitch
+  range preservation). Documentation heads are verified separately. CI does not establish GameTest, dedicated-server runtime, or in-game
+  approval; those validations remain separate.
+
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
 > executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
+
+## v0.2.0 follow range, pitch, terrain and water corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added configured follow-distance hysteresis: `enterDistance = max(1.2, board.followDistance)` and
+  `exitDistance = enterDistance + 0.7`. The follow-range gate stops and waits outside the configured range and
+  resumes through `VanillaPathfinder.update` on re-entry; the pathfinding budget is now `2500` visited nodes.
+- Added close-range soft pitch tracking to `FollowRotation.faceTargetSoft`, with an `18.0F` step and a `±45°` clamp.
+- Added `HazardEvaluator.isDownhillSlope(self, next)` for lower next nodes and steep descent in the next two support
+  columns. Downhill routes suppress both jump and sprint; flat and uphill routes retain their normal policy.
+- Added `FollowWaterController` and a swim-enabled `VanillaPathfinder(true)` route for unclimbable shore fallback.
+  `WATER_EXIT_MAX_HEIGHT` is now `0.65`; valid exits still use `shouldSurface`.
+
+### Düzeltilenler (Fixed)
+- Companions no longer steer directly into an unclimbable one-block shore when no valid water exit exists. Water
+  route snapshots are retained instead of being reset every tick, and water-target direct swimming remains as a
+  fallback only when the route is unavailable.
+- Existing OR jump behavior, the strict `>4.5` sprint threshold, F9 flow, renderer width `7.0F`, forward air control,
+  sharp-turn braking, cliff-edge guarding, and the separate backward stuck-recovery input are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. The water-only pathfinder uses the verified
+  `WalkNodeEvaluator.setCanFloat(boolean)` API; the default constructor retains land pathfinding behavior.
+- Rendering/screens remain isolated in `client/`; Java classes remain at or below 250 lines and `CompanionPlayer`
+  remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for `06bb78e`/`52337500656`, `bae04bd`/`52337749813`,
+  `3c36dca`/`52337985258`, `410706c`/`52338229022`, `d817091`/`52338418206`, `fd9d3ae`/`52338658541`,
+  `4680c49`/`52338903174`, `3bfb996`/`52339290870`, `74769e5`/`52339579643`, `8086185`/`52339762266`,
+  and `0ac6ee5`/`52340155684`. Documentation heads are verified separately.
+- CI does not establish GameTest, dedicated-server runtime, or in-game approval; those validations remain separate.
+
+## Unreleased follow steering and cliff-edge safety (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowSteering` look-ahead target selection across the `nodeIndex..nodeIndex+3` window. Nodes must be
+  within `0.1` of the companion's Y and have a collision-clear direct line; the farthest clear node's
+  `getBottomCenter()` is used for steering while `nodeIndex` progression remains tied to the next route node.
+- Added shortest-wrapped-angle sharp-turn detection. A difference `>25°` disables sprint and multiplies horizontal
+  velocity by `0.65` for that tick without changing vertical velocity.
+- Added `HazardEvaluator.isNearDropEdge(CompanionPlayer)`, checking forward and left/right support columns one block
+  away for ground drops greater than two blocks. On a flat route (`nextY <= selfY + 0.1`), jump and sprint are
+  suppressed near the edge; the stateless check restores normal flow after the edge.
+- Added unit coverage for look-ahead selection, the strict `>25°` brake boundary and damping, and the `>2`-block
+  edge threshold/unknown-support policy.
+
+### Düzeltilenler (Fixed)
+- Follow steering can now use a clear same-plane node farther ahead without losing next-node progression. Sharp
+  turns no longer sprint, and flat-route cliff edges no longer request jump or sprint while the guard is active.
+- Existing OR jump behavior, the strict `>4.5` sprint threshold, direct water steering conditions, F9 flow,
+  renderer width `7.0F`, forward air control, and the separate backward stuck-recovery input are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Rendering/screens remain isolated in `client/`;
+  Java classes remain at or below 250 lines and `CompanionPlayer` remains at or below 150 lines.
+
+### Doğrulama (Verification)
+- Exact-head Actions build/test runs passed for implementation/test heads `54ac225`/`52326971936`,
+  `792dcda`/`52327212985`, `80d4052`/`52327467899`, `30049d8`/`52327937272`, and `0fad963`/`52328102577`.
+  Documentation heads are verified separately; CI does not establish GameTest, dedicated-server runtime, or
+  in-game approval.
 
 ## v0.2.0 navigation/debug corrections (MC 1.21.1) - 2026-12-27
 
