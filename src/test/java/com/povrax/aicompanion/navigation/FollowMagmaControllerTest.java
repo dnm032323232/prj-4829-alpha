@@ -65,6 +65,15 @@ public class FollowMagmaControllerTest {
     }
 
     @Test
+    public void magmaSeatingDampsHorizontalVelocityAndKeepsDownwardMotion() {
+        Vec3 seated = FollowMagmaController.seatingVelocity(new Vec3(2.0, 1.0, -4.0));
+        assertEquals(0.4, seated.x, 0.000001);
+        assertEquals(-0.08, seated.y, 0.000001);
+        assertEquals(-0.8, seated.z, 0.000001);
+        assertEquals(-0.2, FollowMagmaController.seatingVelocity(new Vec3(0.0, -0.2, 0.0)).y, 0.000001);
+    }
+
+    @Test
     public void magmaDestinationUsesStandingPoseAndShift() {
         FollowMagmaController.MagmaInput input = FollowMagmaController.inputAtDestination();
         assertEquals(Pose.STANDING, input.pose());

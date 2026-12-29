@@ -79,6 +79,14 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void targetLookUsesEyeDeltaForSurfaceAndMagmaTracking() {
+        Vec3 look = FollowRotation.targetLook(new Vec3(0.0, 64.0, 0.0), new Vec3(2.0, 66.0, 0.0));
+        assertEquals(2.0, look.x, 0.000001);
+        assertEquals(2.0, look.y, 0.000001);
+        assertEquals(-18.0F, FollowRotation.softPitch(0.0F, look.y, look.horizontalDistance()), 0.001F);
+    }
+
+    @Test
     public void normalHeadPitchKeepsSoftStepAndNinetyDegreeLimit() {
         assertEquals(-18.0F, FollowRotation.headPitch(0.0F, 2.0, 1.0), 0.001F);
         assertEquals(-90.0F, FollowRotation.headPitch(-80.0F, 10.0, 0.0), 0.001F);

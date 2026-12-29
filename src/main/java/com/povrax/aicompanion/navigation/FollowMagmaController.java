@@ -49,6 +49,7 @@ final class FollowMagmaController {
         }
         magmaPos = selected;
         move(self, selected.above(), board);
+        FollowRotation.faceTargetSoft(self, target);
         return true;
     }
 
@@ -149,11 +150,15 @@ final class FollowMagmaController {
         board.aiStandingUnderwater = true;
         board.aiTunnelSwimming = false;
         FollowModule.clearInputs(self);
-        self.setDeltaMovement(Vec3.ZERO);
+        self.setDeltaMovement(seatingVelocity(self.getDeltaMovement()));
         self.setSwimming(false);
         MagmaInput input = inputAtDestination();
         self.setPose(input.pose());
         self.setShiftKeyDown(input.shift());
+    }
+
+    static Vec3 seatingVelocity(Vec3 velocity) {
+        return new Vec3(velocity.x * 0.2, Math.min(velocity.y, -0.08), velocity.z * 0.2);
     }
 
     void reset(CompanionPlayer self) {
