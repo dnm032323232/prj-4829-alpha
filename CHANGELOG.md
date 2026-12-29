@@ -6,8 +6,9 @@
 - Added `VanillaPathfinder.resolveGroundGoal(ServerLevel, ServerPlayer)` for airborne, non-water targets: scan at
   most 32 blocks downward for the first collidable support and route to its top. Routing and ladder high-target
   checks use the resolved goal.
-- Added focused unit coverage for ground projection, ladder timeout/reset, passed-node advancement, all three
-  hand-openable block types, closed-block fallback, and the 3.0-block jump prohibition.
+- Added focused unit coverage for ground projection, ladder timeout/reset/descent and safe-ground selection,
+  passed-node advancement, all three hand-openable block types, closed-block fallback, rear barrier clearance,
+  thin-route drop/malus boundaries, and the 3.0-block jump prohibition.
 
 ### Düzeltilenler (Fixed)
 - Ladder approach, climb and exit now cancel after 30 ticks without progress, or when no platform can be found,
@@ -24,6 +25,14 @@
   routes use automatic sprint-jump. Rising-node look-ahead checks both following nodes (`nodeIndex+1..nodeIndex+2`).
   Rising steps under a two-block ceiling now check the target step's `above()` and `above(2)` clearance instead of
   suppressing the jump because of the origin ceiling.
+- Ladder ascent/exit now opens closed wooden trapdoors at `ladderPos.above()`, `above(2)` and `above(3)` before head
+  contact; platform exit opens the front trapdoor and writes forward/jump inputs. Unreachable lower targets use the
+  nearest climbable within `followRange`, approach its center and descend under control. If no platform or second
+  ladder exists, the failed ladder is blacklisted for 60 ticks and the same column is descended to safe ground.
+- Door, fence-gate and trapdoor interactions now verify the rear passage before opening or closing: rear feet/head
+  positions for doors/gates and `above()` for trapdoors. Barrier-backed passages are not interacted with.
+- Thin routes with side ground drops/gaps greater than `1.5` blocks remain traversable but receive an idempotent
+  `3.0F` transition-cost malus, preferring wider safe routes without blocking the only passage.
 - Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction only on the current/next-two
   route passage window. They open at 1.0–2.2 blocks before entry with a main-hand swing and horizontal-faced
   `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing prefers the shortest passable route,
