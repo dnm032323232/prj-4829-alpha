@@ -16,7 +16,7 @@ public final class CompanionSwimmingPose {
             return true;
         }
         if (self.isPassenger() || self.getAbilities().flying) return false;
-        if (shouldRetainCrouching(self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
+        if (shouldRetainCrouching(inWater(self), self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
         if (self.getBlackboard().aiTunnelSwimming) {
             self.setSwimming(true);
             self.setPose(Pose.SWIMMING);
@@ -57,7 +57,7 @@ public final class CompanionSwimmingPose {
     }
 
     public static boolean shouldRetainSwimming(CompanionPlayer self) {
-        if (shouldRetainCrouching(self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return false;
+        if (shouldRetainCrouching(inWater(self), self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return false;
         return !self.isPassenger() && !self.getAbilities().flying && !self.onClimbable()
                 && (shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self))
                 || shouldRetainSwimmingInLowCeiling(self));
@@ -65,8 +65,8 @@ public final class CompanionSwimmingPose {
 
     private static boolean shouldRetainSwimmingInLowCeiling(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
-        boolean waterContext = self.isInWater() || self.isEyeInFluid(FluidTags.WATER)
-                || board.aiSwimming || board.aiStandingUnderwater || self.hasPose(Pose.SWIMMING);
+        boolean waterContext = inWater(self)
+                && (board.aiSwimming || board.aiStandingUnderwater || self.hasPose(Pose.SWIMMING));
         BlockPos feet = self.blockPosition();
         return shouldRetainSwimmingInLowCeiling(waterContext, clear(self, feet.above()),
                 clear(self, feet.above(2)));
@@ -77,8 +77,8 @@ public final class CompanionSwimmingPose {
         return waterContext && (!clearAbove || !clearAboveTwo);
     }
 
-    static boolean shouldRetainCrouching(boolean shiftKeyDown, boolean crouching) {
-        return shiftKeyDown && crouching;
+    static boolean shouldRetainCrouching(boolean inWater, boolean shiftKeyDown, boolean crouching) {
+        return inWater && shiftKeyDown && crouching;
     }
 
     public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove) {
@@ -91,6 +91,10 @@ public final class CompanionSwimmingPose {
 
     public static Pose poseAfterWaterEnds(boolean retainSwimming) {
         return retainSwimming ? Pose.SWIMMING : Pose.STANDING;
+    }
+
+    private static boolean inWater(CompanionPlayer self) {
+        return self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
     }
 
     private static boolean clearAbove(CompanionPlayer self) {

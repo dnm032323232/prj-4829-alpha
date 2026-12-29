@@ -15,13 +15,13 @@
   `20`-tick lock. These values supersede the earlier `0.35`, `0.8`, `4.2`/`4.8` and `10`-tick descriptions below.
 - Magma approach and destination retain Shift and `Pose.CROUCHING`; `FollowMagmaController.move` no longer releases
   Shift. `FollowWaterController.tick` also protects magma underfoot or approach within `0.4` blocks above it even
-  when the magma controller is inactive, and the swimming-pose guard preserves crouching.
+  when the magma controller is inactive, and the swimming-pose guard preserves crouching in water.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within
   250 lines and `CompanionPlayer` within 150 (`FollowModule=249`, `FollowWaterController=248`,
   `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,
-  `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=104`, `CompanionPlayer=147`).
+  `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=108`, `CompanionPlayer=147`).
 
 ### Doğrulama (Verification)
 - Focused unit tests and all three documentation updates are included. Code head `c9b1b14` passed CI run

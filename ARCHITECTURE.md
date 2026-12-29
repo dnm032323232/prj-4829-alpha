@@ -17,11 +17,11 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `FollowMagmaProtection` holds Shift and `Pose.CROUCHING` during the `1.5`-block magma approach and at the
 > destination; `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Independently of that controller,
 > `FollowWaterController.tick` applies the fallback after every return path for magma underfoot or approach within
-> `0.4` blocks above it. `CompanionSwimmingPose` preserves the requested crouching pose during vanilla swimming updates.
+> `0.4` blocks above it. `CompanionSwimmingPose` preserves the requested crouching pose in water during vanilla swimming updates.
 > Focused tests cover these thresholds, low-ceiling rejection, 3D escape/sprint input, hysteresis/lock and magma
 > approach/underfoot protection. Current line counts are `FollowModule=249`, `FollowWaterController=248`,
 > `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,
-> `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=104`, and `CompanionPlayer=147`;
+> `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=108`, and `CompanionPlayer=147`;
 > all classes remain within 250 lines, `CompanionPlayer` within 150, and `client/` isolation is unchanged.
 > Earlier N/W/S/M threshold and pose descriptions below are historical where they conflict. Code head `c9b1b14`
 > passed CI run `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head
