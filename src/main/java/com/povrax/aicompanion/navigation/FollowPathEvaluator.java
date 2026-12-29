@@ -48,6 +48,11 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return FollowWaterGraph.addNeighbors(this, neighbors, count, node);
     }
 
+    @Override
+    public boolean isFloatAllowed() {
+        return canFloat();
+    }
+
     public boolean waterAt(BlockPos pos) {
         return currentContext.level().getFluidState(pos).is(FluidTags.WATER);
     }

@@ -9,7 +9,7 @@ import java.util.function.Predicate;
 /** Adds clearance-checked vertical edges only between water nodes in the swim-enabled graph. */
 final class FollowWaterGraph {
     interface Access {
-        boolean canFloat();
+        boolean isFloatAllowed();
         boolean waterAt(BlockPos pos);
         boolean clearAt(BlockPos pos);
         Node nodeAt(BlockPos pos);
@@ -25,7 +25,7 @@ final class FollowWaterGraph {
     }
 
     static int addNeighbors(Node[] neighbors, int count, Node current, Access access) {
-        if (!access.canFloat()) {
+        if (!access.isFloatAllowed()) {
             return count;
         }
         BlockPos from = current.asBlockPos();
