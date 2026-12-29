@@ -90,6 +90,7 @@ final class FollowDoorController {
             }
             boolean door = state.getBlock() instanceof DoorBlock;
             if (!openedBlocks.get(pos) || !canCloseFrom(self.position(), self.getBoundingBox(), pos, door)
+                    || !FollowBarrierClearance.hasRearClearance(self, level, pos)
                     || isRepeatedInteraction(pos, false, tick)) continue;
             interact(self, pos);
             markInteraction(pos, false, tick);
@@ -114,7 +115,7 @@ final class FollowDoorController {
         BlockPos[] candidates = {next, front};
         for (BlockPos candidate : candidates) {
             BlockPos pos = interactionPosition(level, candidate);
-            if (pos != null && canInteract(self, level, pos)) return pos;
+            if (pos != null && canInteract(self, level, pos, direction)) return pos;
         }
         return null;
     }
@@ -131,7 +132,8 @@ final class FollowDoorController {
             BlockPos[] candidates = {node, front};
             for (BlockPos candidate : candidates) {
                 BlockPos pos = interactionPosition(level, candidate);
-                if (pos != null && canRouteInteract(self, level, pos)) return pos;
+                Vec3 direction = node.getBottomCenter().subtract(previous.getBottomCenter());
+                if (pos != null && canRouteInteract(self, level, pos, direction)) return pos;
             }
         }
         return null;
@@ -147,16 +149,18 @@ final class FollowDoorController {
         return candidate;
     }
 
-    private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos) {
+    private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
         return level.isLoaded(pos) && withinRange(self.position(), pos, INTERACTION_DISTANCE)
-                && isClosedOpenable(level.getBlockState(pos));
+                && isClosedOpenable(level.getBlockState(pos))
+                && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
     }
 
-    private static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos) {
+    private static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
         if (!level.isLoaded(pos)) return false;
         BlockState state = level.getBlockState(pos);
         return isClosedOpenable(state) && canInteractFrom(self.position(), self.getBoundingBox(), pos,
-                state.getBlock() instanceof DoorBlock);
+                state.getBlock() instanceof DoorBlock)
+                && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
     }
 
     static boolean isClosedOpenable(BlockState state) {
@@ -181,16 +185,12 @@ final class FollowDoorController {
         double distance = playerPos.distanceToSqr(pos.getCenter());
         return distance >= OPEN_MIN_DISTANCE * OPEN_MIN_DISTANCE
                 && distance <= INTERACTION_DISTANCE * INTERACTION_DISTANCE
-                && !playerBox.intersects(blockBox(pos, door));
+                && !playerBox.intersects(FollowBarrierClearance.blockBox(pos, door));
     }
 
     static boolean canCloseFrom(Vec3 playerPos, AABB playerBox, BlockPos pos, boolean door) {
         return playerPos.distanceToSqr(pos.getCenter()) >= CLOSE_DISTANCE * CLOSE_DISTANCE
-                && !playerBox.inflate(HITBOX_MARGIN).intersects(blockBox(pos, door));
-    }
-
-    private static AABB blockBox(BlockPos pos, boolean door) {
-        return door ? new AABB(pos).expandTowards(0.0, 1.0, 0.0) : new AABB(pos);
+                && !playerBox.inflate(HITBOX_MARGIN).intersects(FollowBarrierClearance.blockBox(pos, door));
     }
 
     static boolean withinRange(Vec3 playerPos, BlockPos pos, double range) {
@@ -199,10 +199,7 @@ final class FollowDoorController {
 
     /** The hit face points from the block toward the player and is always horizontal. */
     static Direction horizontalFace(Vec3 center, Vec3 playerPos) {
-        double dx = playerPos.x - center.x;
-        double dz = playerPos.z - center.z;
-        if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0.0 ? Direction.EAST : Direction.WEST;
-        return dz >= 0.0 ? Direction.SOUTH : Direction.NORTH;
+        return FollowBarrierClearance.horizontalFace(center, playerPos);
     }
 
     static BlockPos front(BlockPos self, BlockPos next, Vec3 direction) {
