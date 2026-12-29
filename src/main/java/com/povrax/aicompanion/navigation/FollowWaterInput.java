@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,67 @@ final class FollowWaterInput {
         waterInput(self, direction, waterExit, true, false);
         applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
         applySurfaceBobbing(self);
+    }
+
+    /** Applies the selected surface pose without letting a route reset clear its lock. */
+    static void updateSurfacePose(CompanionPlayer self, double horizontalDistance) {
+        CompanionBlackboard board = self.getBlackboard();
+        if (!board.aiSurfacePoseInitialized) {
+            board.aiSurfaceSwimming = self.hasPose(Pose.SWIMMING);
+            board.aiSurfacePoseInitialized = true;
+        }
+        boolean locked = board.aiSurfacePoseLockTicks > 0;
+        boolean next = locked ? board.aiSurfaceSwimming : nextSurfaceSwim(board.aiSurfaceSwimming, horizontalDistance);
+        boolean changed = !locked && next != board.aiSurfaceSwimming;
+        board.aiSurfacePoseLockTicks = nextPoseLock(board.aiSurfacePoseLockTicks, changed);
+        if (changed) board.aiSurfaceSwimming = next;
+        applySurfacePose(self, board.aiSurfaceSwimming);
+    }
+
+    static boolean nextSurfaceSwim(boolean swimming, double horizontalDistance) {
+        if (!Double.isFinite(horizontalDistance)) return swimming;
+        return swimming ? horizontalDistance > FollowWaterController.SURFACE_STAND_DISTANCE
+                : horizontalDistance > FollowWaterController.SURFACE_SWIM_DISTANCE;
+    }
+
+    static int nextPoseLock(int lockTicks, boolean poseChanged) {
+        if (lockTicks > 0) return lockTicks - 1;
+        return poseChanged ? FollowWaterController.SURFACE_POSE_LOCK_TICKS : 0;
+    }
+
+    static boolean surfaceSwimRequested(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        return board.aiSurfacePoseInitialized ? board.aiSurfaceSwimming : self.hasPose(Pose.SWIMMING);
+    }
+
+    static void resetSurfacePose(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        board.aiSurfaceSwimming = false;
+        board.aiSurfacePoseLockTicks = 0;
+        board.aiSurfacePoseInitialized = false;
+    }
+
+    private static void applySurfacePose(CompanionPlayer self, boolean swimming) {
+        if (swimming) FollowWaterController.setSwimmingState(self, true);
+        else FollowWaterController.resetSwimming(self);
+    }
+
+    static void surfaceSwimInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean sprint) {
+        boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
+        if (moving) {
+            FollowModule.face(self, direction);
+            if (!waterExit) self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
+            FollowModule.walk(self, false, sprint);
+        } else {
+            FollowModule.clearInputs(self);
+        }
+        double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
+        Vec3 velocity = self.getDeltaMovement();
+        double vertical = FollowWaterController.surfaceVerticalSpeed(self.getEyeY(), waterSurface, velocity.y);
+        self.setDeltaMovement(new Vec3(velocity.x, vertical, velocity.z));
+        self.setJumping(false);
+        FollowWaterController.setSwimmingState(self, true);
+        self.setSprinting(allowSprint(self, sprint));
     }
 
     static boolean shouldSurfaceJump(CompanionPlayer self) {

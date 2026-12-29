@@ -32,4 +32,16 @@ public class FollowWaterInputTest {
         assertTrue(tunnel.jumping());
         assertEquals(1.0F, tunnel.forward(), 0.0F);
     }
+
+    @Test
+    public void surfacePoseLockLastsTenTicksAndHysteresisKeepsMiddleBand() {
+        assertEquals(10, FollowWaterInput.nextPoseLock(0, true));
+        assertEquals(9, FollowWaterInput.nextPoseLock(10, false));
+        assertEquals(0, FollowWaterInput.nextPoseLock(1, false));
+        assertEquals(0, FollowWaterInput.nextPoseLock(0, false));
+        assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.5));
+        assertFalse(FollowWaterInput.nextSurfaceSwim(false, 4.5));
+        assertTrue(FollowWaterInput.nextSurfaceSwim(true, Double.NaN));
+        assertFalse(FollowWaterInput.nextSurfaceSwim(false, Double.NaN));
+    }
 }

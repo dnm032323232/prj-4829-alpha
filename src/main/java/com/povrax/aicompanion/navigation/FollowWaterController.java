@@ -20,9 +20,12 @@ final class FollowWaterController {
     static final double SURFACE_NUDGE_SPEED = 0.06;
     static final double SURFACE_EYE_DEPTH = 0.4;
     static final double SURFACE_SWIM_MARGIN = 2.5;
-    static final double SURFACE_WALK_DISTANCE = 3.5;
     static final double UNDERWATER_WALK_DISTANCE = 3.0;
     static final double DIRECT_SURFACE_DISTANCE = 6.0;
+    static final double DEEP_DIVE_DEPTH = 0.8;
+    static final double SURFACE_STAND_DISTANCE = 4.2;
+    static final double SURFACE_SWIM_DISTANCE = 4.8;
+    static final int SURFACE_POSE_LOCK_TICKS = 10;
     private final FollowAirController airController = new FollowAirController();
     private final FollowWaterRoute route = new FollowWaterRoute();
 
@@ -38,8 +41,10 @@ final class FollowWaterController {
         if (!self.isInWater()) {
             reset();
             resetSwimming(self);
+            FollowWaterInput.resetSurfacePose(self);
             return;
         }
+        boolean deepTarget = syncPose(self, target, targetPos);
         boolean waterExit = FollowTraversal.canWaterExit(self, target);
         if (waterExit) {
             reset();
@@ -72,21 +77,18 @@ final class FollowWaterController {
             FollowWaterInput.shoreExitInput(self);
             return;
         }
-        if (shouldDeepDive(target.isUnderWater(), next, self.getY(), water)) {
-            Vec3 diveDirection = target.isUnderWater() || direction.lengthSqr() <= 1.0E-6
-                    ? targetPos.subtract(self.position()) : direction;
-            deepDiveInput(self, diveDirection,
+        if (deepTarget) {
+            deepDiveInput(self, targetPos.subtract(self.position()),
                     shouldSprintSwim(distance, board.followDistance));
             syncUnderwaterPose(self, target);
             return;
         }
-        if (!target.isUnderWater()) {
-            if (shouldSurfaceSwim(horizontalDistance)) {
-                surfaceSwimInput(self, direction, waterExit);
-            } else {
-                FollowWaterInput.surfaceWalkInput(self, direction, waterExit);
-            }
-            return;
+        Vec3 surfaceDirection = new Vec3(direction.x, 0.0, direction.z);
+        if (FollowWaterInput.surfaceSwimRequested(self)) {
+            FollowWaterInput.surfaceSwimInput(self, surfaceDirection, waterExit,
+                    shouldSurfaceSprint(horizontalDistance));
+        } else {
+            FollowWaterInput.surfaceWalkInput(self, surfaceDirection, waterExit);
         }
     }
 
@@ -110,18 +112,41 @@ final class FollowWaterController {
         return shouldDirectSurfaceSteer(surfaceTarget, horizontalDistance, clearLine);
     }
 
-    static boolean shouldDeepDive(boolean targetUnderwater, BlockPos next, double selfY,
-                                  Predicate<BlockPos> water) {
-        return targetUnderwater || next != null && water.test(next) && next.getY() < selfY - 0.2;
+    /** Synchronizes either the deep-dive pose or the hysteretic surface pose once per tick. */
+    boolean syncPose(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
+        if (!self.isInWater()) return false;
+        double surfaceY = surfaceY(self, target);
+        if (shouldDeepDive(target.isUnderWater(), surfaceY, target.getY())) {
+            FollowWaterInput.resetSurfacePose(self);
+            syncUnderwaterPose(self, target);
+            return true;
+        }
+        double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
+        FollowWaterInput.updateSurfacePose(self, horizontal);
+        return false;
+    }
+
+    private static double surfaceY(CompanionPlayer self, ServerPlayer target) {
+        BlockPos top = resolveWaterGoal(self.serverLevel(), target);
+        if (top != null) return top.getY() + 1.0;
+        return target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER);
+    }
+
+    static boolean shouldDeepDive(double surfaceY, double targetY) {
+        return surfaceY - targetY >= DEEP_DIVE_DEPTH;
+    }
+
+    static boolean shouldDeepDive(boolean targetUnderwater, double surfaceY, double targetY) {
+        return targetUnderwater && shouldDeepDive(surfaceY, targetY);
+    }
+
+    static boolean shouldSurfaceSprint(double horizontalDistance) {
+        return horizontalDistance > SURFACE_SWIM_DISTANCE;
     }
 
     static boolean shouldShoreExit(boolean waterExit, BlockPos next, double selfY,
                                    Predicate<BlockPos> water) {
         return waterExit || next != null && (!water.test(next) || next.getY() > selfY + 0.1);
-    }
-
-    static boolean shouldSurfaceSwim(double horizontalDistance) {
-        return horizontalDistance > SURFACE_WALK_DISTANCE;
     }
 
     static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
@@ -184,25 +209,6 @@ final class FollowWaterController {
         self.setJumping(false);
         setSwimmingState(self, true);
         self.setSprinting(FollowWaterInput.allowSprint(self, sprint));
-    }
-
-    private static void surfaceSwimInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
-        boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
-        if (moving) {
-            FollowModule.face(self, direction);
-            if (!waterExit) {
-                self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
-            }
-            FollowModule.walk(self, false, false);
-        } else {
-            FollowModule.clearInputs(self);
-        }
-        double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
-        Vec3 velocity = self.getDeltaMovement();
-        double vertical = surfaceVerticalSpeed(self.getEyeY(), waterSurface, velocity.y);
-        self.setDeltaMovement(new Vec3(velocity.x, vertical, velocity.z));
-        self.setJumping(false);
-        setSwimmingState(self, true);
     }
 
     static void setSwimmingState(CompanionPlayer self, boolean swimming) {

@@ -31,14 +31,14 @@ public class FollowModule implements CompanionModule {
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
-            resetRoute(); FollowWaterController.resetSwimming(self);
+            resetRoute(); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
             airControl.cancel(board);
             clearInputs(self);
             return;
         }
         ServerPlayer target = board.followTarget;
         ServerLevel level = self.serverLevel();
-        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); return; }
+        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); FollowWaterInput.resetSurfacePose(self); return; }
         if (magmaController.tick(self, target, level, board)) return;
         if (!canFollow(board, self, target)) {
             cancel(self);
@@ -55,11 +55,11 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (inWater != wasInWater) { resetRoute(); waterController.reset(); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
+        if (inWater != wasInWater) { resetRoute(); waterController.reset(); FollowWaterInput.resetSurfacePose(self); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
         if (proximity.tick(self, targetPos, board.followDistance)) {
             FollowTunnelController.reset(self);
-            if (inWater && target.isUnderWater()) FollowWaterController.syncUnderwaterPose(self, target);
+            if (inWater) waterController.syncPose(self, target, targetPos);
             resetRoute(); return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
@@ -200,7 +200,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(); magmaController.reset(self); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(); magmaController.reset(self); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);

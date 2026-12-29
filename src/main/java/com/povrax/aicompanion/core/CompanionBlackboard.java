@@ -31,6 +31,12 @@ public final class CompanionBlackboard {
     public boolean aiStandingUnderwater = false;
     /** Keeps the swimming pose while crossing a dry one-block-high route tunnel. */
     public boolean aiTunnelSwimming = false;
+    /** Surface follow pose selected by the 4.2/4.8 block distance hysteresis. */
+    public boolean aiSurfaceSwimming = false;
+    /** Remaining ticks during which the selected surface pose must not change. */
+    public int aiSurfacePoseLockTicks = 0;
+    /** Whether the surface pose state has been initialized for this water session. */
+    public boolean aiSurfacePoseInitialized = false;
     /** Low-air or Water Breathing surfacing suspends target following. */
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
@@ -89,6 +95,9 @@ public final class CompanionBlackboard {
         aiSwimming = false;
         aiStandingUnderwater = false;
         aiTunnelSwimming = false;
+        aiSurfaceSwimming = false;
+        aiSurfacePoseLockTicks = 0;
+        aiSurfacePoseInitialized = false;
         airSurfacing = false;
         waterBreathingSurfacing = false;
         knockbackVelocity = Vec3.ZERO;
