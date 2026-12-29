@@ -25,6 +25,10 @@ public final class CompanionBlackboard {
     public double followRange = 32.0;
     /** Last seen target position, used by the breadcrumb / raycast follow shortcut. */
     public Vec3 lastKnownTargetPos = null;
+    /** AI-requested swimming state preserved across vanilla entity-tick updates. */
+    public boolean aiSwimming = false;
+    /** Low-air surfacing/breathing suspends target following until air recovers. */
+    public boolean airSurfacing = false;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -76,6 +80,8 @@ public final class CompanionBlackboard {
     public void reset() {
         followTarget = null;
         lastKnownTargetPos = null;
+        aiSwimming = false;
+        airSurfacing = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

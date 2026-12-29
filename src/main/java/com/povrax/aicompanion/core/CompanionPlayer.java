@@ -117,6 +117,14 @@ public class CompanionPlayer extends ServerPlayer {
         super.aiStep();
     }
     @Override
+    public void updateSwimming() {
+        if (blackboard.aiSwimming && isInWater()) {
+            setSwimming(true);
+        } else {
+            super.updateSwimming();
+        }
+    }
+    @Override
     public boolean isControlledByLocalInstance() { return true; }
     private void travelVanilla(Vec3 movement) {
         fall.beforeTravel(this);
