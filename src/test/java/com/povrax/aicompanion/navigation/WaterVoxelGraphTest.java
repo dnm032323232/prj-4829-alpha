@@ -55,7 +55,7 @@ public class WaterVoxelGraphTest {
         FakeAccess access = fake(nodes.toArray(new BlockPos[0]));
         List<WaterVoxelGraph.Edge> edges = WaterVoxelGraph.neighbors(access, from);
         assertEquals(7, edges.size());
-        assertTrue(edges.stream().anyMatch(edge -> edge.to.equals(from.offset(1, 0, 1))));
+        assertTrue(edges.stream().anyMatch(edge -> edge.to().equals(from.offset(1, 0, 1))));
         assertFalse(WaterVoxelGraph.isDiagonalTransition(access, from, 1, -1));
     }
 
@@ -76,7 +76,7 @@ public class WaterVoxelGraphTest {
         FakeAccess access = fake(from, to);
         access.solid.add(to.east());
         WaterVoxelGraph.Edge edge = WaterVoxelGraph.neighbors(access, from).stream()
-                .filter(candidate -> candidate.to.equals(to)).findFirst().orElseThrow();
+                .filter(candidate -> candidate.to().equals(to)).findFirst().orElseThrow();
         assertEquals(2.5F, edge.cost(), 0.0001F);
     }
 
@@ -88,7 +88,7 @@ public class WaterVoxelGraphTest {
         access.bubbles.add(above);
         assertFalse(WaterVoxelGraph.isNode(access, above));
         assertFalse(WaterVoxelGraph.neighbors(access, from).stream()
-                .anyMatch(edge -> edge.to.equals(above)));
+                .anyMatch(edge -> edge.to().equals(above)));
     }
 
     private static FakeAccess fake(BlockPos... nodes) {
