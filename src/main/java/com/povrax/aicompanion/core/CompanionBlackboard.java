@@ -41,8 +41,6 @@ public final class CompanionBlackboard {
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
     public boolean waterBreathingSurfacing = false;
-    /** Prevents repeated low-air surfacing while following the player through a blocked cave. */
-    public boolean airFollowSuppressed = false;
     /** Limits only the active upward ascent/deep-dive/vertical-sprint travel path. */
     public boolean aiControlledAscent = false;
 
@@ -104,7 +102,6 @@ public final class CompanionBlackboard {
         aiSurfacePoseInitialized = false;
         airSurfacing = false;
         waterBreathingSurfacing = false;
-        airFollowSuppressed = false;
         aiControlledAscent = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;

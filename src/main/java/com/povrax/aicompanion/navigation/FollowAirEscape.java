@@ -98,6 +98,13 @@ final class FollowAirEscape {
         return water && clear && clearAbove;
     }
 
+    static boolean isValidExit(CompanionPlayer self, BlockPos eye, BlockPos pos) {
+        ServerLevel level = self.serverLevel();
+        if (!isCandidate(water(level, pos), clear(level, pos), clear(level, pos.above()))) return false;
+        int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
+        return isOpenExit(level, pos, minY, new HashMap<>());
+    }
+
     static EscapeInput input(Vec3 selfPos, BlockPos target) {
         Vec3 direction = target.getCenter().subtract(selfPos);
         return new EscapeInput(Pose.SWIMMING, FollowAscentPolicy.sprinting(direction, true),
@@ -110,12 +117,14 @@ final class FollowAirEscape {
     }
 
     static boolean swim(CompanionPlayer self, BlockPos target, FollowWaterRoute route) {
-        if (route.escapeStalled(self)) {
+        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        boolean stalled = route.escapeStalled(self);
+        if (stalled || !isValidExit(self, eye, target)) {
             route.reset();
-            BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
             BlockPos alternative = find(self, eye, target);
             if (alternative != null) target = alternative;
         }
+        route.rememberEscapeGoal(target);
         if (FollowSteering.clearLine(self, target.getCenter())) return swim(self, target);
         return swim(self, route.escapeDirection(self, target));
     }

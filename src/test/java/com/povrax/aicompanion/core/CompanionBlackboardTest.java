@@ -38,7 +38,6 @@ public class CompanionBlackboardTest {
         board.aiSurfaceSwimming = true;
         board.aiSurfacePoseLockTicks = 10;
         board.aiSurfacePoseInitialized = true;
-        board.airFollowSuppressed = true;
         board.aiControlledAscent = true;
         board.reset();
         assertEquals(0, board.knockbackTicks);
@@ -48,7 +47,6 @@ public class CompanionBlackboardTest {
         assertFalse(board.aiSurfaceSwimming);
         assertEquals(0, board.aiSurfacePoseLockTicks);
         assertFalse(board.aiSurfacePoseInitialized);
-        assertFalse(board.airFollowSuppressed);
         assertFalse(board.aiControlledAscent);
         assertEquals(4.0, board.followDistance, 0.0);
         assertEquals(12.0, board.followRange, 0.0);

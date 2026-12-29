@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
 
-/** Emergency low-air surfacing; blocked caves hand control back to player following. */
+/** Emergency low-air surfacing; blocked caves retain their target and retry without suppression. */
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
@@ -21,7 +21,6 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
-        board.airFollowSuppressed = false;
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
@@ -125,31 +124,26 @@ final class FollowAirController {
             FollowWaterInput.ascentInput(self);
             return true;
         }
-        BlockPos escape = self.isInWater() ? findHorizontalEscape(self) : null;
-        if (!self.isInWater()) return false;
-        if (shouldFollowPlayerInstead(self.isInWater(), ascend, escape)) {
-            return followPlayerInstead(self.getBlackboard());
+        if (!self.isInWater()) {
+            self.getBlackboard().airSurfacing = false;
+            self.getBlackboard().waterBreathingSurfacing = false;
+            escapeRoute.reset();
+            return false;
         }
+        BlockPos escape = findHorizontalEscape(self);
         if (escape != null && swimHorizontally(self, escape)) return true;
         return followPlayerInstead(self.getBlackboard());
     }
 
-    static boolean shouldFollowPlayerInstead(boolean inWater, boolean ascend, BlockPos escape) {
-        return inWater && !ascend && escape == null;
-    }
-
     static boolean followPlayerInstead(CompanionBlackboard board) {
-        board.airSurfacing = false;
-        board.waterBreathingSurfacing = false;
-        board.airFollowSuppressed = false;
+        // Return movement control without cancelling the air-recovery retry on the next tick.
         return false;
     }
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        BlockPos escape = FollowAirEscape.find(self, eye);
-        if (escape == null) escapeRoute.reset();
-        return escape;
+        BlockPos previous = escapeRoute.currentEscapeGoal();
+        return previous != null ? previous : FollowAirEscape.find(self, eye);
     }
 
     static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {

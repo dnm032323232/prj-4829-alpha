@@ -57,6 +57,16 @@ final class FollowWaterRoute {
                 self.serverLevel().getServer().getTickCount());
     }
 
+    BlockPos currentEscapeGoal() {
+        return escapeGoal;
+    }
+
+    void rememberEscapeGoal(BlockPos goal) {
+        if (goal.equals(escapeGoal)) return;
+        escapeGoal = goal.immutable();
+        escapeRefreshTick = Long.MIN_VALUE;
+    }
+
     static Vec3 escapeNodeDirection(Vec3 selfPos, BlockPos goal, BlockPos next, boolean underwater) {
         if (next == null) return goal.getCenter().subtract(selfPos);
         return FollowWaterController.routeDirection(List.of(next), 0, selfPos, underwater);

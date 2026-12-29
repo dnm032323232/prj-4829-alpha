@@ -40,7 +40,7 @@ public class FollowModule implements CompanionModule {
         ServerPlayer target = board.followTarget;
         ServerLevel level = self.serverLevel();
         if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); FollowWaterInput.resetSurfacePose(self); return; }
-        if (!board.airFollowSuppressed && magmaController.tick(self, target, level, board)) return;
+        if (magmaController.tick(self, target, level, board)) return;
         if (!canFollow(board, self, target)) {
             cancel(self);
             return;

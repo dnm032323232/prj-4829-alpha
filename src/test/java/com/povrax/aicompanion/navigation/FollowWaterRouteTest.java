@@ -5,6 +5,7 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 public class FollowWaterRouteTest {
     @Test
@@ -66,6 +67,19 @@ public class FollowWaterRouteTest {
                 self, goal, next, false));
         assertVector(goal.getCenter().subtract(self), FollowWaterRoute.escapeNodeDirection(
                 self, goal, null, false));
+    }
+
+    @Test
+    public void escapeGoalCanBeRestoredAfterAStalledRouteReset() {
+        FollowWaterRoute route = new FollowWaterRoute();
+        BlockPos goal = new BlockPos(2, 65, 0);
+        assertNull(route.currentEscapeGoal());
+        route.rememberEscapeGoal(goal);
+        assertEquals(goal, route.currentEscapeGoal());
+        route.reset();
+        assertNull(route.currentEscapeGoal());
+        route.rememberEscapeGoal(goal);
+        assertEquals(goal, route.currentEscapeGoal());
     }
 
     private static void assertVector(Vec3 expected, Vec3 actual) {

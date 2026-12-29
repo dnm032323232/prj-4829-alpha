@@ -24,7 +24,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > edge only from a genuine `openSurfaceAt` water block with two clear blocks above; sealed cave pockets remain
 > excluded. The existing downward-bubble and shore-clearance policies are unchanged. Escape movement now checks
 > `FollowWaterRouteProgress` every recovery tick; a stalled route is reset and the previous open-surface target is
-> excluded while selecting the nearest alternative. `airFollowSuppressed` no longer causes an early giving-up return.
+> excluded only while selecting an alternative. If none exists, that target remains the escape goal and is retried.
+> Suppression state and its early giving-up return are removed; player-follow fallback preserves air-recovery locks.
 > Underwater deep-dive and escape movement now use `FollowRotation.faceNode` for direct node-centered yaw/pitch;
 > player-eye soft facing is removed from the air controller and remains in proximity holding. Underwater node
 > approach is `1.15` and tangent-passed distance is `<2.2`, while land retains `0.75`/`1.8`.
@@ -39,7 +40,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > the 0.6-block dimensions and the proxy position. Focused tests cover the malus policy and AABB extents.
 > `FollowAirEscape.select` now prefers the nearest direct clear-line open exit, then falls back to the nearest
 > genuine open exit in the existing ±12-block/`dy=-4..+2` volume. `FollowAirController` uses a dedicated
-> `FollowWaterRoute` A* direction for that indirect target and resets the escape route when no exit exists.
+> `FollowWaterRoute` A* direction for that indirect target and retains the previous escape goal when no alternative exists.
 > The earlier `0.26`/`-90` pitch/jump ascent description is superseded by `FollowAscentPolicy` above. Focused
 > input and velocity helper tests are included; no GameTest or live-game validation is claimed.
 
@@ -61,7 +62,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > not GameTest, dedicated-server runtime or live-game validation. All main classes remain ≤250 lines,
 > `CompanionPlayer` remains ≤150 lines, and `client/` isolation is unchanged.
 
-> **v0.3.0 closed-cave navigation correction (current, 2026-12-27):** `FollowAirEscape.find(CompanionPlayer, BlockPos)`
+> **v0.3.0 closed-cave navigation correction (historical, superseded by the live-test corrections above):** `FollowAirEscape.find(CompanionPlayer, BlockPos)`
 > passes `FollowSteering.clearLine(self, pos.getCenter())` into a two-predicate `select`; only genuine open exits that
 > are also collision-free/reachable are selected, and otherwise it returns `null`. The nearest-water and sealed-ceiling
 > fallbacks are removed. In `FollowAirController.tick`, suppression remains active only while underwater, recovery has

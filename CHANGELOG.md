@@ -20,9 +20,10 @@
   for `targetPos`. Direct target movement remains limited to `next == null` or `directTarget` fallback.
 - Land pathfinding, land/shore node progression, damage/knockback, magma protection and downward vertical-sprint
   behavior are unchanged.
-- Stalled air escapes now reset and exclude the previous open-surface target while selecting another 3D route;
-  `airFollowSuppressed` no longer causes an early giving-up return. Underwater movement faces the active A* node
-  center with the `1.15` approach and `<2.2` tangent-passed thresholds.
+- Stalled air escapes now reset and exclude the previous open-surface target only while selecting another 3D
+  route; if no alternative exists, the previous goal is retained for retry. Suppression state and its early
+  giving-up return are removed, and player-follow fallback preserves air-recovery locks. Underwater movement faces
+  the active A* node center with the `1.15` approach and `<2.2` tangent-passed thresholds.
 - Prevented blocked cave air escapes from locking on nodes without a clear line by trying the nearest genuine
   open exit with an A* water route. Upward ascent/deep-dive/vertical-sprint paths no longer combine `-90°`, W and
   Jump; rising velocity is capped at `0.16` block/tick before and after `travel()`.

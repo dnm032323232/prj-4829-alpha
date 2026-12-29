@@ -8,8 +8,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Open-surface graph edge:** allow the upward air edge only from a genuine open surface with two clear
   blocks above; sealed cave air pockets remain excluded. Focused graph tests cover both cases.
 - [x] **Escape progress recovery:** apply the 15-tick/0.2-block progress check to air escapes, reset and reroute
-  to another open surface when stalled, and remove recovery suppression while a valid escape exists. Alternative
-  target selection and stale-lock clearing have focused tests.
+  to another open surface when stalled. The previous goal is retained when no alternative exists; suppression
+  state and its early giving-up return are removed, while player-follow fallback preserves air-recovery locks.
+  Alternative selection, route-goal restoration and lock retention have focused tests.
 - [x] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
   the 1.15 approach radius and 2.2 tangent-passed threshold, and keep player-eye facing only for proximity holds.
   Rotation, approach and tangent-boundary tests are included; land thresholds remain unchanged.
@@ -40,7 +41,7 @@ This section supersedes conflicting historical policy descriptions below.
   damage keeps the existing knockback path. The focused policy test covers all three predicate inputs.
 - [x] **Closed-cave exits:** `FollowAirEscape` keeps the 3D search and clear-line reachability check, but an exit
   must have an open surface or open sky. Two clear air blocks alone and nearest closed-water fallback are not
-  accepted; no reachable exit returns `null` for the existing player-follow handoff.
+  accepted; no reachable exit returns `null` for selection, while an existing escape goal is retained for retry.
 - [x] **Magma protection:** low-air magma following uses the shared air threshold (`90`), yields to a reachable
   open surface, and retains target-on-magma priority. Approach/destination protection keeps Shift/crouching;
   the water fallback scans an expanded AABB, includes magma at the feet or below with non-positive height, and
@@ -72,7 +73,7 @@ This section supersedes conflicting historical policy descriptions below.
   is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
   Main classes remain ≤250 lines, `CompanionPlayer` ≤150 lines, and `client/` isolation is unchanged.
 
-## v0.3.0 closed-cave follow correction — 2026-12-27
+## v0.3.0 closed-cave follow correction — 2026-12-27 (historical, superseded above)
 - [x] **Reachable open exits:** `FollowAirEscape.find` uses `CompanionPlayer`/`BlockPos` and
   `FollowSteering.clearLine(self, pos.getCenter())`; `select` requires both open-exit and reachability predicates.
   Removed the nearest-clear-water and sealed-ceiling fallbacks; no genuine reachable exit returns `null`.
