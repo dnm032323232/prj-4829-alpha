@@ -18,7 +18,6 @@ final class FollowWaterController {
     static final double SURFACE_NUDGE_SPEED = 0.06;
     static final double SURFACE_EYE_DEPTH = 0.4;
     static final double SURFACE_SWIM_MARGIN = 2.5;
-    private static final double VERTICAL_SPEED = 0.15;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
     private final FollowAirController airController = new FollowAirController();
     private List<BlockPos> route = List.of();
@@ -61,11 +60,15 @@ final class FollowWaterController {
             }
         }
         BlockPos next = nodeIndex < route.size() ? route.get(nodeIndex) : null;
-        if (shouldDeepDive(target.isUnderWater(), next, self.getY(),
-                pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER))) {
+        Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
+        if (shouldDeepDive(target.isUnderWater(), next, self.getY(), water)) {
             Vec3 diveDirection = direction.lengthSqr() > 1.0E-6 ? direction : targetPos.subtract(self.position());
             deepDiveInput(self, diveDirection,
                     shouldSprintSwim(distance, board.followDistance));
+            return;
+        }
+        if (!target.isUnderWater() && shouldShoreExit(waterExit, next, self.getY(), water)) {
+            FollowWaterInput.shoreExitInput(self);
             return;
         }
         boolean surface = FollowTraversal.shouldSurface(self, waterExit)
@@ -77,7 +80,7 @@ final class FollowWaterController {
             if (shouldSurfaceSwim(distance, board.followDistance)) {
                 surfaceSwimInput(self, direction, waterExit);
             } else {
-                waterInput(self, direction, waterExit, surface, false);
+                FollowWaterInput.waterInput(self, direction, waterExit, surface, false);
                 resetSwimming(self);
                 self.setJumping(true);
                 self.zza = 1.0F;
@@ -93,6 +96,11 @@ final class FollowWaterController {
     static boolean shouldDeepDive(boolean targetUnderwater, BlockPos next, double selfY,
                                   Predicate<BlockPos> water) {
         return targetUnderwater || next != null && water.test(next) && next.getY() < selfY - 0.2;
+    }
+
+    static boolean shouldShoreExit(boolean waterExit, BlockPos next, double selfY,
+                                   Predicate<BlockPos> water) {
+        return waterExit || next != null && (!water.test(next) || next.getY() > selfY + 0.1);
     }
 
     static boolean shouldSurfaceSwim(double distance, double followDistance) {
@@ -183,35 +191,6 @@ final class FollowWaterController {
         self.setDeltaMovement(new Vec3(velocity.x, vertical, velocity.z));
         self.setJumping(false);
         setSwimmingState(self, true);
-    }
-
-    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
-        boolean vertical = direction.horizontalDistanceSqr() <= 1.0E-6 && Math.abs(direction.y) > 0.1;
-        boolean moving = vertical || direction.horizontalDistanceSqr() > 1.0E-6;
-        if (vertical) {
-            FollowModule.clearInputs(self);
-            self.setXRot(direction.y > 0.0 ? -90.0F : 90.0F);
-            self.setDeltaMovement(new Vec3(0.0, Math.signum(direction.y) * VERTICAL_SPEED, 0.0));
-            self.setJumping(direction.y > 0.0);
-            setSwimmingState(self, true);
-            return;
-        }
-        if (moving) {
-            FollowModule.face(self, direction);
-        }
-        if (moving || forceSwim) {
-            if (!waterExit) {
-                self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
-            }
-            FollowModule.walk(self, false, false);
-        } else {
-            FollowModule.clearInputs(self);
-        }
-        self.setJumping(surface);
-        if (surface || forceSwim) {
-            self.zza = 1.0F;
-        }
-        setSwimmingState(self, moving || forceSwim || surface);
     }
 
     static void setSwimmingState(CompanionPlayer self, boolean swimming) {
