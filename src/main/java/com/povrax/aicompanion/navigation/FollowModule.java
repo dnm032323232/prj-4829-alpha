@@ -140,7 +140,9 @@ public class FollowModule implements CompanionModule {
         BlockPos next = route.get(index);
         BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1);
         if (!FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) && !self.onClimbable()) return false;
-        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        boolean topExit = FollowLadderGraph.isLadderTopExit(self.onClimbable(),
+                FollowLadderGraph.climbable(self.serverLevel(), next), next.getY(), self.getY());
+        Vec3 delta = FollowLadderGraph.ladderDirection(next, self.position(), topExit);
         if (delta.length() <= NODE_APPROACH_DISTANCE) { nodeIndex++; previousNodeDistance = -1.0; return false; }
         for (BlockPos trapdoor : FollowLadderSearch.trapdoorPositions(next)) doorController.tickTrapdoorAt(self, trapdoor);
         if (next.getY() < self.getY() - 0.1 && self.onClimbable()) {

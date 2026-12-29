@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
 
@@ -125,11 +126,16 @@ final class FollowLadderGraph {
         return state.is(BlockTags.CLIMBABLE) || state.getCollisionShape(level, pos).isEmpty();
     }
 
-    private static boolean hasSupport(BlockGetter level, BlockPos pos) {
+    static boolean hasSupport(BlockGetter level, BlockPos pos) {
         BlockPos below = pos.below();
         BlockState state = level.getBlockState(below);
-        return !state.is(BlockTags.CLIMBABLE)
-                && !state.getCollisionShape(level, below).isEmpty();
+        return isLadderTopSupport(state.is(BlockTags.CLIMBABLE),
+                level.getBlockState(pos).getBlock() instanceof TrapDoorBlock,
+                !state.getCollisionShape(level, below).isEmpty());
+    }
+
+    static boolean isLadderTopSupport(boolean climbableBelow, boolean trapdoorAtPos, boolean solidBelow) {
+        return climbableBelow ? !trapdoorAtPos : solidBelow;
     }
 
     static boolean climbable(BlockGetter level, BlockPos pos) {
@@ -157,6 +163,15 @@ final class FollowLadderGraph {
             return false;
         }
         return isTopPlatform(to, climbable) && clear.test(to) && clear.test(to.above());
+    }
+
+    static boolean isLadderTopExit(boolean onClimbable, boolean nextClimbable, double nextY, double selfY) {
+        return onClimbable && !nextClimbable && nextY >= selfY - 0.1;
+    }
+
+    static Vec3 ladderDirection(BlockPos next, Vec3 selfPos, boolean topExit) {
+        return topExit ? new Vec3(next.getX() + 0.5, selfPos.y, next.getZ() + 0.5).subtract(selfPos)
+                : next.getBottomCenter().subtract(selfPos);
     }
 
     /** Route-edge classification shared by graph construction and direct ladder movement. */

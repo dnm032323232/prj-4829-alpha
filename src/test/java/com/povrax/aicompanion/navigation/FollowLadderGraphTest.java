@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import java.util.Set;
@@ -30,6 +31,28 @@ public class FollowLadderGraphTest {
         assertTrue(FollowLadderGraph.isLadderStep(top, platform, ladders::contains));
         assertTrue(FollowLadderGraph.isLadderStep(platform, top, ladders::contains));
         assertFalse(FollowLadderGraph.isLadderStep(top, top.east().east(), ladders::contains));
+    }
+
+    @Test
+    public void ladderTopSupportRequiresNoTrapdoorAboveClimbableBlock() {
+        assertTrue(FollowLadderGraph.isLadderTopSupport(true, false, false));
+        assertFalse(FollowLadderGraph.isLadderTopSupport(true, true, true));
+        assertTrue(FollowLadderGraph.isLadderTopSupport(false, false, true));
+        assertFalse(FollowLadderGraph.isLadderTopSupport(false, false, false));
+    }
+
+    @Test
+    public void ladderTopExitUsesExactNodeCenter() {
+        assertTrue(FollowLadderGraph.isLadderTopExit(true, false, 65.0, 64.0));
+        assertFalse(FollowLadderGraph.isLadderTopExit(true, true, 65.0, 64.0));
+        assertFalse(FollowLadderGraph.isLadderTopExit(true, false, 63.0, 64.0));
+        BlockPos next = new BlockPos(2, 65, 0);
+        Vec3 self = new Vec3(0.2, 64.0, 0.2);
+        Vec3 centered = FollowLadderGraph.ladderDirection(next, self, true);
+        assertEquals(2.3, centered.x, 0.000001);
+        assertEquals(0.0, centered.y, 0.000001);
+        assertEquals(0.3, centered.z, 0.000001);
+        assertEquals(1.0, FollowLadderGraph.ladderDirection(next, self, false).y, 0.000001);
     }
 
     @Test
