@@ -55,8 +55,10 @@ final class FollowLadderDescent {
         if (attached != null) {
             self.setDeltaMovement(controlledVelocity(delta));
             self.resetFallDistance();
+            FollowModule.descend(self, delta);
+        } else {
+            FollowModule.move(self, delta, false);
         }
-        FollowModule.move(self, delta, false);
         if (self.getY() < startY - 0.1) descended = true;
         boolean atGround = self.onGround() || attached != null;
         if (descended && atGround && self.getY() <= safeGroundY + GROUND_TOLERANCE) {
