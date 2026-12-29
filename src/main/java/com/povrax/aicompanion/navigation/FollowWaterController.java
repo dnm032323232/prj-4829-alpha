@@ -104,8 +104,8 @@ final class FollowWaterController {
         return eyeY <= waterSurfaceY - SURFACE_EYE_DEPTH;
     }
 
-    static double surfaceVerticalSpeed(double eyeY, double waterSurfaceY) {
-        return needsSurfaceNudge(eyeY, waterSurfaceY) ? SURFACE_NUDGE_SPEED : 0.0;
+    static double surfaceVerticalSpeed(double eyeY, double waterSurfaceY, double currentVy) {
+        return needsSurfaceNudge(eyeY, waterSurfaceY) ? SURFACE_NUDGE_SPEED : currentVy;
     }
 
     private Vec3 routeDirection(CompanionPlayer self, ServerPlayer target) {
@@ -170,8 +170,8 @@ final class FollowWaterController {
             FollowModule.clearInputs(self);
         }
         double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
-        double vertical = surfaceVerticalSpeed(self.getEyeY(), waterSurface);
         Vec3 velocity = self.getDeltaMovement();
+        double vertical = surfaceVerticalSpeed(self.getEyeY(), waterSurface, velocity.y);
         self.setDeltaMovement(new Vec3(velocity.x, vertical, velocity.z));
         self.setJumping(false);
         setSwimmingState(self, true);

@@ -51,9 +51,9 @@ public class FollowWaterControllerTest {
     public void surfaceNudgeStartsAtFourTenthsBelowAndIsOnlyPointZeroSix() {
         assertTrue(FollowWaterController.needsSurfaceNudge(64.0 - 0.4, 64.0));
         assertFalse(FollowWaterController.needsSurfaceNudge(64.0 - 0.4 + 0.001, 64.0));
-        assertEquals(0.06, FollowWaterController.surfaceVerticalSpeed(63.0, 64.0), 0.0);
-        assertEquals(0.0, FollowWaterController.surfaceVerticalSpeed(63.7, 64.0), 0.0);
-        assertEquals(0.0, FollowWaterController.surfaceVerticalSpeed(64.1, 64.0), 0.0);
+        assertEquals(0.06, FollowWaterController.surfaceVerticalSpeed(63.0, 64.0, -0.2), 0.0);
+        assertEquals(-0.2, FollowWaterController.surfaceVerticalSpeed(63.7, 64.0, -0.2), 0.0);
+        assertEquals(0.3, FollowWaterController.surfaceVerticalSpeed(64.1, 64.0, 0.3), 0.0);
     }
 
     @Test
