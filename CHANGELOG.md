@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## Unreleased swimming and air navigation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added real AI swimming with `setSwimming` and `Pose.SWIMMING`, including reset on stopped movement, cancellation and
+  water exit. Added water-only same-column `y±1` path graph edges with water-fluid and destination/head clearance checks.
+- Added low-air emergency surfacing at `getAirSupply() <= 90`: target following is suspended, upward movement is direct,
+  and breathing continues until air supply recovers to `>= 240`.
+
+### Düzeltilenler (Fixed)
+- Preserved AI-requested swimming across vanilla entity-tick swimming updates without overriding passenger/flying rules.
+- Added focused tests for underwater vertical neighbors, vertical route direction, open-surface clearance and both air
+  thresholds; fixed a duplicate-position error in the new graph test setup.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and the `FollowModule` 250-line and
+  `CompanionPlayer` 150-line limits are preserved. `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Code head `0bc39e13f2634b4dcbf55df43ab5f2ed6814b3dd` passed PR #9 CI run `52429464343` / job `162185070389`.
+  CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and in-game validation remain separate.
+
 ## Unreleased unified ladder graph (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
