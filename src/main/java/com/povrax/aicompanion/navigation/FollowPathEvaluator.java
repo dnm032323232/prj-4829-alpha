@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -20,6 +21,20 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         boolean clearAbove = !(state.getBlock() instanceof TrapDoorBlock) || hasClearAbove(context, pos);
         PathType closedType = closedBlockType(state, canOpenDoors, clearAbove);
         return closedType == null ? type : closedType;
+    }
+
+    @Override
+    public int getNeighbors(Node[] neighbors, Node node) {
+        int count = super.getNeighbors(neighbors, node);
+        for (int index = 0; index < count; index++) {
+            Node neighbor = neighbors[index];
+            if (neighbor == null || neighbor.costMalus < 0.0F) continue;
+            BlockPos pos = new BlockPos(neighbor.x, neighbor.y, neighbor.z);
+            if (!FollowThinRoute.hasThinSideGround(currentContext, pos)) continue;
+            float base = mob.getPathfindingMalus(neighbor.type);
+            neighbor.costMalus = FollowThinRoute.transitionMalus(neighbor.costMalus, base);
+        }
+        return count;
     }
 
     static PathType closedBlockType(BlockState state, boolean canOpen) {
