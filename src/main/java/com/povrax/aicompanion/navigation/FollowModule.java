@@ -115,7 +115,7 @@ public class FollowModule implements CompanionModule {
         boolean jump = (currentJump || risingAhead) && !edgeGuard && !downhill
                 && (collisionJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
-            if (shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab)) {
+            if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next);
             } else {
                 recover(self, delta, jump);
@@ -156,12 +156,12 @@ public class FollowModule implements CompanionModule {
     private void advanceNode(CompanionPlayer self, boolean shore) {
         double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
-            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
+            BlockPos current = route.get(nodeIndex); Vec3 toCurrent = current.getBottomCenter().subtract(self.position());
             Vec3 toNext = nodeIndex + 1 < route.size()
                     ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
             double distance = FollowRouteState.nodeDistance(toCurrent);
-            if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
-                    previousNodeDistance, approach)) {
+            if (!FollowRouteState.shouldAdvanceLandNode(nodeIndex, route.size(), toCurrent, toNext,
+                    previousNodeDistance, approach, self.getY(), current.getY())) {
                 previousNodeDistance = distance;
                 return;
             }
@@ -220,7 +220,7 @@ public class FollowModule implements CompanionModule {
     static void walk(CompanionPlayer self, boolean jump, boolean sprint) { self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(FollowWaterInput.allowSprint(self, sprint)); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     static void face(CompanionPlayer self, Vec3 delta) { double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
-    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) { return nearDropEdge || stairOrSlab; }
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) { return FollowRouteState.shouldRecoverForward(nearDropEdge, stairOrSlab); }
     static boolean shouldResetSwimmingOnKnockback(boolean inWater) { return !inWater; }
     static boolean shouldAdvance(double previous, double current) {
         return shouldAdvance(previous, current, NODE_APPROACH_DISTANCE);
@@ -237,7 +237,7 @@ public class FollowModule implements CompanionModule {
     static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
                                 boolean horizontalCollision, double verticalDifference, double threshold) {
         return horizontalDistance > threshold && onGround && !inWater && !horizontalCollision
-                && Math.abs(verticalDifference) <= 0.1;
+                && Math.abs(verticalDifference) <= 0.1 && verticalDifference <= 0.0;
     }
     private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) { return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected() && target.serverLevel() == self.serverLevel(); }
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
