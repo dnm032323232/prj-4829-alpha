@@ -22,6 +22,8 @@
 - Normal one-block front obstacles no longer suppress jumping as false narrow passages. Near-player movement now
   disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
   routes use automatic sprint-jump. Rising-node look-ahead checks both following nodes (`nodeIndex+1..nodeIndex+2`).
+  Rising steps under a two-block ceiling now check the target step's `above()` and `above(2)` clearance instead of
+  suppressing the jump because of the origin ceiling.
 - Closed hand-openable wooden doors, trapdoors and fence gates use vanilla interaction only on the current/next-two
   route passage window. They open at 1.0–2.2 blocks before entry with a main-hand swing and horizontal-faced
   `BlockHitResult`; only iron doors/trapdoors are excluded. Door-aware routing prefers the shortest passable route,
