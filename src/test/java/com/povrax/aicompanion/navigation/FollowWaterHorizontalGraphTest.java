@@ -36,6 +36,38 @@ public class FollowWaterHorizontalGraphTest {
                 Set.of(shore)::contains, pos -> pos.equals(shore.below())));
     }
 
+    @Test
+    public void diagonalWaterEdgesRequireWaterAndClearanceOnBothSides() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos diagonal = from.offset(1, 0, 1);
+        BlockPos xSide = from.east();
+        BlockPos zSide = from.south();
+        Set<BlockPos> water = Set.of(from, diagonal, xSide, zSide);
+        Set<BlockPos> clear = Set.of(from, diagonal, xSide, zSide);
+        assertTrue(FollowWaterGraph.isDiagonalWaterTransition(from, diagonal, water::contains, clear::contains));
+        assertFalse(FollowWaterGraph.isDiagonalWaterTransition(from, diagonal,
+                Set.of(from, diagonal, zSide)::contains, clear::contains));
+        assertFalse(FollowWaterGraph.isDiagonalWaterTransition(from, diagonal, water::contains,
+                Set.of(from, diagonal, xSide)::contains));
+    }
+
+    @Test
+    public void unsafeDiagonalNeighborIsRemovedWithoutBlockingOrthogonalRoute() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos diagonal = from.offset(1, 0, 1);
+        BlockPos xSide = from.east();
+        BlockPos zSide = from.south();
+        TestAccess access = new TestAccess(Set.of(from, diagonal, xSide, zSide),
+                Set.of(from, diagonal, xSide));
+        Node[] neighbors = new Node[8];
+        neighbors[0] = access.nodeAt(diagonal);
+
+        int count = FollowWaterGraph.addNeighbors(neighbors, 1, access.nodeAt(from), access);
+
+        assertFalse(contains(neighbors, count, diagonal));
+        assertTrue(contains(neighbors, count, xSide));
+    }
+
     private static boolean contains(Node[] neighbors, int count, BlockPos pos) {
         for (int index = 0; index < count; index++) {
             if (neighbors[index].asBlockPos().equals(pos)) return true;

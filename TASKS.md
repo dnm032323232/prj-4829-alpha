@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Live-test narrow-water and debug corrections — 2026-12-27
+- [x] **1 — Centered underwater transitions:** underwater approach/passed thresholds are `0.35`/`0.85`, land remains `0.75`/`1.8`, and a blocked next-line transition cannot advance before the current center is within `0.28`.
+- [x] **2 — Narrow-passage center pull:** `FollowWaterCentering` applies a `0.25` full-3D pull to the existing velocity toward the active underwater node center; direct fallback, shore exits and land steering are unchanged. The controller remains ≤250 lines.
+- [x] **3 — Corner-safe water diagonals:** `FollowWaterGraph` requires both orthogonal side voxels to be water and collision-clear. The existing `WaterVoxelGraph` water-only engine is preserved.
+- [x] **4 — Continuous debug routes:** normal and escape routes publish the remaining node slice every tick through `CompanionDebugEvents`; `DebugWorldRenderer` stays in `client/` and uses center-height route segments.
+- [x] **5 — Focused tests and records:** threshold, centered-hold, center-pull, diagonal-side and remaining-route tests are included; `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. Final exact-head PR #9 `build` is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Water-only 3D A* routing — 2026-12-27
 - [x] **Water voxel graph:** `WaterVoxelGraph` uses only loaded `FluidTags.WATER` nodes with collision-free
   0.6-block swimming clearance. It provides six axis edges, corner-safe horizontal diagonals, excludes every

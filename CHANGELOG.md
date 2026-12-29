@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## Unreleased narrow-water and debug corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowWaterCentering` for a soft `0.25` full-3D center pull in narrow underwater passages and while
+  approaching an active underwater node. Added focused threshold, centered-hold, center-pull, diagonal-side and
+  remaining-route unit tests.
+
+### Düzeltilenler (Fixed)
+- Underwater node approach/passed thresholds are now `0.35`/`0.85`; blocked next-line transitions cannot cut a
+  corner before the current center is within `0.28`, while land thresholds remain unchanged.
+- `FollowWaterGraph` rejects diagonal water edges unless both orthogonal side voxels are water and collision-clear.
+  The existing `WaterVoxelGraph` water-only engine is preserved.
+- Normal and escape water routes publish their remaining node slice every tick through loader-neutral debug events;
+  `DebugWorldRenderer` draws route segments at the same `getCenter()` height as its waypoint boxes.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain ≤250
+  lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Final exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
 ## Unreleased water-only 3D A* routing (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

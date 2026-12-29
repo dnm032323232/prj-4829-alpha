@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -17,8 +19,31 @@ public class FollowWaterRouteTest {
 
     @Test
     public void underwaterApproachRadiusDoesNotChangeLandRadius() {
-        assertEquals(1.15, FollowWaterRoute.nodeApproachDistance(true), 0.0);
+        assertEquals(0.35, FollowWaterRoute.nodeApproachDistance(true), 0.0);
         assertEquals(0.75, FollowWaterRoute.nodeApproachDistance(false), 0.0);
+    }
+
+    @Test
+    public void blockedNextLineRequiresCloseCenterApproachOnlyUnderwater() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        Vec3 center = current.getCenter();
+        assertTrue(FollowWaterRoute.shouldHoldForCenteredApproach(
+                center.add(0.3, 0.0, 0.0), center, true, false));
+        assertFalse(FollowWaterRoute.shouldHoldForCenteredApproach(
+                center.add(0.28, 0.0, 0.0), center, true, false));
+        assertFalse(FollowWaterRoute.shouldHoldForCenteredApproach(
+                center.add(0.3, 0.0, 0.0), center, true, true));
+        assertFalse(FollowWaterRoute.shouldHoldForCenteredApproach(
+                center.add(0.3, 0.0, 0.0), center, false, false));
+    }
+
+    @Test
+    public void remainingRouteStartsAtActiveNodeAndClampsBounds() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0));
+        assertEquals(route.subList(1, 3), FollowWaterRoute.remainingRoute(route, 1));
+        assertEquals(route, FollowWaterRoute.remainingRoute(route, -1));
+        assertEquals(List.of(), FollowWaterRoute.remainingRoute(route, route.size() + 2));
     }
 
     @Test

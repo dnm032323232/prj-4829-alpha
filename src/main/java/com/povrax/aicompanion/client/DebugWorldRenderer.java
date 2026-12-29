@@ -98,7 +98,7 @@ public final class DebugWorldRenderer {
                     center.x + 0.12, center.y + 0.12, center.z + 0.12), 1.0F, 1.0F, 1.0F, 1.0F));
         }
         for (int i = 1; i < route.size(); i++) {
-            line(lines, route.get(i - 1).getBottomCenter(), route.get(i).getBottomCenter(), r, g, b);
+            line(lines, route.get(i - 1).getCenter(), route.get(i).getCenter(), r, g, b);
         }
         if (!route.isEmpty()) {
             boxes.add(new Box(new AABB(route.get(route.size() - 1)), 1.0F, 1.0F, 0.0F, 1.0F));

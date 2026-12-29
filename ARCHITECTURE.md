@@ -5,6 +5,10 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Live-test narrow-water and debug corrections (2026-12-27):** `FollowRouteState` now uses underwater approach `0.35` and tangent-passed `<0.85`; land `0.75`/`1.8` remains unchanged. `FollowWaterRoute.advanceNode` holds a blocked next-line transition until the current underwater center is within `0.28`. `FollowWaterCentering` applies a `0.25` full-3D velocity pull toward the active underwater node center in narrow passages/approach, while direct fallback, shore exits and land steering remain unchanged.
+>
+> `FollowWaterGraph` rejects diagonal water edges unless both orthogonal side voxels satisfy `waterAt && clearAt`; `WaterVoxelGraph` retains its existing loaded-water, 0.6-clearance and safe-diagonal implementation. Normal and escape water routes publish `route.subList(nodeIndex, route.size())` every tick through loader-neutral `CompanionDebugEvents`; `DebugWorldRenderer` remains in `client/` and draws route segments between `getCenter()` waypoints. Focused tests cover thresholds, centered hold, center pull, diagonal side clearance and remaining-route slicing. All main classes remain ≤250 lines, `CompanionPlayer` ≤150, and no navigation class imports client code. Final exact-head PR #9 `build` is compile/unit-test evidence only; no GameTest/runtime/live-game approval is claimed.
+
 > **Water-only 3D A* routing (2026-12-27; supersedes conflicting historical water-surface entries):** The swim route
 > no longer uses `VanillaPathfinder(true)`, its evaluator, or a `Zombie` proxy. Direct open-water movement uses the
 > player's 3D eye/body line; blocked cave and tunnel movement uses water-only A* with wall-aware costs.

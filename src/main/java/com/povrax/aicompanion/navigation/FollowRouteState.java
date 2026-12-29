@@ -11,8 +11,9 @@ final class FollowRouteState {
     static final int RECOVERY_DURATION_TICKS = 20;
     static final int RECOVERY_STUCK_THRESHOLD_TICKS = 10;
     static final double PASSED_NODE_DISTANCE = 1.8;
-    static final double UNDERWATER_NODE_APPROACH_DISTANCE = 1.15;
-    static final double UNDERWATER_PASSED_NODE_DISTANCE = 2.2;
+    static final double UNDERWATER_NODE_APPROACH_DISTANCE = 0.35;
+    static final double UNDERWATER_PASSED_NODE_DISTANCE = 0.85;
+    static final double UNDERWATER_CENTERED_APPROACH_DISTANCE = 0.28;
     static final double HEIGHT_DIFFERENCE = 0.1;
     private static final double STUCK_DISTANCE_SQR = 0.04;
     private Vec3 stuckAnchor;

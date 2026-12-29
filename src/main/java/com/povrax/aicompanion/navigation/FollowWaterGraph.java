@@ -58,6 +58,7 @@ final class FollowWaterGraph {
             Node neighbor = neighbors[read];
             if (neighbor == null) continue;
             BlockPos to = neighbor.asBlockPos();
+            if (isUnsafeWaterDiagonal(access, from, to)) continue;
             boolean openWaterExit = to.equals(from.above()) && !access.waterAt(to)
                     && !access.openSurfaceAt(from);
             if (to.getY() > from.getY() && (openWaterExit
@@ -129,6 +130,29 @@ final class FollowWaterGraph {
         }
         neighbors[count++] = candidate;
         return count;
+    }
+
+    private static boolean isUnsafeWaterDiagonal(Access access, BlockPos from, BlockPos to) {
+        if (!isHorizontalDiagonal(from, to) || !access.waterAt(from) || !access.waterAt(to)) return false;
+        return !isDiagonalWaterTransition(from, to, access::waterAt, access::clearAt);
+    }
+
+    /** Both orthogonal side voxels must be water and collision-free for a diagonal water edge. */
+    static boolean isDiagonalWaterTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
+                                             Predicate<BlockPos> clear) {
+        if (!isHorizontalDiagonal(from, to) || !water.test(from) || !water.test(to)
+                || !clear.test(from) || !clear.test(to)) return false;
+        int dx = to.getX() - from.getX();
+        int dz = to.getZ() - from.getZ();
+        BlockPos xSide = from.offset(dx, 0, 0);
+        BlockPos zSide = from.offset(0, 0, dz);
+        return water.test(xSide) && clear.test(xSide) && water.test(zSide) && clear.test(zSide);
+    }
+
+    private static boolean isHorizontalDiagonal(BlockPos from, BlockPos to) {
+        return from.getY() == to.getY()
+                && Math.abs(to.getX() - from.getX()) == 1
+                && Math.abs(to.getZ() - from.getZ()) == 1;
     }
 
     /** A same-Y water neighbor needs only its destination feet position to be collision-free. */

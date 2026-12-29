@@ -27,7 +27,6 @@ final class FollowWaterController {
     static final double SURFACE_SWIM_DISTANCE = 5.5;
     static final int SURFACE_POSE_LOCK_TICKS = 20;
     private final FollowAirController airController = new FollowAirController(); private final FollowWaterRoute route = new FollowWaterRoute();
-
     boolean tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean active = airController.tick(board, self);
         if (active) {
@@ -35,7 +34,6 @@ final class FollowWaterController {
         }
         return active;
     }
-
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         try {
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) {
@@ -85,6 +83,7 @@ final class FollowWaterController {
         if (deepTarget || directTarget) {
             deepDiveInput(self, route.movementDirection(self.position(), targetPos, aStarDirection, next, deepTarget, directTarget), directTarget || shouldSprintSwim(distance, board.followDistance));
             if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
+            FollowWaterCentering.apply(self, next, directTarget, waterExit);
             return;
         }
         Vec3 surfaceDirection = new Vec3(direction.x, 0.0, direction.z);
@@ -94,6 +93,7 @@ final class FollowWaterController {
         } else {
             FollowWaterInput.surfaceWalkInput(self, surfaceDirection, waterExit);
         }
+        FollowWaterCentering.apply(self, next, directTarget, waterExit);
         } finally { FollowMagmaProtection.protectWater(self); }
     }
 

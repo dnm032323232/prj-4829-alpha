@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +28,7 @@ final class FollowWaterRoute {
             previousNodeDistance = -1.0;
         }
         advanceNode(self);
+        publishRemainingRoute(self, target.position());
         if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
         BlockPos next = next();
         return WaterRouteSteering.direction(self, route, nodeIndex,
@@ -48,6 +50,7 @@ final class FollowWaterRoute {
             escapeRefreshTick = tick;
         }
         advanceNode(self);
+        publishRemainingRoute(self, goal.getCenter());
         if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
         if (!pathfinder.isRouteReachable()) return Vec3.ZERO;
         BlockPos next = next();
@@ -55,6 +58,18 @@ final class FollowWaterRoute {
                 isUnderwater(self.serverLevel(), goal));
         return WaterRouteSteering.direction(self, route, nodeIndex,
                 isUnderwater(self.serverLevel(), next));
+    }
+
+    static List<BlockPos> remainingRoute(List<BlockPos> route, int nodeIndex) {
+        int start = Math.max(0, Math.min(nodeIndex, route.size()));
+        return route.subList(start, route.size());
+    }
+
+    private void publishRemainingRoute(CompanionPlayer self, Vec3 target) {
+        Vec3 eye = self.getEyePosition();
+        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
+                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
+                target, remainingRoute(route, nodeIndex), eye, eye.add(self.getLookAngle().scale(8.0))));
     }
 
     boolean escapeStalled(CompanionPlayer self) {
@@ -148,11 +163,10 @@ final class FollowWaterRoute {
             BlockPos current = route.get(nodeIndex);
             boolean underwater = isUnderwater(level, current);
             Vec3 toCurrent = nodeCenter(current, underwater).subtract(self.position());
-            Vec3 toNext = Vec3.ZERO;
-            if (nodeIndex + 1 < route.size()) {
-                BlockPos next = route.get(nodeIndex + 1);
-                toNext = nodeCenter(next, isUnderwater(level, next)).subtract(self.position());
-            }
+            BlockPos next = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : null;
+            boolean nextUnderwater = next != null && isUnderwater(level, next);
+            Vec3 nextCenter = next == null ? null : nodeCenter(next, nextUnderwater);
+            Vec3 toNext = nextCenter == null ? Vec3.ZERO : nextCenter.subtract(self.position());
             double distance = underwater ? toCurrent.length() : FollowRouteState.nodeDistance(toCurrent);
             double approach = nodeApproachDistance(underwater);
             if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
@@ -160,8 +174,19 @@ final class FollowWaterRoute {
                 previousNodeDistance = distance;
                 return;
             }
+            if (next != null && shouldHoldForCenteredApproach(self.position(), current.getCenter(), underwater,
+                    FollowSteering.clearLine(self, nextCenter))) {
+                previousNodeDistance = distance;
+                return;
+            }
             nodeIndex++;
             previousNodeDistance = -1.0;
         }
+    }
+
+    static boolean shouldHoldForCenteredApproach(Vec3 selfPos, Vec3 currentCenter, boolean underwater,
+                                                 boolean nextLineClear) {
+        return underwater && !nextLineClear
+                && selfPos.distanceTo(currentCenter) > FollowRouteState.UNDERWATER_CENTERED_APPROACH_DISTANCE;
     }
 }
