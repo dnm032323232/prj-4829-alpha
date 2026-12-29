@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -21,7 +22,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         PathType type = super.getPathType(context, x, y, z);
         BlockPos pos = new BlockPos(x, y, z);
         BlockState state = context.getBlockState(pos);
-        if (shouldUseSwimmingTunnelType(mob.isSwimming(), clearAt(pos), clearAt(pos.above()))) {
+        boolean waterOrSwimming = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING);
+        if (shouldUseSwimmingTunnelType(waterOrSwimming, clearAt(pos), clearAt(pos.above()))) {
             return PathType.WALKABLE;
         }
         boolean clearAbove = !(state.getBlock() instanceof TrapDoorBlock) || hasClearAbove(context, pos);
@@ -29,8 +31,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return closedType == null ? type : closedType;
     }
 
-    static boolean shouldUseSwimmingTunnelType(boolean swimming, boolean clear, boolean clearAbove) {
-        return swimming && clear && !clearAbove;
+    static boolean shouldUseSwimmingTunnelType(boolean waterOrSwimming, boolean clear, boolean clearAbove) {
+        return waterOrSwimming && clear && !clearAbove;
     }
 
     @Override

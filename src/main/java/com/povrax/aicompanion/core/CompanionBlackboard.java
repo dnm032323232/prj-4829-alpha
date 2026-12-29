@@ -29,6 +29,8 @@ public final class CompanionBlackboard {
     public boolean aiSwimming = false;
     /** Underwater standing target pose must override vanilla automatic swimming. */
     public boolean aiStandingUnderwater = false;
+    /** Keeps the swimming pose while crossing a dry one-block-high route tunnel. */
+    public boolean aiTunnelSwimming = false;
     /** Low-air or Water Breathing surfacing suspends target following. */
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
@@ -86,6 +88,7 @@ public final class CompanionBlackboard {
         lastKnownTargetPos = null;
         aiSwimming = false;
         aiStandingUnderwater = false;
+        aiTunnelSwimming = false;
         airSurfacing = false;
         waterBreathingSurfacing = false;
         knockbackVelocity = Vec3.ZERO;

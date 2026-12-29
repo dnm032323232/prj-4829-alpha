@@ -54,6 +54,7 @@ public class FollowModule implements CompanionModule {
         if (inWater != wasInWater) { resetRoute(); waterController.reset(); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
         if (proximity.tick(self, targetPos, board.followDistance)) {
+            FollowTunnelController.reset(self);
             if (inWater && target.isUnderWater()) FollowWaterController.syncUnderwaterPose(self, target);
             resetRoute(); return;
         }
@@ -79,8 +80,12 @@ public class FollowModule implements CompanionModule {
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
-        if (nodeIndex >= route.size()) { clearInputs(self); resetStuck(); return; }
+        if (nodeIndex >= route.size()) {
+            FollowTunnelController.update(self, null);
+            clearInputs(self); resetStuck(); return;
+        }
         BlockPos next = route.get(nodeIndex);
+        FollowTunnelController.update(self, next);
         Vec3 nextDelta = next.getBottomCenter().subtract(self.position());
         boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
         boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
@@ -189,7 +194,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);

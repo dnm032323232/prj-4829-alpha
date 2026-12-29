@@ -18,9 +18,16 @@ final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
     private static final double VERTICAL_SPEED = 0.15;
+    private static final int ESCAPE_RADIUS = 12;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
+        if (shouldReleaseSurfacingLock(hasSufficientWaterBreathing(self), board.airSurfacing,
+                board.waterBreathingSurfacing)) {
+            board.airSurfacing = false;
+            board.waterBreathingSurfacing = false;
+            return false;
+        }
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
             board.waterBreathingSurfacing = true;
@@ -45,6 +52,16 @@ final class FollowAirController {
         return true;
     }
 
+    static boolean hasSufficientWaterBreathing(CompanionPlayer self) {
+        if (!self.isEyeInFluid(FluidTags.WATER) || !self.hasEffect(MobEffects.WATER_BREATHING)) return false;
+        MobEffectInstance effect = self.getEffect(MobEffects.WATER_BREATHING);
+        if (effect == null) return false;
+        int surfaceBlockY = nearestOpenSurfaceY(self.serverLevel(), self.blockPosition());
+        if (surfaceBlockY == Integer.MIN_VALUE) return true;
+        double depth = surfaceBlockY + 1.0 - self.getY();
+        return shouldResumeWaterBreathing(true, effect.getDuration(), depth);
+    }
+
     static boolean shouldWaterBreathingSurface(CompanionPlayer self) {
         if (!self.isEyeInFluid(FluidTags.WATER)) return false;
         MobEffectInstance effect = self.getEffect(MobEffects.WATER_BREATHING);
@@ -52,11 +69,28 @@ final class FollowAirController {
         int surfaceBlockY = nearestOpenSurfaceY(self.serverLevel(), self.blockPosition());
         if (surfaceBlockY == Integer.MIN_VALUE) return false;
         double surfaceY = surfaceBlockY + 1.0;
-        return shouldWaterBreathingSurface(effect.getDuration(), surfaceY - self.getY());
+        return shouldSurfaceForWaterBreathing(effect.getDuration(), surfaceY - self.getY());
+    }
+
+    static int requiredTicks(double depth) {
+        return (int) Math.ceil(depth) * 8 + 60;
+    }
+
+    static boolean shouldSurfaceForWaterBreathing(int remainingDuration, double depth) {
+        return remainingDuration <= requiredTicks(depth);
+    }
+
+    static boolean shouldResumeWaterBreathing(boolean hasEffect, int remainingDuration, double depth) {
+        return hasEffect && remainingDuration > requiredTicks(depth);
+    }
+
+    static boolean shouldReleaseSurfacingLock(boolean sufficient, boolean airSurfacing,
+                                               boolean waterBreathingSurfacing) {
+        return sufficient && (airSurfacing || waterBreathingSurfacing);
     }
 
     static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) {
-        return remainingDuration <= (int) Math.ceil(depth) * 8 + 60;
+        return shouldSurfaceForWaterBreathing(remainingDuration, depth);
     }
 
     static int nearestOpenSurfaceY(ServerLevel level, BlockPos start) {
@@ -95,9 +129,56 @@ final class FollowAirController {
             self.setDeltaMovement(new Vec3(0.0, VERTICAL_SPEED, 0.0));
             FollowWaterController.setSwimmingState(self, true);
         } else {
+            if (self.isEyeInFluid(FluidTags.WATER) && hasBlockedEyeAbove(self)) {
+                BlockPos escape = findHorizontalEscape(self);
+                if (escape != null && swimHorizontally(self, escape)) return;
+            }
             self.setDeltaMovement(Vec3.ZERO);
             FollowWaterController.resetSwimming(self);
         }
+    }
+
+    private boolean hasBlockedEyeAbove(CompanionPlayer self) {
+        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        return !clear(self.serverLevel(), eye.above());
+    }
+
+    private BlockPos findHorizontalEscape(CompanionPlayer self) {
+        ServerLevel level = self.serverLevel();
+        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, 0, -ESCAPE_RADIUS),
+                eye.offset(ESCAPE_RADIUS, 0, ESCAPE_RADIUS))) {
+            if (!isEscapeCandidate(isWater(level, pos), clear(level, pos), clear(level, pos.above()))) continue;
+            double distance = self.position().distanceToSqr(pos.getCenter());
+            if (distance < best) {
+                best = distance;
+                nearest = pos.immutable();
+            }
+        }
+        return nearest;
+    }
+
+    private boolean swimHorizontally(CompanionPlayer self, BlockPos target) {
+        Vec3 direction = horizontalDirection(self.position(), target);
+        if (direction.horizontalDistanceSqr() <= 1.0E-6) return false;
+        FollowModule.clearInputs(self);
+        FollowModule.face(self, direction);
+        FollowModule.walk(self, false, false);
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x, 0.0, velocity.z));
+        FollowWaterController.setSwimmingState(self, true);
+        return true;
+    }
+
+    static boolean isEscapeCandidate(boolean water, boolean clear, boolean clearAbove) {
+        return water && clear && clearAbove;
+    }
+
+    static Vec3 horizontalDirection(Vec3 selfPos, BlockPos target) {
+        Vec3 center = target.getCenter();
+        return new Vec3(center.x - selfPos.x, 0.0, center.z - selfPos.z);
     }
 
     static SurfaceBreathingInput surfaceBreathingInput() {

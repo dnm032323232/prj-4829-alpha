@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import java.util.Set;
@@ -26,10 +27,31 @@ public class FollowAirControllerTest {
 
     @Test
     public void waterBreathingUsesDepthDurationThresholdWithIntegerCast() {
-        assertTrue(FollowAirController.shouldWaterBreathingSurface(140, 10.0));
-        assertFalse(FollowAirController.shouldWaterBreathingSurface(141, 10.0));
-        assertTrue(FollowAirController.shouldWaterBreathingSurface(76, 1.01));
-        assertFalse(FollowAirController.shouldWaterBreathingSurface(77, 1.01));
+        assertEquals(140, FollowAirController.requiredTicks(10.0));
+        assertTrue(FollowAirController.shouldSurfaceForWaterBreathing(140, 10.0));
+        assertFalse(FollowAirController.shouldSurfaceForWaterBreathing(141, 10.0));
+        assertTrue(FollowAirController.shouldSurfaceForWaterBreathing(76, 1.01));
+        assertFalse(FollowAirController.shouldSurfaceForWaterBreathing(77, 1.01));
+        assertTrue(FollowAirController.shouldResumeWaterBreathing(true, 141, 10.0));
+        assertFalse(FollowAirController.shouldResumeWaterBreathing(true, 140, 10.0));
+        assertFalse(FollowAirController.shouldResumeWaterBreathing(false, 141, 10.0));
+        assertTrue(FollowAirController.shouldReleaseSurfacingLock(true, true, false));
+        assertTrue(FollowAirController.shouldReleaseSurfacingLock(true, false, true));
+        assertFalse(FollowAirController.shouldReleaseSurfacingLock(true, false, false));
+        assertFalse(FollowAirController.shouldReleaseSurfacingLock(false, true, false));
+    }
+
+    @Test
+    public void blockedTunnelEscapeRequiresWaterAndClearHeadAndUsesHorizontalDirection() {
+        assertTrue(FollowAirController.isEscapeCandidate(true, true, true));
+        assertFalse(FollowAirController.isEscapeCandidate(false, true, true));
+        assertFalse(FollowAirController.isEscapeCandidate(true, false, true));
+        assertFalse(FollowAirController.isEscapeCandidate(true, true, false));
+        Vec3 direction = FollowAirController.horizontalDirection(new Vec3(0.5, 64.0, 0.5),
+                new BlockPos(2, 65, 0));
+        assertEquals(2.0, direction.x, 0.0);
+        assertEquals(0.0, direction.y, 0.0);
+        assertEquals(0.0, direction.z, 0.0);
     }
 
     @Test

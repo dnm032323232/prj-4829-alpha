@@ -204,6 +204,7 @@ final class FollowWaterController {
 
     static void setSwimmingState(CompanionPlayer self, boolean swimming) {
         self.getBlackboard().aiStandingUnderwater = false;
+        self.getBlackboard().aiTunnelSwimming = false;
         boolean active = swimming && self.isInWater() && !self.isPassenger() && !self.getAbilities().flying;
         if (!active) {
             resetSwimming(self);
@@ -217,6 +218,7 @@ final class FollowWaterController {
     static void resetSwimming(CompanionPlayer self) {
         self.getBlackboard().aiSwimming = false;
         self.getBlackboard().aiStandingUnderwater = false;
+        self.getBlackboard().aiTunnelSwimming = false;
         if (CompanionSwimmingPose.shouldRetainSwimming(self)) {
             self.setSwimming(true);
             self.setPose(Pose.SWIMMING);

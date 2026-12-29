@@ -11,6 +11,11 @@ public final class CompanionSwimmingPose {
     /** Returns true when vanilla swimming update must not replace the requested pose. */
     public static boolean updateSwimming(CompanionPlayer self, boolean aiSwimming) {
         if (self.isPassenger() || self.getAbilities().flying) return false;
+        if (self.getBlackboard().aiTunnelSwimming) {
+            self.setSwimming(true);
+            self.setPose(Pose.SWIMMING);
+            return true;
+        }
         if (shouldRetainSwimming(self)) {
             self.setSwimming(true);
             self.setPose(Pose.SWIMMING);
