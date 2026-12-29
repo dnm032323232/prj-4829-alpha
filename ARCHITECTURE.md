@@ -5,7 +5,19 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
-> **Live-test water-navigation corrections (current, 2026-12-27):** The four reported live-test failures are
+> **v0.3.0 closed-cave navigation correction (current, 2026-12-27):** `FollowAirEscape.find(CompanionPlayer, BlockPos)`
+> passes `FollowSteering.clearLine(self, pos.getCenter())` into a two-predicate `select`; only genuine open exits that
+> are also collision-free/reachable are selected, and otherwise it returns `null`. The nearest-water and sealed-ceiling
+> fallbacks are removed. In `FollowAirController.tick`, suppression remains active only while underwater, recovery has
+> not reached the normal air threshold, ascent is invalid, and no reachable exit exists. In that state both surfacing
+> flags are cleared and the controller returns `false`, allowing player following with `Ctrl+W`; reaching an exit,
+> ascending, air recovery, or leaving water releases suppression. Blackboard reset clears it. Focused tests cover
+> blocked clear-line candidates, null selection, flag clearing/false return, suppression and recovery. Version is
+> `0.3.0` (`aicompanion-0.3.0.jar`). Current code limits were checked before commit: `FollowAirController=246`,
+> `FollowAirEscape=133`, `CompanionBlackboard=116`, `CompanionPlayer=147`; all classes ≤250 and `client/` isolation
+> unchanged. CI is compile/unit-test evidence only, not GameTest, dedicated-server runtime or live-game validation.
+>
+> **Prior live-test water-navigation corrections (historical):** The four reported live-test failures are
 > addressed together: low-ceiling cave escapes, surface bobbing during oxygen refill, surface pose oscillation and
 > magma sneak/crouching protection. Air surfacing requires `isOpenSurface(level, feet)` or
 > `isOpenSurface(level, feet.below())`; a low-ceiling air pocket without either remains `Pose.SWIMMING`.

@@ -1,6 +1,48 @@
 # CHANGELOG
 
-## Unreleased live-test water-navigation corrections (MC 1.21.1) - 2026-12-27
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Release scope was derived from the actual PR #9 diff (merge-base `ef8b25f`, 92 commits and 55 changed files),
+  not only the closed-cave fix. The complete innovation groups in that diff are:
+  - **Ladder and vertical routing:** unified climbable-entry, upward/downward and top-platform graph edges;
+    route-owned climbing and controlled descent, 3D vertical progress, ladder air-control handoff, top exits,
+    safe-ground selection and ladder/trapdoor continuation.
+  - **Doors and trapdoors:** TOP/BOTTOM wooden trapdoor handling, bottom hitbox clearance, own-column scanning,
+    rear-barrier checks, active-route interaction and bounded door closing.
+  - **Swimming and air:** persistent AI swimming/pose state, water-only vertical graph edges, low-air emergency
+    surfacing (`<=90`) with recovery at `>=240`, and depth/duration-based Water Breathing interruption with
+    independent surfacing locks.
+  - **Water movement and breathing:** deep diving, surface walk/swim and proximity holding, supported shore exits,
+    narrow-tunnel pose retention, vertical sprint inputs, fluid-height bobbing (`0.22`), surface hysteresis
+    (`3.8`/`5.5`) with a `20`-tick lock, and strict low-ceiling surface detection.
+  - **Magma safety:** underwater magma following and safe fallback, Shift/`CROUCHING` protection on approach and
+    destination, water/proximity magma fallback, downward-bubble routing and water-scoped crouch retention.
+  - **Route and pathfinding:** partial-route refresh near its last node, airborne ground-goal resolution, safer
+    route progression/recovery, follow-range maximum `64.0`, and pathfinding range capped at `40.0`.
+  - **Air-surface presentation:** soft target head tracking and stable surface/sprint/pose input guards.
+- Added collision-free, reachable-only 3D cave breathing exits. `FollowAirEscape` now requires
+  `FollowSteering.clearLine(self, pos.getCenter())` and returns `null` when no real open exit is reachable;
+  closed-water fallback selection was removed.
+- Added player-follow handoff and suppression state for sealed caves, plus focused tests for reachability,
+  null selection, flag release, suppression and resume behavior.
+
+### Düzeltilenler (Fixed)
+- Sealed underwater caves no longer force the companion into a ceiling/wall fallback. When ascent is impossible
+  and no reachable breathing point exists, `FollowAirController` clears both surfacing flags and returns control
+  to normal player following; valid ascent/escape, leaving water, or air recovery resumes normal breathing.
+- This release also includes the water-navigation corrections: strict low-ceiling surface detection and swimming
+  pose retention, fluid-height `0.22` bobbing, `1.35` deep dive, `3.8`/`5.5` surface hysteresis with a `20`-tick
+  lock, and magma Shift/`CROUCHING` protection including proximity returns.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Version bump: `aicompanion-0.2.0.jar` → `aicompanion-0.3.0.jar` (`mod_version=0.3.0`) for MC 1.21.1/Java 21
+  with official Mojang mappings. `client/` isolation and class limits are preserved (`FollowAirController=246`,
+  `FollowAirEscape=133`, `CompanionBlackboard=116`, `CompanionPlayer=147`; all classes ≤250 lines).
+- Focused unit tests and exact-head PR #9 `build` are compile/unit-test evidence only; no GameTest,
+  dedicated-server runtime or live-game validation is claimed.
+
+## Prior live-test water-navigation corrections (MC 1.21.1) - 2026-12-27 (superseded by v0.3.0)
 
 ### Eklenenler (Added)
 - Added `FollowAirEscape` for 3D cave escape candidate selection and `FollowMagmaProtection` for shared magma

@@ -44,8 +44,9 @@ public class FollowAirEscapeTest {
         BlockPos nearFallback = new BlockPos(1, 64, 0);
         BlockPos farOpen = new BlockPos(4, 66, 0);
         List<BlockPos> valid = List.of(nearFallback, farOpen);
-        assertEquals(farOpen, FollowAirEscape.select(origin, valid, pos -> pos.equals(farOpen)));
-        assertNull(FollowAirEscape.select(origin, valid, pos -> false));
+        assertEquals(farOpen, FollowAirEscape.select(origin, valid, pos -> pos.equals(farOpen),
+                pos -> true));
+        assertNull(FollowAirEscape.select(origin, valid, pos -> false, pos -> true));
         assertTrue(FollowAirEscape.hasOpenExit(true, false, false));
         assertTrue(FollowAirEscape.hasOpenExit(false, true, false));
         assertTrue(FollowAirEscape.hasOpenExit(false, false, true));

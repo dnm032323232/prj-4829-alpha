@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
 
-/** Emergency low-air surfacing; target following remains suspended until air recovers. */
+/** Emergency low-air surfacing; blocked caves hand control back to player following. */
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;

@@ -4,7 +4,21 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Live-test water-navigation corrections — 2026-12-27
+## v0.3.0 closed-cave follow correction — 2026-12-27
+- [x] **Reachable open exits:** `FollowAirEscape.find` uses `CompanionPlayer`/`BlockPos` and
+  `FollowSteering.clearLine(self, pos.getCenter())`; `select` requires both open-exit and reachability predicates.
+  Removed the nearest-clear-water and sealed-ceiling fallbacks; no genuine reachable exit returns `null`.
+- [x] **Player-follow handoff:** Underwater without ascent and with `escape == null`, the controller clears
+  `airSurfacing` and `waterBreathingSurfacing`, sets `airFollowSuppressed`, and returns `false` so normal player
+  following resumes. Suppression releases for a reachable exit, valid ascent, air recovery, or leaving water;
+  blackboard reset clears it. Focused tests cover blocked clear-line, null selection, flag/return behavior,
+  suppression and recovery.
+- [x] **Release 0.3.0:** `mod_version=0.3.0`, target artifact `aicompanion-0.3.0.jar`, and the complete feature
+  list is in `CHANGELOG.md` under `v0.3.0`. All classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/`
+  isolation is unchanged. CI is compile/unit-test evidence only; no GameTest, dedicated-server runtime or live-game
+  validation is claimed.
+
+## Prior live-test water-navigation corrections — 2026-12-27 (superseded by v0.3.0)
 The earlier N/W/S/M entries below are historical where they conflict with this completed correction.
 - [x] **L1 — Low-ceiling air and 3D escape:** `isAtSurface` requires `isOpenSurface(level, feet)` or
   `isOpenSurface(level, feet.below())`; low-ceiling pockets retain `Pose.SWIMMING`. `FollowAirEscape` searches

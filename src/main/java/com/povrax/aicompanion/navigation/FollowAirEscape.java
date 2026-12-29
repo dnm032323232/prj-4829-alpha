@@ -43,10 +43,6 @@ final class FollowAirEscape {
                 pos -> FollowSteering.clearLine(self, pos.getCenter()));
     }
 
-    static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open) {
-        return select(origin, valid, open, pos -> true);
-    }
-
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open,
                            Predicate<BlockPos> reachable) {
         return nearest(origin, valid, pos -> open.test(pos) && reachable.test(pos));
