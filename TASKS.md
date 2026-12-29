@@ -18,7 +18,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   deep-dive and vertical-sprint paths; disable upward sprint/jump/vertical forward input and cap rising velocity
   at 0.16 block/tick before and after travel. `FollowAscentPolicy` restores node pitch after the physics step;
   downward vertical-sprint, land, knockback and magma behavior remain unchanged. Focused policy/input tests included.
-- [ ] **Final tests, records and CI:** complete focused tests, documentation, boundary checks and exact-head PR #9 CI.
+- [x] **Final tests, records and CI:** focused policy/input/route tests, documentation and boundary checks are
+  complete; exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
 
 ## Remaining live-test underwater fixes — 2026-12-27
 - [x] **Swim path malus and proxy AABB:** float mode sets `WATER` and `WATER_BORDER` malus to `0.0F`;

@@ -274,6 +274,7 @@ com.povrax.aicompanion
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water routes, real swimming pose and air delegate
 │   ├── FollowWaterInput.java      # pure water/shore input policies and output values
+│   ├── FollowAscentPolicy.java    # upward swimming input and pre/post-travel 0.16 velocity guard
 │   ├── FollowTunnelController.java # dry/wet one-block tunnel pose and entry policy
 │   ├── FollowAirController.java   # low-air/Water Breathing surfacing and breathing hysteresis
 │   ├── FollowWaterGraph.java      # horizontal/vertical water edges and supported shore exits with clearance checks

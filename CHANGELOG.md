@@ -33,8 +33,9 @@
   ≤250 lines and `CompanionPlayer` remains ≤150 lines. `gradlew.bat build` remains the local build command.
 
 ### Doğrulama (Verification)
-- Final exact-head PR #9 `build` is required as compile/unit-test evidence. GameTest, dedicated-server runtime
-  and live-game validation are not claimed.
+- Exact-head PR #9 `build` is the compile/unit-test gate for this correction. Focused helper tests cover escape
+  target retention, node steering and ascent boundaries; GameTest, dedicated-server runtime and live-game validation
+  are not claimed.
 
 ## v0.3.0 (MC 1.21.1) - 2026-12-27
 
