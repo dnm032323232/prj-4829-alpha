@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## Unreleased step, pre-jump, proximity-height and ascent-centering corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added bounded rising-node pre-jump lookahead at `1.35` blocks with the existing clearance guard ladder, and
+  current-water-voxel horizontal centering for upward swimming, including air surfacing.
+- Added focused tests for pre-jump node/range/height boundaries, proximity hold height hysteresis, and ascent
+  centering pull, axis, vertical preservation and `direction.y>0.1` threshold.
+
+### Düzeltilenler (Fixed)
+- `FollowModule` can pre-jump toward a rising `nodeIndex+1` without bypassing narrow, ceiling, loaded/front/openable,
+  edge or downhill guards. The existing two-node rising-ahead behavior remains intact.
+- `FollowProximityController.MAX_HEIGHT_DIFFERENCE` is now `0.35`; both hold entry and exit reject targets beyond
+  `abs(dy)<=0.35`, while water's 3D hold hysteresis is unchanged.
+- `FollowAscentPolicy` applies a `0.35` horizontal pull toward the current water voxel's `x+0.5/z+0.5` axis during
+  upward travel without changing vertical rising speed or knockback/water guards.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. `WaterVoxelGraph` is unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit tests and static line/client checks are included. Exact-head PR #9 `build` remains the final
+  compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Unreleased rising-node, oxygen-lock and underwater-ceiling corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

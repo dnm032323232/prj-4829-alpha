@@ -5,6 +5,18 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Step, pre-jump, proximity-height and ascent-centering corrections (2026-12-27):** `FollowModule` can pre-jump
+> only when `nodeIndex+1` is rising and its horizontal bottom-center distance is `<=1.35`; the single-node
+> `FollowJumpClearance.hasClearRisingAhead(..., nodeIndex+1)` check retains loaded/front/openable, narrow and ceiling
+> guards, while edge/downhill guards remain active. `FollowProximityController.MAX_HEIGHT_DIFFERENCE` is `0.35`, and
+> both hold entry and exit require `abs(dy)<=0.35`; water's 3D hold hysteresis is unchanged.
+>
+> During upward water travel (`direction.y>0.1`, including air surfacing), `FollowAscentPolicy` applies a `0.35`
+> horizontal pull toward the current water voxel's `x+0.5/z+0.5` axis without changing vertical rising speed or
+> knockback/water guards. Focused tests cover the `1.35`, `0.35`, current-voxel centering and threshold boundaries.
+> `WaterVoxelGraph` and `client/` isolation are unchanged. Exact-head PR #9 `build` remains the compile/unit-test
+> gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 > **Rising-node, oxygen-lock and underwater-ceiling corrections (2026-12-27; supersedes conflicting historical air-surface descriptions below):** `FollowAirController` starts normal
 > low-air surfacing at `45` and keeps an active `board.airSurfacing` lock until `air >= maxAir`; Water Breathing
 > helper policies remain separate, and magma recovery retains `240` while its shared low-air trigger follows `45`.

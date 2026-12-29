@@ -4,6 +4,24 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Step, pre-jump, proximity-height and ascent-centering corrections — 2026-12-27
+- [x] **1 — Bounded pre-jump:** `FollowTraversal.shouldPreJump` examines only `nodeIndex+1`, requires a rise above
+  `selfY+0.1` and horizontal bottom-center distance `<=1.35`. `FollowModule` retains narrow/low-ceiling, edge and
+  downhill guards; a single-node `FollowJumpClearance.hasClearRisingAhead` overload retains loaded/front/openable
+  and target-clearance checks without changing the existing two-node rising-ahead policy.
+- [x] **2 — Proximity height limit:** `FollowProximityController.MAX_HEIGHT_DIFFERENCE` is `0.35`. Both `holding`
+  entry and exit require `abs(dy)<=0.35`, preventing a lower-step hold when the target is on an upper step; water's
+  full-3D distance hysteresis is unchanged.
+- [x] **3 — Current-voxel ascent centering:** upward water travel with `direction.y>0.1`, including air surfacing,
+  applies a `0.35` horizontal pull toward the current water voxel's `x+0.5/z+0.5` axis. Vertical rising speed,
+  downward/horizontal motion and knockback/water guards remain unchanged.
+- [x] **4 — Focused tests:** Added pre-jump lookahead/range/height cases, `0.35` proximity enter/exit boundaries,
+  current-voxel ascent pull/vertical-preservation and `direction.y=0.1` threshold coverage.
+- [x] **5 — Records and static checks:** `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. All main Java
+  classes remain ≤250 lines, `CompanionPlayer` is 149 lines, no changed main file imports client code, and neither
+  `client/` nor `WaterVoxelGraph` changed. Exact-head PR #9 `build` remains the final compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Rising-node, oxygen-lock and underwater-ceiling corrections — 2026-12-27
 This section supersedes conflicting historical air-surface and sprint descriptions below.
 - [x] **1 — Oxygen surfacing lock:** `FollowAirController.AIR_SURFACE_TRIGGER=45`; while `board.airSurfacing` is
