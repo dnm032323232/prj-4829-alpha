@@ -19,6 +19,50 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void deepDiveRequiresAnUnderwaterTargetOrLowerWaterNode() {
+        BlockPos lower = new BlockPos(0, 63, 0);
+        assertTrue(FollowWaterController.shouldDeepDive(true, null, 64.0, pos -> false));
+        assertTrue(FollowWaterController.shouldDeepDive(false, lower, 64.0, pos -> true));
+        assertFalse(FollowWaterController.shouldDeepDive(false, lower, 64.0, pos -> false));
+        assertFalse(FollowWaterController.shouldDeepDive(false, new BlockPos(0, 64, 0),
+                64.2, pos -> true));
+        assertTrue(FollowWaterController.shouldDeepDive(false, new BlockPos(0, 64, 0),
+                64.21, pos -> true));
+    }
+
+    @Test
+    public void diveVerticalSpeedMultipliesDyAndClampsBothDirections() {
+        assertEquals(0.12, FollowWaterController.divingVerticalSpeed(1.0), 0.000001);
+        assertEquals(-0.12, FollowWaterController.divingVerticalSpeed(-1.0), 0.000001);
+        assertEquals(0.06, FollowWaterController.divingVerticalSpeed(0.5), 0.000001);
+        assertEquals(0.22, FollowWaterController.divingVerticalSpeed(10.0), 0.000001);
+        assertEquals(-0.22, FollowWaterController.divingVerticalSpeed(-10.0), 0.000001);
+        assertEquals(0.0, FollowWaterController.divingVerticalSpeed(0.0), 0.0);
+    }
+
+    @Test
+    public void surfaceSwimUsesFollowDistancePlusTwoPointFive() {
+        assertTrue(FollowWaterController.shouldSurfaceSwim(5.51, 3.0));
+        assertFalse(FollowWaterController.shouldSurfaceSwim(5.5, 3.0));
+        assertFalse(FollowWaterController.shouldSurfaceSwim(2.0, 3.0));
+    }
+
+    @Test
+    public void surfaceNudgeStartsAtFourTenthsBelowAndIsOnlyPointZeroSix() {
+        assertTrue(FollowWaterController.needsSurfaceNudge(64.0 - 0.4, 64.0));
+        assertFalse(FollowWaterController.needsSurfaceNudge(64.0 - 0.4 + 0.001, 64.0));
+        assertEquals(0.06, FollowWaterController.surfaceVerticalSpeed(63.0, 64.0), 0.0);
+        assertEquals(0.0, FollowWaterController.surfaceVerticalSpeed(63.7, 64.0), 0.0);
+        assertEquals(0.0, FollowWaterController.surfaceVerticalSpeed(64.1, 64.0), 0.0);
+    }
+
+    @Test
+    public void waterBreathingDoesNotCreateAnAirInterrupt() {
+        assertFalse(FollowAirController.shouldStartAirSurface(300));
+        assertTrue(FollowWaterController.shouldDeepDive(true, null, 64.0, pos -> false));
+    }
+
+    @Test
     public void verticalRouteDirectionRetainsTheYComponent() {
         BlockPos below = new BlockPos(0, 63, 0);
         BlockPos above = new BlockPos(0, 65, 0);
