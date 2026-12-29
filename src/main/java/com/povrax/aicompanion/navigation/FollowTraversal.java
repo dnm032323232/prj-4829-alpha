@@ -147,6 +147,13 @@ public final class FollowTraversal {
         return nextY > selfY + 0.1 || collisionJump;
     }
 
+    static final double PRE_JUMP_LOOKAHEAD_DISTANCE = 1.35;
+
+    static boolean shouldPreJump(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
+        if (nodeIndex < 0 || nodeIndex + 1 >= route.size()) return false;
+        BlockPos next = route.get(nodeIndex + 1);
+        return next.getY() > selfY + 0.1 && next.getBottomCenter().subtract(selfPos).horizontalDistance() <= PRE_JUMP_LOOKAHEAD_DISTANCE;
+    }
     static boolean hasRisingNode(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
         if (nodeIndex < 0) return false;
         for (int index = nodeIndex + 1; index <= nodeIndex + 2 && index < route.size(); index++) {

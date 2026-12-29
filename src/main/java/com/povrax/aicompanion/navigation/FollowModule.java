@@ -89,17 +89,17 @@ public class FollowModule implements CompanionModule {
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
         }
-        BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY());
-        FollowTunnelController.update(self, next);
-        Vec3 nextDelta = next.getBottomCenter().subtract(self.position());
-        boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
+        BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY()); FollowTunnelController.update(self, next);
+        Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
         boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
                 self.getY(), collisionJump, nextDelta);
-        BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex);
-        boolean centerNext = FollowWaterCentering.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
-        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next);
-        boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
-        BlockPos steeringTarget = centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex); boolean centerNext = FollowWaterCentering.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
+        boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next); boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
+        BlockPos following = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next;
+        boolean preJump = FollowTraversal.shouldPreJump(route, nodeIndex, self.position(), self.getY()) && !narrow && !lowCeiling
+                && !FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), following,
+                        self.getY(), false, following.getBottomCenter().subtract(self.position()));
+        BlockPos steeringTarget = preJump ? following : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = nextDelta.horizontalDistance();
@@ -112,8 +112,8 @@ public class FollowModule implements CompanionModule {
         boolean risingAhead = FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex),
                 currentJump = FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
                         targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
-        boolean jump = (currentJump || risingAhead) && !edgeGuard && !downhill
-                && (collisionJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
+        boolean jump = (currentJump || risingAhead || preJump) && !edgeGuard && !downhill
+                && (collisionJump || preJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next);
@@ -122,7 +122,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1) { clearInputs(self); resetStuck(); return; }
+        if (horizontal <= 0.1 && !preJump) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
