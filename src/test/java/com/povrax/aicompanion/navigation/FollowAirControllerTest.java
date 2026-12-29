@@ -93,10 +93,14 @@ public class FollowAirControllerTest {
     }
 
     @Test
-    public void surfaceOrUpperTargetFollowRequiresConfiguredDistance() {
-        assertTrue(FollowAirController.shouldFollowSurfaceTarget(true, 3.01, 3.0));
-        assertFalse(FollowAirController.shouldFollowSurfaceTarget(true, 3.0, 3.0));
-        assertFalse(FollowAirController.shouldFollowSurfaceTarget(false, 4.0, 3.0));
+    public void surfaceTargetFollowUsesHorizontalDistanceRegardlessOfTargetHeight() {
+        Vec3 self = new Vec3(0.0, 64.0, 0.0);
+        assertTrue(FollowAirController.shouldFollowSurfaceTarget(self, new Vec3(3.01, 60.0, 0.0), 3.0));
+        assertTrue(FollowAirController.shouldFollowSurfaceTarget(self, new Vec3(4.0, 66.0, 0.0), 3.0));
+        assertFalse(FollowAirController.shouldFollowSurfaceTarget(self, new Vec3(3.0, 60.0, 0.0), 3.0));
+        assertFalse(FollowAirController.shouldFollowSurfaceTarget(self, new Vec3(2.0, 64.0, 0.0), 3.0));
+        assertEquals(1.0F, FollowAirController.surfaceAirForward(self, new Vec3(4.0, 60.0, 0.0), 3.0), 0.0F);
+        assertEquals(0.0F, FollowAirController.surfaceAirForward(self, new Vec3(2.0, 60.0, 0.0), 3.0), 0.0F);
     }
 
     @Test

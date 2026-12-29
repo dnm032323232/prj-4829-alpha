@@ -134,21 +134,40 @@ final class FollowWaterInput {
         return FollowWaterController.allowSprint(inWaterOrSurface, self.hasPose(Pose.SWIMMING), requested);
     }
 
+    static void ascentInput(CompanionPlayer self) {
+        FollowModule.clearInputs(self);
+        AscentInput input = ascentInputs();
+        FollowWaterController.setSwimmingState(self, input.swimming());
+        self.setXRot(input.pitch());
+        self.zza = input.forward();
+        self.setSprinting(input.sprinting());
+        self.setJumping(input.jumping());
+    }
+
+    static AscentInput ascentInputs() {
+        return new AscentInput(-90.0F, true, true, true, 1.0F);
+    }
+
     static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {
+        FollowModule.clearInputs(self);
         FollowWaterController.resetSwimming(self);
         self.setSwimming(input.swimming());
         self.setPose(input.pose());
         self.setSprinting(false);
         self.getBlackboard().aiStandingUnderwater = true;
-        self.setJumping(input.jumping());
         ServerPlayer target = self.getBlackboard().followTarget;
         if (target == null) {
             self.setXRot(input.pitch());
-            return;
+        } else {
+            Vec3 horizontal = new Vec3(target.getX() - self.getX(), 0.0, target.getZ() - self.getZ());
+            FollowModule.face(self, horizontal);
+            self.zza = FollowAirController.surfaceAirForward(self.position(), target.position(),
+                    self.getBlackboard().followDistance);
         }
-        if (FollowAirController.shouldFollowSurfaceTarget(self, target)) {
-            FollowModule.walk(self, true, false);
-        }
+        self.setJumping(input.jumping() && shouldSurfaceJump(self));
+    }
+
+    record AscentInput(float pitch, boolean swimming, boolean sprinting, boolean jumping, float forward) {
     }
 
     static void shoreExitInput(CompanionPlayer self) {

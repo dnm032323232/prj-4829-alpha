@@ -4,7 +4,6 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -18,7 +17,6 @@ import java.util.function.Predicate;
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
     static final int AIR_RESUME = 240;
-    private static final double VERTICAL_SPEED = 0.15;
     private static final int ESCAPE_RADIUS = 12;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
@@ -124,9 +122,7 @@ final class FollowAirController {
             return;
         }
         if (shouldAscend(self)) {
-            self.setXRot(-90.0F);
-            self.setDeltaMovement(new Vec3(0.0, VERTICAL_SPEED, 0.0));
-            FollowWaterController.setSwimmingState(self, true);
+            FollowWaterInput.ascentInput(self);
         } else {
             if (self.isEyeInFluid(FluidTags.WATER) && hasBlockedEyeAbove(self)) {
                 BlockPos escape = findHorizontalEscape(self);
@@ -186,14 +182,13 @@ final class FollowAirController {
         return new SurfaceBreathingInput(0.0F, false, true, Pose.STANDING);
     }
 
-    static boolean shouldFollowSurfaceTarget(CompanionPlayer self, ServerPlayer target) {
-        if (target == null) return false;
-        return shouldFollowSurfaceTarget(!target.isUnderWater(),
-                self.position().distanceTo(target.position()), self.getBlackboard().followDistance);
+    static boolean shouldFollowSurfaceTarget(Vec3 selfPos, Vec3 targetPos, double followDistance) {
+        double horizontal = Math.hypot(targetPos.x - selfPos.x, targetPos.z - selfPos.z);
+        return horizontal > followDistance;
     }
 
-    static boolean shouldFollowSurfaceTarget(boolean targetSurfaceOrUpper, double distance, double followDistance) {
-        return targetSurfaceOrUpper && distance > followDistance;
+    static float surfaceAirForward(Vec3 selfPos, Vec3 targetPos, double followDistance) {
+        return shouldFollowSurfaceTarget(selfPos, targetPos, followDistance) ? 1.0F : 0.0F;
     }
 
     private boolean isAtSurface(CompanionPlayer self) {

@@ -48,4 +48,14 @@ public class FollowWaterInputTest {
         assertFalse(FollowWaterInput.nextSurfacePose(true, 4.0, 0));
         assertTrue(FollowWaterInput.nextSurfacePose(false, 5.0, 0));
     }
+
+    @Test
+    public void ascentCombinesLookAngleSprintSwimForwardAndJump() {
+        FollowWaterInput.AscentInput input = FollowWaterInput.ascentInputs();
+        assertEquals(-90.0F, input.pitch(), 0.0F);
+        assertTrue(input.swimming());
+        assertTrue(input.sprinting());
+        assertTrue(input.jumping());
+        assertEquals(1.0F, input.forward(), 0.0F);
+    }
 }
