@@ -72,13 +72,13 @@ public class FollowAirControllerTest {
     }
 
     @Test
-    public void noReachableExitKeepsAirRecoveryWithoutSuppression() {
+    public void noReachableExitReleasesLocksForPlayerFollow() {
         CompanionBlackboard board = new CompanionBlackboard();
         board.airSurfacing = true;
         board.waterBreathingSurfacing = true;
         assertFalse(FollowAirController.followPlayerInstead(board));
-        assertTrue(board.airSurfacing);
-        assertTrue(board.waterBreathingSurfacing);
+        assertFalse(board.airSurfacing);
+        assertFalse(board.waterBreathingSurfacing);
     }
 
     @Test
@@ -132,9 +132,10 @@ public class FollowAirControllerTest {
     @Test
     public void openSurfaceRequiresWaterBelowAndClearAirAbove() {
         BlockPos water = new BlockPos(0, 64, 0);
-        Set<BlockPos> waterPositions = Set.of(water);
+        Set<BlockPos> waterPositions = Set.of(water, water.below());
         Set<BlockPos> clear = Set.of(water.above(), water.above(2));
         assertTrue(FollowAirController.isOpenSurface(water, waterPositions::contains, clear::contains));
+        assertFalse(FollowAirController.isOpenSurface(water, Set.of(water)::contains, clear::contains));
         assertFalse(FollowAirController.isOpenSurface(water, pos -> true, clear::contains));
         assertFalse(FollowAirController.isOpenSurface(water, waterPositions::contains,
                 pos -> !pos.equals(water.above(2))));

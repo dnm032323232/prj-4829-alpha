@@ -132,11 +132,13 @@ final class FollowAirController {
         }
         BlockPos escape = findHorizontalEscape(self);
         if (escape != null && swimHorizontally(self, escape)) return true;
+        escapeRoute.reset();
         return followPlayerInstead(self.getBlackboard());
     }
 
     static boolean followPlayerInstead(CompanionBlackboard board) {
-        // Return movement control without cancelling the air-recovery retry on the next tick.
+        board.airSurfacing = false;
+        board.waterBreathingSurfacing = false;
         return false;
     }
 
@@ -194,14 +196,16 @@ final class FollowAirController {
         ServerLevel level = self.serverLevel();
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
         if (self.isEyeInFluid(FluidTags.WATER)) {
-            return canAscend(isWater(level, eye), clear(level, eye.above()), clear(level, eye.above(2)));
+            return nearestOpenSurfaceY(level, eye) != Integer.MIN_VALUE
+                    && canAscend(isWater(level, eye), clear(level, eye.above()), clear(level, eye.above(2)));
         }
         BlockPos feet = self.blockPosition();
         if (!self.isInWater() || isOpenSurface(level, feet) || isOpenSurface(level, feet.below())) {
             return false;
         }
         BlockPos water = isWater(level, feet) ? feet : feet.below();
-        return canAscend(isWater(level, water), clear(level, water.above()), clear(level, water.above(2)));
+        return nearestOpenSurfaceY(level, water) != Integer.MIN_VALUE
+                && canAscend(isWater(level, water), clear(level, water.above()), clear(level, water.above(2)));
     }
 
     static boolean canAscend(boolean waterAtEye, boolean clearAbove, boolean clearAboveTwo) {
@@ -213,8 +217,7 @@ final class FollowAirController {
     }
 
     static boolean isOpenSurface(BlockPos water, Predicate<BlockPos> waterAt, Predicate<BlockPos> clear) {
-        return waterAt.test(water) && !waterAt.test(water.above())
-                && clear.test(water.above()) && clear.test(water.above(2));
+        return WaterSurfaceFinder.isOpenSurface(water, waterAt, clear);
     }
 
     private static boolean isWater(BlockGetter level, BlockPos pos) {

@@ -200,7 +200,7 @@ final class FollowWaterInput {
         self.setPose(input.pose());
         if (FollowAscentPolicy.isUpward(direction)) FollowRotation.faceNode(self, direction);
         else if (isVerticalDirection(direction)) self.setXRot(input.pitch());
-        else FollowModule.face(self, direction);
+        else FollowRotation.faceNode(self, direction);
         FollowAscentPolicy.writeVertical(self, direction, input.forward(), input.sprinting(), input.jumping(),
                 input.shift(), self.getDeltaMovement().y);
         return true;

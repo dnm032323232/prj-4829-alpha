@@ -11,7 +11,7 @@ import java.util.List;
 
 /** Owns the water pathfinder snapshot and node progression independently of movement inputs. */
 final class FollowWaterRoute {
-    private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
+    private final WaterAStarPathfinder pathfinder = new WaterAStarPathfinder();
     private final FollowWaterRouteProgress progress = new FollowWaterRouteProgress();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
@@ -27,8 +27,9 @@ final class FollowWaterRoute {
             previousNodeDistance = -1.0;
         }
         advanceNode(self);
+        if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
         BlockPos next = next();
-        return FollowWaterController.routeDirection(route, nodeIndex, self.position(),
+        return WaterRouteSteering.direction(self, route, nodeIndex,
                 next != null && isUnderwater(self.serverLevel(), next));
     }
 
@@ -36,7 +37,7 @@ final class FollowWaterRoute {
         long tick = self.serverLevel().getServer().getTickCount();
         boolean goalChanged = !goal.equals(escapeGoal);
         if (goalChanged || escapeRefreshTick == Long.MIN_VALUE
-                || tick - escapeRefreshTick >= VanillaPathfinder.REFRESH_INTERVAL_TICKS) {
+                || tick - escapeRefreshTick >= WaterAStarPathfinder.REFRESH_INTERVAL_TICKS) {
             List<BlockPos> updated = pathfinder.calculate(self, goal);
             if (goalChanged || !updated.equals(route)) {
                 route = updated;
@@ -47,9 +48,13 @@ final class FollowWaterRoute {
             escapeRefreshTick = tick;
         }
         advanceNode(self);
+        if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
+        if (!pathfinder.isRouteReachable()) return Vec3.ZERO;
         BlockPos next = next();
-        return escapeNodeDirection(self.position(), goal, next,
-                next != null && isUnderwater(self.serverLevel(), next));
+        if (next == null) return escapeNodeDirection(self.position(), goal, null,
+                isUnderwater(self.serverLevel(), goal));
+        return WaterRouteSteering.direction(self, route, nodeIndex,
+                isUnderwater(self.serverLevel(), next));
     }
 
     boolean escapeStalled(CompanionPlayer self) {
@@ -62,6 +67,11 @@ final class FollowWaterRoute {
     }
 
     void rememberEscapeGoal(BlockPos goal) {
+        if (goal == null) {
+            escapeGoal = null;
+            escapeRefreshTick = Long.MIN_VALUE;
+            return;
+        }
         if (goal.equals(escapeGoal)) return;
         escapeGoal = goal.immutable();
         escapeRefreshTick = Long.MIN_VALUE;
@@ -74,6 +84,12 @@ final class FollowWaterRoute {
 
     BlockPos next() {
         return nodeIndex < route.size() ? route.get(nodeIndex) : null;
+    }
+
+    Vec3 movementDirection(Vec3 selfPos, Vec3 targetPos, Vec3 direction, BlockPos next,
+                           boolean deepTarget, boolean directTarget) {
+        if (pathfinder.hasDirectLine()) return direction;
+        return deepDiveDirection(selfPos, targetPos, direction, next, deepTarget, directTarget);
     }
 
     boolean needsDirectTarget(boolean moving, double distance, double followDistance) {
@@ -104,11 +120,11 @@ final class FollowWaterRoute {
                 : FollowModule.NODE_APPROACH_DISTANCE;
     }
 
-    /** A deep dive follows a valid A* direction; direct target movement is only the fallback. */
+    /** A deep dive follows the selected node/lookahead direction; direct target movement is the fallback. */
     static Vec3 deepDiveDirection(Vec3 selfPos, Vec3 targetPos, Vec3 direction, BlockPos next,
                                   boolean deepTarget, boolean directTarget) {
         if (directTarget || next == null) return targetPos.subtract(selfPos);
-        if (deepTarget && direction.lengthSqr() > 1.0E-6) return next.getCenter().subtract(selfPos);
+        if (deepTarget && direction.lengthSqr() <= 1.0E-6) return Vec3.ZERO;
         return direction;
     }
 

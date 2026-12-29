@@ -1,0 +1,67 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+
+public class WaterRouteSteeringTest {
+    @Test
+    public void lookAheadSelectsFarthestClearNodeWithinThree() {
+        List<BlockPos> route = route(5);
+        Vec3 self = route.get(0).getCenter();
+
+        Vec3 actual = WaterRouteSteering.direction(route, 0, self, true, target -> true);
+
+        assertVector(route.get(3).getCenter().subtract(self), actual);
+    }
+
+    @Test
+    public void blockedLookAheadFallsBackToNearestClearNode() {
+        List<BlockPos> route = route(4);
+        Vec3 self = route.get(0).getCenter();
+
+        Vec3 actual = WaterRouteSteering.direction(route, 0, self, true,
+                target -> target.x < 2.5);
+
+        assertVector(route.get(1).getCenter().subtract(self), actual);
+    }
+
+    @Test
+    public void blockedWindowUsesActiveNodeCenter() {
+        List<BlockPos> route = route(3);
+        Vec3 self = route.get(0).getBottomCenter();
+
+        Vec3 actual = WaterRouteSteering.direction(route, 0, self, true, target -> false);
+
+        assertVector(route.get(0).getCenter().subtract(self), actual);
+    }
+
+    @Test
+    public void verticalLookAheadRetainsThreeDimensionalCenter() {
+        BlockPos below = new BlockPos(0, 63, 0);
+        BlockPos above = below.above();
+        Vec3 self = below.getCenter();
+
+        Vec3 actual = WaterRouteSteering.direction(List.of(below, above), 0, self, true,
+                target -> true);
+
+        assertVector(above.getCenter().subtract(self), actual);
+        assertEquals(1.0, actual.y, 0.000001);
+    }
+
+    private static List<BlockPos> route(int count) {
+        BlockPos[] nodes = new BlockPos[count];
+        for (int i = 0; i < count; i++) nodes[i] = new BlockPos(i, 64, 0);
+        return List.of(nodes);
+    }
+
+    private static void assertVector(Vec3 expected, Vec3 actual) {
+        assertEquals(expected.x, actual.x, 0.000001);
+        assertEquals(expected.y, actual.y, 0.000001);
+        assertEquals(expected.z, actual.z, 0.000001);
+    }
+}

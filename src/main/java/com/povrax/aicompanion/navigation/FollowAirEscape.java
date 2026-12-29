@@ -8,9 +8,10 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /** Finds and writes a three-dimensional escape from a blocked underwater cave. */
@@ -32,19 +33,27 @@ final class FollowAirEscape {
     }
 
     static BlockPos find(CompanionPlayer self, BlockPos eye, BlockPos excluded) {
+        return findExcluding(self, eye, pos -> pos.equals(excluded));
+    }
+
+    private static BlockPos findExcluding(CompanionPlayer self, BlockPos eye, Predicate<BlockPos> excluded) {
         ServerLevel level = self.serverLevel();
         Vec3 origin = self.position();
         List<BlockPos> valid = new ArrayList<>();
-        for (BlockPos pos : candidates(eye)) {
+        for (BlockPos pos : WaterSurfaceFinder.find(level, eye, ESCAPE_RADIUS)) {
             if (origin.distanceToSqr(pos.getCenter()) > 1.0E-6
                     && isCandidate(water(level, pos), clear(level, pos), clear(level, pos.above()))) {
                 valid.add(pos.immutable());
             }
         }
-        int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
-        Map<BlockPos, Integer> surfaces = new HashMap<>();
-        return selectAlternative(origin, valid, excluded, pos -> isOpenExit(level, pos, minY, surfaces),
-                pos -> FollowSteering.clearLine(self, pos.getCenter()));
+        valid.sort(Comparator.comparingDouble((BlockPos pos) -> origin.distanceToSqr(pos.getCenter())));
+        WaterAStarPathfinder probe = new WaterAStarPathfinder();
+        for (BlockPos pos : valid) {
+            if (excluded.test(pos)) continue;
+            probe.calculate(self, pos);
+            if (probe.isRouteReachable()) return pos;
+        }
+        return null;
     }
 
     static BlockPos selectAlternative(Vec3 origin, List<BlockPos> valid, BlockPos excluded,
@@ -58,26 +67,9 @@ final class FollowAirEscape {
         return direct != null ? direct : nearest(origin, valid, open);
     }
 
-    private static boolean isOpenExit(ServerLevel level, BlockPos pos, int minY,
-                                      Map<BlockPos, Integer> surfaces) {
-        BlockPos column = new BlockPos(pos.getX(), 0, pos.getZ());
-        int highestSurface = surfaces.computeIfAbsent(column,
-                key -> highestOpenSurfaceY(level, key, minY));
-        boolean openSurface = FollowAirController.isOpenSurface(level, pos)
-                || FollowAirController.isOpenSurface(level, pos.below()) || highestSurface >= pos.getY();
-        return hasOpenExit(openSurface, level.canSeeSky(pos));
-    }
-
-    private static int highestOpenSurfaceY(ServerLevel level, BlockPos column, int minY) {
-        for (int y = level.getMaxBuildHeight() - 1; y >= minY; y--) {
-            BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
-            if (FollowAirController.isOpenSurface(level, pos)) return y;
-        }
-        return Integer.MIN_VALUE;
-    }
-
+    /** Kept for callers of the old helper; open sky alone is not a surface. */
     static boolean hasOpenExit(boolean openSurface, boolean openSky) {
-        return openSurface || openSky;
+        return openSurface;
     }
 
     static BlockPos nearest(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
@@ -101,8 +93,7 @@ final class FollowAirEscape {
     static boolean isValidExit(CompanionPlayer self, BlockPos eye, BlockPos pos) {
         ServerLevel level = self.serverLevel();
         if (!isCandidate(water(level, pos), clear(level, pos), clear(level, pos.above()))) return false;
-        int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
-        return isOpenExit(level, pos, minY, new HashMap<>());
+        return WaterSurfaceFinder.isOpenSurface(level, pos);
     }
 
     static EscapeInput input(Vec3 selfPos, BlockPos target) {
@@ -118,15 +109,27 @@ final class FollowAirEscape {
 
     static boolean swim(CompanionPlayer self, BlockPos target, FollowWaterRoute route) {
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        boolean stalled = route.escapeStalled(self);
-        if (stalled || !isValidExit(self, eye, target)) {
+        Set<BlockPos> attempted = new HashSet<>();
+        while (target != null && attempted.add(target)) {
+            boolean stalled = route.escapeStalled(self);
+            if (stalled || !isValidExit(self, eye, target)) {
+                route.reset();
+                target = findExcluding(self, eye, attempted::contains);
+                continue;
+            }
+            route.rememberEscapeGoal(target);
+            if (FollowSteering.clearLine(self, target.getCenter())) {
+                if (swim(self, target)) return true;
+                route.reset();
+                target = findExcluding(self, eye, attempted::contains);
+                continue;
+            }
+            Vec3 direction = route.escapeDirection(self, target);
+            if (direction.lengthSqr() > 1.0E-6) return swim(self, direction);
             route.reset();
-            BlockPos alternative = find(self, eye, target);
-            if (alternative != null) target = alternative;
+            target = findExcluding(self, eye, attempted::contains);
         }
-        route.rememberEscapeGoal(target);
-        if (FollowSteering.clearLine(self, target.getCenter())) return swim(self, target);
-        return swim(self, route.escapeDirection(self, target));
+        return false;
     }
 
     static boolean swim(CompanionPlayer self, Vec3 direction) {

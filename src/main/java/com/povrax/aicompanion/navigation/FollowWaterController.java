@@ -83,7 +83,7 @@ final class FollowWaterController {
             return;
         }
         if (deepTarget || directTarget) {
-            deepDiveInput(self, FollowWaterRoute.deepDiveDirection(self.position(), targetPos, aStarDirection, next, deepTarget, directTarget), directTarget || shouldSprintSwim(distance, board.followDistance));
+            deepDiveInput(self, route.movementDirection(self.position(), targetPos, aStarDirection, next, deepTarget, directTarget), directTarget || shouldSprintSwim(distance, board.followDistance));
             if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
             return;
         }

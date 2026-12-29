@@ -48,7 +48,7 @@ public class FollowAirEscapeTest {
                 pos -> true));
         assertNull(FollowAirEscape.select(origin, valid, pos -> false, pos -> true));
         assertTrue(FollowAirEscape.hasOpenExit(true, false));
-        assertTrue(FollowAirEscape.hasOpenExit(false, true));
+        assertFalse(FollowAirEscape.hasOpenExit(false, true));
         assertFalse(FollowAirEscape.hasOpenExit(false, false));
     }
 

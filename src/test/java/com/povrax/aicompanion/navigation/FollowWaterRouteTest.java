@@ -22,7 +22,7 @@ public class FollowWaterRouteTest {
     }
 
     @Test
-    public void deepDiveFollowsValidAStarNodeCenter() {
+    public void deepDiveFollowsValidAStarLookaheadDirection() {
         Vec3 self = new Vec3(0.0, 64.0, 0.0);
         Vec3 target = new Vec3(5.0, 60.0, 0.0);
         BlockPos next = new BlockPos(1, 64, 0);
@@ -30,7 +30,7 @@ public class FollowWaterRouteTest {
 
         Vec3 actual = FollowWaterRoute.deepDiveDirection(self, target, routeDirection, next, true, false);
 
-        assertVector(next.getCenter().subtract(self), actual);
+        assertVector(routeDirection, actual);
     }
 
     @Test

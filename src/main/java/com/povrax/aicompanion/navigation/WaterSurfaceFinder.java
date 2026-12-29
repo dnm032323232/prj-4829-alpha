@@ -1,0 +1,79 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.BlockGetter;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Predicate;
+
+/** Finds real top-water surfaces: water below and two clear air blocks above. */
+final class WaterSurfaceFinder {
+    private static ServerLevel cachedLevel;
+    private static BlockPos cachedColumn;
+    private static int cachedRadius = -1;
+    private static long cachedTick = Long.MIN_VALUE;
+    private static List<BlockPos> cached = List.of();
+
+    private WaterSurfaceFinder() {
+    }
+
+    static boolean isOpenSurface(BlockPos water, Predicate<BlockPos> waterAt, Predicate<BlockPos> clearAt) {
+        return waterAt.test(water) && waterAt.test(water.below())
+                && !waterAt.test(water.above())
+                && clearAt.test(water.above()) && clearAt.test(water.above(2));
+    }
+
+    static boolean isOpenSurface(BlockGetter level, BlockPos water) {
+        return isOpenSurface(water, pos -> isWater(level, pos), pos -> clear(level, pos));
+    }
+
+    static boolean isOpenSurface(ServerLevel level, BlockPos water) {
+        return level.isLoaded(water) && level.isLoaded(water.below())
+                && level.isLoaded(water.above()) && level.isLoaded(water.above(2))
+                && isOpenSurface(water, pos -> isWater(level, pos), pos -> clear(level, pos));
+    }
+
+    /** Search every build-height layer in the approved horizontal radius, nearest first. */
+    static List<BlockPos> find(ServerLevel level, BlockPos eye, int radius) {
+        long tick = level.getServer() == null ? 0 : level.getServer().getTickCount();
+        BlockPos column = new BlockPos(eye.getX(), 0, eye.getZ());
+        if (cachedLevel != level || !column.equals(cachedColumn) || cachedRadius != radius
+                || tick < cachedTick || tick - cachedTick >= FollowWaterRouteProgress.REFRESH_TICKS) {
+            cached = scan(level, eye, radius);
+            cachedLevel = level;
+            cachedColumn = column;
+            cachedRadius = radius;
+            cachedTick = tick;
+        }
+        return cached;
+    }
+
+    private static List<BlockPos> scan(ServerLevel level, BlockPos eye, int radius) {
+        List<BlockPos> surfaces = new ArrayList<>();
+        int minY = level.getMinBuildHeight();
+        int maxY = level.getMaxBuildHeight() - 1;
+        for (int x = eye.getX() - radius; x <= eye.getX() + radius; x++) {
+            for (int z = eye.getZ() - radius; z <= eye.getZ() + radius; z++) {
+                for (int y = minY; y <= maxY; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (isOpenSurface(level, pos)) surfaces.add(pos);
+                }
+            }
+        }
+        surfaces.sort(Comparator.comparingDouble((BlockPos pos) ->
+                eye.getCenter().distanceToSqr(pos.getCenter())));
+        return List.copyOf(surfaces);
+    }
+
+    private static boolean isWater(BlockGetter level, BlockPos pos) {
+        return level.getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    private static boolean clear(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+}
