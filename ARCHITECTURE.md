@@ -5,7 +5,29 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
-> **Navigation input and hazard corrections (current, 2026-12-27):** Air ascent writes `SWIMMING`, `-90` pitch,
+> **Live-test water-navigation corrections (current, 2026-12-27):** The four reported live-test failures are
+> addressed together: low-ceiling cave escapes, surface bobbing during oxygen refill, surface pose oscillation and
+> magma sneak/crouching protection. Air surfacing requires `isOpenSurface(level, feet)` or
+> `isOpenSurface(level, feet.below())`; a low-ceiling air pocket without either remains `Pose.SWIMMING`.
+> Escape candidates cover `dy=-4..+2` and `x/z=±12`, prefer the nearest water with open sky/open surface or two
+> open air blocks, and otherwise use the nearest `clear && clearAbove` water. Escape writes `SWIMMING`, Sprint/Ctrl,
+> `zza=1.0F` and target-Y-based `divingVerticalSpeed`; it does not stop by writing `Vec3.ZERO`.
+> Surface bobbing uses `SURFACE_BOB_FLUID_HEIGHT=0.22` (`>=0.22` jump, below false). Deep dive uses `1.35`;
+> surface hysteresis uses `SURFACE_STAND_DISTANCE=3.8`, `SURFACE_SWIM_DISTANCE=5.5`, and a `20`-tick pose lock.
+> `FollowMagmaProtection` holds Shift and `Pose.CROUCHING` during the `1.5`-block magma approach and at the
+> destination; `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Independently of that controller,
+> `FollowWaterController.tick` applies the fallback after every return path for magma underfoot or approach within
+> `0.4` blocks above it. `CompanionSwimmingPose` preserves the requested crouching pose during vanilla swimming updates.
+> Focused tests cover these thresholds, low-ceiling rejection, 3D escape/sprint input, hysteresis/lock and magma
+> approach/underfoot protection. Current line counts are `FollowModule=249`, `FollowWaterController=248`,
+> `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,
+> `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=104`, and `CompanionPlayer=147`;
+> all classes remain within 250 lines, `CompanionPlayer` within 150, and `client/` isolation is unchanged.
+> Earlier N/W/S/M threshold and pose descriptions below are historical where they conflict. Code head `c9b1b14`
+> passed CI run `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head
+> `build`. CI is compile/unit-test evidence only, not GameTest, dedicated-server runtime or live-game validation.
+
+> **Navigation input and hazard corrections (historical, superseded by the live-test correction above):** Air ascent writes `SWIMMING`, `-90` pitch,
 > Sprint+W+Jump. Air-surface breathing uses `STANDING`; bobbing depends only on fluid height (`<0.35` no jump,
 > `>=0.35` jump). Horizontal target distance `>followDistance` uses W+jump with `sprint=false`; near targets use
 > `zza=0` and bobbing, and air `>=240` resumes normal diving. Deep-dive input switches at strict
@@ -47,7 +69,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > line counts are `FollowModule=248`, `FollowWaterController=249`, `FollowAirController=243`, and `CompanionPlayer=147`.
 > Final exact-head CI is compile/unit-test evidence only, not GameTest or live-game approval.
 
-> **Five water-surface corrections (current, 2026-12-27):** Natural bobbing disables jumping below fluid height
+> **Five water-surface corrections (historical, superseded by the live-test correction above):** Natural bobbing disables jumping below fluid height
 > `0.35` and enables it at `>=0.35` or eye-near-water contact in proximity, waiting/breathing and surface walking.
 > Deep diving requires `surfaceY - target.getY() >= 0.8`, using the real top-fluid height.
 > Surface pose uses swim-to-standing at horizontal `<=4.2`, standing-to-swim at `>4.8`, sprint-swim only in
@@ -62,7 +84,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `FollowWaterRouteProgress=35`, and `CompanionPlayer=147`. PR #9's exact-head `build` workflow is compile/unit-test
 > evidence only; GameTest, dedicated-server runtime and live-game validation remain separate.
 
-> **Magma follow-up (2026-12-29):** `FollowMagmaController` is water-only and runs after the air delegate in
+> **Magma follow-up (historical, superseded by the live-test correction above):** `FollowMagmaController` is water-only and runs after the air delegate in
 > `FollowModule`. It triggers for an underwater target above `Blocks.MAGMA_BLOCK`, or at air `<=150` without Water
 > Breathing; searches the nearest magma within `12` blocks; preserves adjacent-empty/same-block selection while
 > excluding the companion player block; and uses `Pose.STANDING` plus Shift on `magmaPos.above()`. Shift is released

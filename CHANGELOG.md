@@ -1,5 +1,33 @@
 # CHANGELOG
 
+## Unreleased live-test water-navigation corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowAirEscape` for 3D cave escape candidate selection and `FollowMagmaProtection` for shared magma
+  approach/underfoot protection. Added focused tests for every new threshold, low-ceiling rejection, escape input,
+  surface hysteresis/lock, magma approach/underfoot protection and crouch-pose retention.
+
+### Düzeltilenler (Fixed)
+- Air surfacing now requires an open surface at the feet or below; low-ceiling air pockets remain `SWIMMING`.
+  Escape searches `dy=-4..+2`, `x/z=±12`, prefers open-sky/open-surface/two-open-air water and otherwise nearest
+  clear/clearAbove water, while writing `SWIMMING`, Sprint/Ctrl, `zza=1.0F` and target-Y-based vertical speed.
+- Surface bobbing uses fluid height `0.22`; deep dive uses `1.35`; surface pose uses `3.8`/`5.5` hysteresis and a
+  `20`-tick lock. These values supersede the earlier `0.35`, `0.8`, `4.2`/`4.8` and `10`-tick descriptions below.
+- Magma approach and destination retain Shift and `Pose.CROUCHING`; `FollowMagmaController.move` no longer releases
+  Shift. `FollowWaterController.tick` also protects magma underfoot or approach within `0.4` blocks above it even
+  when the magma controller is inactive, and the swimming-pose guard preserves crouching.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within
+  250 lines and `CompanionPlayer` within 150 (`FollowModule=249`, `FollowWaterController=248`,
+  `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,
+  `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=104`, `CompanionPlayer=147`).
+
+### Doğrulama (Verification)
+- Focused unit tests and all three documentation updates are included. Code head `c9b1b14` passed CI run
+  `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head `build`.
+  No GameTest, dedicated-server runtime or live-game validation is claimed.
+
 ## Unreleased navigation input and hazard corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

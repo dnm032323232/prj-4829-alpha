@@ -4,7 +4,28 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Navigation input and hazard corrections — 2026-12-27
+## Live-test water-navigation corrections — 2026-12-27
+The earlier N/W/S/M entries below are historical where they conflict with this completed correction.
+- [x] **L1 — Low-ceiling air and 3D escape:** `isAtSurface` requires `isOpenSurface(level, feet)` or
+  `isOpenSurface(level, feet.below())`; low-ceiling pockets retain `Pose.SWIMMING`. `FollowAirEscape` searches
+  `dy=-4..+2`, `x/z=±12`, prefers open-sky/open-surface/two-open-air water and otherwise nearest clear/clearAbove
+  water. Escape uses `SWIMMING`, Sprint/Ctrl, `zza=1.0F` and target-Y-based vertical speed without a zero-velocity stop.
+- [x] **L2 — Surface bobbing:** `SURFACE_BOB_FLUID_HEIGHT=0.22`; jumping is true at `>=0.22` and false below it,
+  including oxygen-refill bobbing. Boundary and far/near surface-input tests are included.
+- [x] **L3 — Stable surface pose:** `DEEP_DIVE_DEPTH=1.35`, `SURFACE_STAND_DISTANCE=3.8`,
+  `SURFACE_SWIM_DISTANCE=5.5`, and `SURFACE_POSE_LOCK_TICKS=20`. Hysteresis and lock-boundary tests are included.
+- [x] **L4 — Magma protection:** `FollowMagmaProtection` keeps Shift and `Pose.CROUCHING` in the `1.5`-block
+  approach and at the destination. `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Without that
+  controller, `FollowWaterController.tick` retains Shift on magma underfoot or within `0.4` blocks above it after
+  every return path; the swimming-pose guard preserves crouching.
+- [x] **L5 — Focused tests and records:** Added low-ceiling, 3D candidate/input, bobbing, dive/pose hysteresis,
+  magma approach/underfoot and crouch-pose tests. Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`.
+  All classes remain within 250 lines, `CompanionPlayer` within 150, and `client/` is unchanged. Code head `c9b1b14`
+  passed CI run `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head
+  `build`. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation remain
+  separate and are not claimed.
+
+## Navigation input and hazard corrections — 2026-12-27 (historical)
 - [x] **N1 — Air and surface inputs:** Ascent uses `SWIMMING`, negative pitch, Sprint+W+Jump. Air-surface breathing
   uses `STANDING` and fluid-height-only bobbing (`<0.35` false, `>=0.35` true); far horizontal targets use W+jump
   without sprint, near targets use `zza=0` and bobbing, and air `>=240` resumes normal diving.
