@@ -14,16 +14,15 @@ public class FollowModule implements CompanionModule {
     static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS;
     static final int RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
     private static final double SPRINT_BEYOND = 4.5;
-    private static final double VELOCITY_DAMPING = 0.2;
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
     private final FollowDoorController doorController = new FollowDoorController();
     private final FollowRouteState routeState = new FollowRouteState();
+    private final FollowProximityController proximity = new FollowProximityController();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
-    private boolean holding;
     private boolean wasInWater;
     @Override public int priority() { return 10; }
     @Override
@@ -35,7 +34,7 @@ public class FollowModule implements CompanionModule {
             clearInputs(self);
             return;
         }
-        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); holding = false; return; }
+        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); return; }
         ServerPlayer target = board.followTarget;
         if (!canFollow(board, self, target)) {
             cancel(self);
@@ -54,7 +53,7 @@ public class FollowModule implements CompanionModule {
         }
         if (inWater != wasInWater) { resetRoute(); waterController.reset(); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
-        if (updateProximity(board, self, targetPos)) return;
+        if (proximity.tick(self, targetPos, board.followDistance)) { resetRoute(); return; }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             resetRoute();
             face(self, targetPos.subtract(self.position()));
@@ -139,21 +138,6 @@ public class FollowModule implements CompanionModule {
         } else if (next.getY() > self.getY() + 0.1 || self.onClimbable()) { climb(self, next); } else { move(self, delta, false); }
         airControl.cancel(self.getBlackboard()); return true;
     }
-    private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
-        if (self.isInWater() || self.isFallFlying()) { holding = false; return false; }
-        double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
-        holding = FollowProximityController.nextHold(holding, horizontal, targetPos.y - self.getY(),
-                board.followDistance);
-        if (!holding) return false;
-        resetRoute();
-        clearInputs(self);
-        Vec3 velocity = self.getDeltaMovement();
-        self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,
-                velocity.z * VELOCITY_DAMPING));
-        FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.y - self.getY(),
-                targetPos.z - self.getZ(), horizontal);
-        return true;
-    }
     private void advanceNode(CompanionPlayer self, boolean shore) {
         double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
@@ -202,7 +186,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);

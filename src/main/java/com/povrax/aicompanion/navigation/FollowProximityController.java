@@ -3,24 +3,53 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Close-range hold state with hysteresis; FollowModule owns movement inputs. */
+/** Owns close-range hold state and its movement inputs. */
 public final class FollowProximityController {
     public static final double MAX_HEIGHT_DIFFERENCE = 1.0;
+    private static final double VELOCITY_DAMPING = 0.2;
+    private static final double WATER_EXIT_HYSTERESIS = 0.7;
     private boolean holding;
+    private boolean wasInWater;
 
-    /** Update and return the hold state without writing movement inputs. */
+    /** Update the hold state and write inputs only while the companion is holding position. */
     public boolean tick(CompanionPlayer self, Vec3 targetPos, double followDistance) {
-        if (self.isInWater() || self.isFallFlying()) {
-            holding = false;
+        if (self.isFallFlying()) {
+            reset();
             return false;
         }
+        boolean water = self.isInWater();
+        if (water != wasInWater) {
+            holding = false;
+            wasInWater = water;
+        }
         double horizontal = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
-        holding = nextHold(holding, horizontal, targetPos.y - self.getY(), followDistance);
-        return holding;
+        if (water) {
+            holding = nextWaterHold(holding, self.position().distanceTo(targetPos), followDistance);
+        } else {
+            holding = nextHold(holding, horizontal, targetPos.y - self.getY(), followDistance);
+        }
+        if (!holding) return false;
+        FollowModule.clearInputs(self);
+        if (water) {
+            boolean underwater = self.isUnderWater();
+            self.setDeltaMovement(waterVelocity(self.getDeltaMovement(), underwater));
+            if (!underwater) {
+                FollowWaterController.resetSwimming(self);
+                self.setJumping(true);
+            }
+        } else {
+            Vec3 velocity = self.getDeltaMovement();
+            self.setDeltaMovement(new Vec3(velocity.x * VELOCITY_DAMPING, velocity.y,
+                    velocity.z * VELOCITY_DAMPING));
+        }
+        FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.y - self.getY(),
+                targetPos.z - self.getZ(), horizontal);
+        return true;
     }
 
     public void reset() {
         holding = false;
+        wasInWater = false;
     }
 
     static boolean nextHold(boolean current, double horizontal, double dy, double followDistance) {
@@ -30,5 +59,15 @@ public final class FollowProximityController {
             return horizontal <= exitDistance;
         }
         return horizontal <= enterDistance && Math.abs(dy) <= MAX_HEIGHT_DIFFERENCE;
+    }
+
+    /** Water uses full 3D distance, with the same exit hysteresis but no horizontal/height split. */
+    static boolean nextWaterHold(boolean current, double distance, double followDistance) {
+        return current ? distance <= followDistance + WATER_EXIT_HYSTERESIS : distance <= followDistance;
+    }
+
+    static Vec3 waterVelocity(Vec3 velocity, boolean underwater) {
+        return new Vec3(velocity.x * VELOCITY_DAMPING, underwater ? 0.0 : velocity.y,
+                velocity.z * VELOCITY_DAMPING);
     }
 }
