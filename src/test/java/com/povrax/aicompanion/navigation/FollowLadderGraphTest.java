@@ -44,6 +44,8 @@ public class FollowLadderGraphTest {
         assertEquals(16.0F, FollowLadderGraph.fallMalus(16.0F, 0.0F, 2), 0.0F);
         assertEquals(2.0F, FollowLadderGraph.fallMalus(2.0F, 0.0F, 1), 0.0F);
         assertEquals(0.5F, FollowLadderGraph.LADDER_MALUS, 0.0F);
+        assertEquals(0.5F, FollowLadderGraph.ladderMalus(0.0F, 0.0F), 0.0F);
+        assertEquals(2.0F, FollowLadderGraph.ladderMalus(2.0F, 1.0F), 0.0F);
     }
 
     @Test

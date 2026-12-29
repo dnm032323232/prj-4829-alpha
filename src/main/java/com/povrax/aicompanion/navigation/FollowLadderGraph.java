@@ -90,7 +90,7 @@ final class FollowLadderGraph {
         float base = evaluator.pathMalus(type);
         if (base < 0.0F) return count;
         candidate.type = type;
-        candidate.costMalus = Math.max(candidate.costMalus, Math.max(base, LADDER_MALUS));
+        candidate.costMalus = ladderMalus(candidate.costMalus, base);
         for (int i = 0; i < count; i++) {
             if (neighbors[i].equals(candidate)) {
                 neighbors[i].costMalus = Math.max(neighbors[i].costMalus, candidate.costMalus);
@@ -192,6 +192,11 @@ final class FollowLadderGraph {
 
     static boolean isOrdinaryFall(Node from, Node to, Predicate<BlockPos> climbable) {
         return from.y - to.y >= 2 && !isLadderTransition(from, to, climbable);
+    }
+
+    /** Ladder and ladder-top entries share the same minimum malus. */
+    static float ladderMalus(float current, float base) {
+        return Math.max(current, Math.max(base, LADDER_MALUS));
     }
 
     /** Max aggregation makes repeated neighbor visits idempotent. */
