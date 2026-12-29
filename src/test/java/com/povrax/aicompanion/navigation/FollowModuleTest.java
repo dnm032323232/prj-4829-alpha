@@ -65,9 +65,9 @@ public class FollowModuleTest {
 
     @Test
     public void closeRangeHoldUsesConfiguredDistanceAndHysteresis() {
-        assertTrue(FollowProximityController.nextHold(false, 3.0, 1.0, 3.0));
+        assertTrue(FollowProximityController.nextHold(false, 3.0, 0.35, 3.0));
         assertFalse(FollowProximityController.nextHold(false, 3.01, 0.0, 3.0));
-        assertFalse(FollowProximityController.nextHold(false, 3.0, 1.01, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.0, 0.3501, 3.0));
         assertTrue(FollowProximityController.nextHold(true, 3.7, 0.0, 3.0));
         assertFalse(FollowProximityController.nextHold(true, 3.71, 0.0, 3.0));
         assertTrue(FollowProximityController.nextHold(false, 1.2, 0.0, 0.5));

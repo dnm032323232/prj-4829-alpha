@@ -89,6 +89,25 @@ public class FollowTraversalTest {
     }
 
     @Test
+    public void preJumpChecksOnlyTheNextLookaheadNodeWithin135Blocks() {
+        assertEquals(1.35, FollowTraversal.PRE_JUMP_LOOKAHEAD_DISTANCE, 0.0);
+        Vec3 self = new Vec3(0.5, 64.0, 0.5);
+        List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0));
+        assertTrue(FollowTraversal.shouldPreJump(rising, 0, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, 1, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, -1, self, 64.0));
+
+        List<BlockPos> flat = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0));
+        assertFalse(FollowTraversal.shouldPreJump(flat, 0, self, 64.0));
+        List<BlockPos> distant = List.of(new BlockPos(0, 64, 0), new BlockPos(3, 65, 0));
+        assertFalse(FollowTraversal.shouldPreJump(distant, 0, self, 64.0));
+        List<BlockPos> laterRise = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(1, 65, 0));
+        assertFalse(FollowTraversal.shouldPreJump(laterRise, 0, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, 0, self, 64.95));
+    }
+
+    @Test
     public void collisionStepHeightAndRisingNodesAreBounded() {
         assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.0));
         assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.25));

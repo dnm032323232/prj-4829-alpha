@@ -72,6 +72,32 @@ public class FollowWaterCenteringTest {
         assertEquals(0.25, FollowWaterCentering.CENTER_PULL, 0.0);
     }
 
+    @Test
+    public void ascentPullsHorizontalVelocityToCurrentVoxelAxisAt035() {
+        BlockPos current = new BlockPos(2, 64, -3);
+        Vec3 selfPos = new Vec3(2.2, 64.4, -2.8);
+        Vec3 velocity = new Vec3(0.4, -0.2, -0.1);
+        Vec3 actual = FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current,
+                new Vec3(0.3, 0.2, 0.1));
+        assertVector(new Vec3(0.365, -0.2, 0.04), actual);
+        assertEquals(0.35, FollowWaterCentering.ASCENT_CENTER_PULL, 0.0);
+    }
+
+    @Test
+    public void ascentCenteringRequiresDirectionAbovePointOne() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        Vec3 selfPos = new Vec3(0.2, 64.2, 0.4);
+        Vec3 velocity = new Vec3(0.2, 0.16, 0.4);
+        assertVector(velocity, FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current,
+                new Vec3(0.2, 0.1, 0.4)));
+        assertVector(velocity, FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current,
+                new Vec3(0.2, -0.2, 0.4)));
+        assertVector(velocity, FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current, null));
+        Vec3 ascending = FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current,
+                new Vec3(0.2, 0.1001, 0.4));
+        assertVector(new Vec3(0.235, 0.16, 0.295), ascending);
+    }
+
     private static void assertVector(Vec3 expected, Vec3 actual) {
         assertEquals(expected.x, actual.x, 0.000001);
         assertEquals(expected.y, actual.y, 0.000001);

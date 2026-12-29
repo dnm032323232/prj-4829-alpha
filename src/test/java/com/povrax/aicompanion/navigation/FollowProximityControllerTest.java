@@ -20,6 +20,17 @@ public class FollowProximityControllerTest {
     }
 
     @Test
+    public void heightLimitPreventsHoldingOnLowerStepAndBoundsExitHysteresis() {
+        assertEquals(0.35, FollowProximityController.MAX_HEIGHT_DIFFERENCE, 0.0);
+        assertTrue(FollowProximityController.nextHold(false, 1.0, 0.35, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 1.0, 0.3501, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 1.0, 1.0, 3.0));
+        assertTrue(FollowProximityController.nextHold(true, 3.7, 0.35, 3.0));
+        assertFalse(FollowProximityController.nextHold(true, 3.7, 0.3501, 3.0));
+        assertFalse(FollowProximityController.nextHold(true, 3.7, -1.0, 3.0));
+    }
+
+    @Test
     public void underwaterHoldRemovesVerticalDriftAndSurfaceHoldKeepsJumpVelocity() {
         Vec3 velocity = new Vec3(2.0, -0.4, -4.0);
         Vec3 underwater = FollowProximityController.waterVelocity(velocity, true);
