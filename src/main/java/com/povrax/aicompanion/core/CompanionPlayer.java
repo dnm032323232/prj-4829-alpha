@@ -118,11 +118,8 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public void updateSwimming() {
-        if (blackboard.aiSwimming && isInWater() && !isPassenger() && !getAbilities().flying) {
-            setSwimming(true);
-        } else {
-            super.updateSwimming();
-        }
+        if (CompanionSwimmingPose.updateSwimming(this, blackboard.aiSwimming)) return;
+        super.updateSwimming();
     }
     @Override
     public boolean isControlledByLocalInstance() { return true; }

@@ -1,0 +1,45 @@
+package com.povrax.aicompanion.core;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
+
+/** Keeps a swimming hitbox while a one-block-high tunnel still blocks the head. */
+public final class CompanionSwimmingPose {
+    private CompanionSwimmingPose() {
+    }
+
+    /** Returns true when vanilla swimming update must not replace the requested pose. */
+    public static boolean updateSwimming(CompanionPlayer self, boolean aiSwimming) {
+        if (self.isPassenger() || self.getAbilities().flying) return false;
+        if (shouldRetainSwimming(self)) {
+            self.setSwimming(true);
+            self.setPose(Pose.SWIMMING);
+            return true;
+        }
+        if (aiSwimming && self.isInWater()) {
+            self.setSwimming(true);
+            return true;
+        }
+        if (self.hasPose(Pose.SWIMMING) && !self.isInWater()) {
+            self.setSwimming(false);
+            self.setPose(Pose.STANDING);
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean shouldRetainSwimming(CompanionPlayer self) {
+        return !self.isPassenger() && !self.getAbilities().flying
+                && shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self));
+    }
+
+    public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove) {
+        return swimming && !clearAbove;
+    }
+
+    private static boolean clearAbove(CompanionPlayer self) {
+        BlockPos above = self.blockPosition().above();
+        return self.serverLevel().getBlockState(above)
+                .getCollisionShape(self.serverLevel(), above).isEmpty();
+    }
+}

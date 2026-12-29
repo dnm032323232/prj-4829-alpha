@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -206,6 +207,7 @@ final class FollowWaterController {
 
     static void resetSwimming(CompanionPlayer self) {
         self.getBlackboard().aiSwimming = false;
+        if (CompanionSwimmingPose.shouldRetainSwimming(self)) return;
         self.setSwimming(false);
         if (self.hasPose(Pose.SWIMMING)) {
             self.setPose(Pose.STANDING);
