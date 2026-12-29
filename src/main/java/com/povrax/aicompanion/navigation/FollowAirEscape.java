@@ -8,7 +8,9 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /** Finds and writes a three-dimensional escape from a blocked underwater cave. */
@@ -32,7 +34,9 @@ final class FollowAirEscape {
                 valid.add(pos.immutable());
             }
         }
-        return select(origin, valid, pos -> isOpenExit(level, pos));
+        int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
+        Map<BlockPos, Integer> surfaces = new HashMap<>();
+        return select(origin, valid, pos -> isOpenExit(level, pos, minY, surfaces));
     }
 
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open) {
@@ -40,12 +44,23 @@ final class FollowAirEscape {
         return nearestOpen != null ? nearestOpen : nearest(origin, valid, pos -> true);
     }
 
-    private static boolean isOpenExit(ServerLevel level, BlockPos pos) {
+    private static boolean isOpenExit(ServerLevel level, BlockPos pos, int minY,
+                                      Map<BlockPos, Integer> surfaces) {
+        BlockPos column = new BlockPos(pos.getX(), 0, pos.getZ());
+        int highestSurface = surfaces.computeIfAbsent(column,
+                key -> highestOpenSurfaceY(level, key, minY));
         boolean openSurface = FollowAirController.isOpenSurface(level, pos)
-                || FollowAirController.isOpenSurface(level, pos.below());
+                || FollowAirController.isOpenSurface(level, pos.below()) || highestSurface >= pos.getY();
         boolean twoOpenAir = openAir(level, pos.above()) && openAir(level, pos.above(2));
-        return hasOpenExit(openSurface, level.canSeeSky(pos), twoOpenAir)
-                || FollowAirController.nearestOpenSurfaceY(level, pos) != Integer.MIN_VALUE;
+        return hasOpenExit(openSurface, level.canSeeSky(pos), twoOpenAir);
+    }
+
+    private static int highestOpenSurfaceY(ServerLevel level, BlockPos column, int minY) {
+        for (int y = level.getMaxBuildHeight() - 1; y >= minY; y--) {
+            BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
+            if (FollowAirController.isOpenSurface(level, pos)) return y;
+        }
+        return Integer.MIN_VALUE;
     }
 
     static boolean hasOpenExit(boolean openSurface, boolean openSky, boolean twoOpenAir) {

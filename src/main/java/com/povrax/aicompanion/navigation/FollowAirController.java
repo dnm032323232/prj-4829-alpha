@@ -123,18 +123,12 @@ final class FollowAirController {
         if (shouldAscend(self)) {
             FollowWaterInput.ascentInput(self);
         } else {
-            if (self.isInWater() && hasBlockedEyeAbove(self)) {
+            if (self.isInWater()) {
                 BlockPos escape = findHorizontalEscape(self);
                 if (escape != null && swimHorizontally(self, escape)) return;
             }
             FollowAirEscape.fallback(self);
         }
-    }
-
-    private boolean hasBlockedEyeAbove(CompanionPlayer self) {
-        BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        ServerLevel level = self.serverLevel();
-        return !clear(level, eye.above()) || !clear(level, eye.above(2));
     }
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
