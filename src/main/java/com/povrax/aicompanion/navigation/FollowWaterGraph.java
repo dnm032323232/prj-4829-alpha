@@ -36,10 +36,9 @@ final class FollowWaterGraph {
             return count;
         }
         BlockPos from = current.asBlockPos();
-        count = removeDownwardBubbleUpwardEdges(access, neighbors, count, from);
+        count = removeForbiddenUpwardEdges(access, neighbors, count, from);
         count = addVertical(access, neighbors, count, current, from.below());
         count = addVertical(access, neighbors, count, current, from.above());
-        count = addSurfaceExit(access, neighbors, count, current, from.above());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             count = addShore(access, neighbors, count, current, from.relative(direction));
             count = addShore(access, neighbors, count, current, from.relative(direction).above());
@@ -47,13 +46,15 @@ final class FollowWaterGraph {
         return count;
     }
 
-    private static int removeDownwardBubbleUpwardEdges(Access access, Node[] neighbors, int count, BlockPos from) {
+    private static int removeForbiddenUpwardEdges(Access access, Node[] neighbors, int count, BlockPos from) {
         int write = 0;
         for (int read = 0; read < count; read++) {
             Node neighbor = neighbors[read];
             if (neighbor == null) continue;
             BlockPos to = neighbor.asBlockPos();
-            if (to.getY() > from.getY() && (access.downwardBubbleAt(from) || access.downwardBubbleAt(to))) {
+            boolean openWaterExit = to.equals(from.above()) && !access.waterAt(to);
+            if (to.getY() > from.getY() && (openWaterExit
+                    || access.downwardBubbleAt(from) || access.downwardBubbleAt(to))) {
                 continue;
             }
             neighbors[write++] = neighbor;
@@ -67,15 +68,6 @@ final class FollowWaterGraph {
         BlockPos from = current.asBlockPos();
         if (!isVerticalTransition(from, target, access::waterAt, access::clearAt,
                 access::downwardBubbleAt)) {
-            return count;
-        }
-        return add(access, neighbors, count, current, target);
-    }
-
-    private static int addSurfaceExit(Access access, Node[] neighbors, int count,
-                                      Node current, BlockPos target) {
-        BlockPos from = current.asBlockPos();
-        if (!isSurfaceExit(from, target, access::waterAt, access::clearAt)) {
             return count;
         }
         return add(access, neighbors, count, current, target);
@@ -127,13 +119,6 @@ final class FollowWaterGraph {
             return false;
         }
         return water.test(from) && water.test(to) && clear.test(to) && clear.test(to.above());
-    }
-
-    /** The highest water node may step into the clear air block directly above it. */
-    static boolean isSurfaceExit(BlockPos from, BlockPos to, Predicate<BlockPos> water,
-                                 Predicate<BlockPos> clear) {
-        return to.equals(from.above()) && water.test(from) && !water.test(to)
-                && clear.test(to) && clear.test(to.above());
     }
 
     /** A shore node is a horizontal neighbor at the same Y or one block above, with support and two clear blocks. */

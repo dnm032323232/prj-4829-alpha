@@ -102,16 +102,18 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void shoreExitAcceptsLandRisingNodeOrDetectedWaterExit() {
+    public void shoreExitRequiresSupportedLandOrDetectedWaterExit() {
         BlockPos water = new BlockPos(0, 64, 0);
         BlockPos land = water.east();
         BlockPos risingWater = water.above();
-        assertTrue(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false));
-        assertTrue(FollowWaterController.shouldShoreExit(false, risingWater, 64.0, pos -> true));
-        assertTrue(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(false, water.below(), 64.0, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true));
+        assertTrue(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false,
+                pos -> pos.equals(land.below())));
+        assertFalse(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(false, risingWater, 64.0, pos -> true, pos -> false));
+        assertTrue(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(false, water.below(), 64.0, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true, pos -> true));
     }
 
     @Test

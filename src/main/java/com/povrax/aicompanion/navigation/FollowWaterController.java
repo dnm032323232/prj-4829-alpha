@@ -6,6 +6,7 @@ import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
@@ -74,7 +75,9 @@ final class FollowWaterController {
         }
         BlockPos next = route.next();
         Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
-        if (shouldShoreExit(waterExit, next, self.getY(), water)) {
+        Predicate<BlockPos> solid = pos -> !self.serverLevel().getBlockState(pos).is(BlockTags.CLIMBABLE)
+                && !self.serverLevel().getBlockState(pos).getCollisionShape(self.serverLevel(), pos).isEmpty();
+        if (shouldShoreExit(waterExit, next, self.getY(), water, solid)) {
             FollowWaterInput.shoreExitInput(self);
             return;
         }
@@ -143,8 +146,9 @@ final class FollowWaterController {
     }
 
     static boolean shouldShoreExit(boolean waterExit, BlockPos next, double selfY,
-                                   Predicate<BlockPos> water) {
-        return waterExit || next != null && (!water.test(next) || next.getY() > selfY + 0.1);
+                                   Predicate<BlockPos> water, Predicate<BlockPos> solid) {
+        return waterExit || next != null && (!water.test(next) || next.getY() > selfY + 0.1)
+                && solid.test(next.below());
     }
 
     static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
