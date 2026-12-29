@@ -15,6 +15,25 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowWaterGraphTest {
     @Test
+    public void topWaterAddsClearAirExitAndRejectsBlockedOrWaterDestination() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos air = from.above();
+        Set<BlockPos> water = Set.of(from);
+        Set<BlockPos> clear = Set.of(air, air.above());
+        assertTrue(FollowWaterGraph.isSurfaceExit(from, air, water::contains, clear::contains));
+        assertFalse(FollowWaterGraph.isSurfaceExit(from, air, pos -> true, clear::contains));
+        assertFalse(FollowWaterGraph.isSurfaceExit(from, air, water::contains,
+                pos -> !pos.equals(air.above())));
+        assertFalse(FollowWaterGraph.isSurfaceExit(from, from.east().above(), water::contains, clear::contains));
+
+        TestEvaluator evaluator = new TestEvaluator(true, water, clear);
+        Node[] neighbors = new Node[32];
+        int count = FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(from), evaluator);
+        assertEquals(1, count);
+        assertTrue(contains(neighbors, count, air));
+    }
+
+    @Test
     public void swimGraphAddsUpwardAndDownwardWaterNodes() {
         BlockPos base = new BlockPos(0, 64, 0);
         BlockPos above = base.above();

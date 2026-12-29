@@ -35,6 +35,7 @@ final class FollowWaterGraph {
         BlockPos from = current.asBlockPos();
         count = addVertical(access, neighbors, count, current, from.below());
         count = addVertical(access, neighbors, count, current, from.above());
+        count = addSurfaceExit(access, neighbors, count, current, from.above());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             count = addShore(access, neighbors, count, current, from.relative(direction).above());
         }
@@ -45,6 +46,15 @@ final class FollowWaterGraph {
                                    Node current, BlockPos target) {
         BlockPos from = current.asBlockPos();
         if (!isVerticalTransition(from, target, access::waterAt, access::clearAt)) {
+            return count;
+        }
+        return add(access, neighbors, count, current, target);
+    }
+
+    private static int addSurfaceExit(Access access, Node[] neighbors, int count,
+                                      Node current, BlockPos target) {
+        BlockPos from = current.asBlockPos();
+        if (!isSurfaceExit(from, target, access::waterAt, access::clearAt)) {
             return count;
         }
         return add(access, neighbors, count, current, target);
@@ -93,6 +103,13 @@ final class FollowWaterGraph {
             return false;
         }
         return water.test(from) && water.test(to) && clear.test(to) && clear.test(to.above());
+    }
+
+    /** The highest water node may step into the clear air block directly above it. */
+    static boolean isSurfaceExit(BlockPos from, BlockPos to, Predicate<BlockPos> water,
+                                 Predicate<BlockPos> clear) {
+        return to.equals(from.above()) && water.test(from) && !water.test(to)
+                && clear.test(to) && clear.test(to.above());
     }
 
     /** A shore node is one block above a horizontal neighbor, with solid ground and two clear body blocks. */

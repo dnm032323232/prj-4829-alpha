@@ -6,12 +6,36 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class FollowWaterControllerTest {
+    @Test
+    public void waterGoalLocksToHighestContiguousWaterBlock() {
+        BlockPos bottom = new BlockPos(2, 64, 0);
+        Set<BlockPos> water = Set.of(bottom, bottom.above(), bottom.above(2));
+        assertEquals(bottom.above(2), FollowWaterGoal.topWater(bottom, water::contains, 100));
+        assertEquals(bottom.above(2), FollowWaterGoal.topWater(bottom.above(), water::contains, 100));
+        BlockPos airAbove = bottom.above(3);
+        assertEquals(bottom.above(2), FollowWaterGoal.topWater(airAbove.below(), water::contains, 100));
+        assertNull(FollowWaterGoal.topWater(airAbove, water::contains, 100));
+        assertTrue(FollowWaterGoal.shouldLock(false, false, true));
+        assertTrue(FollowWaterGoal.shouldLock(true, false, false));
+        assertFalse(FollowWaterGoal.shouldLock(false, false, false));
+    }
+
+    @Test
+    public void directSurfaceSteeringRequiresClearLineWithinSixBlocks() {
+        assertTrue(FollowWaterController.shouldDirectSurfaceSteer(true, 6.0, true));
+        assertFalse(FollowWaterController.shouldDirectSurfaceSteer(true, 6.01, true));
+        assertFalse(FollowWaterController.shouldDirectSurfaceSteer(true, 6.0, false));
+        assertFalse(FollowWaterController.shouldDirectSurfaceSteer(false, 6.0, true));
+    }
+
     @Test
     public void distantWaterTargetRequestsContinuousSwim() {
         assertTrue(FollowWaterController.shouldSwim(3.01, 3.0));

@@ -53,6 +53,10 @@ public final class VanillaPathfinder {
 
     /** Recalculate only for a moved target or the periodic refresh, then publish the current route. */
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
+        return update(self, target, null);
+    }
+
+    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
             routeLevel = level;
@@ -61,7 +65,7 @@ public final class VanillaPathfinder {
             lastRefreshTick = Long.MIN_VALUE;
         }
         long tick = level.getServer().getTickCount();
-        BlockPos goal = resolveGroundGoal(level, target);
+        if (goal == null) goal = resolveGroundGoal(level, target);
         Vec3 targetPosition = target.position();
         if (shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick,
                 routeReachable, route, self.position()) || !goal.equals(lastGoal)) {

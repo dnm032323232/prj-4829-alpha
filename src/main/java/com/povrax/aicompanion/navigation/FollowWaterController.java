@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
@@ -21,11 +22,9 @@ final class FollowWaterController {
     static final double SURFACE_SWIM_MARGIN = 2.5;
     static final double SURFACE_WALK_DISTANCE = 3.5;
     static final double UNDERWATER_WALK_DISTANCE = 3.0;
-    private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
+    static final double DIRECT_SURFACE_DISTANCE = 6.0;
     private final FollowAirController airController = new FollowAirController();
-    private List<BlockPos> route = List.of();
-    private int nodeIndex;
-    private double previousNodeDistance = -1.0;
+    private final FollowWaterRoute route = new FollowWaterRoute();
 
     boolean tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean active = airController.tick(board, self);
@@ -48,13 +47,17 @@ final class FollowWaterController {
         double distance = self.position().distanceTo(targetPos);
         double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         boolean targetFar = shouldSwim(distance, board.followDistance);
+        BlockPos waterGoal = resolveWaterGoal(self.serverLevel(), target);
         Vec3 direction;
         boolean moving;
         if (waterExit) {
             direction = FollowTraversal.waterTurnDirection(self, targetPos, true);
             moving = true;
         } else {
-            direction = routeDirection(self, target);
+            direction = route.direction(self, target, waterGoal);
+            if (shouldDirectSurfaceSteer(self, target, waterGoal, horizontalDistance, targetPos)) {
+                direction = new Vec3(targetPos.x - self.getX(), 0.0, targetPos.z - self.getZ());
+            }
             moving = direction.lengthSqr() > 1.0E-6;
             if (!moving && (targetFar || target.isInWater())) {
                 moving = targetFar || distance > board.followDistance + 0.05;
@@ -63,14 +66,15 @@ final class FollowWaterController {
                 }
             }
         }
-        BlockPos next = nodeIndex < route.size() ? route.get(nodeIndex) : null;
+        BlockPos next = route.next();
         Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
         if (shouldShoreExit(waterExit, next, self.getY(), water)) {
             FollowWaterInput.shoreExitInput(self);
             return;
         }
         if (shouldDeepDive(target.isUnderWater(), next, self.getY(), water)) {
-            Vec3 diveDirection = direction.lengthSqr() > 1.0E-6 ? direction : targetPos.subtract(self.position());
+            Vec3 diveDirection = target.isUnderWater() || direction.lengthSqr() <= 1.0E-6
+                    ? targetPos.subtract(self.position()) : direction;
             deepDiveInput(self, diveDirection,
                     shouldSprintSwim(distance, board.followDistance));
             syncUnderwaterPose(self, target);
@@ -88,6 +92,22 @@ final class FollowWaterController {
 
     static boolean shouldSwim(double distance, double followDistance) {
         return distance > followDistance;
+    }
+
+    static BlockPos resolveWaterGoal(ServerLevel level, ServerPlayer target) {
+        return FollowWaterGoal.resolve(level, target);
+    }
+
+    static boolean shouldDirectSurfaceSteer(boolean surfaceTarget, double horizontalDistance, boolean clearLine) {
+        return surfaceTarget && horizontalDistance <= DIRECT_SURFACE_DISTANCE && clearLine;
+    }
+
+    private static boolean shouldDirectSurfaceSteer(CompanionPlayer self, ServerPlayer target, BlockPos waterGoal,
+                                                     double horizontalDistance, Vec3 targetPos) {
+        boolean surfaceTarget = waterGoal != null && !target.isUnderWater();
+        boolean clearLine = surfaceTarget && horizontalDistance <= DIRECT_SURFACE_DISTANCE
+                && FollowSteering.clearLine(self, targetPos);
+        return shouldDirectSurfaceSteer(surfaceTarget, horizontalDistance, clearLine);
     }
 
     static boolean shouldDeepDive(boolean targetUnderwater, BlockPos next, double selfY,
@@ -142,38 +162,11 @@ final class FollowWaterController {
         return needsSurfaceNudge(eyeY, waterSurfaceY) ? SURFACE_NUDGE_SPEED : currentVy;
     }
 
-    private Vec3 routeDirection(CompanionPlayer self, ServerPlayer target) {
-        List<BlockPos> updated = pathfinder.update(self, target);
-        if (!updated.equals(route)) {
-            route = updated;
-            nodeIndex = 0;
-            previousNodeDistance = -1.0;
-        }
-        advanceNode(self);
-        return routeDirection(route, nodeIndex, self.position());
-    }
-
     static Vec3 routeDirection(List<BlockPos> route, int nodeIndex, Vec3 selfPos) {
         if (nodeIndex >= route.size()) {
             return Vec3.ZERO;
         }
         return route.get(nodeIndex).getBottomCenter().subtract(selfPos);
-    }
-
-    private void advanceNode(CompanionPlayer self) {
-        while (nodeIndex < route.size()) {
-            Vec3 toCurrent = route.get(nodeIndex).getBottomCenter().subtract(self.position());
-            Vec3 toNext = nodeIndex + 1 < route.size()
-                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
-            double distance = FollowRouteState.nodeDistance(toCurrent);
-            if (!FollowRouteState.shouldAdvanceNode(nodeIndex, route.size(), toCurrent, toNext,
-                    previousNodeDistance, FollowModule.NODE_APPROACH_DISTANCE)) {
-                previousNodeDistance = distance;
-                return;
-            }
-            nodeIndex++;
-            previousNodeDistance = -1.0;
-        }
     }
 
     private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint) {
@@ -241,9 +234,6 @@ final class FollowWaterController {
     }
 
     void reset() {
-        pathfinder.cancel();
-        route = List.of();
-        nodeIndex = 0;
-        previousNodeDistance = -1.0;
+        route.reset();
     }
 }
