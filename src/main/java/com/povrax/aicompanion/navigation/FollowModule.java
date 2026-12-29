@@ -30,11 +30,12 @@ public class FollowModule implements CompanionModule {
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
         if (board.isKnockbackActive()) {
-            resetRoute();
+            resetRoute(); FollowWaterController.resetSwimming(self);
             airControl.cancel(board);
             clearInputs(self);
             return;
         }
+        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); holding = false; return; }
         ServerPlayer target = board.followTarget;
         if (!canFollow(board, self, target)) {
             cancel(self);
@@ -51,7 +52,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (inWater != wasInWater) { resetRoute(); waterController.reset(); wasInWater = inWater; }
+        if (inWater != wasInWater) { resetRoute(); waterController.reset(); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
         if (updateProximity(board, self, targetPos)) return;
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
@@ -201,7 +202,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
