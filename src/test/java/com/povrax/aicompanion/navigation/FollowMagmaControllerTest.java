@@ -14,12 +14,12 @@ import static org.junit.Assert.assertTrue;
 public class FollowMagmaControllerTest {
     @Test
     public void magmaTriggerRequiresTargetUnderfootOrEmergencyWithoutReachableSurface() {
-        assertEquals(90, FollowMagmaController.LOW_AIR_TRIGGER);
+        assertEquals(45, FollowMagmaController.LOW_AIR_TRIGGER);
         assertTrue(FollowMagmaController.shouldTrigger(true, true, 300, true, true));
-        assertTrue(FollowMagmaController.shouldTrigger(true, false, 90, false, false));
-        assertFalse(FollowMagmaController.shouldTrigger(true, false, 91, false, false));
-        assertFalse(FollowMagmaController.shouldTrigger(true, false, 90, true, false));
-        assertFalse(FollowMagmaController.shouldTrigger(true, false, 90, false, true));
+        assertTrue(FollowMagmaController.shouldTrigger(true, false, 45, false, false));
+        assertFalse(FollowMagmaController.shouldTrigger(true, false, 46, false, false));
+        assertFalse(FollowMagmaController.shouldTrigger(true, false, 45, true, false));
+        assertFalse(FollowMagmaController.shouldTrigger(true, false, 45, false, true));
         assertFalse(FollowMagmaController.shouldTrigger(false, true, 0, false));
         assertTrue(FollowMagmaController.shouldRelease(false, 240));
         assertFalse(FollowMagmaController.shouldRelease(false, 239));

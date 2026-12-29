@@ -21,6 +21,19 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
+    public void solidCeilingLowersOnlyTheSwimmerTarget() {
+        BlockPos pos = new BlockPos(1, 64, 2);
+        assertVector(new Vec3(1.5, 64.20, 2.5), FollowWaterCentering.swimmerCenter(pos, true));
+        assertVector(pos.getCenter(), FollowWaterCentering.swimmerCenter(pos, false));
+
+        Vec3 selfPos = new Vec3(0.2, 64.2, 0.4);
+        Vec3 actual = FollowWaterCentering.narrowCenterVelocity(Vec3.ZERO, selfPos,
+                new BlockPos(0, 64, 0), pos, false, true);
+        assertVector(FollowWaterCentering.centeredVelocity(Vec3.ZERO,
+                FollowWaterCentering.swimmerCenter(pos, true).subtract(selfPos)), actual);
+    }
+
+    @Test
     public void centerDecisionCoversNarrowPassageAndActiveApproach() {
         BlockPos next = new BlockPos(1, 64, 0);
         Vec3 center = next.getCenter();

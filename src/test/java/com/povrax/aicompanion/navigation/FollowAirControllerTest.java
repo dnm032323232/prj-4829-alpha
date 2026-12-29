@@ -32,8 +32,10 @@ public class FollowAirControllerTest {
 
     @Test
     public void activeAirSurfaceLockHoldsUntilFullSupply() {
+        assertTrue(FollowAirController.shouldHoldAirSurfacing(true, 45, 300));
         assertTrue(FollowAirController.shouldHoldAirSurfacing(true, 299, 300));
         assertFalse(FollowAirController.shouldHoldAirSurfacing(true, 300, 300));
+        assertFalse(FollowAirController.shouldHoldAirSurfacing(true, 301, 300));
         assertFalse(FollowAirController.shouldHoldAirSurfacing(false, 299, 300));
     }
 
@@ -41,7 +43,9 @@ public class FollowAirControllerTest {
     public void waterBreathingUsesDepthDurationThresholdWithIntegerCast() {
         assertEquals(140, FollowAirController.requiredTicks(10.0));
         assertTrue(FollowAirController.shouldSurfaceForWaterBreathing(140, 10.0));
+        assertTrue(FollowAirController.shouldWaterBreathingSurface(140, 10.0));
         assertFalse(FollowAirController.shouldSurfaceForWaterBreathing(141, 10.0));
+        assertFalse(FollowAirController.shouldWaterBreathingSurface(141, 10.0));
         assertTrue(FollowAirController.shouldSurfaceForWaterBreathing(76, 1.01));
         assertFalse(FollowAirController.shouldSurfaceForWaterBreathing(77, 1.01));
         assertTrue(FollowAirController.shouldResumeWaterBreathing(true, 141, 10.0));

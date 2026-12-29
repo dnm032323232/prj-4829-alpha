@@ -16,7 +16,10 @@ public class FollowWaterRouteTest {
     public void nodeCenterIsUsedOnlyForUnderwaterNodes() {
         BlockPos node = new BlockPos(1, 64, 2);
         assertVector(node.getCenter(), FollowWaterRoute.nodeCenter(node, true));
+        assertVector(new Vec3(node.getX() + 0.5, node.getY() + 0.20, node.getZ() + 0.5),
+                FollowWaterRoute.nodeCenter(node, true, true));
         assertVector(node.getBottomCenter(), FollowWaterRoute.nodeCenter(node, false));
+        assertVector(node.getBottomCenter(), FollowWaterRoute.nodeCenter(node, false, true));
     }
 
     @Test

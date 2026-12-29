@@ -127,7 +127,17 @@ final class FollowWaterRoute {
     }
 
     static Vec3 nodeCenter(BlockPos pos, boolean underwater) {
-        return underwater ? pos.getCenter() : pos.getBottomCenter();
+        return nodeCenter(pos, underwater, false);
+    }
+
+    static Vec3 nodeCenter(BlockPos pos, boolean underwater, boolean ceilingBlocked) {
+        if (!underwater) return pos.getBottomCenter();
+        return FollowWaterCentering.swimmerCenter(pos, ceilingBlocked);
+    }
+
+    static Vec3 nodeCenter(ServerLevel level, BlockPos pos, boolean underwater) {
+        boolean ceilingBlocked = underwater && FollowWaterCentering.hasSolidCeiling(level, pos);
+        return nodeCenter(pos, underwater, ceilingBlocked);
     }
 
     static double nodeApproachDistance(boolean underwater) {
@@ -162,10 +172,11 @@ final class FollowWaterRoute {
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex);
             boolean underwater = isUnderwater(level, current);
-            Vec3 toCurrent = nodeCenter(current, underwater).subtract(self.position());
+            Vec3 currentCenter = nodeCenter(level, current, underwater);
+            Vec3 toCurrent = currentCenter.subtract(self.position());
             BlockPos next = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : null;
             boolean nextUnderwater = next != null && isUnderwater(level, next);
-            Vec3 nextCenter = next == null ? null : nodeCenter(next, nextUnderwater);
+            Vec3 nextCenter = next == null ? null : nodeCenter(level, next, nextUnderwater);
             Vec3 toNext = nextCenter == null ? Vec3.ZERO : nextCenter.subtract(self.position());
             double distance = underwater ? toCurrent.length() : FollowRouteState.nodeDistance(toCurrent);
             double approach = nodeApproachDistance(underwater);
@@ -174,7 +185,7 @@ final class FollowWaterRoute {
                 previousNodeDistance = distance;
                 return;
             }
-            if (next != null && shouldHoldForCenteredApproach(self.position(), current.getCenter(), underwater,
+            if (next != null && shouldHoldForCenteredApproach(self.position(), currentCenter, underwater,
                     FollowSteering.clearLine(self, nextCenter))) {
                 previousNodeDistance = distance;
                 return;

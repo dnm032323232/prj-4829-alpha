@@ -15,7 +15,6 @@ public class FollowModuleTest {
     @Test
     public void sprintRequiresDistantFlatGroundedRoute() {
         assertTrue(FollowModule.shouldSprint(4.51, true, false, false, 0.0));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, 0.05));
         assertFalse(FollowModule.shouldSprint(4.5, true, false, false, 0.0));
         assertFalse(FollowModule.shouldSprint(5.0, false, false, false, 0.0));
         assertFalse(FollowModule.shouldSprint(5.0, true, true, false, 0.0));

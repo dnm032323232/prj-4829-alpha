@@ -31,6 +31,22 @@ public class WaterRouteSteeringTest {
     }
 
     @Test
+    public void solidCeilingLowersCenterAndLookAheadTargets() {
+        BlockPos first = new BlockPos(0, 64, 0);
+        BlockPos second = new BlockPos(1, 64, 0);
+        List<BlockPos> route = List.of(first, second);
+        Vec3 self = first.getCenter();
+
+        Vec3 centered = WaterRouteSteering.direction(route, 0, self, true, true,
+                target -> true, pos -> pos.equals(first));
+        assertVector(new Vec3(0.5, 64.20, 0.5).subtract(self), centered);
+
+        Vec3 lookAhead = WaterRouteSteering.direction(route, 0, self, true, false,
+                target -> true, pos -> pos.equals(second));
+        assertVector(new Vec3(1.5, 64.20, 0.5).subtract(self), lookAhead);
+    }
+
+    @Test
     public void blockedLookAheadFallsBackToNearestClearNode() {
         List<BlockPos> route = route(4);
         Vec3 self = route.get(0).getCenter();

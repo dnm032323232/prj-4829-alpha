@@ -23,14 +23,24 @@ final class FollowWaterCentering {
         BlockPos current = self.blockPosition();
         boolean currentNarrow = isNarrowPassage(self, current);
         boolean narrow = currentNarrow || isNarrowPassage(self, next);
+        boolean ceilingBlocked = underwater && hasSolidCeiling(level, next);
         if (!shouldCenter(self.position(), next, underwater, narrow)) return;
         if (self.hasPose(Pose.SWIMMING) && narrow) {
             self.setDeltaMovement(narrowCenterVelocity(self.getDeltaMovement(), self.position(),
-                    current, next, currentNarrow));
+                    current, next, currentNarrow, ceilingBlocked));
             return;
         }
-        Vec3 centerDelta = next.getCenter().subtract(self.position());
+        Vec3 centerDelta = swimmerCenter(next, ceilingBlocked).subtract(self.position());
         self.setDeltaMovement(centeredVelocity(self.getDeltaMovement(), centerDelta));
+    }
+
+    static Vec3 swimmerCenter(BlockPos pos, boolean ceilingBlocked) {
+        double centerY = pos.getY() + (ceilingBlocked ? 0.20 : 0.5);
+        return new Vec3(pos.getX() + 0.5, centerY, pos.getZ() + 0.5);
+    }
+
+    static boolean hasSolidCeiling(ServerLevel level, BlockPos pos) {
+        return hasCollision(level, pos.above());
     }
 
     static boolean shouldCenterNext(CompanionPlayer self, BlockPos current, BlockPos next) {
@@ -49,12 +59,17 @@ final class FollowWaterCentering {
 
     static Vec3 narrowCenterVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, BlockPos next,
                                      boolean currentNarrow) {
+        return narrowCenterVelocity(velocity, selfPos, current, next, currentNarrow, false);
+    }
+
+    static Vec3 narrowCenterVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, BlockPos next,
+                                     boolean currentNarrow, boolean ceilingBlocked) {
         if (currentNarrow) {
             Vec3 axisDelta = new Vec3(current.getX() + 0.5 - selfPos.x, 0.0,
                     current.getZ() + 0.5 - selfPos.z);
             velocity = centeredVelocity(velocity, axisDelta);
         }
-        return centeredVelocity(velocity, next.getCenter().subtract(selfPos));
+        return centeredVelocity(velocity, swimmerCenter(next, ceilingBlocked).subtract(selfPos));
     }
 
     static boolean shouldCenter(Vec3 selfPos, BlockPos next, boolean underwater, boolean narrow) {

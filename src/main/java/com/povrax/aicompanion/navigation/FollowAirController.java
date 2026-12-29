@@ -26,30 +26,27 @@ final class FollowAirController {
         if (board.airSurfacing) return tickAirSurface(board, self, air, maxAir);
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
-        if (breathingSurface) {
-            board.waterBreathingSurfacing = true;
-            board.airSurfacing = true;
-        } else if (board.waterBreathingSurfacing) {
-            board.waterBreathingSurfacing = false;
-            board.airSurfacing = false;
-            FollowWaterController.resetSwimming(self);
+        if (breathingSurface) { board.waterBreathingSurfacing = true; board.airSurfacing = true; }
+        else if (board.waterBreathingSurfacing) {
+            board.waterBreathingSurfacing = false; board.airSurfacing = false; FollowWaterController.resetSwimming(self);
         }
         if (!board.airSurfacing) {
             if (!self.isInWater() || !shouldStartAirSurface(air)) return false;
             board.airSurfacing = true;
         }
-        return board.airSurfacing ? tickAirSurface(board, self, air, maxAir) : false;
-    }
-
-    private boolean tickAirSurface(CompanionBlackboard board, CompanionPlayer self, int air, int maxAir) {
-        if (!shouldHoldAirSurfacing(true, air, maxAir)) {
+        if (shouldResumeAfterAirSurface(air, maxAir, board.waterBreathingSurfacing)) {
             board.airSurfacing = false;
-            board.waterBreathingSurfacing = false;
             FollowWaterController.resetSwimming(self);
             return false;
         }
-        surface(self, true);
-        return true;
+        return tickAirSurface(board, self, air, maxAir);
+    }
+
+    private boolean tickAirSurface(CompanionBlackboard board, CompanionPlayer self, int air, int maxAir) {
+        if (!shouldHoldAirSurfacing(board.airSurfacing, air, maxAir)) {
+            board.airSurfacing = false; board.waterBreathingSurfacing = false; FollowWaterController.resetSwimming(self); return false;
+        }
+        surface(self, true); return true;
     }
 
     static boolean hasSufficientWaterBreathing(CompanionPlayer self) {
@@ -71,6 +68,8 @@ final class FollowAirController {
         double surfaceY = surfaceBlockY + 1.0;
         return shouldSurfaceForWaterBreathing(effect.getDuration(), surfaceY - self.getY());
     }
+
+    static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) { return shouldSurfaceForWaterBreathing(remainingDuration, depth); }
 
     static int requiredTicks(double depth) {
         return (int) Math.ceil(depth) * 8 + 60;
@@ -109,9 +108,7 @@ final class FollowAirController {
 
     static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir) { return airSupply >= maxAir; }
 
-    static boolean shouldHoldAirSurfacing(boolean airSurfacing, int airSupply, int maxAir) {
-        return airSurfacing && airSupply < maxAir;
-    }
+    static boolean shouldHoldAirSurfacing(boolean airSurfacing, int airSupply, int maxAir) { return airSurfacing && airSupply < maxAir; }
 
     static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir, boolean waterBreathingSurfacing) {
         return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply, maxAir);

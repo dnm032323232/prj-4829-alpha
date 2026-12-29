@@ -17,7 +17,7 @@ import java.util.function.Predicate;
 /** Seeks a clear magma-top position while following an underwater magma target or recovering air. */
 final class FollowMagmaController {
     static final int SEARCH_RADIUS = 12;
-    static final int LOW_AIR_TRIGGER = 90; // Magma recovery keeps its established low-air threshold.
+    static final int LOW_AIR_TRIGGER = FollowAirController.AIR_SURFACE_TRIGGER;
     static final int AIR_RESUME = 240; // Magma recovery keeps its established threshold.
     private static final double ARRIVAL_DISTANCE_SQR = 0.25;
     private boolean active;
