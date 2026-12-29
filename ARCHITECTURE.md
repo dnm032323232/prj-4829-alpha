@@ -56,6 +56,7 @@ com.povrax.aicompanion
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
 │   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
 │   ├── FollowNarrowPassage.java   # 3.0-block block/2×1 center and jump/sprint guard
+│   ├── FollowJumpClearance.java   # target-step two-block clearance for rising steps
 │   ├── FollowRouteState.java      # passed-node, sprint-height and bounded recovery policy
 │   ├── FollowPathEvaluator.java # hand-openable door/trapdoor/fence-gate policy and clearance checks
 │   ├── VanillaPathfinder.java   # ground projection, vanilla PathFinder and immutable route snapshots
@@ -184,8 +185,11 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   reachable level/half-step shores count as `waterExit`. Direct `targetPos.subtract(selfPos)` steering remains for a
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
   by `FollowWaterController`. Water input remains forward and `shouldSurface` owns jumping.
-- **FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)`; low-ceiling routes use
-  the exact next-node center and disable jump/sprint. Ordinary solid one-block front obstacles are not narrow passages.
+- **FollowJumpClearance / FollowTraversal safety policies** — `hasLowCeiling` checks collision at `pos.above(2)` for
+  flat routes. For a rising or collision step, `FollowJumpClearance` ignores the origin ceiling and requires clear
+  `targetStep.above()` and `targetStep.above(2)` instead; collision steps use the same target-clearance check. Low
+  ceilings still use exact next-node center steering and disable jump/sprint when the target is not clear. Ordinary
+  solid one-block front obstacles are not narrow passages.
   `FollowNarrowPassage` recognizes hand-openable doors, trapdoors and fence gates within 3.0 blocks and checks the
   next two route nodes for collision-backed 2×1 entries. These routes disable look-ahead, jump and sprint and steer
   directly to the relevant block/node `x + 0.5, z + 0.5` center. Stair/slab support disables sprint and normally

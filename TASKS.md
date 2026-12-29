@@ -25,7 +25,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
 
 ### Live gameplay corrections — 2026-12-27
-- [ ] **C1** Rising steps use target-step `above()`/`above(2)` clearance instead of the origin ceiling guard.
+- [x] **C1** Rising steps use target-step `above()`/`above(2)` clearance instead of the origin ceiling guard;
+  `FollowJumpClearance` shares the policy with narrow-passage and follow movement, with focused boundary tests.
 - [ ] **C2** Add ladder descent, above-three-block trapdoor opening, and safe no-platform descent fallback.
 - [ ] **C3** Reject door/gate/trapdoor interactions when the rear passage is blocked.
 - [ ] **C4** Add a non-blocking `3.0F` cost penalty for one-block-wide side-drop routes.
