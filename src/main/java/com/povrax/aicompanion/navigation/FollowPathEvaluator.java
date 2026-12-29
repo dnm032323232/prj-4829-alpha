@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -43,7 +44,16 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
                         neighbor.costMalus, base, node.y - neighbor.y);
             }
         }
-        return FollowLadderGraph.addNeighbors(this, neighbors, count, node);
+        count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
+        return FollowWaterGraph.addNeighbors(this, neighbors, count, node);
+    }
+
+    boolean waterAt(BlockPos pos) {
+        return currentContext.level().getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    boolean clearAt(BlockPos pos) {
+        return stateAt(pos).getCollisionShape(currentContext.level(), pos).isEmpty();
     }
 
     Node nodeAt(BlockPos pos) {
