@@ -9,6 +9,13 @@ import static org.junit.Assert.assertTrue;
 
 public class CompanionSwimmingPoseTest {
     @Test
+    public void underwaterStandingOverrideRequiresWaterAndRequest() {
+        assertTrue(CompanionSwimmingPose.shouldStandUnderwater(true, true));
+        assertFalse(CompanionSwimmingPose.shouldStandUnderwater(true, false));
+        assertFalse(CompanionSwimmingPose.shouldStandUnderwater(false, true));
+    }
+
+    @Test
     public void solidHeadBlockRetainsSwimmingUntilAboveIsClear() {
         assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, true));

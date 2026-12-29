@@ -20,13 +20,15 @@ public final class CompanionBlackboard {
     /** The real player (or null) this companion is following. */
     public ServerPlayer followTarget = null;
     /** Minimum distance kept to the target — closer than this is forbidden (no overlap). */
-    public double followDistance = 1.8;
+    public double followDistance = 3.0;
     /** Detection and follow range. */
     public double followRange = 32.0;
     /** Last seen target position, used by the breadcrumb / raycast follow shortcut. */
     public Vec3 lastKnownTargetPos = null;
     /** AI-requested swimming state preserved across vanilla entity-tick updates. */
     public boolean aiSwimming = false;
+    /** Underwater standing target pose must override vanilla automatic swimming. */
+    public boolean aiStandingUnderwater = false;
     /** Low-air or Water Breathing surfacing suspends target following. */
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
@@ -83,6 +85,7 @@ public final class CompanionBlackboard {
         followTarget = null;
         lastKnownTargetPos = null;
         aiSwimming = false;
+        aiStandingUnderwater = false;
         airSurfacing = false;
         waterBreathingSurfacing = false;
         knockbackVelocity = Vec3.ZERO;

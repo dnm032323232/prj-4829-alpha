@@ -53,7 +53,10 @@ public class FollowModule implements CompanionModule {
         }
         if (inWater != wasInWater) { resetRoute(); waterController.reset(); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
-        if (proximity.tick(self, targetPos, board.followDistance)) { resetRoute(); return; }
+        if (proximity.tick(self, targetPos, board.followDistance)) {
+            if (inWater && target.isUnderWater()) FollowWaterController.syncUnderwaterPose(self, target);
+            resetRoute(); return;
+        }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             resetRoute();
             face(self, targetPos.subtract(self.position()));

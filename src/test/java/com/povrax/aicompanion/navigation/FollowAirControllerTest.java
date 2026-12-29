@@ -1,10 +1,12 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
 import org.junit.Test;
 
 import java.util.Set;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -28,6 +30,15 @@ public class FollowAirControllerTest {
         assertFalse(FollowAirController.shouldWaterBreathingSurface(141, 10.0));
         assertTrue(FollowAirController.shouldWaterBreathingSurface(76, 1.01));
         assertFalse(FollowAirController.shouldWaterBreathingSurface(77, 1.01));
+    }
+
+    @Test
+    public void surfaceBreathingUsesLevelPitchJumpAndStandingPose() {
+        FollowAirController.SurfaceBreathingInput input = FollowAirController.surfaceBreathingInput();
+        assertEquals(0.0F, input.pitch(), 0.0F);
+        assertFalse(input.swimming());
+        assertTrue(input.jumping());
+        assertEquals(Pose.STANDING, input.pose());
     }
 
     @Test

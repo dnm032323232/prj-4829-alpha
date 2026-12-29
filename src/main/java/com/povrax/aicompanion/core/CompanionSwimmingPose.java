@@ -16,6 +16,11 @@ public final class CompanionSwimmingPose {
             self.setPose(Pose.SWIMMING);
             return true;
         }
+        if (shouldStandUnderwater(self.getBlackboard().aiStandingUnderwater, self.isInWater())) {
+            self.setSwimming(false);
+            self.setPose(Pose.STANDING);
+            return true;
+        }
         if (aiSwimming && self.isInWater()) {
             self.setSwimming(true);
             return true;
@@ -26,6 +31,10 @@ public final class CompanionSwimmingPose {
             return true;
         }
         return false;
+    }
+
+    static boolean shouldStandUnderwater(boolean standingUnderwater, boolean inWater) {
+        return standingUnderwater && inWater;
     }
 
     public static boolean shouldRetainSwimming(CompanionPlayer self) {

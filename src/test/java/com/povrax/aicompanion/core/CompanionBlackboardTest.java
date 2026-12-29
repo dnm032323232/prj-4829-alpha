@@ -29,7 +29,7 @@ public class CompanionBlackboardTest {
     public void resetClearsKnockbackWithoutResettingFollowConfiguration() {
         CompanionBlackboard board = new CompanionBlackboard();
         board.recordKnockback(new Vec3(1.0, 0.2, 0.0));
-        assertEquals(1.8, board.followDistance, 0.0);
+        assertEquals(3.0, board.followDistance, 0.0);
         assertEquals(32.0, board.followRange, 0.0);
         board.followDistance = 4.0;
         board.followRange = 12.0;

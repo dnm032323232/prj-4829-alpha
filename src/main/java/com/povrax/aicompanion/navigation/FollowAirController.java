@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
@@ -80,16 +81,38 @@ final class FollowAirController {
 
     private void surface(CompanionPlayer self) {
         FollowModule.clearInputs(self);
-        self.setJumping(false);
+        if (isAtSurface(self)) {
+            SurfaceBreathingInput input = surfaceBreathingInput();
+            FollowWaterController.resetSwimming(self);
+            self.setXRot(input.pitch());
+            self.setSwimming(input.swimming());
+            self.setJumping(input.jumping());
+            self.setPose(input.pose());
+            return;
+        }
         if (shouldAscend(self)) {
             self.setXRot(-90.0F);
             self.setDeltaMovement(new Vec3(0.0, VERTICAL_SPEED, 0.0));
             FollowWaterController.setSwimmingState(self, true);
         } else {
-            // At an open surface, or when no safe ascent exists, hold still and let vanilla air recover.
             self.setDeltaMovement(Vec3.ZERO);
             FollowWaterController.resetSwimming(self);
         }
+    }
+
+    static SurfaceBreathingInput surfaceBreathingInput() {
+        return new SurfaceBreathingInput(0.0F, false, true, Pose.STANDING);
+    }
+
+    private boolean isAtSurface(CompanionPlayer self) {
+        ServerLevel level = self.serverLevel();
+        BlockPos feet = self.blockPosition();
+        return self.isInWater() && (!self.isEyeInFluid(FluidTags.WATER)
+                || isOpenSurface(level, feet) || isOpenSurface(level, feet.below()));
+    }
+
+    record SurfaceBreathingInput(float pitch, boolean swimming, boolean jumping,
+                                 Pose pose) {
     }
 
     private boolean shouldAscend(CompanionPlayer self) {

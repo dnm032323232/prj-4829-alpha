@@ -42,9 +42,17 @@ final class FollowWaterInput {
         FollowWaterController.setSwimmingState(self, moving || forceSwim || surface);
     }
 
+    static void surfaceWalkInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
+        waterInput(self, direction, waterExit, true, false);
+        applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+    }
+
     static void shoreExitInput(CompanionPlayer self) {
         FollowModule.clearInputs(self);
-        boolean retainSwimming = CompanionSwimmingPose.shouldRetainSwimming(self);
+        applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+    }
+
+    private static void applyExitInputs(CompanionPlayer self, boolean retainSwimming) {
         FollowWaterController.resetSwimming(self);
         ShoreExitInputs inputs = shoreExitInputs(retainSwimming);
         self.setSwimming(inputs.swimming());

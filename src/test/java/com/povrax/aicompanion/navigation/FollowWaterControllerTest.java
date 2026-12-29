@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -41,10 +42,16 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void surfaceSwimUsesFollowDistancePlusTwoPointFive() {
-        assertTrue(FollowWaterController.shouldSurfaceSwim(5.51, 3.0));
-        assertFalse(FollowWaterController.shouldSurfaceSwim(5.5, 3.0));
-        assertFalse(FollowWaterController.shouldSurfaceSwim(2.0, 3.0));
+    public void surfaceSwimUsesHorizontalFiveBlockThreshold() {
+        assertTrue(FollowWaterController.shouldSurfaceSwim(5.01));
+        assertFalse(FollowWaterController.shouldSurfaceSwim(5.0));
+        assertFalse(FollowWaterController.shouldSurfaceSwim(2.0));
+    }
+
+    @Test
+    public void underwaterPoseMirrorsTargetSwimmingAndStanding() {
+        assertEquals(Pose.SWIMMING, FollowWaterController.underwaterPose(true));
+        assertEquals(Pose.STANDING, FollowWaterController.underwaterPose(false));
     }
 
     @Test
