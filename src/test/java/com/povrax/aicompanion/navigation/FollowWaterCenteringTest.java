@@ -31,6 +31,26 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
+    public void tunnelFlagOrEitherNarrowNodeDisablesLookAhead() {
+        assertTrue(FollowWaterCentering.shouldCenterNext(true, false, false));
+        assertTrue(FollowWaterCentering.shouldCenterNext(false, true, false));
+        assertTrue(FollowWaterCentering.shouldCenterNext(false, false, true));
+        assertFalse(FollowWaterCentering.shouldCenterNext(false, false, false));
+    }
+
+    @Test
+    public void swimmingNarrowCenterAlignsCurrentAxisAndNextFullCenter() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        BlockPos next = new BlockPos(1, 64, 0);
+        Vec3 selfPos = new Vec3(0.2, 64.2, 0.4);
+
+        Vec3 actual = FollowWaterCentering.narrowCenterVelocity(Vec3.ZERO, selfPos, current, next, true);
+        assertVector(new Vec3(0.38125, 0.075, 0.04375), actual);
+        Vec3 nextOnly = FollowWaterCentering.narrowCenterVelocity(Vec3.ZERO, selfPos, current, next, false);
+        assertVector(new Vec3(0.325, 0.075, 0.025), nextOnly);
+    }
+
+    @Test
     public void centerPullUsesFullThreeDimensionalDeltaAtQuarterStrength() {
         Vec3 velocity = new Vec3(0.2, -0.1, 0.4);
         Vec3 delta = new Vec3(0.6, 0.5, -0.2);

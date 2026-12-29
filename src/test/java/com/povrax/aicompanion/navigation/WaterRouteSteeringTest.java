@@ -20,6 +20,16 @@ public class WaterRouteSteeringTest {
     }
 
     @Test
+    public void centerNextSkipsLookAheadAndUsesExactNodeCenter() {
+        List<BlockPos> route = route(5);
+        Vec3 self = route.get(0).getCenter().add(0.2, 0.1, 0.2);
+
+        Vec3 actual = WaterRouteSteering.direction(route, 0, self, true, true, target -> true);
+
+        assertVector(route.get(0).getCenter().subtract(self), actual);
+    }
+
+    @Test
     public void blockedLookAheadFallsBackToNearestClearNode() {
         List<BlockPos> route = route(4);
         Vec3 self = route.get(0).getCenter();

@@ -15,13 +15,22 @@ final class WaterRouteSteering {
     }
 
     static Vec3 direction(CompanionPlayer self, List<BlockPos> route, int nodeIndex, boolean underwater) {
-        return direction(route, nodeIndex, self.position(), underwater,
+        if (nodeIndex < 0 || nodeIndex >= route.size()) return Vec3.ZERO;
+        BlockPos next = route.get(nodeIndex);
+        boolean centerNext = FollowWaterCentering.shouldCenterNext(self, self.blockPosition(), next);
+        return direction(route, nodeIndex, self.position(), underwater, centerNext,
                 target -> FollowSteering.clearLine(self, target));
     }
 
     static Vec3 direction(List<BlockPos> route, int nodeIndex, Vec3 selfPos, boolean underwater,
                           Predicate<Vec3> clearLine) {
+        return direction(route, nodeIndex, selfPos, underwater, false, clearLine);
+    }
+
+    static Vec3 direction(List<BlockPos> route, int nodeIndex, Vec3 selfPos, boolean underwater,
+                          boolean centerNext, Predicate<Vec3> clearLine) {
         if (nodeIndex < 0 || nodeIndex >= route.size()) return Vec3.ZERO;
+        if (centerNext) return nodeCenter(route.get(nodeIndex), underwater).subtract(selfPos);
         BlockPos selected = route.get(nodeIndex);
         int last = Math.min(route.size() - 1, nodeIndex + LOOK_AHEAD_NODES);
         for (int i = nodeIndex + 1; i <= last; i++) {

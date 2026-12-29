@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
@@ -19,11 +20,41 @@ final class FollowWaterCentering {
         if (next == null || directTarget || waterExit) return;
         ServerLevel level = self.serverLevel();
         boolean underwater = FollowWaterRoute.isUnderwater(level, next);
-        Predicate<BlockPos> solid = pos -> hasCollision(level, pos);
-        boolean narrow = isNarrowPassage(self.blockPosition(), solid) || isNarrowPassage(next, solid);
+        BlockPos current = self.blockPosition();
+        boolean currentNarrow = isNarrowPassage(self, current);
+        boolean narrow = currentNarrow || isNarrowPassage(self, next);
         if (!shouldCenter(self.position(), next, underwater, narrow)) return;
+        if (self.hasPose(Pose.SWIMMING) && narrow) {
+            self.setDeltaMovement(narrowCenterVelocity(self.getDeltaMovement(), self.position(),
+                    current, next, currentNarrow));
+            return;
+        }
         Vec3 centerDelta = next.getCenter().subtract(self.position());
         self.setDeltaMovement(centeredVelocity(self.getDeltaMovement(), centerDelta));
+    }
+
+    static boolean shouldCenterNext(CompanionPlayer self, BlockPos current, BlockPos next) {
+        return next != null && shouldCenterNext(self.getBlackboard().aiTunnelSwimming,
+                isNarrowPassage(self, current), isNarrowPassage(self, next));
+    }
+
+    static boolean shouldCenterNext(boolean tunnelSwimming, boolean currentNarrow, boolean nextNarrow) {
+        return tunnelSwimming || currentNarrow || nextNarrow;
+    }
+
+    static boolean isNarrowPassage(CompanionPlayer self, BlockPos pos) {
+        ServerLevel level = self.serverLevel();
+        return isNarrowPassage(pos, candidate -> hasCollision(level, candidate));
+    }
+
+    static Vec3 narrowCenterVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, BlockPos next,
+                                     boolean currentNarrow) {
+        if (currentNarrow) {
+            Vec3 axisDelta = new Vec3(current.getX() + 0.5 - selfPos.x, 0.0,
+                    current.getZ() + 0.5 - selfPos.z);
+            velocity = centeredVelocity(velocity, axisDelta);
+        }
+        return centeredVelocity(velocity, next.getCenter().subtract(selfPos));
     }
 
     static boolean shouldCenter(Vec3 selfPos, BlockPos next, boolean underwater, boolean narrow) {
