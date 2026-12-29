@@ -65,6 +65,20 @@ public class FollowAirEscapeTest {
     }
 
     @Test
+    public void stalledEscapeExcludesPreviousSurfaceAndSelectsNearestOtherOpenExit() {
+        Vec3 origin = new Vec3(0.5, 64.0, 0.5);
+        BlockPos current = new BlockPos(1, 64, 0);
+        BlockPos nearOther = new BlockPos(2, 65, 0);
+        BlockPos farOther = new BlockPos(4, 66, 0);
+        List<BlockPos> valid = List.of(current, farOther, nearOther);
+
+        assertEquals(nearOther, FollowAirEscape.selectAlternative(origin, valid, current,
+                pos -> true, pos -> false));
+        assertNull(FollowAirEscape.selectAlternative(origin, List.of(current), current,
+                pos -> true, pos -> true));
+    }
+
+    @Test
     public void escapeInputSprintsSwimsForwardAndUsesTargetVerticalSpeed() {
         Vec3 self = new Vec3(0.5, 64.0, 0.5);
         FollowAirEscape.EscapeInput down = FollowAirEscape.input(self, new BlockPos(2, 60, 0));

@@ -21,17 +21,7 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
-        if (board.airFollowSuppressed) {
-            boolean checkExit = self.isInWater() && !shouldResumeAfterAirSurface(air);
-            boolean ascend = checkExit && shouldAscend(self);
-            BlockPos escape = checkExit && !ascend ? findHorizontalEscape(self) : null;
-            if (shouldKeepPlayerFollowSuppressed(true, self.isInWater(), air, ascend, escape)) {
-                board.airSurfacing = false;
-                board.waterBreathingSurfacing = false;
-                return false;
-            }
-            board.airFollowSuppressed = false;
-        }
+        board.airFollowSuppressed = false;
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
@@ -149,15 +139,10 @@ final class FollowAirController {
         return inWater && !ascend && escape == null;
     }
 
-    static boolean shouldKeepPlayerFollowSuppressed(boolean suppressed, boolean inWater, int air,
-                                                     boolean ascend, BlockPos escape) {
-        return suppressed && inWater && !shouldResumeAfterAirSurface(air) && !ascend && escape == null;
-    }
-
     static boolean followPlayerInstead(CompanionBlackboard board) {
         board.airSurfacing = false;
         board.waterBreathingSurfacing = false;
-        board.airFollowSuppressed = true;
+        board.airFollowSuppressed = false;
         return false;
     }
 
@@ -173,8 +158,7 @@ final class FollowAirController {
     }
 
     private boolean swimHorizontally(CompanionPlayer self, BlockPos target) {
-        if (FollowSteering.clearLine(self, target.getCenter())) return FollowAirEscape.swim(self, target);
-        return FollowAirEscape.swim(self, escapeRoute.escapeDirection(self, target));
+        return FollowAirEscape.swim(self, target, escapeRoute);
     }
 
     static boolean isEscapeCandidate(boolean water, boolean clear, boolean clearAbove) {

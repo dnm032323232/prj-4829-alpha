@@ -28,6 +28,10 @@ final class FollowAirEscape {
     }
 
     static BlockPos find(CompanionPlayer self, BlockPos eye) {
+        return find(self, eye, null);
+    }
+
+    static BlockPos find(CompanionPlayer self, BlockPos eye, BlockPos excluded) {
         ServerLevel level = self.serverLevel();
         Vec3 origin = self.position();
         List<BlockPos> valid = new ArrayList<>();
@@ -39,8 +43,13 @@ final class FollowAirEscape {
         }
         int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
         Map<BlockPos, Integer> surfaces = new HashMap<>();
-        return select(origin, valid, pos -> isOpenExit(level, pos, minY, surfaces),
+        return selectAlternative(origin, valid, excluded, pos -> isOpenExit(level, pos, minY, surfaces),
                 pos -> FollowSteering.clearLine(self, pos.getCenter()));
+    }
+
+    static BlockPos selectAlternative(Vec3 origin, List<BlockPos> valid, BlockPos excluded,
+                                      Predicate<BlockPos> open, Predicate<BlockPos> reachable) {
+        return select(origin, valid, pos -> !pos.equals(excluded) && open.test(pos), reachable);
     }
 
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open,
@@ -97,6 +106,17 @@ final class FollowAirEscape {
 
     static boolean swim(CompanionPlayer self, BlockPos target) {
         return swim(self, target.getCenter().subtract(self.position()));
+    }
+
+    static boolean swim(CompanionPlayer self, BlockPos target, FollowWaterRoute route) {
+        if (route.escapeStalled(self)) {
+            route.reset();
+            BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
+            BlockPos alternative = find(self, eye, target);
+            if (alternative != null) target = alternative;
+        }
+        if (FollowSteering.clearLine(self, target.getCenter())) return swim(self, target);
+        return swim(self, route.escapeDirection(self, target));
     }
 
     static boolean swim(CompanionPlayer self, Vec3 direction) {

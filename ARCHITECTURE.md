@@ -22,8 +22,10 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 
 > **Live-test anchor/orbit/ascent corrections (2026-12-27):** `FollowWaterGraph` now exposes an upward air
 > edge only from a genuine `openSurfaceAt` water block with two clear blocks above; sealed cave pockets remain
-> excluded. The existing downward-bubble and shore-clearance policies are unchanged. Escape progress recovery,
-> node-centered underwater steering and the 0.16-block ascent limit are separate follow-up tasks.
+> excluded. The existing downward-bubble and shore-clearance policies are unchanged. Escape movement now checks
+> `FollowWaterRouteProgress` every recovery tick; a stalled route is reset and the previous open-surface target is
+> excluded while selecting the nearest alternative. `airFollowSuppressed` no longer causes an early giving-up return.
+> Node-centered underwater steering and the 0.16-block ascent limit are separate follow-up tasks.
 
 > **Remaining live-test underwater fixes (2026-12-27):** The swim proxy now receives zero malus for
 > `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.

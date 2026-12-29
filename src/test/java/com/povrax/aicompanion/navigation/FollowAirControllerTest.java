@@ -72,7 +72,7 @@ public class FollowAirControllerTest {
     }
 
     @Test
-    public void noReachableExitHandsControlToPlayerFollow() {
+    public void noReachableExitHandsControlWithoutSuppressionLock() {
         assertTrue(FollowAirController.shouldFollowPlayerInstead(true, false, null));
         assertFalse(FollowAirController.shouldFollowPlayerInstead(true, true, null));
         assertFalse(FollowAirController.shouldFollowPlayerInstead(true, false, new BlockPos(1, 64, 0)));
@@ -84,18 +84,15 @@ public class FollowAirControllerTest {
         assertFalse(FollowAirController.followPlayerInstead(board));
         assertFalse(board.airSurfacing);
         assertFalse(board.waterBreathingSurfacing);
-        assertTrue(board.airFollowSuppressed);
+        assertFalse(board.airFollowSuppressed);
     }
 
     @Test
-    public void suppressionEndsForReachableExitAscentRecoveryOrLand() {
-        BlockPos exit = new BlockPos(1, 64, 0);
-        assertTrue(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, false, null));
-        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, false, exit));
-        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, true, null));
-        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 240, false, null));
-        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, false, 90, false, null));
-        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(false, true, 90, false, null));
+    public void airRecoveryClearsStaleSuppressionLock() {
+        CompanionBlackboard board = new CompanionBlackboard();
+        board.airFollowSuppressed = true;
+        assertFalse(FollowAirController.followPlayerInstead(board));
+        assertFalse(board.airFollowSuppressed);
     }
 
     @Test

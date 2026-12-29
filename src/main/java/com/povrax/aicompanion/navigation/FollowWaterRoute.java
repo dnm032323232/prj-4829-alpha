@@ -52,6 +52,11 @@ final class FollowWaterRoute {
                 next != null && isUnderwater(self.serverLevel(), next));
     }
 
+    boolean escapeStalled(CompanionPlayer self) {
+        return progress.shouldRefresh(self.position(), false,
+                self.serverLevel().getServer().getTickCount());
+    }
+
     static Vec3 escapeNodeDirection(Vec3 selfPos, BlockPos goal, BlockPos next, boolean underwater) {
         if (next == null) return goal.getCenter().subtract(selfPos);
         return FollowWaterController.routeDirection(List.of(next), 0, selfPos, underwater);
