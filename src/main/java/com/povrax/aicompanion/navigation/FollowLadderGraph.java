@@ -10,6 +10,8 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 
+import java.util.function.Predicate;
+
 /** Adds clearance-checked ladder and ladder-top edges to the vanilla walking graph. */
 final class FollowLadderGraph {
     static final float LADDER_MALUS = 0.5F;
@@ -125,36 +127,48 @@ final class FollowLadderGraph {
 
     /** Route-edge classification shared by graph construction and direct ladder movement. */
     static boolean isLadderStep(BlockGetter level, BlockPos from, BlockPos to) {
+        return isLadderStep(from, to, pos -> climbable(level, pos));
+    }
+
+    static boolean isLadderStep(BlockPos from, BlockPos to, Predicate<BlockPos> climbable) {
         if (from.equals(to)) return false;
         boolean vertical = from.getX() == to.getX() && from.getZ() == to.getZ()
                 && Math.abs(from.getY() - to.getY()) == 1;
         if (vertical) {
-            return climbable(level, from) || climbable(level, to)
-                    || climbable(level, from.below()) || climbable(level, to.below());
+            return climbable.test(from) || climbable.test(to)
+                    || climbable.test(from.below()) || climbable.test(to.below());
         }
         if (from.getY() != to.getY() || Math.abs(from.getX() - to.getX())
                 + Math.abs(from.getZ() - to.getZ()) != 1) return false;
-        return climbable(level, from) || climbable(level, to)
-                || isTopPlatform(level, from) || isTopPlatform(level, to);
+        return climbable.test(from) || climbable.test(to)
+                || isTopPlatform(from, climbable) || isTopPlatform(to, climbable);
     }
 
     static boolean isLadderTransition(BlockGetter level, Node from, Node to) {
+        return isLadderTransition(from, to, pos -> climbable(level, pos));
+    }
+
+    static boolean isLadderTransition(Node from, Node to, Predicate<BlockPos> climbable) {
         BlockPos a = from.asBlockPos();
         BlockPos b = to.asBlockPos();
-        if (climbable(level, a) || climbable(level, b) || isTopPlatform(level, a) || isTopPlatform(level, b)) {
+        if (climbable.test(a) || climbable.test(b) || isTopPlatform(a, climbable) || isTopPlatform(b, climbable)) {
             return true;
         }
         return a.getX() == b.getX() && a.getZ() == b.getZ() && Math.abs(a.getY() - b.getY()) == 1
-                && (climbable(level, a.below()) || climbable(level, b.below())
-                || climbable(level, a.above()) || climbable(level, b.above()));
+                && (climbable.test(a.below()) || climbable.test(b.below())
+                || climbable.test(a.above()) || climbable.test(b.above()));
     }
 
-    private static boolean isTopPlatform(BlockGetter level, BlockPos pos) {
-        return !climbable(level, pos) && climbable(level, pos.below());
+    private static boolean isTopPlatform(BlockPos pos, Predicate<BlockPos> climbable) {
+        return !climbable.test(pos) && climbable.test(pos.below());
     }
 
     static boolean isOrdinaryFall(BlockGetter level, Node from, Node to) {
-        return from.y - to.y >= 2 && !isLadderTransition(level, from, to);
+        return isOrdinaryFall(from, to, pos -> climbable(level, pos));
+    }
+
+    static boolean isOrdinaryFall(Node from, Node to, Predicate<BlockPos> climbable) {
+        return from.y - to.y >= 2 && !isLadderTransition(from, to, climbable);
     }
 
     /** Max aggregation makes repeated neighbor visits idempotent. */
