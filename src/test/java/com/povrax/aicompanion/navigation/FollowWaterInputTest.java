@@ -9,13 +9,13 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowWaterInputTest {
     @Test
-    public void surfaceBobbingUsesFluidHeightAndEyeContact() {
+    public void surfaceBobbingUsesOnlyTheFluidHeightThreshold() {
         assertEquals(0.35, FollowWaterInput.SURFACE_BOB_FLUID_HEIGHT, 0.0);
-        assertFalse(FollowWaterInput.shouldSurfaceJump(0.349, false));
-        assertTrue(FollowWaterInput.shouldSurfaceJump(0.35, false));
-        assertTrue(FollowWaterInput.shouldSurfaceJump(0.55, false));
-        assertTrue(FollowWaterInput.shouldSurfaceJump(0.20, true));
-        assertFalse(FollowWaterInput.shouldSurfaceJump(0.0, false));
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.349));
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.20));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.35));
+        assertTrue(FollowWaterInput.shouldSurfaceJump(0.55));
+        assertFalse(FollowWaterInput.shouldSurfaceJump(0.0));
     }
 
     @Test

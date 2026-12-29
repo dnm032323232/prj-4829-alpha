@@ -119,11 +119,11 @@ final class FollowWaterInput {
     }
 
     static boolean shouldSurfaceJump(CompanionPlayer self) {
-        return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER), self.isEyeInFluid(FluidTags.WATER));
+        return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER));
     }
 
-    static boolean shouldSurfaceJump(double fluidHeight, boolean eyeInWater) {
-        return fluidHeight >= SURFACE_BOB_FLUID_HEIGHT || eyeInWater;
+    static boolean shouldSurfaceJump(double fluidHeight) {
+        return fluidHeight >= SURFACE_BOB_FLUID_HEIGHT;
     }
 
     static void applySurfaceBobbing(CompanionPlayer self) {
