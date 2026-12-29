@@ -16,6 +16,13 @@ public class CompanionSwimmingPoseTest {
     }
 
     @Test
+    public void climbableOverridesSwimmingRetention() {
+        assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, false, true));
+        assertFalse(CompanionSwimmingPose.shouldRetainSwimming(false, false, true));
+        assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false, false));
+    }
+
+    @Test
     public void solidHeadBlockRetainsSwimmingUntilAboveIsClear() {
         assertTrue(CompanionSwimmingPose.shouldRetainSwimming(true, false));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, true));

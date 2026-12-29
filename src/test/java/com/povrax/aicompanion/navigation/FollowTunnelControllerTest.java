@@ -14,6 +14,13 @@ public class FollowTunnelControllerTest {
     }
 
     @Test
+    public void climbableAlwaysOverridesTunnelSwimmingPose() {
+        assertFalse(FollowTunnelController.shouldUseTunnelPose(true, true, false, 0.0));
+        assertFalse(FollowTunnelController.shouldUseTunnelPose(true, false, true, 1.0));
+        assertTrue(FollowTunnelController.shouldUseTunnelPose(false, true, false, 100.0));
+    }
+
+    @Test
     public void tunnelPoseStartsWithinOnePointFiveAndContinuesInside() {
         assertTrue(FollowTunnelController.shouldUseTunnelPose(false, true, 1.5 * 1.5));
         assertFalse(FollowTunnelController.shouldUseTunnelPose(false, true, 1.5 * 1.5 + 0.01));

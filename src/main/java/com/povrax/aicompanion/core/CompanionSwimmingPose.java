@@ -10,6 +10,10 @@ public final class CompanionSwimmingPose {
 
     /** Returns true when vanilla swimming update must not replace the requested pose. */
     public static boolean updateSwimming(CompanionPlayer self, boolean aiSwimming) {
+        if (self.onClimbable()) {
+            standOnClimbable(self);
+            return true;
+        }
         if (self.isPassenger() || self.getAbilities().flying) return false;
         if (self.getBlackboard().aiTunnelSwimming) {
             self.setSwimming(true);
@@ -38,17 +42,29 @@ public final class CompanionSwimmingPose {
         return false;
     }
 
+    public static void standOnClimbable(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        board.aiTunnelSwimming = false;
+        board.aiSwimming = false;
+        self.setSwimming(false);
+        self.setPose(Pose.STANDING);
+    }
+
     static boolean shouldStandUnderwater(boolean standingUnderwater, boolean inWater) {
         return standingUnderwater && inWater;
     }
 
     public static boolean shouldRetainSwimming(CompanionPlayer self) {
         return !self.isPassenger() && !self.getAbilities().flying
-                && shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self));
+                && shouldRetainSwimming(self.hasPose(Pose.SWIMMING), clearAbove(self), self.onClimbable());
     }
 
     public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove) {
         return swimming && !clearAbove;
+    }
+
+    public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove, boolean onClimbable) {
+        return !onClimbable && shouldRetainSwimming(swimming, clearAbove);
     }
 
     public static Pose poseAfterWaterEnds(boolean retainSwimming) {
