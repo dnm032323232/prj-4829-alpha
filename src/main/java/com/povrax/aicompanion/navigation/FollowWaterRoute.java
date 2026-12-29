@@ -10,6 +10,7 @@ import java.util.List;
 /** Owns the water pathfinder snapshot and node progression independently of movement inputs. */
 final class FollowWaterRoute {
     private final VanillaPathfinder pathfinder = new VanillaPathfinder(true);
+    private final FollowWaterRouteProgress progress = new FollowWaterRouteProgress();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
     private double previousNodeDistance = -1.0;
@@ -29,11 +30,17 @@ final class FollowWaterRoute {
         return nodeIndex < route.size() ? route.get(nodeIndex) : null;
     }
 
+    boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
+        return progress.shouldRefresh(self.position(), !target.isInWater(),
+                self.serverLevel().getServer().getTickCount());
+    }
+
     void reset() {
         pathfinder.cancel();
         route = List.of();
         nodeIndex = 0;
         previousNodeDistance = -1.0;
+        progress.reset();
     }
 
     private void advanceNode(CompanionPlayer self) {

@@ -37,6 +37,7 @@ final class FollowWaterGraph {
         count = addVertical(access, neighbors, count, current, from.above());
         count = addSurfaceExit(access, neighbors, count, current, from.above());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
+            count = addShore(access, neighbors, count, current, from.relative(direction));
             count = addShore(access, neighbors, count, current, from.relative(direction).above());
         }
         return count;
@@ -112,10 +113,11 @@ final class FollowWaterGraph {
                 && clear.test(to) && clear.test(to.above());
     }
 
-    /** A shore node is one block above a horizontal neighbor, with solid ground and two clear body blocks. */
+    /** A shore node is a horizontal neighbor at the same Y or one block above, with support and two clear blocks. */
     static boolean isShoreTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
                                      Predicate<BlockPos> clear, Predicate<BlockPos> solid) {
-        if (to.getY() != from.getY() + 1
+        int vertical = to.getY() - from.getY();
+        if ((vertical != 0 && vertical != 1)
                 || Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) != 1) {
             return false;
         }

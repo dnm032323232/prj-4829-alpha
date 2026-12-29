@@ -53,6 +53,7 @@ final class FollowWaterController {
         double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         boolean targetFar = shouldSwim(distance, board.followDistance);
         BlockPos waterGoal = resolveWaterGoal(self.serverLevel(), target);
+        if (route.shouldRefresh(self, target)) route.reset();
         Vec3 direction;
         boolean moving;
         if (waterExit) {

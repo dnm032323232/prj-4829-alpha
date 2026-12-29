@@ -79,6 +79,25 @@ public class FollowWaterGraphTest {
     }
 
     @Test
+    public void shoreEdgeAlsoAcceptsSameYNeighborWithSupportAndClearance() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos shore = from.east();
+        Set<BlockPos> water = Set.of(from);
+        Set<BlockPos> clear = Set.of(shore, shore.above());
+        Set<BlockPos> solid = Set.of(shore.below());
+        assertTrue(FollowWaterGraph.isShoreTransition(from, shore, water::contains,
+                clear::contains, solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, pos -> true,
+                clear::contains, solid::contains));
+
+        TestEvaluator evaluator = new TestEvaluator(true, water, clear, solid);
+        Node[] neighbors = new Node[32];
+        int count = FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(from), evaluator);
+        assertEquals(1, count);
+        assertTrue(contains(neighbors, count, shore));
+    }
+
+    @Test
     public void shoreEdgeRejectsWaterTargetMissingSupportOrHeadClearance() {
         BlockPos from = new BlockPos(0, 64, 0);
         BlockPos shore = from.east().above();
