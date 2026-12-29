@@ -61,6 +61,13 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return stateAt(pos).getCollisionShape(currentContext.level(), pos).isEmpty();
     }
 
+    @Override
+    public boolean solidAt(BlockPos pos) {
+        BlockState state = stateAt(pos);
+        return !state.is(BlockTags.CLIMBABLE)
+                && !state.getCollisionShape(currentContext.level(), pos).isEmpty();
+    }
+
     public Node nodeAt(BlockPos pos) {
         return getNode(pos);
     }

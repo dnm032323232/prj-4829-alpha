@@ -44,6 +44,52 @@ public class FollowWaterGraphTest {
     }
 
     @Test
+    public void shoreEdgeUsesHorizontalNeighborAboveWithSupportAndTwoClearBlocks() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos shore = from.east().above();
+        TestEvaluator evaluator = new TestEvaluator(true, Set.of(from),
+                Set.of(shore, shore.above()), Set.of(shore.below()));
+        Node[] neighbors = new Node[32];
+
+        int count = FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(from), evaluator);
+
+        assertEquals(1, count);
+        assertTrue(contains(neighbors, count, shore));
+        assertTrue(FollowWaterGraph.isShoreTransition(from, shore, Set.of(from)::contains,
+                Set.of(shore, shore.above())::contains, Set.of(shore.below())::contains));
+    }
+
+    @Test
+    public void shoreEdgeRejectsWaterTargetMissingSupportOrHeadClearance() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos shore = from.east().above();
+        Set<BlockPos> water = Set.of(from);
+        Set<BlockPos> clear = Set.of(shore, shore.above());
+        Set<BlockPos> solid = Set.of(shore.below());
+
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, pos -> true, clear::contains, solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, water::contains, clear::contains, pos -> false));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, water::contains,
+                pos -> !pos.equals(shore.above()), solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, from.east().east().above(),
+                water::contains, clear::contains, solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(shore, shore.east().above(),
+                water::contains, clear::contains, solid::contains));
+    }
+
+    @Test
+    public void closedShoreDestinationIsNotAdded() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        BlockPos shore = from.east().above();
+        TestEvaluator evaluator = new TestEvaluator(true, Set.of(from),
+                Set.of(shore, shore.above()), Set.of(shore.below()));
+        evaluator.nodeAt(shore).closed = true;
+        Node[] neighbors = new Node[32];
+
+        assertEquals(0, FollowWaterGraph.addNeighbors(neighbors, 0, evaluator.nodeAt(from), evaluator));
+    }
+
+    @Test
     public void landGraphDoesNotAddWaterVerticalNodes() {
         BlockPos base = new BlockPos(0, 64, 0);
         TestEvaluator evaluator = new TestEvaluator(false, Set.of(base, base.above(), base.below()),
@@ -78,12 +124,19 @@ public class FollowWaterGraphTest {
         private final boolean canFloat;
         private final Set<BlockPos> water;
         private final Set<BlockPos> clear;
+        private final Set<BlockPos> solid;
         private final Map<BlockPos, Node> nodes = new HashMap<>();
 
         private TestEvaluator(boolean canFloat, Set<BlockPos> water, Set<BlockPos> clear) {
+            this(canFloat, water, clear, Set.of());
+        }
+
+        private TestEvaluator(boolean canFloat, Set<BlockPos> water, Set<BlockPos> clear,
+                              Set<BlockPos> solid) {
             this.canFloat = canFloat;
             this.water = water;
             this.clear = clear;
+            this.solid = solid;
         }
 
         @Override
@@ -99,6 +152,11 @@ public class FollowWaterGraphTest {
         @Override
         public boolean clearAt(BlockPos pos) {
             return clear.contains(pos);
+        }
+
+        @Override
+        public boolean solidAt(BlockPos pos) {
+            return solid.contains(pos);
         }
 
         @Override

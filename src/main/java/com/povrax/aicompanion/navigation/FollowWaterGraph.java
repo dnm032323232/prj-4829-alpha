@@ -1,17 +1,21 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 
 import java.util.function.Predicate;
 
-/** Adds clearance-checked vertical edges only between water nodes in the swim-enabled graph. */
+/** Adds clearance-checked vertical water edges and supported shore exits to the swim graph. */
 final class FollowWaterGraph {
     interface Access {
         boolean isFloatAllowed();
         boolean waterAt(BlockPos pos);
         boolean clearAt(BlockPos pos);
+        default boolean solidAt(BlockPos pos) {
+            return !clearAt(pos);
+        }
         Node nodeAt(BlockPos pos);
         PathType pathTypeAt(BlockPos pos);
         float pathMalus(PathType type);
@@ -30,7 +34,11 @@ final class FollowWaterGraph {
         }
         BlockPos from = current.asBlockPos();
         count = addVertical(access, neighbors, count, current, from.below());
-        return addVertical(access, neighbors, count, current, from.above());
+        count = addVertical(access, neighbors, count, current, from.above());
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            count = addShore(access, neighbors, count, current, from.relative(direction).above());
+        }
+        return count;
     }
 
     private static int addVertical(Access access, Node[] neighbors, int count,
@@ -39,6 +47,20 @@ final class FollowWaterGraph {
         if (!isVerticalTransition(from, target, access::waterAt, access::clearAt)) {
             return count;
         }
+        return add(access, neighbors, count, current, target);
+    }
+
+    private static int addShore(Access access, Node[] neighbors, int count,
+                                Node current, BlockPos target) {
+        BlockPos from = current.asBlockPos();
+        if (!isShoreTransition(from, target, access::waterAt, access::clearAt, access::solidAt)) {
+            return count;
+        }
+        return add(access, neighbors, count, current, target);
+    }
+
+    /** Adds a path node once, retaining the strongest malus from repeated graph visits. */
+    private static int add(Access access, Node[] neighbors, int count, Node current, BlockPos target) {
         Node candidate = access.nodeAt(target);
         if (candidate.closed || candidate.equals(current)) {
             return count;
@@ -71,5 +93,16 @@ final class FollowWaterGraph {
             return false;
         }
         return water.test(from) && water.test(to) && clear.test(to) && clear.test(to.above());
+    }
+
+    /** A shore node is one block above a horizontal neighbor, with solid ground and two clear body blocks. */
+    static boolean isShoreTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
+                                     Predicate<BlockPos> clear, Predicate<BlockPos> solid) {
+        if (to.getY() != from.getY() + 1
+                || Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) != 1) {
+            return false;
+        }
+        return water.test(from) && !water.test(to)
+                && solid.test(to.below()) && clear.test(to) && clear.test(to.above());
     }
 }
