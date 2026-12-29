@@ -14,6 +14,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Finds ladder bases and platforms, and owns the failed-ladder cooldown. */
@@ -85,6 +86,10 @@ final class FollowLadderSearch {
 
     static boolean isClimbable(ServerLevel level, BlockPos pos) {
         return level.isLoaded(pos) && level.getBlockState(pos).is(BlockTags.CLIMBABLE);
+    }
+
+    static List<BlockPos> trapdoorPositions(BlockPos ladderPos) {
+        return List.of(ladderPos.above(), ladderPos.above(2), ladderPos.above(3));
     }
 
     BlockPos findPlatform(CompanionPlayer self, ServerPlayer target, BlockPos ladderPos) {
