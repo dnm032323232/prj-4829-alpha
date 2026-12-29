@@ -43,6 +43,8 @@ public final class CompanionBlackboard {
     public boolean waterBreathingSurfacing = false;
     /** Limits only the active upward ascent/deep-dive/vertical-sprint travel path. */
     public boolean aiControlledAscent = false;
+    /** Direction of the active ascent input, used for current-voxel horizontal centering. */
+    public Vec3 aiAscentDirection = Vec3.ZERO;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -103,6 +105,7 @@ public final class CompanionBlackboard {
         airSurfacing = false;
         waterBreathingSurfacing = false;
         aiControlledAscent = false;
+        aiAscentDirection = Vec3.ZERO;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

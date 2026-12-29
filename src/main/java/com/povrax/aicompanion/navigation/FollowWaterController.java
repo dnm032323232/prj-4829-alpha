@@ -202,7 +202,7 @@ final class FollowWaterController {
         if (FollowWaterInput.verticalSprintInput(self, direction)) return;
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
-        FollowAscentPolicy.mark(self, FollowAscentPolicy.isUpward(direction));
+        FollowAscentPolicy.mark(self, direction);
         FollowRotation.faceNode(self, direction);
         if (horizontal) {
             FollowModule.walk(self, false, sprint);

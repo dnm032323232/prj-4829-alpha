@@ -11,6 +11,13 @@ public final class FollowAscentPolicy {
 
     /** Level look only for vanilla physics; the node pitch is restored after travel. */
     public void beforeTravel(CompanionPlayer self) {
+        Vec3 velocity = self.getDeltaMovement();
+        Vec3 direction = self.getBlackboard().aiControlledAscent
+                ? self.getBlackboard().aiAscentDirection : velocity;
+        if (self.isInWater() && !self.getBlackboard().isKnockbackActive()) {
+            self.setDeltaMovement(FollowWaterCentering.ascentCenterVelocity(
+                    velocity, self.position(), self.blockPosition(), direction));
+        }
         controlled = self.getBlackboard().aiControlledAscent && self.isInWater()
                 && !self.getBlackboard().isKnockbackActive();
         if (!controlled) return;
@@ -54,14 +61,19 @@ public final class FollowAscentPolicy {
         self.setSprinting(sprinting(direction, sprintInput));
         self.setJumping(!ascending && jumpInput);
         self.setShiftKeyDown(shift);
-        mark(self, ascending);
+        mark(self, direction);
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x,
                 ascending ? NATURAL_SWIM_SPEED : fallbackVerticalSpeed, velocity.z));
     }
 
     static void mark(CompanionPlayer self, boolean ascending) {
-        self.getBlackboard().aiControlledAscent = ascending;
+        mark(self, new Vec3(0.0, ascending ? 1.0 : 0.0, 0.0));
+    }
+
+    static void mark(CompanionPlayer self, Vec3 direction) {
+        self.getBlackboard().aiControlledAscent = isUpward(direction);
+        self.getBlackboard().aiAscentDirection = direction == null ? Vec3.ZERO : direction;
     }
 
     static double limitRising(double velocity) {

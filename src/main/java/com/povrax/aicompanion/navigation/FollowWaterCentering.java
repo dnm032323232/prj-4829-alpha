@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 /** Softly pulls an underwater swimmer toward the active node center without changing land steering. */
 final class FollowWaterCentering {
     static final double CENTER_PULL = 0.25;
+    static final double ASCENT_CENTER_PULL = 0.35;
 
     private FollowWaterCentering() {
     }
@@ -91,6 +92,14 @@ final class FollowWaterCentering {
         return new Vec3(velocity.x + (centerDelta.x - velocity.x) * CENTER_PULL,
                 velocity.y + (centerDelta.y - velocity.y) * CENTER_PULL,
                 velocity.z + (centerDelta.z - velocity.z) * CENTER_PULL);
+    }
+
+    /** Pull only horizontal velocity toward the current water voxel axis during a strong ascent. */
+    static Vec3 ascentCenterVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, Vec3 direction) {
+        if (direction == null || direction.y <= 0.1) return velocity;
+        double centerX = current.getX() + 0.5, centerZ = current.getZ() + 0.5;
+        return new Vec3(velocity.x + (centerX - selfPos.x - velocity.x) * ASCENT_CENTER_PULL, velocity.y,
+                velocity.z + (centerZ - selfPos.z - velocity.z) * ASCENT_CENTER_PULL);
     }
 
     private static boolean hasCollision(ServerLevel level, BlockPos pos) {

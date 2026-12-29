@@ -145,7 +145,7 @@ final class FollowWaterInput {
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
         self.setJumping(input.jumping());
-        FollowAscentPolicy.mark(self, true);
+        FollowAscentPolicy.mark(self, new Vec3(0.0, 1.0, 0.0));
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x, FollowAscentPolicy.NATURAL_SWIM_SPEED, velocity.z));
     }
