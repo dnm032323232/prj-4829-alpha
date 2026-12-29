@@ -60,7 +60,7 @@ public class FollowModule implements CompanionModule {
         board.lastKnownTargetPos = targetPos;
         if (proximity.tick(self, targetPos, board.followDistance)) {
             FollowTunnelController.reset(self);
-            if (inWater) waterController.syncPose(self, target, targetPos);
+            if (inWater) { waterController.syncPose(self, target, targetPos); FollowMagmaProtection.protectWater(self); }
             resetRoute(); return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {

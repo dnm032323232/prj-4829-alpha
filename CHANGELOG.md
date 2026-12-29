@@ -14,8 +14,9 @@
 - Surface bobbing uses fluid height `0.22`; deep dive uses `1.35`; surface pose uses `3.8`/`5.5` hysteresis and a
   `20`-tick lock. These values supersede the earlier `0.35`, `0.8`, `4.2`/`4.8` and `10`-tick descriptions below.
 - Magma approach and destination retain Shift and `Pose.CROUCHING`; `FollowMagmaController.move` no longer releases
-  Shift. `FollowWaterController.tick` also protects magma underfoot or approach within `0.4` blocks above it even
-  when the magma controller is inactive, and the swimming-pose guard preserves crouching in water.
+  Shift. `FollowWaterController.tick` and the proximity return path also protect magma underfoot or approach within
+  `0.4` blocks above it even when the magma controller is inactive, and the swimming-pose guard preserves crouching
+  in water.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within

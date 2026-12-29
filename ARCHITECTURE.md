@@ -16,8 +16,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > surface hysteresis uses `SURFACE_STAND_DISTANCE=3.8`, `SURFACE_SWIM_DISTANCE=5.5`, and a `20`-tick pose lock.
 > `FollowMagmaProtection` holds Shift and `Pose.CROUCHING` during the `1.5`-block magma approach and at the
 > destination; `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Independently of that controller,
-> `FollowWaterController.tick` applies the fallback after every return path for magma underfoot or approach within
-> `0.4` blocks above it. `CompanionSwimmingPose` preserves the requested crouching pose in water during vanilla swimming updates.
+> `FollowWaterController.tick` and the proximity return path apply the fallback after their final pose writes for
+> magma underfoot or approach within `0.4` blocks above it. `CompanionSwimmingPose` preserves the requested crouching pose in water during vanilla swimming updates.
 > Focused tests cover these thresholds, low-ceiling rejection, 3D escape/sprint input, hysteresis/lock and magma
 > approach/underfoot protection. Current line counts are `FollowModule=249`, `FollowWaterController=248`,
 > `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,

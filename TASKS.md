@@ -16,8 +16,8 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   `SURFACE_SWIM_DISTANCE=5.5`, and `SURFACE_POSE_LOCK_TICKS=20`. Hysteresis and lock-boundary tests are included.
 - [x] **L4 — Magma protection:** `FollowMagmaProtection` keeps Shift and `Pose.CROUCHING` in the `1.5`-block
   approach and at the destination. `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Without that
-  controller, `FollowWaterController.tick` retains Shift on magma underfoot or within `0.4` blocks above it after
-  every return path; the swimming-pose guard preserves crouching.
+  controller, `FollowWaterController.tick` and the proximity return path retain Shift on magma underfoot or within
+  `0.4` blocks above it after final pose writes; the swimming-pose guard preserves crouching.
 - [x] **L5 — Focused tests and records:** Added low-ceiling, 3D candidate/input, bobbing, dive/pose hysteresis,
   magma approach/underfoot and crouch-pose tests. Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`.
   All classes remain within 250 lines, `CompanionPlayer` within 150, and `client/` is unchanged. Code head `c9b1b14`
