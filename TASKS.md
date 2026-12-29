@@ -4,6 +4,23 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Unified 3D navigation upgrade — 2026-12-27
+- [x] **U1 — Unified ladder graph:** `FollowLadderGraph` is called by `FollowPathEvaluator.getNeighbors`; it adds
+  climbable entry and `y+1`/`y-1` edges plus clearance-checked top-platform horizontal edges with `0.5F` malus.
+  Ordinary non-ladder drops of at least two blocks receive an idempotent `6.0F` malus. `FollowModule` owns the single
+  main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the separate `FollowLadderController` flow is
+  disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
+- [ ] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
+  intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
+- [ ] **U3 — Swimming and air:** Add real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset it when stopped
+  or out of water, add water-only 3D `y±1` graph transitions with fluid/clearance checks, and surface directly upward
+  at `getAirSupply() <= 90` until breathing recovers to `>= 240`.
+- [ ] **U4 — Partial-route refresh:** Refresh immediately when `!routeReachable && !route.isEmpty()` and the companion
+  is within `2.0` blocks of its last node, without waiting for `REFRESH_INTERVAL_TICKS`.
+- [ ] **U5 — Validation:** Complete focused bottom-trapdoor, underwater vertical-node and air-threshold tests; update
+  `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md`; obtain green exact-head CI. CI is compile/unit-test evidence only,
+  not GameTest, dedicated-server runtime or in-game approval.
+
 ## Current navigation/debug corrections — 2026-12-27
 
 ### Live follow-up — jump, passages, doors and ladders

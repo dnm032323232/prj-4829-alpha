@@ -7,10 +7,11 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 
 > **Güncel durum — 2026-12-27:** A-package navigation/debug corrections and the airborne/route follow-up are
 > implemented on PR #8. `VanillaPathfinder` resolves airborne targets to ground and uses door-aware shortest-route
-> selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering, bounded recovery and
-> `FollowLadderController`; `FollowRouteState`, `FollowLadderProgress` and `FollowNarrowPassage` own the
-> focused progression, timeout and passage policies. `FollowPathEvaluator` excludes iron doors/trapdoors and
-> obstructed trapdoors in both routing passes.
+> selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering,
+> bounded recovery and direct route-owned ladder movement; the legacy `FollowLadderController` pathfinder flow is disabled.
+> `FollowLadderGraph` supplies clearance-checked ladder entries, vertical edges and top-platform exits in the main graph,
+> while `FollowRouteState`, `FollowLadderProgress` and `FollowNarrowPassage` own focused progression and passage policies.
+> `FollowPathEvaluator` excludes iron doors/trapdoors and obstructed trapdoors in both routing passes.
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
@@ -53,7 +54,8 @@ com.povrax.aicompanion
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
-│   ├── FollowLadderController.java # resolved-goal ladder approach, debug, timeout and platform exit
+│   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus
+│   ├── FollowLadderController.java # disabled legacy fallback; no longer owned by FollowModule
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
 │   ├── FollowLadderDescent.java   # controlled lower-target approach/descent and safe-ground search
 │   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
@@ -156,21 +158,20 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `FollowThinRoute`; max aggregation prevents repeated visits from accumulating it, and negative/blocked nodes stay
   unchanged. `FollowDoorController` performs `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for
   the resulting route nodes.
-- **FollowLadderController / FollowLadderSearch / FollowLadderDescent** — After a reachable-route failure for a
-  resolved `groundGoal` strictly more than `selfY + 1.5`, searches the `followRange` cube for the nearest climbable
-  base and routes to it as an intermediate goal. A target more than `1.5` blocks lower with an unreachable walking
-  route instead finds the nearest climbable within `followRange`, approaches its center, and uses controlled `-0.15`
-  downward velocity without jumping. Approach and climb ticks publish loader-neutral debug frames. While attached,
-  `FollowModule.climb` centers horizontal velocity and writes forward/jump inputs. Closed wooden trapdoors at
-  `ladderPos.above()`, `above(2)` and `above(3)` are opened before head contact; `tickExit` opens the front trapdoor,
-  then writes `zza=1.0F` and jumping. Approach, climb and exit reset after 30 ticks without progress. A valid platform
-  retains priority over a second ladder within two blocks of the top. If neither exists, the failed ladder is ignored
-  for exactly 60 ticks and `FollowLadderDescent` descends that same column to safe ground instead of spinning on top;
-  safe-ground search treats climbable collision as passable and requires real support with clear feet/head space.
+- **FollowLadderGraph / FollowPathEvaluator** — Adds horizontal entry to climbable blocks, `y+1`/`y-1` ladder edges
+  and clearance-checked top-platform horizontal edges to the same vanilla neighbor array. Ladder edges use a `0.5F`
+  cost malus; ordinary non-ladder neighbors dropping at least two blocks receive an idempotent `6.0F` malus. Body
+  clearance accepts climbable blocks and operable bottom trapdoors, while blocked/iron/obstructed passages remain excluded.
+- **FollowModule direct ladder movement** — The main route owns ladder steps; `FollowModule` calls its direct climb
+  writer and, while attached, writes horizontal centering plus `DESCENT_SPEED = -0.15` downward velocity without jumping.
+  Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The old
+  `FollowLadderController` is no longer instantiated or ticked by `FollowModule`; its separate pathfinder flow is disabled.
+  `FollowLadderSearch` and `FollowLadderDescent` remain helper/policy code, not a competing route owner.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
   progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
   is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
-  `zza = 1.0F` with `shouldSurface` until land. `FollowModule.waterInput` remains the input writer.
+  `zza = 1.0F` with `shouldSurface` until land. `FollowWaterController.waterInput` remains the water-input writer and
+  uses the shared `FollowModule.face`/`walk` writers.
 - **FollowProximityController / FollowRotation** — Uses `enterDistance = max(1.2, board.followDistance)` and
   `exitDistance = enterDistance + 0.7`. Route body yaw follows the path through `setYRot`/`yBodyRot`; head yaw/pitch
   softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Air control keeps
@@ -188,8 +189,8 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **AirControlController** — Stores take-off yaw and air-lock state only. `FollowModule.applyAirControl` writes forward
   `zza = 1.0F`; there is no reverse-throttle/air-brake input path. The separate stuck `recover` backward input is
   unchanged except near a drop edge or stair/slab, where recovery aligns forward to the next center with jumping
-  enabled and applies the 10-tick progression guard. Ladder ownership also suspends air-control input until the
-  climb/exit controller releases it.
+  enabled and applies the 10-tick progression guard. Direct ladder movement cancels the air lock while the main route
+  owns the climb/exit step.
 - **FollowTraversal** — Water exit/climb and elytra decisions remain here. `WATER_EXIT_MAX_HEIGHT` is `0.65`, so only
   reachable level/half-step shores count as `waterExit`. Direct `targetPos.subtract(selfPos)` steering remains for a
   valid exit and the water-target fallback when horizontal target distance is `<4.5`; the no-exit shore route is owned
