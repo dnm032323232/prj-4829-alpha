@@ -24,6 +24,13 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   previous column. The cooldown survives controller resets; normal routing resumes after cancellation.
 - [x] **B5** Complete focused tests, documentation and exact-head CI validation for B1–B4.
 
+### Live gameplay corrections — 2026-12-27
+- [ ] **C1** Rising steps use target-step `above()`/`above(2)` clearance instead of the origin ceiling guard.
+- [ ] **C2** Add ladder descent, above-three-block trapdoor opening, and safe no-platform descent fallback.
+- [ ] **C3** Reject door/gate/trapdoor interactions when the rear passage is blocked.
+- [ ] **C4** Add a non-blocking `3.0F` cost penalty for one-block-wide side-drop routes.
+- [ ] **C5** Complete focused tests, documentation and exact-head CI validation for C1–C4.
+
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
   `minecraft.level.players()` or the frame route is empty, using `VISUALS.remove(id)` semantics.
 - [x] **A2** The earlier open-route-first door fallback is retained as an empty-route fallback, while B2 makes
