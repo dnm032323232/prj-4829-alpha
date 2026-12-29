@@ -4,6 +4,19 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Magma following and regression coverage — 2026-12-29
+- [x] **M1 — Underwater magma following:** `FollowMagmaController` is integrated after `waterController.tickAir(...)`.
+  It remains water-only, triggers for an underwater target above `Blocks.MAGMA_BLOCK` or air `<=150` without Water
+  Breathing, searches within `12` blocks, preserves adjacent-empty/same-block fallback with player-block exclusion,
+  and uses `Pose.STANDING` plus Shift on `magmaPos.above()`. Target departure with air `>=240` releases Shift and
+  resumes normal following. `FollowModule` remains within 250 lines.
+- [x] **M2 — Focused regression tests:** Added magma trigger/radius/fallback/player-exclusion/pose tests and direct
+  coverage for Water Breathing lock clearing, nearest clear-head tunnel escape and the horizontal `5.0` surface
+  policy. Existing tests retain the `3.0` default, underwater pose mirroring, surface breathing `0.0F`/jump/`STANDING`,
+  swimming-tunnel `WALKABLE`/`1.5` entry, open wooden trapdoor/ladder continuation and `1.2..2.8` door reach policies.
+  `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated; final exact-head CI is compile/unit-test evidence only.
+  GameTest setup and runtime/in-game validation remain separate user approvals.
+
 ## Unified 3D navigation upgrade — 2026-12-27
 - [x] **U1 — Unified ladder graph:** `FollowLadderGraph` is called by `FollowPathEvaluator.getNeighbors`; it adds
   climbable entry and `y+1`/`y-1` edges plus clearance-checked top-platform horizontal edges with `0.5F` malus.

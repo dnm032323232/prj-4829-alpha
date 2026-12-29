@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## Unreleased magma following and regression coverage (MC 1.21.1) - 2026-12-29
+
+### Eklenenler (Added)
+- Added water-only `FollowMagmaController` integration after the air delegate. It handles an underwater target above
+  `Blocks.MAGMA_BLOCK` or air `<=150` without Water Breathing, searches the nearest magma within `12` blocks, preserves
+  adjacent-empty/same-block fallback with player-block exclusion, and requests `Pose.STANDING` plus Shift on
+  `magmaPos.above()`. Target departure with air `>=240` releases Shift and resumes normal following.
+- Added focused magma trigger, radius, fallback, player-exclusion and pose tests, plus direct regression coverage for
+  Water Breathing lock clearing, nearest clear-head tunnel escape and the horizontal `5.0` surface policy.
+
+### Düzeltilenler (Fixed)
+- Preserved the existing `3.0` follow default, underwater pose synchronization, surface breathing `0.0F`/jump/`STANDING`,
+  swimming-tunnel `WALKABLE` and `1.5`-block entry, open wooden trapdoor/ladder continuation, and `1.2..2.8` door reach
+  policies while adding the regression coverage.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and class limits are preserved;
+  `FollowModule` is 246 lines, `FollowAirController` is 236 lines and `CompanionPlayer` is 147 lines.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests are included. PR #9's exact-head `build` workflow provides compile/unit-test evidence; no local
+  GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to separate
+  user approval.
+
 ## Unreleased deep diving, shore/ladder and range corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

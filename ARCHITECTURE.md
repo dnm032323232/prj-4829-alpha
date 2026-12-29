@@ -15,6 +15,17 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
+> **Magma follow-up (2026-12-29):** `FollowMagmaController` is water-only and runs after the air delegate in
+> `FollowModule`. It triggers for an underwater target above `Blocks.MAGMA_BLOCK`, or at air `<=150` without Water
+> Breathing; searches the nearest magma within `12` blocks; preserves adjacent-empty/same-block selection while
+> excluding the companion player block; and uses `Pose.STANDING` plus Shift on `magmaPos.above()`. Shift is released
+> and normal following resumes when the target leaves the magma and air is `>=240`.
+> Focused tests also cover the `3.0` follow default, horizontal `5.0` surface threshold, underwater pose mirroring,
+> surface breathing pitch/jump/pose, Water Breathing lock clearing, nearest clear-head tunnel escape, `WALKABLE`
+> swimming tunnels, the `1.5`-block tunnel entry, open wooden trapdoors, ladder continuation and `1.2..2.8` door reach.
+> `FollowModule` remains at 246 lines, `FollowAirController` at 236 and `CompanionPlayer` at 147. Final exact-head CI
+> is compile/unit-test evidence only; GameTest, dedicated-server runtime and in-game validation remain separate.
+
 > **U3 swimming/air (2026-12-27):** Water following now uses real `setSwimming` and `Pose.SWIMMING`, resets the
 > pose when movement stops or the companion leaves water, except that a collision-blocked one-block tunnel retains
 > the swimming pose until the head is clear. It adds water-only `y±1` graph edges with fluid and destination/head
