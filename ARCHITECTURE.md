@@ -60,6 +60,13 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > cover these boundaries; final exact-head CI is required. CI is compile/unit-test evidence only, not GameTest,
 > dedicated-server runtime or in-game approval.
 
+> **Surface/pose follow-up (2026-12-27):** `followDistance` defaults to `3.0`. For non-underwater targets,
+> `FollowWaterInput.surfaceWalkInput` uses standing plus jumping at horizontal distance `<=5.0`, while greater
+> distances retain swimming; deep-dive sprinting still uses `followDistance + 2.5`. Underwater target pose is mirrored,
+> with `aiStandingUnderwater` preventing vanilla from immediately restoring automatic swimming. Open-surface air
+> breathing uses pitch `0.0F`, jumping and `Pose.STANDING` instead of the upward `-90` pose or a zero-velocity lock.
+> Focused default, threshold, pose and breathing-input tests are included; exact-head CI is required.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -358,7 +365,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   yakın hedefte veya `waterExit` aktifken normal walk/jump ve mevcut `shouldSurface` davranışı korunur.
 - Equipment packet'ı companion'a ait private listener'a değil, aynı dimension ve 64 blok tracking range
   içindeki gerçek `ServerPlayer` viewer'lara gönderilir. Empty change map'i packet üretmez.
-- `/companion followdistance` varsayılanı 1.8, `/companion followrange` varsayılanı 32.0'dır; ikisi
+- `/companion followdistance` varsayılanı 3.0, `/companion followrange` varsayılanı 32.0'dır; ikisi
   de maksimum 64.0'ı Brigadier ile sınırlar ve 3D mesafeyle çalışır. Pathfinding araması 40.0 blokla sınırlıdır. Hedefli formlar kayıtlı string
   argument ve canlı companion adı/seçici önerileri kullanır; unquoted selector'lar sibling literal
   dallarıyla parse edilir. `@a/@e` tüm izinli companion'ları, `@p/@n` en yakınını, `@r` rastgele birini,

@@ -53,7 +53,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **P1 — Water proximity hold:** `FollowProximityController` owns the extracted hold policy and uses full 3D
   distance, horizontal damping and zero underwater vertical drift. Surface holding resets swimming and requests jumping;
   deep-dive sprinting starts only beyond `followDistance + 2.5` and stops inside that radius. Non-underwater targets use
-  swimming beyond the radius and surface walk/jump otherwise. Focused distance, hysteresis, velocity and threshold tests
+  swimming beyond horizontal `5.0` blocks and surface walk/jump otherwise. Focused distance, hysteresis, velocity and threshold tests
   are included.
 - [x] **P2 — Shore exit:** A non-water or rising active route `next`, or `waterExit`, takes priority over deep diving and
   surface swimming. `FollowWaterInput` writes reset swimming, the appropriate `Pose` (`STANDING` when clear, retained
@@ -73,6 +73,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   pose/path preservation, Water Breathing threshold and TOP/BOTTOM trapdoor tests are present. `ARCHITECTURE.md`,
   `TASKS.md` and `CHANGELOG.md` are updated. Final exact-head CI is required before reporting; CI is compile/unit-test
   evidence only, not GameTest, dedicated-server runtime or in-game approval.
+
+- [x] **P7 — Surface defaults and pose synchronization:** `followDistance` defaults to `3.0`; non-underwater targets
+  use horizontal `<=5.0` standing+jump and `>5.0` swimming. Underwater target `SWIMMING`/`STANDING` pose is mirrored
+  with an `aiStandingUnderwater` override. Open-surface air breathing writes pitch `0.0F`, jumping and `STANDING`.
+  Focused default, threshold, pose and breathing-input tests are included; exact-head CI is required.
 
 ## Current navigation/debug corrections — 2026-12-27
 

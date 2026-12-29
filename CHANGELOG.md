@@ -8,7 +8,10 @@
   following. Distant non-underwater targets swim without jumping, with a conditional `vy = 0.06` nudge at eye depth
   `>=0.4`; near targets reset swimming/standing pose and retain normal walk/jump input.
 - Added extracted water proximity holding with 3D distance, horizontal damping, no underwater vertical drift, and
-  surface swimming reset/jump behavior. Deep-dive and distant surface sprinting use the `followDistance + 2.5` threshold.
+  surface swimming reset/jump behavior. Deep-dive sprinting uses the `followDistance + 2.5` threshold; non-underwater
+  surface walk/swim uses the horizontal `5.0`-block threshold. The default `followDistance` is now `3.0`.
+- Added underwater target pose synchronization and open-surface breathing with pitch `0.0F`, jumping and
+  `Pose.STANDING`, instead of the upward `-90` pose or zero-velocity lock.
 - Added explicit shore-exit input for non-water/rising active nodes and `waterExit`: standing when clear (or retained
   swimming in a blocked one-block tunnel), `jumping = true`, and `zza = 1.0F`.
 - Added narrow-tunnel swimming pose preservation after water ends and swimming-tunnel `WALKABLE` path evaluation.
