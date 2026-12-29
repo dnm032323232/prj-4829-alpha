@@ -171,7 +171,7 @@ public final class FollowTraversal {
         if (shape.isEmpty()) return false;
         double top = front.getY() + shape.max(Direction.Axis.Y);
         return isJumpableStepHeight(self.getY(), top)
-                && !hasCollision(level, front.above()) && !hasCollision(level, front.above(2));
+                && FollowJumpClearance.hasTargetClearance(front, pos -> hasCollision(level, pos));
     }
 
     static boolean hasLowCeiling(ServerLevel level, BlockPos pos) {

@@ -28,8 +28,13 @@ final class FollowNarrowPassage {
         BlockPos active = route.get(nodeIndex);
         Vec3 activeDirection = active.getBottomCenter().subtract(self.position());
         BlockPos activeFront = FollowDoorController.front(origin, active, activeDirection);
-        if (FollowTraversal.hasLowCeiling(level, origin) || FollowTraversal.hasLowCeiling(level, active)
-                || hasCollision(level, activeFront.above(2))) {
+        boolean collisionJump = FollowTraversal.canJumpCollision(self, active, activeDirection);
+        boolean risingStep = FollowJumpClearance.isRisingStep(self.getY(), active, collisionJump);
+        BlockPos targetStep = FollowJumpClearance.targetStep(origin, active, activeDirection, collisionJump);
+        boolean originLow = FollowTraversal.hasLowCeiling(level, origin) || FollowTraversal.hasLowCeiling(level, active)
+                || hasCollision(level, activeFront.above(2));
+        if (FollowJumpClearance.isCeilingGuardActive(risingStep, originLow, targetStep,
+                pos -> hasCollision(level, pos))) {
             return active;
         }
         if (nearbyOpenable(self, level, origin) != null) {
@@ -77,6 +82,11 @@ final class FollowNarrowPassage {
         BlockPos origin = self.blockPosition();
         Vec3 direction = node.getBottomCenter().subtract(self.position());
         BlockPos front = FollowDoorController.front(origin, node, direction);
-        return FollowTraversal.hasLowCeiling(level, node) || hasCollision(level, front.above(2));
+        boolean collisionJump = FollowTraversal.canJumpCollision(self, node, direction);
+        boolean risingStep = FollowJumpClearance.isRisingStep(self.getY(), node, collisionJump);
+        BlockPos targetStep = FollowJumpClearance.targetStep(origin, node, direction, collisionJump);
+        boolean originLow = FollowTraversal.hasLowCeiling(level, node) || hasCollision(level, front.above(2));
+        return FollowJumpClearance.isCeilingGuardActive(risingStep, originLow, targetStep,
+                pos -> hasCollision(level, pos));
     }
 }
