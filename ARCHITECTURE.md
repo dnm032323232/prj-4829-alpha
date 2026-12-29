@@ -15,6 +15,12 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
+> **U3 swimming/air (2026-12-27):** Water following now uses real `setSwimming` and `Pose.SWIMMING`, resets the
+> pose when movement stops or the companion leaves water, and adds water-only `y±1` graph edges with fluid and
+> destination/head clearance checks. At air supply `<=90`, target following is suspended for direct upward
+> surfacing; breathing continues until air supply `>=240`. Code/tests passed CI run `52429464343` / job
+> `162185070389`; this is not GameTest, dedicated-server runtime or in-game approval.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion
@@ -53,7 +59,9 @@ com.povrax.aicompanion
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
-│   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
+│   ├── FollowWaterController.java # swim-enabled water routes, real swimming pose and air delegate
+│   ├── FollowAirController.java   # low-air upward surfacing and breathing hysteresis
+│   ├── FollowWaterGraph.java      # water-only vertical graph edges with fluid/clearance checks
 │   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus
 │   ├── FollowLadderController.java # disabled legacy fallback; no longer owned by FollowModule
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
@@ -171,11 +179,15 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The old
   `FollowLadderController` is no longer instantiated or ticked by `FollowModule`; its separate pathfinder flow is disabled.
   `FollowLadderSearch` and `FollowLadderDescent` remain helper/policy code, not a competing route owner.
-- **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
-  progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
-  is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
-  `zza = 1.0F` with `shouldSurface` until land. `FollowWaterController.waterInput` remains the water-input writer and
-  uses the shared `FollowModule.face`/`walk` writers.
+- **FollowWaterController / FollowAirController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots
+  and node progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the
+  target is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps
+  `zza = 1.0F` with `shouldSurface` until land. Water movement writes both `setSwimming(true)` and `Pose.SWIMMING`;
+  stopping, cancellation and leaving water clear the AI swimming flag and reset a swimming pose. `FollowAirController`
+  starts at `getAirSupply() <= 90`, suspends target following, writes only upward velocity toward collision-clear water,
+  and holds at the open surface while vanilla air recovers until `>= 240`. `FollowWaterGraph` adds only same-column
+  `y±1` edges when both endpoints contain water and the destination/head positions are collision-free; land pathfinding
+  does not add these edges. CI run `52429464343` / job `162185070389` covers compilation and focused unit tests only.
 - **FollowProximityController / FollowRotation** — Uses `enterDistance = max(1.2, board.followDistance)` and
   `exitDistance = enterDistance + 0.7`. Route body yaw follows the path through `setYRot`/`yBodyRot`; head yaw/pitch
   softly tracks the target player's eyes with 18-degree steps and a ±55° body-relative neck limit. Air control keeps

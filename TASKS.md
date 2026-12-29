@@ -12,9 +12,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
 - [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
   intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
-- [ ] **U3 — Swimming and air:** Add real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset it when stopped
-  or out of water, add water-only 3D `y±1` graph transitions with fluid/clearance checks, and surface directly upward
-  at `getAirSupply() <= 90` until breathing recovers to `>= 240`.
+- [x] **U3 — Swimming and air:** Added real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset on stop
+  or water exit, and water-only same-column `y±1` graph transitions requiring water at both endpoints and clear
+  destination/head positions. Low air (`<=90`) suspends target following for direct upward surfacing and holds breathing
+  until `>=240`. Added `FollowAirController`, `FollowWaterGraph`, focused graph/air/vertical-route tests; code head
+  `0bc39e1` passed CI `52429464343` / job `162185070389`. CI is compile/unit-test evidence only.
 - [ ] **U4 — Partial-route refresh:** Refresh immediately when `!routeReachable && !route.isEmpty()` and the companion
   is within `2.0` blocks of its last node, without waiting for `REFRESH_INTERVAL_TICKS`.
 - [ ] **U5 — Validation:** Complete focused bottom-trapdoor, underwater vertical-node and air-threshold tests; update
