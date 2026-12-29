@@ -123,6 +123,21 @@ final class FollowLadderGraph {
         return level.getBlockState(pos).is(BlockTags.CLIMBABLE);
     }
 
+    /** Route-edge classification shared by graph construction and direct ladder movement. */
+    static boolean isLadderStep(BlockGetter level, BlockPos from, BlockPos to) {
+        if (from.equals(to)) return false;
+        boolean vertical = from.getX() == to.getX() && from.getZ() == to.getZ()
+                && Math.abs(from.getY() - to.getY()) == 1;
+        if (vertical) {
+            return climbable(level, from) || climbable(level, to)
+                    || climbable(level, from.below()) || climbable(level, to.below());
+        }
+        if (from.getY() != to.getY() || Math.abs(from.getX() - to.getX())
+                + Math.abs(from.getZ() - to.getZ()) != 1) return false;
+        return climbable(level, from) || climbable(level, to)
+                || isTopPlatform(level, from) || isTopPlatform(level, to);
+    }
+
     static boolean isLadderTransition(BlockGetter level, Node from, Node to) {
         BlockPos a = from.asBlockPos();
         BlockPos b = to.asBlockPos();
