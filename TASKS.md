@@ -13,7 +13,8 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
   intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
 - [x] **U3 — Swimming and air:** Added real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset on stop
-  or water exit, and water-only same-column `y±1` graph transitions requiring water at both endpoints and clear
+  or water exit except for the collision-blocked one-block tunnel exception, and water-only same-column `y±1` graph
+  transitions requiring water at both endpoints and clear
   destination/head positions. Low air (`<=90`) suspends target following for direct upward surfacing and holds breathing
   until `>=240`. Added `FollowAirController`, `FollowWaterGraph`, focused graph/air/vertical-route tests; code head
   `0bc39e1` passed CI `52429464343` / job `162185070389`. CI is compile/unit-test evidence only.
@@ -26,8 +27,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   not GameTest, dedicated-server runtime or in-game approval; the final documentation head is validated by PR #9's
   exact-head `build` workflow.
 - [x] **U6 — Deep diving and surface swimming:** Underwater targets and lower active water nodes use swimming pose,
-  no jumping and `vy = clamp(dy * 0.12, -0.22, 0.22)`; only air supply `<=90` interrupts the follow. Other targets
-  beyond `followDistance + 2.5` swim without jumping, with `vy = 0.06` only at eye depth `>=0.4`; nearer targets reset
+  no jumping and `vy = clamp(dy * 0.12, -0.22, 0.22)`; low air (`<=90`) and the Water Breathing duration/depth policy
+  can interrupt the follow. Other targets beyond `followDistance + 2.5` swim without jumping, with `vy = 0.06` only at
+  eye depth `>=0.4`; nearer targets reset
   swimming/standing pose and use normal walk/jump input. Focused policy tests are included; code head `1936cfb` passed
   CI `52440351089` / job `162221593069`. CI is compile/unit-test evidence only.
 - [x] **U7 — Supported shore edges:** `FollowWaterGraph` adds horizontal `from.relative(dir).above()` exits only from
@@ -46,6 +48,30 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` record the changes. Code head `04406ac` passed CI
   `52441163451` / job `162224301337`. CI is compile/unit-test evidence only, not GameTest, dedicated-server runtime or
   in-game approval; the final documentation head is checked by PR #9's exact-head `build` workflow.
+
+## Current proximity, water, tunnel and trapdoor corrections — 2026-12-27
+- [x] **P1 — Water proximity hold:** `FollowProximityController` owns the extracted hold policy and uses full 3D
+  distance, horizontal damping and zero underwater vertical drift. Surface holding resets swimming and requests jumping;
+  deep-dive sprinting starts only beyond `followDistance + 2.5` and stops inside that radius. Non-underwater targets use
+  swimming beyond the radius and surface walk/jump otherwise. Focused distance, hysteresis, velocity and threshold tests
+  are included.
+- [x] **P2 — Shore exit:** A non-water or rising active route `next`, or `waterExit`, takes priority over deep diving and
+  surface swimming. `FollowWaterInput` writes reset swimming, the appropriate `Pose` (`STANDING` when clear, retained
+  `SWIMMING` in a blocked tunnel), `jumping = true` and `zza = 1.0F`.
+- [x] **P3 — One-block tunnels:** `CompanionSwimmingPose` preserves `Pose.SWIMMING`/`setSwimming(true)` while the block
+  above has solid collision, including after water ends, and stands only when clear. `FollowPathEvaluator` maps the
+  collision-free swimming tunnel position to `WALKABLE`; focused retention and path-policy tests are included.
+- [x] **P4 — Water Breathing:** While underwater, `FollowAirController` checks `MobEffects.WATER_BREATHING`, calculates
+  remaining `effect.getDuration()` and nearest-open-surface depth, and suspends target following with `airSurfacing` when
+  duration is at most `(int) Math.ceil(depth) * 8 + 60`. Existing low-air `90`/`240` hysteresis is preserved.
+- [x] **P5 — Wooden trapdoors:** `FollowTrapdoorPolicy`, `FollowLadderGraph`, `FollowDoorController.canRouteInteract`
+  and `FollowTrapdoorScanner` support closed hand-openable wooden `Half.TOP` and `Half.BOTTOM` except iron. Shared range
+  is `<=2.5` blocks with `FollowBarrierClearance`; the established bottom hitbox exception and top `1.0`-block lower-bound
+  and hitbox rules are covered by focused tests.
+- [x] **P6 — Focused validation and records:** Underwater hold, sprint thresholds, shore pose/jump/forward output, tunnel
+  pose/path preservation, Water Breathing threshold and TOP/BOTTOM trapdoor tests are present. `ARCHITECTURE.md`,
+  `TASKS.md` and `CHANGELOG.md` are updated. Final exact-head CI is required before reporting; CI is compile/unit-test
+  evidence only, not GameTest, dedicated-server runtime or in-game approval.
 
 ## Current navigation/debug corrections — 2026-12-27
 

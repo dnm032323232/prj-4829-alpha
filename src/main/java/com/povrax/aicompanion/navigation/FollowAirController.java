@@ -42,9 +42,10 @@ final class FollowAirController {
         if (!self.isEyeInFluid(FluidTags.WATER)) return false;
         MobEffectInstance effect = self.getEffect(MobEffects.WATER_BREATHING);
         if (effect == null) return false;
-        int surfaceY = nearestOpenSurfaceY(self.serverLevel(), self.blockPosition());
-        if (surfaceY == Integer.MIN_VALUE) return false;
-        return shouldWaterBreathingSurface(effect.getDuration(), surfaceY + 1.0 - self.getY());
+        int surfaceBlockY = nearestOpenSurfaceY(self.serverLevel(), self.blockPosition());
+        if (surfaceBlockY == Integer.MIN_VALUE) return false;
+        double surfaceY = surfaceBlockY + 1.0;
+        return shouldWaterBreathingSurface(effect.getDuration(), surfaceY - self.getY());
     }
 
     static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) {

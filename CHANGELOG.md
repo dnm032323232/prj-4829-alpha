@@ -4,9 +4,18 @@
 
 ### Eklenenler (Added)
 - Added deep diving for underwater targets and lower active water nodes with swimming pose, no jumping and
-  `vy = clamp(dy * 0.12, -0.22, 0.22)`. Low air (`<=90`) retains priority; Water Breathing does not create a separate
-  interruption. Distant non-underwater targets swim without jumping, with a conditional `vy = 0.06` nudge at eye depth
+  `vy = clamp(dy * 0.12, -0.22, 0.22)`. Low air (`<=90`) and the Water Breathing duration/depth policy can suspend
+  following. Distant non-underwater targets swim without jumping, with a conditional `vy = 0.06` nudge at eye depth
   `>=0.4`; near targets reset swimming/standing pose and retain normal walk/jump input.
+- Added extracted water proximity holding with 3D distance, horizontal damping, no underwater vertical drift, and
+  surface swimming reset/jump behavior. Deep-dive and distant surface sprinting use the `followDistance + 2.5` threshold.
+- Added explicit shore-exit input for non-water/rising active nodes and `waterExit`: standing when clear (or retained
+  swimming in a blocked one-block tunnel), `jumping = true`, and `zza = 1.0F`.
+- Added narrow-tunnel swimming pose preservation after water ends and swimming-tunnel `WALKABLE` path evaluation.
+- Added Water Breathing interruption when remaining duration is at most `(int) Math.ceil(depth) * 8 + 60`, measured to
+  the nearest open surface, while retaining the existing `90`/`240` air hysteresis.
+- Extended shared wooden trapdoor handling to `Half.TOP` and `Half.BOTTOM` except iron, with `2.5`-block range,
+  barrier clearance, the established bottom hitbox exception, and top lower-bound/hitbox checks.
 - Added supported shore exits to the water graph: horizontal `from.relative(dir).above()` destinations must be
   non-water, have solid non-climbable support below and two clear body positions.
 - Added clearance-checked ladder-top entrance edges with the shared `0.5F` minimum malus and changed ordinary fall
@@ -26,7 +35,8 @@
   `gradlew.bat build` remains the required local build command.
 
 ### Doğrulama (Verification)
-- Focused water, shore-graph, ladder/fall/top-entrance, trapdoor, command and pathfinder tests are included. Code head
+- Focused water-hold, sprint-threshold, shore-input, narrow-tunnel, Water Breathing, TOP/BOTTOM trapdoor, shore-graph,
+  ladder/fall/top-entrance, command and pathfinder tests are included. Earlier code head
   `04406ac49a59f921b2e3f64a3d11721af58fb065` passed CI run `52441163451` / job `162224301337`.
   The final documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only;
   GameTest, dedicated-server runtime and in-game validation remain separate.
