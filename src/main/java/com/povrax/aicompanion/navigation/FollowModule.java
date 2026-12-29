@@ -3,6 +3,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
@@ -17,6 +18,7 @@ public class FollowModule implements CompanionModule {
     private final VanillaPathfinder pathfinder = new VanillaPathfinder();
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
+    private final FollowMagmaController magmaController = new FollowMagmaController();
     private final FollowDoorController doorController = new FollowDoorController();
     private final FollowRouteState routeState = new FollowRouteState();
     private final FollowProximityController proximity = new FollowProximityController();
@@ -36,6 +38,8 @@ public class FollowModule implements CompanionModule {
         }
         if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); return; }
         ServerPlayer target = board.followTarget;
+        ServerLevel level = self.serverLevel();
+        if (magmaController.tick(self, target, level, board)) return;
         if (!canFollow(board, self, target)) {
             cancel(self);
             return;
@@ -194,10 +198,10 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(); magmaController.reset(self); FollowWaterController.resetSwimming(self); airControl.cancel(self.getBlackboard()); clearInputs(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
-        self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
+        self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);
     }
     public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
     public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); }
