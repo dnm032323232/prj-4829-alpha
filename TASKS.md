@@ -13,8 +13,10 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
   the 1.15 approach radius and 2.2 tangent-passed threshold, and keep player-eye facing only for proximity holds.
   Rotation, approach and tangent-boundary tests are included; land thresholds remain unchanged.
-- [ ] **Controlled vertical ascent:** remove the vertical `-90° + W + Jump` double impulse on upward paths and
-  cap rising velocity at 0.16 block/tick before and after travel.
+- [x] **Controlled vertical ascent:** remove the vertical `-90° + W + Jump` double impulse on upward ascent,
+  deep-dive and vertical-sprint paths; disable upward sprint/jump/vertical forward input and cap rising velocity
+  at 0.16 block/tick before and after travel. `FollowAscentPolicy` restores node pitch after the physics step;
+  downward vertical-sprint, land, knockback and magma behavior remain unchanged. Focused policy/input tests included.
 - [ ] **Final tests, records and CI:** complete focused tests, documentation, boundary checks and exact-head PR #9 CI.
 
 ## Remaining live-test underwater fixes — 2026-12-27
@@ -24,9 +26,9 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Indirect air escape:** prefer a direct clear-line open exit, then use the nearest genuine open exit
   in the approved search volume with a dedicated water A* route; return `null` only when no such exit exists.
   Focused selection and escape-direction tests are included.
-- [x] **Controlled ascent:** disable ascent sprint and cap vertical velocity at `0.26` while retaining the
-  requested swimming pose, pitch, jump and forward input. Focused input and velocity tests are included;
-  vertical-sprint behavior remains unchanged.
+- [x] **Controlled ascent (earlier iteration):** disabled ascent sprint and capped vertical velocity at `0.26`
+  while retaining the requested swimming pose, pitch, jump and forward input. This is superseded by the active
+  `FollowAscentPolicy` 0.16/no-double-impulse correction above; downward vertical-sprint behavior remains unchanged.
 - [x] **Focused tests, records and CI gate:** graph/proxy/air-escape/route/ascent tests, documentation,
   line/client-boundary checks and the final exact-head PR #9 `build` are the compile/unit-test gate.
   GameTest, dedicated-server runtime and live-game validation are not claimed.

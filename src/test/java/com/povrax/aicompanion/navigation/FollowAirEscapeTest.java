@@ -79,7 +79,7 @@ public class FollowAirEscapeTest {
     }
 
     @Test
-    public void escapeInputSprintsSwimsForwardAndUsesTargetVerticalSpeed() {
+    public void escapeInputKeepsDownwardSpeedButControlsUpwardAscent() {
         Vec3 self = new Vec3(0.5, 64.0, 0.5);
         FollowAirEscape.EscapeInput down = FollowAirEscape.input(self, new BlockPos(2, 60, 0));
         assertEquals(Pose.SWIMMING, down.pose());
@@ -89,6 +89,13 @@ public class FollowAirEscapeTest {
         assertEquals(-0.22, down.verticalSpeed(), 0.000001);
 
         FollowAirEscape.EscapeInput up = FollowAirEscape.input(self, new BlockPos(0, 67, 0));
-        assertEquals(0.22, up.verticalSpeed(), 0.000001);
+        assertFalse(up.sprinting());
+        assertEquals(0.0F, up.forward(), 0.0F);
+        assertEquals(0.16, up.verticalSpeed(), 0.000001);
+
+        FollowAirEscape.EscapeInput diagonalUp = FollowAirEscape.input(self, new BlockPos(2, 67, 0));
+        assertFalse(diagonalUp.sprinting());
+        assertEquals(1.0F, diagonalUp.forward(), 0.0F);
+        assertEquals(0.16, diagonalUp.verticalSpeed(), 0.000001);
     }
 }

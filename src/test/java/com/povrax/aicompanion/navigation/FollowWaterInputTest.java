@@ -74,26 +74,26 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void ascentCombinesLookAngleSwimForwardAndJumpWithoutSprint() {
+    public void ascentUsesLevelLookWithoutJumpOrForwardDoubleImpulse() {
         FollowWaterInput.AscentInput input = FollowWaterInput.ascentInputs();
         assertEquals(Pose.SWIMMING, input.pose());
-        assertEquals(-90.0F, input.pitch(), 0.0F);
+        assertEquals(0.0F, input.pitch(), 0.0F);
         assertTrue(input.swimming());
         assertFalse(input.sprinting());
-        assertTrue(input.jumping());
-        assertEquals(1.0F, input.forward(), 0.0F);
+        assertFalse(input.jumping());
+        assertEquals(0.0F, input.forward(), 0.0F);
     }
 
     @Test
-    public void ascentVerticalSpeedIsCappedWithoutChangingLowerVelocity() {
-        assertEquals(0.26, FollowWaterInput.ASCENT_VERTICAL_LIMIT, 0.0);
-        assertEquals(0.26, FollowWaterInput.ascentVerticalSpeed(0.8), 0.0);
+    public void ascentVerticalSpeedIsCappedAtNaturalSwimSpeed() {
+        assertEquals(0.16, FollowWaterInput.ASCENT_VERTICAL_LIMIT, 0.0);
+        assertEquals(0.16, FollowWaterInput.ascentVerticalSpeed(0.8), 0.0);
         assertEquals(0.1, FollowWaterInput.ascentVerticalSpeed(0.1), 0.0);
         assertEquals(-0.2, FollowWaterInput.ascentVerticalSpeed(-0.2), 0.0);
     }
 
     @Test
-    public void verticalSprintUsesOppositeJumpForDownwardAndUpwardMotion() {
+    public void verticalSprintKeepsDownwardInputButRemovesUpwardDoubleImpulse() {
         FollowWaterInput.VerticalSprintInput down = FollowWaterInput.verticalSprintInputs(-0.66);
         assertEquals(Pose.SWIMMING, down.pose());
         assertEquals(90.0F, down.pitch(), 0.0F);
@@ -105,9 +105,9 @@ public class FollowWaterInputTest {
 
         FollowWaterInput.VerticalSprintInput up = FollowWaterInput.verticalSprintInputs(0.66);
         assertEquals(Pose.SWIMMING, up.pose());
-        assertEquals(-90.0F, up.pitch(), 0.0F);
-        assertTrue(up.sprinting());
-        assertTrue(up.jumping());
+        assertEquals(0.0F, up.pitch(), 0.0F);
+        assertFalse(up.sprinting());
+        assertFalse(up.jumping());
         assertFalse(up.shift());
         assertEquals(1.0F, up.forward(), 0.0F);
     }

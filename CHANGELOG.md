@@ -10,16 +10,22 @@
   node progression. Focused unit tests cover graph, evaluator, proxy, goal, progress, route and controller policies.
 - Added zero `WATER`/`WATER_BORDER` malus for swim proxies, an explicit 0.6 × 0.6 proxy AABB, and indirect
   open-exit routing through a dedicated water A* route for blocked cave escapes.
+- Added `FollowAscentPolicy` for upward ascent/deep-dive/vertical-sprint input and travel limiting, with focused
+  policy, input and blackboard-reset tests.
 
 ### Düzeltilenler (Fixed)
 - Underwater targets now keep their actual block position instead of being redirected to `topWater`; only
   surface swimmers use the top-water goal, while a separate surface query preserves deep-dive depth detection.
 - Deep dives follow a valid original A* direction through `next.getCenter()` instead of bypassing the route
   for `targetPos`. Direct target movement remains limited to `next == null` or `directTarget` fallback.
-- Land pathfinding, land/shore node progression, damage/knockback, magma protection and vertical-sprint
+- Land pathfinding, land/shore node progression, damage/knockback, magma protection and downward vertical-sprint
   behavior are unchanged.
+- Stalled air escapes now reset and exclude the previous open-surface target while selecting another 3D route;
+  `airFollowSuppressed` no longer causes an early giving-up return. Underwater movement faces the active A* node
+  center with the `1.15` approach and `<2.2` tangent-passed thresholds.
 - Prevented blocked cave air escapes from locking on nodes without a clear line by trying the nearest genuine
-  open exit with an A* water route, and capped ascent vertical velocity at `0.26` with sprint disabled.
+  open exit with an A* water route. Upward ascent/deep-dive/vertical-sprint paths no longer combine `-90°`, W and
+  Jump; rising velocity is capped at `0.16` block/tick before and after `travel()`.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain

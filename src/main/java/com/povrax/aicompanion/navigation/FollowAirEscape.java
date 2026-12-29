@@ -100,8 +100,9 @@ final class FollowAirEscape {
 
     static EscapeInput input(Vec3 selfPos, BlockPos target) {
         Vec3 direction = target.getCenter().subtract(selfPos);
-        return new EscapeInput(Pose.SWIMMING, true, 1.0F, direction,
-                FollowWaterController.divingVerticalSpeed(direction.y));
+        return new EscapeInput(Pose.SWIMMING, FollowAscentPolicy.sprinting(direction, true),
+                FollowAscentPolicy.forward(direction, 1.0F), direction,
+                FollowAscentPolicy.verticalSpeed(direction, FollowWaterController.divingVerticalSpeed(direction.y)));
     }
 
     static boolean swim(CompanionPlayer self, BlockPos target) {
@@ -120,8 +121,9 @@ final class FollowAirEscape {
     }
 
     static boolean swim(CompanionPlayer self, Vec3 direction) {
-        EscapeInput input = new EscapeInput(Pose.SWIMMING, true, 1.0F, direction,
-                FollowWaterController.divingVerticalSpeed(direction.y));
+        EscapeInput input = new EscapeInput(Pose.SWIMMING, FollowAscentPolicy.sprinting(direction, true),
+                FollowAscentPolicy.forward(direction, 1.0F), direction,
+                FollowAscentPolicy.verticalSpeed(direction, FollowWaterController.divingVerticalSpeed(direction.y)));
         if (input.direction.lengthSqr() <= 1.0E-6) return false;
         write(self, input, true);
         return true;
@@ -135,10 +137,8 @@ final class FollowAirEscape {
         self.getBlackboard().aiSwimming = true;
         self.getBlackboard().aiStandingUnderwater = false;
         if (face) FollowRotation.faceNode(self, input.direction);
-        self.zza = input.forward();
-        self.setSprinting(input.sprinting());
-        Vec3 velocity = self.getDeltaMovement();
-        self.setDeltaMovement(new Vec3(velocity.x, input.verticalSpeed(), velocity.z));
+        FollowAscentPolicy.writeVertical(self, input.direction, input.forward(), input.sprinting(), false, false,
+                input.verticalSpeed());
     }
 
     private static boolean water(ServerLevel level, BlockPos pos) {

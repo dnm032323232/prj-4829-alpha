@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
-    static final double ASCENT_VERTICAL_LIMIT = 0.26;
+    static final double ASCENT_VERTICAL_LIMIT = FollowAscentPolicy.NATURAL_SWIM_SPEED;
     static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
 
@@ -145,16 +145,17 @@ final class FollowWaterInput {
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
         self.setJumping(input.jumping());
+        FollowAscentPolicy.mark(self, true);
         Vec3 velocity = self.getDeltaMovement();
-        self.setDeltaMovement(new Vec3(velocity.x, ascentVerticalSpeed(velocity.y), velocity.z));
+        self.setDeltaMovement(new Vec3(velocity.x, FollowAscentPolicy.NATURAL_SWIM_SPEED, velocity.z));
     }
 
     static AscentInput ascentInputs() {
-        return new AscentInput(Pose.SWIMMING, -90.0F, true, false, true, 1.0F);
+        return new AscentInput(Pose.SWIMMING, 0.0F, true, false, false, 0.0F);
     }
 
     static double ascentVerticalSpeed(double vy) {
-        return Math.min(vy, ASCENT_VERTICAL_LIMIT);
+        return FollowAscentPolicy.limitRising(vy);
     }
 
     static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {
@@ -197,12 +198,11 @@ final class FollowWaterInput {
         VerticalSprintInput input = verticalSprintInputs(direction.y);
         FollowWaterController.setSwimmingState(self, true);
         self.setPose(input.pose());
-        if (isVerticalDirection(direction)) self.setXRot(input.pitch());
+        if (FollowAscentPolicy.isUpward(direction)) FollowRotation.faceNode(self, direction);
+        else if (isVerticalDirection(direction)) self.setXRot(input.pitch());
         else FollowModule.face(self, direction);
-        self.zza = input.forward();
-        self.setSprinting(input.sprinting());
-        self.setJumping(input.jumping());
-        self.setShiftKeyDown(input.shift());
+        FollowAscentPolicy.writeVertical(self, direction, input.forward(), input.sprinting(), input.jumping(),
+                input.shift(), self.getDeltaMovement().y);
         return true;
     }
 
@@ -215,8 +215,8 @@ final class FollowWaterInput {
     }
 
     static VerticalSprintInput verticalSprintInputs(double vertical) {
-        return new VerticalSprintInput(Pose.SWIMMING, vertical > 0.0 ? -90.0F : 90.0F,
-                true, vertical > 0.0, 1.0F, false);
+        return new VerticalSprintInput(Pose.SWIMMING, vertical > 0.0 ? 0.0F : 90.0F,
+                vertical <= 0.0, false, 1.0F, false);
     }
 
     record VerticalSprintInput(Pose pose, float pitch, boolean sprinting, boolean jumping, float forward,

@@ -202,16 +202,18 @@ final class FollowWaterController {
         if (FollowWaterInput.verticalSprintInput(self, direction)) return;
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
+        FollowAscentPolicy.mark(self, FollowAscentPolicy.isUpward(direction));
         FollowRotation.faceNode(self, direction);
         if (horizontal) {
             FollowModule.walk(self, false, sprint);
         }
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(horizontal ? velocity.x : 0.0,
-                divingVerticalSpeed(direction.y), horizontal ? velocity.z : 0.0));
+                FollowAscentPolicy.verticalSpeed(direction, divingVerticalSpeed(direction.y)),
+                horizontal ? velocity.z : 0.0));
         self.setJumping(false);
         setSwimmingState(self, true);
-        self.setSprinting(FollowWaterInput.allowSprint(self, sprint));
+        self.setSprinting(FollowAscentPolicy.sprinting(direction, FollowWaterInput.allowSprint(self, sprint)));
     }
 
     static void setSwimmingState(CompanionPlayer self, boolean swimming) {

@@ -43,6 +43,8 @@ public final class CompanionBlackboard {
     public boolean waterBreathingSurfacing = false;
     /** Prevents repeated low-air surfacing while following the player through a blocked cave. */
     public boolean airFollowSuppressed = false;
+    /** Limits only the active upward ascent/deep-dive/vertical-sprint travel path. */
+    public boolean aiControlledAscent = false;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -103,6 +105,7 @@ public final class CompanionBlackboard {
         airSurfacing = false;
         waterBreathingSurfacing = false;
         airFollowSuppressed = false;
+        aiControlledAscent = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

@@ -29,7 +29,7 @@ public class FollowModule implements CompanionModule {
     @Override public int priority() { return 10; }
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
-        rebindOwner(board, self);
+        rebindOwner(board, self); board.aiControlledAscent = false;
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) { waterController.reset(); FollowWaterInput.resetSurfacePose(self); }
         if (board.isKnockbackActive()) {
             resetRoute(); if (shouldResetSwimmingOnKnockback(self.isInWater())) FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);

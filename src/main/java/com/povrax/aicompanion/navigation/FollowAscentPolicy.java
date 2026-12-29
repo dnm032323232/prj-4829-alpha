@@ -1,0 +1,70 @@
+package com.povrax.aicompanion.navigation;
+
+import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.world.phys.Vec3;
+
+/** Controls upward swimming without vanilla's jump and look-angle impulse pair. */
+public final class FollowAscentPolicy {
+    public static final double NATURAL_SWIM_SPEED = 0.16;
+    private boolean controlled;
+    private float nodePitch;
+
+    /** Level look only for vanilla physics; the node pitch is restored after travel. */
+    public void beforeTravel(CompanionPlayer self) {
+        controlled = self.getBlackboard().aiControlledAscent && self.isInWater()
+                && !self.getBlackboard().isKnockbackActive();
+        if (!controlled) return;
+        nodePitch = self.getXRot();
+        self.setXRot(0.0F);
+        limitRisingVelocity(self);
+    }
+
+    public void afterTravel(CompanionPlayer self) {
+        if (!controlled) return;
+        self.setXRot(nodePitch);
+        limitRisingVelocity(self);
+        controlled = false;
+    }
+
+    private static void limitRisingVelocity(CompanionPlayer self) {
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x, limitRising(velocity.y), velocity.z));
+    }
+
+    static boolean isUpward(Vec3 direction) {
+        return direction != null && direction.y > 0.0;
+    }
+
+    static double verticalSpeed(Vec3 direction, double fallback) {
+        return isUpward(direction) ? NATURAL_SWIM_SPEED : fallback;
+    }
+
+    static boolean sprinting(Vec3 direction, boolean fallback) {
+        return isUpward(direction) ? false : fallback;
+    }
+
+    static float forward(Vec3 direction, float fallback) {
+        return isUpward(direction) && direction.horizontalDistanceSqr() <= 1.0E-6 ? 0.0F : fallback;
+    }
+
+    static void writeVertical(CompanionPlayer self, Vec3 direction, float forwardInput, boolean sprintInput,
+                              boolean jumpInput, boolean shift, double fallbackVerticalSpeed) {
+        boolean ascending = isUpward(direction);
+        self.zza = forward(direction, forwardInput);
+        self.setSprinting(sprinting(direction, sprintInput));
+        self.setJumping(!ascending && jumpInput);
+        self.setShiftKeyDown(shift);
+        mark(self, ascending);
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x,
+                ascending ? NATURAL_SWIM_SPEED : fallbackVerticalSpeed, velocity.z));
+    }
+
+    static void mark(CompanionPlayer self, boolean ascending) {
+        self.getBlackboard().aiControlledAscent = ascending;
+    }
+
+    static double limitRising(double velocity) {
+        return Math.min(velocity, NATURAL_SWIM_SPEED);
+    }
+}

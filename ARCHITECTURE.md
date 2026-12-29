@@ -27,8 +27,11 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > excluded while selecting the nearest alternative. `airFollowSuppressed` no longer causes an early giving-up return.
 > Underwater deep-dive and escape movement now use `FollowRotation.faceNode` for direct node-centered yaw/pitch;
 > player-eye soft facing is removed from the air controller and remains in proximity holding. Underwater node
-> approach is `1.15` and tangent-passed distance is `<2.2`, while land retains `0.75`/`1.8`. The 0.16-block
-> ascent limit is a separate follow-up task.
+> approach is `1.15` and tangent-passed distance is `<2.2`, while land retains `0.75`/`1.8`.
+> `FollowAscentPolicy` owns upward ascent/deep-dive/vertical-sprint input and travel limiting: vertical forward
+> input and jump are removed, sprint is disabled, node pitch is restored after a level-look physics step, and
+> rising velocity is capped at `0.16` before and after `travel()`. Downward vertical-sprint, land, knockback and
+> magma paths are unchanged. Focused helper tests cover these policies; no runtime success is claimed.
 
 > **Remaining live-test underwater fixes (2026-12-27):** The swim proxy now receives zero malus for
 > `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.
@@ -37,9 +40,8 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `FollowAirEscape.select` now prefers the nearest direct clear-line open exit, then falls back to the nearest
 > genuine open exit in the existing ±12-block/`dy=-4..+2` volume. `FollowAirController` uses a dedicated
 > `FollowWaterRoute` A* direction for that indirect target and resets the escape route when no exit exists.
-> `FollowWaterInput.ascentInput` now disables sprint while retaining `SWIMMING`, `-90` pitch, jump and forward
-> input, and caps only the vertical component with `Math.min(vy, 0.26)`. Focused tests cover the input record
-> and velocity boundary; vertical-sprint policy is unchanged. No GameTest or live-game validation is claimed.
+> The earlier `0.26`/`-90` pitch/jump ascent description is superseded by `FollowAscentPolicy` above. Focused
+> input and velocity helper tests are included; no GameTest or live-game validation is claimed.
 
 > **Underwater pathfinding fidelity (2026-12-27):** `FollowWaterGraph` adds same-Y water-to-water edges
 > when both endpoints contain water and the destination feet position is collision-free; vertical water edges
