@@ -20,7 +20,7 @@ public class FollowWaterRouteProgressTest {
     }
 
     @Test
-    public void pointTwoProgressRestartsWindowAndWaterTargetClearsIt() {
+    public void pointTwoProgressRestartsWindowAndUnderwaterTargetUsesSameTimer() {
         FollowWaterRouteProgress progress = new FollowWaterRouteProgress();
         Vec3 start = new Vec3(0.0, 64.0, 0.0);
         Vec3 moved = start.add(0.2, 0.0, 0.0);
@@ -30,8 +30,9 @@ public class FollowWaterRouteProgressTest {
         assertTrue(progress.shouldRefresh(moved, true, 16));
         assertFalse(progress.shouldRefresh(start, false, 100));
         assertFalse(progress.shouldRefresh(start, true, 101));
-        assertFalse(progress.shouldRefresh(start, true, 115));
-        assertTrue(progress.shouldRefresh(start, true, 116));
+        assertFalse(progress.shouldRefresh(start, true, 114));
+        assertTrue(progress.shouldRefresh(start, true, 115));
+        assertFalse(progress.shouldRefresh(start, true, 116));
         assertFalse(FollowWaterRouteProgress.shouldRefresh(14));
         assertTrue(FollowWaterRouteProgress.shouldRefresh(15));
     }
