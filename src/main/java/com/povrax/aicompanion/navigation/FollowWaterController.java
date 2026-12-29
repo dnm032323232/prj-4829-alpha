@@ -117,7 +117,7 @@ final class FollowWaterController {
     boolean syncPose(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         if (!self.isInWater()) return false;
         double surfaceY = surfaceY(self, target);
-        if (shouldDeepDive(target.isUnderWater(), surfaceY, target.getY())) {
+        if (shouldDeepDive(surfaceY, target.getY())) {
             FollowWaterInput.resetSurfacePose(self);
             syncUnderwaterPose(self, target);
             return true;
@@ -136,10 +136,6 @@ final class FollowWaterController {
 
     static boolean shouldDeepDive(double surfaceY, double targetY) {
         return surfaceY - targetY >= DEEP_DIVE_DEPTH;
-    }
-
-    static boolean shouldDeepDive(boolean targetUnderwater, double surfaceY, double targetY) {
-        return targetUnderwater && shouldDeepDive(surfaceY, targetY);
     }
 
     static boolean shouldSurfaceSprint(double horizontalDistance) {

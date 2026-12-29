@@ -32,7 +32,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 
 > **Five water-surface corrections (current, 2026-12-27):** Natural bobbing disables jumping below fluid height
 > `0.35` and enables it at `>=0.35` or eye-near-water contact in proximity, waiting/breathing and surface walking.
-> Deep diving requires an underwater target with `surfaceY - target.getY() >= 0.8`, using the real top-fluid height.
+> Deep diving requires `surfaceY - target.getY() >= 0.8`, using the real top-fluid height.
 > Surface pose uses swim-to-standing at horizontal `<=4.2`, standing-to-swim at `>4.8`, sprint-swim only in
 > `SWIMMING` beyond `4.8`, and a `10`-tick per-companion pose lock. The water graph accepts same-Y and `Y+1` shore
 > transitions with water/support/two-clear-block checks. A land target with less than `0.2` blocks of progress for
@@ -41,7 +41,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `FollowWaterGoal.java` resolves the stable top-water goal; `FollowWaterRoute.java` owns the water snapshot and
 > progression; `FollowWaterRouteProgress.java` detects the `15`-tick/`0.2`-block stalled-route window.
 > Focused tests cover the thresholds, graph edges, pose lock and route refresh. Current line counts are
-> `FollowModule=249`, `FollowWaterController=247`, `FollowWaterInput=175`, `FollowWaterRoute=65`,
+> `FollowModule=249`, `FollowWaterController=243`, `FollowWaterInput=175`, `FollowWaterRoute=65`,
 > `FollowWaterRouteProgress=35`, and `CompanionPlayer=147`. PR #9's exact-head `build` workflow is compile/unit-test
 > evidence only; GameTest, dedicated-server runtime and live-game validation remain separate.
 

@@ -12,10 +12,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   locks the goal to the target column's top water block; `FollowWaterGraph` adds the top-water-to-open-air edge;
   direct surface steering is limited to horizontal `<=6.0` with a clear line. Commit `001b12f`; exact-head CI
   `52475027864` / job `162335586545` passed.
-- [x] **W3 — Depth-gated diving and surface pose:** Deep dive requires underwater contact and
+- [x] **W3 — Depth-gated diving and surface pose:** Deep dive requires
   `surfaceY - target.getY() >= 0.8` using the real fluid height. Surface sprint-swim requires `SWIMMING` and horizontal
   distance `>4.8`; hysteresis is swim-to-standing `<=4.2`, standing-to-swim `>4.8`, with a `10`-tick blackboard pose
-  lock shared by proximity and water ticks. Commit `ffaca8c`; exact-head CI `52475593062` / job `162337420844` passed.
+  lock shared by proximity and water ticks. Initial commit `ffaca8c` passed exact-head CI `52475593062` / job
+  `162337420844`; the final depth-only predicate is covered by the W5 exact-head gate.
 - [x] **W4 — Shore transitions and route refresh:** `FollowWaterGraph.isShoreTransition` accepts same-Y and `Y+1`
   horizontal shore nodes with the requested water/solid/clear checks. `FollowWaterRouteProgress` resets/recomputes
   after `15` ticks below `0.2` blocks of progress for a land target; leaving water clears the route immediately.

@@ -44,12 +44,11 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void deepDiveRequiresUnderwaterTargetAndEightTenthsDepth() {
+    public void deepDiveRequiresEightTenthsDepth() {
         assertTrue(FollowWaterController.shouldDeepDive(0.8, 0.0));
         assertFalse(FollowWaterController.shouldDeepDive(0.799, 0.0));
-        assertTrue(FollowWaterController.shouldDeepDive(true, 1.0, 0.0));
-        assertFalse(FollowWaterController.shouldDeepDive(false, 1.0, 0.0));
-        assertFalse(FollowWaterController.shouldDeepDive(true, 0.5, 0.0));
+        assertTrue(FollowWaterController.shouldDeepDive(1.0, 0.0));
+        assertFalse(FollowWaterController.shouldDeepDive(0.5, 0.0));
     }
 
     @Test
@@ -134,7 +133,7 @@ public class FollowWaterControllerTest {
     @Test
     public void lowAirThresholdRemainsIndependentOfDeepDivePolicy() {
         assertFalse(FollowAirController.shouldStartAirSurface(300));
-        assertTrue(FollowWaterController.shouldDeepDive(true, 1.0, 0.0));
+        assertTrue(FollowWaterController.shouldDeepDive(1.0, 0.0));
     }
 
     @Test

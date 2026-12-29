@@ -12,7 +12,7 @@
 ### Düzeltilenler (Fixed)
 - Surface jumping is disabled below fluid height `0.35` unless the eye-near-water condition applies, allowing natural
   bobbing during standing breathing, waiting and surface walking.
-- Deep dive now requires an underwater target genuinely at least `0.8` blocks below the real fluid surface. Surface
+- Deep dive now requires the target to be genuinely at least `0.8` blocks below the real fluid surface. Surface
   sprint-swim is limited to `SWIMMING` beyond horizontal `4.8`; swim-to-standing uses `<=4.2`, standing-to-swim uses
   `>4.8`, and a per-companion `10`-tick pose lock prevents rapid pose flapping.
 - A land target with less than `0.2` blocks of progress for `15` ticks resets and recomputes the water route; leaving
@@ -20,7 +20,7 @@
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. `CompanionPlayer` remains at
-  `147` lines; `FollowModule=249`, `FollowWaterController=247`, `FollowWaterInput=175`, `FollowWaterRoute=65` and
+  `147` lines; `FollowModule=249`, `FollowWaterController=243`, `FollowWaterInput=175`, `FollowWaterRoute=65` and
   `FollowWaterRouteProgress=35` lines. `gradlew.bat build` remains the required local build command.
 
 ### Doğrulama (Verification)
