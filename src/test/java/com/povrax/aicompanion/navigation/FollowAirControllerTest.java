@@ -19,12 +19,13 @@ public class FollowAirControllerTest {
         assertTrue(FollowAirController.shouldStartAirSurface(90));
         assertTrue(FollowAirController.shouldStartAirSurface(0));
         assertFalse(FollowAirController.shouldStartAirSurface(91));
-        assertFalse(FollowAirController.shouldResumeAfterAirSurface(239));
-        assertTrue(FollowAirController.shouldResumeAfterAirSurface(240));
-        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300));
-        assertFalse(FollowAirController.shouldResumeAfterAirSurface(300, true));
-        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, false));
-        assertFalse(FollowAirController.shouldResumeAfterAirSurface(90, false));
+        assertEquals(300, FollowAirController.AIR_RESUME);
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(299, 300));
+        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, 300));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(300, 400));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(300, 300, true));
+        assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, 300, false));
+        assertFalse(FollowAirController.shouldResumeAfterAirSurface(90, 300, false));
     }
 
     @Test

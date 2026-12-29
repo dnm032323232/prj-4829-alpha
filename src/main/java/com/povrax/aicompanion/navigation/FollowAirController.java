@@ -16,12 +16,13 @@ import java.util.function.Predicate;
 /** Emergency low-air surfacing; blocked caves retain their target and retry without suppression. */
 final class FollowAirController {
     static final int AIR_SURFACE_TRIGGER = 90;
-    static final int AIR_RESUME = 240;
+    static final int AIR_RESUME = 300;
     private final FollowWaterRoute escapeRoute = new FollowWaterRoute();
     private long escapeRetryTick = Long.MIN_VALUE;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
+        int maxAir = self.getMaxAirSupply();
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
@@ -38,7 +39,7 @@ final class FollowAirController {
             }
             board.airSurfacing = true;
         }
-        if (shouldResumeAfterAirSurface(air, board.waterBreathingSurfacing)) {
+        if (shouldResumeAfterAirSurface(air, maxAir, board.waterBreathingSurfacing)) {
             board.airSurfacing = false;
             FollowWaterController.resetSwimming(self);
             return false;
@@ -105,12 +106,12 @@ final class FollowAirController {
         return airSupply <= AIR_SURFACE_TRIGGER;
     }
 
-    static boolean shouldResumeAfterAirSurface(int airSupply) {
-        return airSupply >= AIR_RESUME;
+    static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir) {
+        return airSupply >= maxAir;
     }
 
-    static boolean shouldResumeAfterAirSurface(int airSupply, boolean waterBreathingSurfacing) {
-        return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply);
+    static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir, boolean waterBreathingSurfacing) {
+        return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply, maxAir);
     }
 
     private boolean surface(CompanionPlayer self) {
