@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 
 /** Emergency low-air surfacing; blocked caves retain their target and retry without suppression. */
 final class FollowAirController {
-    static final int AIR_SURFACE_TRIGGER = 90;
+    static final int AIR_SURFACE_TRIGGER = 45;
     static final int AIR_RESUME = 300;
     private final FollowWaterRoute escapeRoute = new FollowWaterRoute();
     private long escapeRetryTick = Long.MIN_VALUE;
@@ -23,6 +23,7 @@ final class FollowAirController {
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
         int maxAir = self.getMaxAirSupply();
+        if (board.airSurfacing) return tickAirSurface(board, self, air, maxAir);
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
@@ -34,17 +35,21 @@ final class FollowAirController {
             FollowWaterController.resetSwimming(self);
         }
         if (!board.airSurfacing) {
-            if (!self.isInWater() || !shouldStartAirSurface(air)) {
-                return false;
-            }
+            if (!self.isInWater() || !shouldStartAirSurface(air)) return false;
             board.airSurfacing = true;
         }
-        if (shouldResumeAfterAirSurface(air, maxAir, board.waterBreathingSurfacing)) {
+        return board.airSurfacing ? tickAirSurface(board, self, air, maxAir) : false;
+    }
+
+    private boolean tickAirSurface(CompanionBlackboard board, CompanionPlayer self, int air, int maxAir) {
+        if (!shouldHoldAirSurfacing(true, air, maxAir)) {
             board.airSurfacing = false;
+            board.waterBreathingSurfacing = false;
             FollowWaterController.resetSwimming(self);
             return false;
         }
-        return surface(self);
+        surface(self, true);
+        return true;
     }
 
     static boolean hasSufficientWaterBreathing(CompanionPlayer self) {
@@ -90,10 +95,6 @@ final class FollowAirController {
         return true;
     }
 
-    static boolean shouldWaterBreathingSurface(int remainingDuration, double depth) {
-        return shouldSurfaceForWaterBreathing(remainingDuration, depth);
-    }
-
     static int nearestOpenSurfaceY(ServerLevel level, BlockPos start) {
         for (int y = start.getY(); y < level.getMaxBuildHeight(); y++) {
             BlockPos pos = new BlockPos(start.getX(), y, start.getZ());
@@ -106,15 +107,17 @@ final class FollowAirController {
         return airSupply <= AIR_SURFACE_TRIGGER;
     }
 
-    static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir) {
-        return airSupply >= maxAir;
+    static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir) { return airSupply >= maxAir; }
+
+    static boolean shouldHoldAirSurfacing(boolean airSurfacing, int airSupply, int maxAir) {
+        return airSurfacing && airSupply < maxAir;
     }
 
     static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir, boolean waterBreathingSurfacing) {
         return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply, maxAir);
     }
 
-    private boolean surface(CompanionPlayer self) {
+    private boolean surface(CompanionPlayer self, boolean holdAirLock) {
         FollowModule.clearInputs(self);
         if (isAtSurface(self)) {
             FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
@@ -127,8 +130,7 @@ final class FollowAirController {
             return true;
         }
         if (!self.isInWater()) {
-            self.getBlackboard().airSurfacing = false;
-            self.getBlackboard().waterBreathingSurfacing = false;
+            if (!holdAirLock) { self.getBlackboard().airSurfacing = false; self.getBlackboard().waterBreathingSurfacing = false; }
             escapeRoute.reset();
             return false;
         }
@@ -138,7 +140,8 @@ final class FollowAirController {
             escapeRetryTick = self.serverLevel().getServer().getTickCount() + FollowWaterRouteProgress.REFRESH_TICKS;
         }
         escapeRoute.reset();
-        return followPlayerInstead(self.getBlackboard());
+        if (!holdAirLock) return followPlayerInstead(self.getBlackboard());
+        return false;
     }
 
     static boolean followPlayerInstead(CompanionBlackboard board) {

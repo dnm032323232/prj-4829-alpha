@@ -16,9 +16,11 @@ import static org.junit.Assert.assertTrue;
 public class FollowAirControllerTest {
     @Test
     public void airThresholdsAreInclusiveAndUseRecoveryHysteresis() {
-        assertTrue(FollowAirController.shouldStartAirSurface(90));
+        assertEquals(45, FollowAirController.AIR_SURFACE_TRIGGER);
+        assertTrue(FollowAirController.shouldStartAirSurface(45));
         assertTrue(FollowAirController.shouldStartAirSurface(0));
-        assertFalse(FollowAirController.shouldStartAirSurface(91));
+        assertFalse(FollowAirController.shouldStartAirSurface(46));
+        assertFalse(FollowAirController.shouldStartAirSurface(90));
         assertEquals(300, FollowAirController.AIR_RESUME);
         assertFalse(FollowAirController.shouldResumeAfterAirSurface(299, 300));
         assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, 300));
@@ -26,6 +28,13 @@ public class FollowAirControllerTest {
         assertFalse(FollowAirController.shouldResumeAfterAirSurface(300, 300, true));
         assertTrue(FollowAirController.shouldResumeAfterAirSurface(300, 300, false));
         assertFalse(FollowAirController.shouldResumeAfterAirSurface(90, 300, false));
+    }
+
+    @Test
+    public void activeAirSurfaceLockHoldsUntilFullSupply() {
+        assertTrue(FollowAirController.shouldHoldAirSurfacing(true, 299, 300));
+        assertFalse(FollowAirController.shouldHoldAirSurfacing(true, 300, 300));
+        assertFalse(FollowAirController.shouldHoldAirSurfacing(false, 299, 300));
     }
 
     @Test
