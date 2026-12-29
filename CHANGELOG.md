@@ -24,7 +24,8 @@
   disables flat pre-jump/sprint, while clearance-checked steps and rising nodes can still jump; farther grounded
   routes use automatic sprint-jump. Rising-node look-ahead checks both following nodes (`nodeIndex+1..nodeIndex+2`).
   Rising steps under a two-block ceiling now check the target step's `above()` and `above(2)` clearance instead of
-  suppressing the jump because of the origin ceiling.
+  suppressing the jump because of the origin ceiling. Rising look-ahead also validates the current segment and the
+  candidate target before requesting a jump.
 - Ladder ascent/exit now opens closed wooden trapdoors at `ladderPos.above()`, `above(2)` and `above(3)` before head
   contact; platform exit opens the front trapdoor and writes forward/jump inputs. Unreachable lower targets use the
   nearest climbable within `followRange`, approach its center and descend under control. If no platform or second

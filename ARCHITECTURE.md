@@ -207,7 +207,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `followDistance + 2.5` horizontal blocks, flat pre-jump and sprint are disabled; a higher node or a collision step
   whose top is within `selfY + 1.25` and has body clearance can still jump. Farther grounded routes use automatic
   sprint-jump. The current next node is checked by `shouldJump`; either of the following two nodes
-  (`nodeIndex+1..nodeIndex+2`) within 1.5 blocks can request a rising-node jump. Sprint also
+  (`nodeIndex+1..nodeIndex+2`) within 1.5 blocks can request a rising-node jump only after the current segment and
+  candidate target clearance pass. Rising targets ignore the origin ceiling and use their own two-block clearance.
+  Sprint also
   requires grounded, non-water, no horizontal collision and a flat next node; edge, downhill, narrow-passage and
   low-ceiling guards retain priority.
   `VanillaPathfinder` uses a `4000`-node budget, `regionRadius = ceil(followRange + 8)` and
