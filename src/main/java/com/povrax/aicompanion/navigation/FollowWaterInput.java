@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
+    static final double ASCENT_VERTICAL_LIMIT = 0.26;
     static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
 
@@ -144,10 +145,16 @@ final class FollowWaterInput {
         self.zza = input.forward();
         self.setSprinting(input.sprinting());
         self.setJumping(input.jumping());
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x, ascentVerticalSpeed(velocity.y), velocity.z));
     }
 
     static AscentInput ascentInputs() {
-        return new AscentInput(Pose.SWIMMING, -90.0F, true, true, true, 1.0F);
+        return new AscentInput(Pose.SWIMMING, -90.0F, true, false, true, 1.0F);
+    }
+
+    static double ascentVerticalSpeed(double vy) {
+        return Math.min(vy, ASCENT_VERTICAL_LIMIT);
     }
 
     static void surfaceAirInput(CompanionPlayer self, FollowAirController.SurfaceBreathingInput input) {

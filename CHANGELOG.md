@@ -8,6 +8,8 @@
 - Added a swim-only Zombie pathfinding proxy with 0.6-block swimming dimensions, real underwater target
   goal resolution, target-independent 15-tick stalled-route refresh, and centered/full-3D underwater A*
   node progression. Focused unit tests cover graph, evaluator, proxy, goal, progress, route and controller policies.
+- Added zero `WATER`/`WATER_BORDER` malus for swim proxies, an explicit 0.6 × 0.6 proxy AABB, and indirect
+  open-exit routing through a dedicated water A* route for blocked cave escapes.
 
 ### Düzeltilenler (Fixed)
 - Underwater targets now keep their actual block position instead of being redirected to `topWater`; only
@@ -16,6 +18,8 @@
   for `targetPos`. Direct target movement remains limited to `next == null` or `directTarget` fallback.
 - Land pathfinding, land/shore node progression, damage/knockback, magma protection and vertical-sprint
   behavior are unchanged.
+- Prevented blocked cave air escapes from locking on nodes without a clear line by trying the nearest genuine
+  open exit with an A* water route, and capped ascent vertical velocity at `0.26` with sprint disabled.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain

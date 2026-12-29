@@ -11,9 +11,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **Indirect air escape:** prefer a direct clear-line open exit, then use the nearest genuine open exit
   in the approved search volume with a dedicated water A* route; return `null` only when no such exit exists.
   Focused selection and escape-direction tests are included.
-- [ ] **Controlled ascent:** disable ascent sprint and cap vertical velocity at `0.26` while retaining the
-  requested swimming pose, pitch, jump and forward input.
-- [ ] **Final records and CI:** complete focused tests, documentation, line/client-boundary checks and exact-head PR #9 CI.
+- [x] **Controlled ascent:** disable ascent sprint and cap vertical velocity at `0.26` while retaining the
+  requested swimming pose, pitch, jump and forward input. Focused input and velocity tests are included;
+  vertical-sprint behavior remains unchanged.
+- [x] **Focused tests, records and CI gate:** graph/proxy/air-escape/route/ascent tests, documentation,
+  line/client-boundary checks and the final exact-head PR #9 `build` are the compile/unit-test gate.
+  GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 ## Current hazard and navigation hardening — 2026-12-27
 This section supersedes conflicting historical policy descriptions below.

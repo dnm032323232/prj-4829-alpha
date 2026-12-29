@@ -74,14 +74,22 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void ascentCombinesLookAngleSprintSwimForwardAndJump() {
+    public void ascentCombinesLookAngleSwimForwardAndJumpWithoutSprint() {
         FollowWaterInput.AscentInput input = FollowWaterInput.ascentInputs();
         assertEquals(Pose.SWIMMING, input.pose());
         assertEquals(-90.0F, input.pitch(), 0.0F);
         assertTrue(input.swimming());
-        assertTrue(input.sprinting());
+        assertFalse(input.sprinting());
         assertTrue(input.jumping());
         assertEquals(1.0F, input.forward(), 0.0F);
+    }
+
+    @Test
+    public void ascentVerticalSpeedIsCappedWithoutChangingLowerVelocity() {
+        assertEquals(0.26, FollowWaterInput.ASCENT_VERTICAL_LIMIT, 0.0);
+        assertEquals(0.26, FollowWaterInput.ascentVerticalSpeed(0.8), 0.0);
+        assertEquals(0.1, FollowWaterInput.ascentVerticalSpeed(0.1), 0.0);
+        assertEquals(-0.2, FollowWaterInput.ascentVerticalSpeed(-0.2), 0.0);
     }
 
     @Test
