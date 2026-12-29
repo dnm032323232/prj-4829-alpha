@@ -10,7 +10,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   Ordinary non-ladder drops of at least two blocks receive an idempotent `6.0F` malus. `FollowModule` owns the single
   main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the separate `FollowLadderController` flow is
   disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
-- [ ] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
+- [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
   intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
 - [ ] **U3 — Swimming and air:** Add real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset it when stopped
   or out of water, add water-only 3D `y±1` graph transitions with fluid/clearance checks, and surface directly upward

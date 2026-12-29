@@ -141,18 +141,22 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   owns progression and jump/sprint vertical checks. Requested-yaw differences use the shortest wrapped angle;
   `>25°` disables sprint and multiplies horizontal velocity by `0.65` while preserving vertical velocity.
 - **FollowDoorController** — Scans only `nodeIndex..nodeIndex+2` route passages for closed hand-openable wooden
-  `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. It opens them at 1.0–2.2 blocks before entry, outside
-  the block hitbox, normalizes an upper door half to its lower half, faces the block, calls
+  `DoorBlock`, `TrapDoorBlock` and `FenceGateBlock` instances. Ordinary interactions open at 1.0–2.2 blocks before entry,
+  outside the block hitbox. Closed wooden `Half.BOTTOM` trapdoors are the exception: `canRouteInteract` ignores hitbox
+  intersection and accepts a center distance up to `2.5` blocks, while still requiring `FollowBarrierClearance`. It
+  normalizes an upper door half to its lower half, faces the block, calls
   `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a horizontal-faced
   `BlockHitResult`. Candidates are limited to the active route segment, and only blocks opened by this controller
   are tracked for closing. A tracked block must first be entered; after the inflated (`0.2`) hitbox is fully clear
   and the block center is at least 1.2 blocks away, it turns back and closes it. `FollowBarrierClearance` also
   requires clear rear feet/head positions for doors/gates or clear `above()` for trapdoors before every opening or
-  closing; route direction selects the rear side. Ladder trapdoor interaction retains its direct close-range path;
+  closing; climbable blocks count as passable clearance, including ladder-above. Route direction selects the rear side.
+  Ladder trapdoor interaction uses the same bottom-trapdoor policy through the direct close-range path;
   no client class or silent state-only toggle is used.
 - **FollowPathEvaluator / VanillaPathfinder door routing** — `FollowPathEvaluator` explicitly maps closed
   hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
-  trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries
+  trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision unless it is climbable.
+  The pathfinder tries
   this door-aware route first and retains an open-only retry for an empty route. `FollowPathEvaluator.getNeighbors`
   also gives traversable nodes with side ground drops/gaps greater than `1.5` a `3.0F` transition-cost malus via
   `FollowThinRoute`; max aggregation prevents repeated visits from accumulating it, and negative/blocked nodes stay
