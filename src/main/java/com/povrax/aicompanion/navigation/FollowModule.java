@@ -97,8 +97,7 @@ public class FollowModule implements CompanionModule {
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next); boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
         BlockPos following = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next;
         boolean preJump = FollowTraversal.shouldPreJump(route, nodeIndex, self.position(), self.getY()) && !narrow && !lowCeiling
-                && !FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), following,
-                        self.getY(), false, following.getBottomCenter().subtract(self.position()));
+                && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
         BlockPos steeringTarget = preJump ? following : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
         double horizontal = delta.horizontalDistance();
