@@ -4,6 +4,26 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Bounded water, tunnel and oxygen corrections — 2026-12-27
+- [x] **1 — Bounded surface search:** `WaterSurfaceFinder.scan` uses only the clamped `eyeY-6..eyeY+18` vertical band
+  (`max(minBuildHeight, ...)` / `min(maxBuildHeight-1, ...)`), includes `eyeY` in its cache key, and
+  `WaterAStarPathfinder.MAX_VISITED_NODES` is `1200`. Focused band/clamp and budget tests are included.
+- [x] **2 — Swimming proxy and dry tunnel edges:** `VanillaPathfinder.proxy` uses `FollowPathfindingProxy` plus
+  `prepare(proxy, true)` for every requested companion swimming state, even during land pathfinding.
+  `FollowPathEvaluator` adds supported horizontal `WALKABLE` dry-tunnel neighbors only with clear feet, blocked head
+  and solid support while `Pose.SWIMMING` is active. Other land pathfinding rules and `WaterVoxelGraph` are unchanged.
+- [x] **3 — Narrow-passage steering:** `WaterRouteSteering` and `FollowModule` disable the three-node look-ahead when
+  the current/next node is narrow or a tunnel, or `board.aiTunnelSwimming` is set, and steer only to the next node
+  center. `FollowWaterCentering` actively centers a swimming companion on the current block's `x+0.5/z+0.5` axis and
+  the next node's full center in a narrow passage.
+- [x] **4 — Full-oxygen recovery:** `FollowAirController.AIR_RESUME=300`; each tick passes `maxAir=self.getMaxAirSupply()`
+  to `shouldResumeAfterAirSurface(air, maxAir, waterBreathingSurfacing)`. Normal recovery requires `air >= maxAir`,
+  while the existing Water Breathing interruption behavior is preserved. Magma recovery remains at `240`.
+- [x] **5 — Focused validation and records:** Added focused vertical-band, `1200`-budget, dry swimming-proxy,
+  dry-tunnel `WALKABLE`, look-ahead suppression/centering and full-oxygen tests. `ARCHITECTURE.md`, this file and
+  `CHANGELOG.md` are updated. Exact-head PR #9 `build` is the final compile/unit-test gate; GameTest, dedicated-server
+  runtime and live-game validation are not claimed.
+
 ## Live-test narrow-water and debug corrections — 2026-12-27
 - [x] **1 — Centered underwater transitions:** underwater approach/passed thresholds are `0.35`/`0.85`, land remains `0.75`/`1.8`, and a blocked next-line transition cannot advance before the current center is within `0.28`.
 - [x] **2 — Narrow-passage center pull:** `FollowWaterCentering` applies a `0.25` full-3D pull to the existing velocity toward the active underwater node center; direct fallback, shore exits and land steering are unchanged. The controller remains ≤250 lines.

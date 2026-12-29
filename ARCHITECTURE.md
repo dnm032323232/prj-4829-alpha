@@ -5,6 +5,21 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Bounded water, tunnel and oxygen corrections (2026-12-27):** `WaterSurfaceFinder.scan` searches only the clamped
+> `max(minBuildHeight, eyeY-6)` through `min(maxBuildHeight-1, eyeY+18)` band, and its cache key includes `eyeY`.
+> `WaterAStarPathfinder.MAX_VISITED_NODES` is `1200`. `VanillaPathfinder.proxy` selects `FollowPathfindingProxy` and
+> calls `prepare(proxy, true)` for water pathfinding or whenever the companion is in water, swimming, in
+> `Pose.SWIMMING`, or has `aiTunnelSwimming`, including land pathfinding. `FollowPathEvaluator` adds supported
+> horizontal `WALKABLE` dry-tunnel edges only for a swimming pose with clear feet, blocked head and solid support.
+> `WaterRouteSteering` and `FollowModule` disable the three-node look-ahead for a narrow/tunnel current or next node
+> or `aiTunnelSwimming`, steering only to the next node center. `FollowWaterCentering` applies the swimming-pose
+> narrow-passage current-block `x+0.5/z+0.5` axis pull and the next node's full 3D center pull. `FollowAirController`
+> uses `AIR_RESUME=300`, reads `maxAir=self.getMaxAirSupply()` each tick, and checks normal air-surfacing recovery
+> with `air >= maxAir`; the existing Water Breathing interruption policy is retained. Magma recovery keeps its
+> established `240` threshold. Focused tests cover the scan band/budget, proxy states, dry tunnel geometry,
+> look-ahead suppression/centering and full-oxygen boundaries. Exact-head PR #9 `build` remains the compile/unit-test
+> gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 > **Live-test narrow-water and debug corrections (2026-12-27):** `FollowRouteState` now uses underwater approach `0.35` and tangent-passed `<0.85`; land `0.75`/`1.8` remains unchanged. `FollowWaterRoute.advanceNode` holds a blocked next-line transition until the current underwater center is within `0.28`. `FollowWaterCentering` applies a `0.25` full-3D velocity pull toward the active underwater node center in narrow passages/approach, while direct fallback, shore exits and land steering remain unchanged.
 >
 > `FollowWaterGraph` rejects diagonal water edges unless both orthogonal side voxels satisfy `waterAt && clearAt`; `WaterVoxelGraph` retains its existing loaded-water, 0.6-clearance and safe-diagonal implementation. Normal and escape water routes publish `route.subList(nodeIndex, route.size())` every tick through loader-neutral `CompanionDebugEvents`; `DebugWorldRenderer` remains in `client/` and draws route segments between `getCenter()` waypoints. Focused tests cover thresholds, centered hold, center pull, diagonal side clearance and remaining-route slicing. All main classes remain ≤250 lines, `CompanionPlayer` ≤150, and no navigation class imports client code. Final exact-head PR #9 `build` is compile/unit-test evidence only; no GameTest/runtime/live-game approval is claimed.
