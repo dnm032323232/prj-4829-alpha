@@ -4,6 +4,17 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Live-test anchor, orbit and ascent corrections — 2026-12-27
+- [x] **Open-surface graph edge:** allow the upward air edge only from a genuine open surface with two clear
+  blocks above; sealed cave air pockets remain excluded. Focused graph tests cover both cases.
+- [ ] **Escape progress recovery:** apply the 15-tick/0.2-block progress check to air escapes, reset and reroute
+  to another open surface when stalled, and remove recovery suppression while a valid escape exists.
+- [ ] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
+  the 1.15 approach radius and 2.2 tangent-passed threshold, and keep player-eye facing only for proximity holds.
+- [ ] **Controlled vertical ascent:** remove the vertical `-90° + W + Jump` double impulse on upward paths and
+  cap rising velocity at 0.16 block/tick before and after travel.
+- [ ] **Final tests, records and CI:** complete focused tests, documentation, boundary checks and exact-head PR #9 CI.
+
 ## Remaining live-test underwater fixes — 2026-12-27
 - [x] **Swim path malus and proxy AABB:** float mode sets `WATER` and `WATER_BORDER` malus to `0.0F`;
   land retains its fallback. The swimming proxy refreshes dimensions and explicitly rebuilds a `0.6 × 0.6`

@@ -15,19 +15,28 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowWaterGraphTest {
     @Test
-    public void topWaterDoesNotAddOpenWaterAirExit() {
+    public void openSurfaceAddsAirExitButSealedCeilingDoesNot() {
         BlockPos from = new BlockPos(0, 64, 0);
         BlockPos air = from.above();
         Set<BlockPos> water = Set.of(from);
         Set<BlockPos> clear = Set.of(air, air.above());
         assertFalse(FollowWaterGraph.isShoreTransition(from, air, water::contains, clear::contains, pos -> true));
 
-        TestEvaluator evaluator = new TestEvaluator(true, water, clear);
+        TestEvaluator open = new TestEvaluator(true, water, clear);
         Node[] neighbors = new Node[32];
-        neighbors[0] = evaluator.nodeAt(air);
-        int count = FollowWaterGraph.addNeighbors(neighbors, 1, evaluator.nodeAt(from), evaluator);
-        assertEquals(0, count);
-        assertFalse(contains(neighbors, count, air));
+        neighbors[0] = open.nodeAt(air);
+        int count = FollowWaterGraph.addNeighbors(neighbors, 1, open.nodeAt(from), open);
+        assertEquals(1, count);
+        assertTrue(contains(neighbors, count, air));
+        assertTrue(open.openSurfaceAt(from));
+
+        TestEvaluator sealed = new TestEvaluator(true, water, Set.of(air));
+        Node[] sealedNeighbors = new Node[32];
+        sealedNeighbors[0] = sealed.nodeAt(air);
+        int sealedCount = FollowWaterGraph.addNeighbors(sealedNeighbors, 1, sealed.nodeAt(from), sealed);
+        assertEquals(0, sealedCount);
+        assertFalse(contains(sealedNeighbors, sealedCount, air));
+        assertFalse(sealed.openSurfaceAt(from));
     }
 
     @Test

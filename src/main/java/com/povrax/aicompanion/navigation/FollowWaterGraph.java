@@ -16,6 +16,10 @@ final class FollowWaterGraph {
             return false;
         }
         boolean clearAt(BlockPos pos);
+        default boolean openSurfaceAt(BlockPos pos) {
+            return waterAt(pos) && !waterAt(pos.above())
+                    && clearAt(pos.above()) && clearAt(pos.above(2));
+        }
         default boolean solidAt(BlockPos pos) {
             return !clearAt(pos);
         }
@@ -37,6 +41,7 @@ final class FollowWaterGraph {
         }
         BlockPos from = current.asBlockPos();
         count = removeForbiddenUpwardEdges(access, neighbors, count, from);
+        count = addOpenSurfaceExit(access, neighbors, count, current, from);
         count = addVertical(access, neighbors, count, current, from.below());
         count = addVertical(access, neighbors, count, current, from.above());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
@@ -53,7 +58,8 @@ final class FollowWaterGraph {
             Node neighbor = neighbors[read];
             if (neighbor == null) continue;
             BlockPos to = neighbor.asBlockPos();
-            boolean openWaterExit = to.equals(from.above()) && !access.waterAt(to);
+            boolean openWaterExit = to.equals(from.above()) && !access.waterAt(to)
+                    && !access.openSurfaceAt(from);
             if (to.getY() > from.getY() && (openWaterExit
                     || access.downwardBubbleAt(from) || access.downwardBubbleAt(to))) {
                 continue;
@@ -62,6 +68,13 @@ final class FollowWaterGraph {
         }
         for (int index = write; index < count; index++) neighbors[index] = null;
         return write;
+    }
+
+    private static int addOpenSurfaceExit(Access access, Node[] neighbors, int count,
+                                          Node current, BlockPos from) {
+        BlockPos target = from.above();
+        if (!access.openSurfaceAt(from) || access.waterAt(target)) return count;
+        return add(access, neighbors, count, current, target);
     }
 
     private static int addVertical(Access access, Node[] neighbors, int count,

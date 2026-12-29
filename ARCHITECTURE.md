@@ -20,6 +20,11 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `DamageSource.is(ResourceKey)`, `DamageTypes.DROWN`/`HOT_FLOOR`, `AABB.inflate`/`expandTowards` and `Vec3` 3D
 > distance/direction methods. Local build command: `gradlew.bat build`.
 
+> **Live-test anchor/orbit/ascent corrections (2026-12-27):** `FollowWaterGraph` now exposes an upward air
+> edge only from a genuine `openSurfaceAt` water block with two clear blocks above; sealed cave pockets remain
+> excluded. The existing downward-bubble and shore-clearance policies are unchanged. Escape progress recovery,
+> node-centered underwater steering and the 0.16-block ascent limit are separate follow-up tasks.
+
 > **Remaining live-test underwater fixes (2026-12-27):** The swim proxy now receives zero malus for
 > `PathType.WATER` and `PathType.WATER_BORDER` only in float mode, preserving the previous malus on land.
 > `FollowPathfindingProxy.prepare` refreshes dimensions before explicitly rebuilding the swimming AABB from
