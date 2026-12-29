@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class FollowAirEscapeTest {
@@ -38,17 +39,29 @@ public class FollowAirEscapeTest {
     }
 
     @Test
-    public void openExitHasPriorityButFallbackIsNearestClearWater() {
+    public void openExitSelectionNeverFallsBackToClosedWater() {
         Vec3 origin = new Vec3(0.5, 64.0, 0.5);
         BlockPos nearFallback = new BlockPos(1, 64, 0);
         BlockPos farOpen = new BlockPos(4, 66, 0);
         List<BlockPos> valid = List.of(nearFallback, farOpen);
         assertEquals(farOpen, FollowAirEscape.select(origin, valid, pos -> pos.equals(farOpen)));
-        assertEquals(nearFallback, FollowAirEscape.select(origin, valid, pos -> false));
+        assertNull(FollowAirEscape.select(origin, valid, pos -> false));
         assertTrue(FollowAirEscape.hasOpenExit(true, false, false));
         assertTrue(FollowAirEscape.hasOpenExit(false, true, false));
         assertTrue(FollowAirEscape.hasOpenExit(false, false, true));
         assertFalse(FollowAirEscape.hasOpenExit(false, false, false));
+    }
+
+    @Test
+    public void clearLinePredicateRejectsBlockedOpenCandidates() {
+        Vec3 origin = new Vec3(0.5, 64.0, 0.5);
+        BlockPos blocked = new BlockPos(1, 64, 0);
+        BlockPos reachable = new BlockPos(4, 66, 0);
+        List<BlockPos> valid = List.of(blocked, reachable);
+        assertEquals(reachable, FollowAirEscape.select(origin, valid, pos -> true,
+                pos -> pos.equals(reachable)));
+        assertNull(FollowAirEscape.select(origin, valid, pos -> true, pos -> false));
+        assertNull(FollowAirEscape.select(origin, valid, pos -> false, pos -> true));
     }
 
     @Test

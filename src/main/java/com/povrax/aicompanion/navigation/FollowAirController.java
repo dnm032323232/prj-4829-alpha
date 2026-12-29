@@ -20,6 +20,17 @@ final class FollowAirController {
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
         int air = self.getAirSupply();
+        if (board.airFollowSuppressed) {
+            boolean checkExit = self.isInWater() && !shouldResumeAfterAirSurface(air);
+            boolean ascend = checkExit && shouldAscend(self);
+            BlockPos escape = checkExit && !ascend ? findHorizontalEscape(self) : null;
+            if (shouldKeepPlayerFollowSuppressed(true, self.isInWater(), air, ascend, escape)) {
+                board.airSurfacing = false;
+                board.waterBreathingSurfacing = false;
+                return false;
+            }
+            board.airFollowSuppressed = false;
+        }
         if (releaseSurfacingLocks(board, hasSufficientWaterBreathing(self))) return false;
         boolean breathingSurface = shouldWaterBreathingSurface(self);
         if (breathingSurface) {
@@ -41,8 +52,7 @@ final class FollowAirController {
             FollowWaterController.resetSwimming(self);
             return false;
         }
-        surface(self);
-        return true;
+        return surface(self);
     }
 
     static boolean hasSufficientWaterBreathing(CompanionPlayer self) {
@@ -112,28 +122,47 @@ final class FollowAirController {
         return !waterBreathingSurfacing && shouldResumeAfterAirSurface(airSupply);
     }
 
-    private void surface(CompanionPlayer self) {
+    private boolean surface(CompanionPlayer self) {
         FollowModule.clearInputs(self);
         FollowRotation.faceTargetSoft(self, self.getBlackboard().followTarget);
         if (isAtSurface(self)) {
             FollowWaterInput.surfaceAirInput(self, surfaceBreathingInput());
             FollowWaterInput.applySurfaceBobbing(self);
-            return;
+            return true;
         }
-        if (shouldAscend(self)) {
+        boolean ascend = shouldAscend(self);
+        if (ascend) {
             FollowWaterInput.ascentInput(self);
-        } else {
-            if (self.isInWater()) {
-                BlockPos escape = findHorizontalEscape(self);
-                if (escape != null && swimHorizontally(self, escape)) return;
-            }
-            FollowAirEscape.fallback(self);
+            return true;
         }
+        BlockPos escape = self.isInWater() ? findHorizontalEscape(self) : null;
+        if (!self.isInWater()) return false;
+        if (shouldFollowPlayerInstead(self.isInWater(), ascend, escape)) {
+            return followPlayerInstead(self.getBlackboard());
+        }
+        if (escape != null && swimHorizontally(self, escape)) return true;
+        return followPlayerInstead(self.getBlackboard());
+    }
+
+    static boolean shouldFollowPlayerInstead(boolean inWater, boolean ascend, BlockPos escape) {
+        return inWater && !ascend && escape == null;
+    }
+
+    static boolean shouldKeepPlayerFollowSuppressed(boolean suppressed, boolean inWater, int air,
+                                                     boolean ascend, BlockPos escape) {
+        return suppressed && inWater && !shouldResumeAfterAirSurface(air) && !ascend && escape == null;
+    }
+
+    static boolean followPlayerInstead(CompanionBlackboard board) {
+        board.airSurfacing = false;
+        board.waterBreathingSurfacing = false;
+        board.airFollowSuppressed = true;
+        return false;
     }
 
     private BlockPos findHorizontalEscape(CompanionPlayer self) {
         BlockPos eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        return FollowAirEscape.find(self.serverLevel(), self.position(), eye);
+        return FollowAirEscape.find(self, eye);
     }
 
     static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {

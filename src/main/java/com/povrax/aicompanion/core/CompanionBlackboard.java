@@ -41,6 +41,8 @@ public final class CompanionBlackboard {
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
     public boolean waterBreathingSurfacing = false;
+    /** Prevents repeated low-air surfacing while following the player through a blocked cave. */
+    public boolean airFollowSuppressed = false;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -100,6 +102,7 @@ public final class CompanionBlackboard {
         aiSurfacePoseInitialized = false;
         airSurfacing = false;
         waterBreathingSurfacing = false;
+        airFollowSuppressed = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

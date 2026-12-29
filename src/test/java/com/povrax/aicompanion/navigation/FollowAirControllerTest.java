@@ -72,6 +72,33 @@ public class FollowAirControllerTest {
     }
 
     @Test
+    public void noReachableExitHandsControlToPlayerFollow() {
+        assertTrue(FollowAirController.shouldFollowPlayerInstead(true, false, null));
+        assertFalse(FollowAirController.shouldFollowPlayerInstead(true, true, null));
+        assertFalse(FollowAirController.shouldFollowPlayerInstead(true, false, new BlockPos(1, 64, 0)));
+        assertFalse(FollowAirController.shouldFollowPlayerInstead(false, false, null));
+
+        CompanionBlackboard board = new CompanionBlackboard();
+        board.airSurfacing = true;
+        board.waterBreathingSurfacing = true;
+        assertFalse(FollowAirController.followPlayerInstead(board));
+        assertFalse(board.airSurfacing);
+        assertFalse(board.waterBreathingSurfacing);
+        assertTrue(board.airFollowSuppressed);
+    }
+
+    @Test
+    public void suppressionEndsForReachableExitAscentRecoveryOrLand() {
+        BlockPos exit = new BlockPos(1, 64, 0);
+        assertTrue(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, false, null));
+        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, false, exit));
+        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 90, true, null));
+        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, true, 240, false, null));
+        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(true, false, 90, false, null));
+        assertFalse(FollowAirController.shouldKeepPlayerFollowSuppressed(false, true, 90, false, null));
+    }
+
+    @Test
     public void blockedTunnelEscapeSelectsNearestCandidateWithClearAbove() {
         BlockPos blocked = new BlockPos(1, 64, 0);
         BlockPos near = new BlockPos(2, 64, 0);

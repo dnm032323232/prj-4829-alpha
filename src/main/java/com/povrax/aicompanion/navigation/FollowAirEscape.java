@@ -27,21 +27,29 @@ final class FollowAirEscape {
                 eye.offset(ESCAPE_RADIUS, ESCAPE_UP, ESCAPE_RADIUS));
     }
 
-    static BlockPos find(ServerLevel level, Vec3 origin, BlockPos eye) {
+    static BlockPos find(CompanionPlayer self, BlockPos eye) {
+        ServerLevel level = self.serverLevel();
+        Vec3 origin = self.position();
         List<BlockPos> valid = new ArrayList<>();
         for (BlockPos pos : candidates(eye)) {
-            if (isCandidate(water(level, pos), clear(level, pos), clear(level, pos.above()))) {
+            if (origin.distanceToSqr(pos.getCenter()) > 1.0E-6
+                    && isCandidate(water(level, pos), clear(level, pos), clear(level, pos.above()))) {
                 valid.add(pos.immutable());
             }
         }
         int minY = Math.max(eye.getY() - ESCAPE_DOWN, level.getMinBuildHeight());
         Map<BlockPos, Integer> surfaces = new HashMap<>();
-        return select(origin, valid, pos -> isOpenExit(level, pos, minY, surfaces));
+        return select(origin, valid, pos -> isOpenExit(level, pos, minY, surfaces),
+                pos -> FollowSteering.clearLine(self, pos.getCenter()));
     }
 
     static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open) {
-        BlockPos nearestOpen = nearest(origin, valid, open);
-        return nearestOpen != null ? nearestOpen : nearest(origin, valid, pos -> true);
+        return select(origin, valid, open, pos -> true);
+    }
+
+    static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open,
+                           Predicate<BlockPos> reachable) {
+        return nearest(origin, valid, pos -> open.test(pos) && reachable.test(pos));
     }
 
     private static boolean isOpenExit(ServerLevel level, BlockPos pos, int minY,
@@ -96,14 +104,6 @@ final class FollowAirEscape {
         if (input.direction.lengthSqr() <= 1.0E-6) return false;
         write(self, input, true);
         return true;
-    }
-
-    static void fallback(CompanionPlayer self) {
-        if (!self.isInWater() && !self.isEyeInFluid(FluidTags.WATER)) {
-            FollowWaterController.resetSwimming(self);
-            return;
-        }
-        write(self, input(self.position(), self.blockPosition().above()), false);
     }
 
     private static void write(CompanionPlayer self, EscapeInput input, boolean face) {
