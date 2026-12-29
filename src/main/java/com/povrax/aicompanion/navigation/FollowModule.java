@@ -89,7 +89,7 @@ public class FollowModule implements CompanionModule {
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
         }
-        BlockPos next = route.get(nodeIndex);
+        BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY());
         FollowTunnelController.update(self, next);
         Vec3 nextDelta = next.getBottomCenter().subtract(self.position());
         boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
@@ -115,7 +115,7 @@ public class FollowModule implements CompanionModule {
         boolean jump = (currentJump || risingAhead) && !edgeGuard && !downhill
                 && (collisionJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
-            if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
+            if (risingNodeHold || FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next);
             } else {
                 recover(self, delta, jump);
@@ -173,7 +173,7 @@ public class FollowModule implements CompanionModule {
     private void recoverForward(CompanionPlayer self, BlockPos next) {
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         face(self, delta);
-        walk(self, true, false);
+        walk(self, FollowTraversal.canJumpCollision(self, next, delta), false);
         if (routeState.updateForwardRecoveryStuck(self.position())) {
             if (nodeIndex + 1 < route.size()) {
                 nodeIndex++;
