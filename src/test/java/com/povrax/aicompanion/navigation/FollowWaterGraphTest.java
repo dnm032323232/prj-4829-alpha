@@ -89,6 +89,12 @@ public class FollowWaterGraphTest {
                 clear::contains, solid::contains));
         assertFalse(FollowWaterGraph.isShoreTransition(from, shore, pos -> true,
                 clear::contains, solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, water::contains,
+                pos -> !pos.equals(shore.above()), solid::contains));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, shore, water::contains,
+                clear::contains, pos -> false));
+        assertFalse(FollowWaterGraph.isShoreTransition(from, from.east().below(), water::contains,
+                pos -> true, pos -> true));
 
         TestEvaluator evaluator = new TestEvaluator(true, water, clear, solid);
         Node[] neighbors = new Node[32];

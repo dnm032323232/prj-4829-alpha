@@ -35,6 +35,10 @@ final class FollowWaterRoute {
                 self.serverLevel().getServer().getTickCount());
     }
 
+    static boolean shouldClearOnLand(boolean inWater) {
+        return !inWater;
+    }
+
     void reset() {
         pathfinder.cancel();
         route = List.of();

@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## Unreleased five water-surface corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added stable top-water goals, clear-line direct surface steering, same-Y/`Y+1` shore graph edges, and
+  `FollowWaterRouteProgress` for stalled land-target water routes.
+- Added focused tests for the `0.35` bobbing threshold, `0.8` dive depth, `4.2`/`4.8` pose hysteresis,
+  `10`-tick pose lock, `6.0` direct-steering limit, graph clearances, `15`-tick/`0.2`-block route refresh and
+  immediate land clearing.
+
+### Düzeltilenler (Fixed)
+- Surface jumping is disabled below fluid height `0.35` unless the eye-near-water condition applies, allowing natural
+  bobbing during standing breathing, waiting and surface walking.
+- Deep dive now requires an underwater target genuinely at least `0.8` blocks below the real fluid surface. Surface
+  sprint-swim is limited to `SWIMMING` beyond horizontal `4.8`; swim-to-standing uses `<=4.2`, standing-to-swim uses
+  `>4.8`, and a per-companion `10`-tick pose lock prevents rapid pose flapping.
+- A land target with less than `0.2` blocks of progress for `15` ticks resets and recomputes the water route; leaving
+  water clears that route immediately.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. `CompanionPlayer` remains at
+  `147` lines; `FollowModule=249`, `FollowWaterController=247`, `FollowWaterInput=175`, `FollowWaterRoute=65` and
+  `FollowWaterRouteProgress=35` lines. `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Item 1–4 exact-head builds passed: `97bf18e`/`52474654387`, `001b12f`/`52475027864`, `ffaca8c`/`52475593062`
+  and `90064f4`/`52475873179`. Final PR #9 exact-head `build` is the compile/unit-test gate for this documentation
+  head; no GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to
+  separate user approval.
+
 ## Unreleased live-game stability corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

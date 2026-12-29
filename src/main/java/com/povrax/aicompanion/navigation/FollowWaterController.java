@@ -38,7 +38,7 @@ final class FollowWaterController {
     }
 
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
-        if (!self.isInWater()) {
+        if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) {
             reset();
             resetSwimming(self);
             FollowWaterInput.resetSurfacePose(self);
@@ -128,8 +128,9 @@ final class FollowWaterController {
     }
 
     private static double surfaceY(CompanionPlayer self, ServerPlayer target) {
-        BlockPos top = resolveWaterGoal(self.serverLevel(), target);
-        if (top != null) return top.getY() + 1.0;
+        ServerLevel level = self.serverLevel();
+        BlockPos top = resolveWaterGoal(level, target);
+        if (top != null) return top.getY() + level.getFluidState(top).getHeight(level, top);
         return target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER);
     }
 

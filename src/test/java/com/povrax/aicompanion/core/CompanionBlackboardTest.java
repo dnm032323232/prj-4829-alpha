@@ -35,11 +35,17 @@ public class CompanionBlackboardTest {
         board.followRange = 12.0;
         board.airLocked = true;
         board.airLockedYaw = 90.0F;
+        board.aiSurfaceSwimming = true;
+        board.aiSurfacePoseLockTicks = 10;
+        board.aiSurfacePoseInitialized = true;
         board.reset();
         assertEquals(0, board.knockbackTicks);
         assertEquals(Vec3.ZERO, board.knockbackVelocity);
         assertFalse(board.airLocked);
         assertEquals(0.0F, board.airLockedYaw, 0.0F);
+        assertFalse(board.aiSurfaceSwimming);
+        assertEquals(0, board.aiSurfacePoseLockTicks);
+        assertFalse(board.aiSurfacePoseInitialized);
         assertEquals(4.0, board.followDistance, 0.0);
         assertEquals(12.0, board.followRange, 0.0);
     }

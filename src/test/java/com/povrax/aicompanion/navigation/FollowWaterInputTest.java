@@ -43,5 +43,9 @@ public class FollowWaterInputTest {
         assertFalse(FollowWaterInput.nextSurfaceSwim(false, 4.5));
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, Double.NaN));
         assertFalse(FollowWaterInput.nextSurfaceSwim(false, Double.NaN));
+        assertTrue(FollowWaterInput.nextSurfacePose(true, 4.0, 5));
+        assertFalse(FollowWaterInput.nextSurfacePose(false, 5.0, 5));
+        assertFalse(FollowWaterInput.nextSurfacePose(true, 4.0, 0));
+        assertTrue(FollowWaterInput.nextSurfacePose(false, 5.0, 0));
     }
 }

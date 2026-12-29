@@ -75,6 +75,10 @@ public class FollowWaterControllerTest {
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.5));
         assertFalse(FollowWaterController.shouldSurfaceSprint(4.8));
         assertTrue(FollowWaterController.shouldSurfaceSprint(4.81));
+        assertFalse(FollowWaterController.allowSprint(true, false,
+                FollowWaterController.shouldSurfaceSprint(5.0)));
+        assertTrue(FollowWaterController.allowSprint(true, true,
+                FollowWaterController.shouldSurfaceSprint(5.0)));
         FollowWaterInput.ShoreExitInputs near = FollowWaterInput.shoreExitInputs(false);
         assertEquals(Pose.STANDING, near.pose());
         assertFalse(near.swimming());

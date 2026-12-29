@@ -30,7 +30,7 @@ public class FollowModule implements CompanionModule {
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self);
-        if (!self.isInWater()) { waterController.reset(); FollowWaterInput.resetSurfacePose(self); }
+        if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) { waterController.reset(); FollowWaterInput.resetSurfacePose(self); }
         if (board.isKnockbackActive()) {
             resetRoute(); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
             airControl.cancel(board);

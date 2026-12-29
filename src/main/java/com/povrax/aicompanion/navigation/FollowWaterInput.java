@@ -60,7 +60,7 @@ final class FollowWaterInput {
             board.aiSurfacePoseInitialized = true;
         }
         boolean locked = board.aiSurfacePoseLockTicks > 0;
-        boolean next = locked ? board.aiSurfaceSwimming : nextSurfaceSwim(board.aiSurfaceSwimming, horizontalDistance);
+        boolean next = nextSurfacePose(board.aiSurfaceSwimming, horizontalDistance, board.aiSurfacePoseLockTicks);
         boolean changed = !locked && next != board.aiSurfaceSwimming;
         board.aiSurfacePoseLockTicks = nextPoseLock(board.aiSurfacePoseLockTicks, changed);
         if (changed) board.aiSurfaceSwimming = next;
@@ -71,6 +71,10 @@ final class FollowWaterInput {
         if (!Double.isFinite(horizontalDistance)) return swimming;
         return swimming ? horizontalDistance > FollowWaterController.SURFACE_STAND_DISTANCE
                 : horizontalDistance > FollowWaterController.SURFACE_SWIM_DISTANCE;
+    }
+
+    static boolean nextSurfacePose(boolean swimming, double horizontalDistance, int lockTicks) {
+        return lockTicks > 0 ? swimming : nextSurfaceSwim(swimming, horizontalDistance);
     }
 
     static int nextPoseLock(int lockTicks, boolean poseChanged) {

@@ -35,4 +35,10 @@ public class FollowWaterRouteProgressTest {
         assertFalse(FollowWaterRouteProgress.shouldRefresh(14));
         assertTrue(FollowWaterRouteProgress.shouldRefresh(15));
     }
+
+    @Test
+    public void leavingWaterClearsTheWaterRouteImmediately() {
+        assertTrue(FollowWaterRoute.shouldClearOnLand(false));
+        assertFalse(FollowWaterRoute.shouldClearOnLand(true));
+    }
 }
