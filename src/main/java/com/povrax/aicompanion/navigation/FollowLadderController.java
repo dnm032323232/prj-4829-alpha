@@ -183,8 +183,6 @@ final class FollowLadderController {
         boolean opened = doorController.tick(self, platformPos, delta);
         if (!opened) doorController.tick(self, platformPos.below(), delta);
         FollowModule.move(self, delta, true);
-        self.zza = 1.0F;
-        self.setJumping(true);
         if (delta.horizontalDistance() <= PLATFORM_REACH && self.onGround()
                 && Math.abs(self.getY() - platformPos.getY()) <= 0.65) {
             restart = true;
