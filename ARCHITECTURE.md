@@ -51,12 +51,15 @@ com.povrax.aicompanion
 │   ├── FollowModule.java        # synchronous route ownership and every movement input
 │   ├── FollowSteering.java      # same-plane look-ahead, wrapped-yaw brake and separation
 │   ├── FollowDoorController.java # vanilla door/trapdoor/fence-gate interaction and range policy
+│   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water route snapshots and shore fallback
 │   ├── FollowLadderController.java # resolved-goal ladder approach, debug, timeout and platform exit
 │   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
+│   ├── FollowLadderDescent.java   # controlled lower-target approach/descent and safe-ground search
 │   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
 │   ├── FollowNarrowPassage.java   # 3.0-block block/2×1 center and jump/sprint guard
 │   ├── FollowJumpClearance.java   # target-step two-block clearance for rising steps
+│   ├── FollowThinRoute.java       # side-drop/gap detection and idempotent thin-route malus
 │   ├── FollowRouteState.java      # passed-node, sprint-height and bounded recovery policy
 │   ├── FollowPathEvaluator.java # hand-openable door/trapdoor/fence-gate policy and clearance checks
 │   ├── VanillaPathfinder.java   # ground projection, vanilla PathFinder and immutable route snapshots
@@ -141,23 +144,29 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   `swing(InteractionHand.MAIN_HAND, true)`, and invokes vanilla `BlockState.useWithoutItem` with a horizontal-faced
   `BlockHitResult`. Candidates are limited to the active route segment, and only blocks opened by this controller
   are tracked for closing. A tracked block must first be entered; after the inflated (`0.2`) hitbox is fully clear
-  and the block center is at least 1.2 blocks away, it turns back and closes it. Ladder trapdoor interaction retains
-  its direct close-range path; no client class or silent state-only toggle is used.
+  and the block center is at least 1.2 blocks away, it turns back and closes it. `FollowBarrierClearance` also
+  requires clear rear feet/head positions for doors/gates or clear `above()` for trapdoors before every opening or
+  closing; route direction selects the rear side. Ladder trapdoor interaction retains its direct close-range path;
+  no client class or silent state-only toggle is used.
 - **FollowPathEvaluator / VanillaPathfinder door routing** — `FollowPathEvaluator` explicitly maps closed
   hand-openable wooden doors, trapdoors and fence gates to `WALKABLE_DOOR` in the door-aware pass. Iron doors and
   trapdoors remain blocked, and a closed trapdoor is blocked when `pos.above()` has collision. The pathfinder tries
-  this door-aware route first and retains an open-only retry for an empty route. `FollowDoorController` performs
-  `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for the resulting route nodes.
-- **FollowLadderController / FollowLadderSearch** — After a reachable-route failure for a resolved `groundGoal`
-  strictly more than `selfY + 1.5`, searches the `followRange` cube for the nearest climbable base and routes to it
-  as an intermediate goal. Approach and climb ticks publish loader-neutral debug frames so the route remains visible.
-  While attached, `FollowModule.climb` corrects horizontal velocity toward `ladderPos.x + 0.5`/`z + 0.5` and writes
-  `zza=1.0F`, `xxa=0.0F`, `jumping=true` without player-relative strafing. Approach, climb and exit reset after 30
-  ticks without progress, or when `findPlatform()` is null. A valid platform retains priority over a ladder transition.
-  If no platform exists, `FollowLadderSearch` can select a nearby second climbable base within two blocks of the top;
-  distinct attached ladders can be entered directly while the previous column is excluded from reattachment. The
-  failed `ladderPos` is then ignored for exactly 60 ticks, including across controller resets. Closed wooden trapdoors at
-  `ladderPos.above()` and `above(2)` are opened before the supported platform exit and route restart.
+  this door-aware route first and retains an open-only retry for an empty route. `FollowPathEvaluator.getNeighbors`
+  also gives traversable nodes with side ground drops/gaps greater than `1.5` a `3.0F` transition-cost malus via
+  `FollowThinRoute`; max aggregation prevents repeated visits from accumulating it, and negative/blocked nodes stay
+  unchanged. `FollowDoorController` performs `swing(MAIN_HAND, true)` and vanilla `useWithoutItem` interaction for
+  the resulting route nodes.
+- **FollowLadderController / FollowLadderSearch / FollowLadderDescent** — After a reachable-route failure for a
+  resolved `groundGoal` strictly more than `selfY + 1.5`, searches the `followRange` cube for the nearest climbable
+  base and routes to it as an intermediate goal. A target more than `1.5` blocks lower with an unreachable walking
+  route instead finds the nearest climbable within `followRange`, approaches its center, and uses controlled `-0.15`
+  downward velocity without jumping. Approach and climb ticks publish loader-neutral debug frames. While attached,
+  `FollowModule.climb` centers horizontal velocity and writes forward/jump inputs. Closed wooden trapdoors at
+  `ladderPos.above()`, `above(2)` and `above(3)` are opened before head contact; `tickExit` opens the front trapdoor,
+  then writes `zza=1.0F` and jumping. Approach, climb and exit reset after 30 ticks without progress. A valid platform
+  retains priority over a second ladder within two blocks of the top. If neither exists, the failed ladder is ignored
+  for exactly 60 ticks and `FollowLadderDescent` descends that same column to safe ground instead of spinning on top;
+  safe-ground search treats climbable collision as passable and requires real support with clear feet/head space.
 - **FollowWaterController** — Owns swim-enabled `VanillaPathfinder(true)` water route snapshots and node
   progression. With no valid exit it prefers the route instead of swimming into an unclimbable shore. When the target
   is beyond `board.followDistance`, an empty route falls back to the direct target and forced forward input keeps

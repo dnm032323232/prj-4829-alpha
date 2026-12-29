@@ -27,9 +27,14 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 ### Live gameplay corrections — 2026-12-27
 - [x] **C1** Rising steps use target-step `above()`/`above(2)` clearance instead of the origin ceiling guard;
   `FollowJumpClearance` shares the policy with narrow-passage and follow movement, with focused boundary tests.
-- [ ] **C2** Add ladder descent, above-three-block trapdoor opening, and safe no-platform descent fallback.
-- [ ] **C3** Reject door/gate/trapdoor interactions when the rear passage is blocked.
-- [ ] **C4** Add a non-blocking `3.0F` cost penalty for one-block-wide side-drop routes.
+- [x] **C2** Ladder ascent/exit opens wooden trapdoors at `ladderPos.above()`, `above(2)` and `above(3)`;
+  `tickExit` opens the front trapdoor and writes forward/jump inputs. Lower unreachable targets find the nearest
+  climbable within `followRange`, approach its center and descend at `-0.15`; missing platform/second ladder
+  blacklists the failed ladder for 60 ticks and descends the same column to safe ground.
+- [x] **C3** Door, fence-gate and trapdoor opening/closing requires rear passage clearance: door/gate rear feet and
+  head positions, or trapdoor `above()`. Route-direction-aware checks reject barrier-backed passages.
+- [x] **C4** `FollowPathEvaluator` keeps thin side-drop/gap nodes traversable and applies an idempotent `3.0F`
+  transition-cost malus, preferring wider routes without blocking the only passage.
 - [ ] **C5** Complete focused tests, documentation and exact-head CI validation for C1–C4.
 
 - [x] **A1** Client-tick debug cleanup removes `VISUALS` entries when the companion UUID is absent from
