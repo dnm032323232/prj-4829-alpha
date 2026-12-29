@@ -41,7 +41,7 @@ final class FollowWaterController {
         if (!waterExit && !target.isInWater() && !moving) {
             surface = false;
         }
-        FollowModule.waterInput(self, direction, waterExit, surface, targetFar);
+        waterInput(self, direction, waterExit, surface, targetFar);
     }
 
     static boolean shouldSwim(double distance, double followDistance) {
@@ -80,6 +80,21 @@ final class FollowWaterController {
             nodeIndex++;
             previousNodeDistance = -1.0;
         }
+    }
+
+    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) {
+        waterInput(self, direction, waterExit, surface, false);
+    }
+
+    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
+        boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
+        if (moving) FollowModule.face(self, direction);
+        if (moving || forceSwim) {
+            if (!waterExit) self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
+            FollowModule.walk(self, false, false);
+        } else FollowModule.clearInputs(self);
+        self.setJumping(surface);
+        if (surface || forceSwim) self.zza = 1.0F;
     }
 
     void reset() {

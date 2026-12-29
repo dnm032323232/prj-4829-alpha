@@ -19,7 +19,6 @@ public class FollowModule implements CompanionModule {
     private final AirControlController airControl = new AirControlController();
     private final FollowWaterController waterController = new FollowWaterController();
     private final FollowDoorController doorController = new FollowDoorController();
-    private final FollowLadderController ladderController = new FollowLadderController();
     private final FollowRouteState routeState = new FollowRouteState();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
@@ -41,7 +40,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (airControl.tick(board, self) && !ladderController.isActive()) {
+        if (airControl.tick(board, self)) {
             applyAirControl(self, board);
             return;
         }
@@ -54,11 +53,6 @@ public class FollowModule implements CompanionModule {
         }
         if (inWater != wasInWater) { resetRoute(); waterController.reset(); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
-        if (!inWater) {
-            boolean ladderHandled = ladderController.tick(board, self, target);
-            if (ladderController.consumeRestart()) resetRoute();
-            if (ladderHandled) { airControl.cancel(board); return; }
-        }
         if (updateProximity(board, self, targetPos)) return;
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
             resetRoute();
@@ -78,6 +72,7 @@ public class FollowModule implements CompanionModule {
             route = updated;
             nodeIndex = 0; previousNodeDistance = -1.0; resetStuck();
         }
+        if (ladderStep(self, route, nodeIndex)) return;
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
@@ -128,16 +123,20 @@ public class FollowModule implements CompanionModule {
         updateStuck(self);
     }
     static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean centerNode, Vec3 direction) { return centerNode ? next.getBottomCenter().subtract(selfPos) : direction; }
-    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface) { waterInput(self, direction, waterExit, surface, false); }
-    static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface, boolean forceSwim) {
-        boolean moving = direction.horizontalDistanceSqr() > 1.0E-6;
-        if (moving) face(self, direction);
-        if (moving || forceSwim) {
-            if (!waterExit) self.setXRot(FollowTraversal.stabilizeWaterPitch(self, self.getXRot()));
-            walk(self, false, false);
-        } else clearInputs(self);
-        self.setJumping(surface);
-        if (surface || forceSwim) self.zza = 1.0F;
+    private boolean ladderStep(CompanionPlayer self, List<BlockPos> route, int index) {
+        if (index >= route.size()) return false;
+        BlockPos next = route.get(index);
+        BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1);
+        if (!FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) && !self.onClimbable()) return false;
+        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        if (delta.length() <= NODE_APPROACH_DISTANCE) { nodeIndex++; previousNodeDistance = -1.0; return false; }
+        for (BlockPos trapdoor : FollowLadderSearch.trapdoorPositions(next)) doorController.tickTrapdoorAt(self, trapdoor);
+        if (next.getY() < self.getY() - 0.1 && self.onClimbable()) {
+            Vec3 velocity = self.getDeltaMovement();
+            self.setDeltaMovement(new Vec3(delta.x * 0.2, FollowLadderDescent.DESCENT_SPEED, delta.z * 0.2));
+            self.resetFallDistance(); descend(self, delta);
+        } else if (next.getY() > self.getY() + 0.1 || self.onClimbable()) { climb(self, next); } else { move(self, delta, false); }
+        airControl.cancel(self.getBlackboard()); return true;
     }
     private boolean updateProximity(CompanionBlackboard board, CompanionPlayer self, Vec3 targetPos) {
         if (self.isInWater() || self.isFallFlying()) { holding = false; return false; }
@@ -199,7 +198,7 @@ public class FollowModule implements CompanionModule {
         }
     }
     private void resetRoute() {
-        pathfinder.cancel(); ladderController.reset(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
+        pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
     private void cancel(CompanionPlayer self) { resetRoute(); holding = false; waterController.reset(); airControl.cancel(self.getBlackboard()); clearInputs(self); }
@@ -218,9 +217,9 @@ public class FollowModule implements CompanionModule {
         face(self, direction);
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
-    private static void walk(CompanionPlayer self, boolean jump, boolean sprint) { self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint); }
+    static void walk(CompanionPlayer self, boolean jump, boolean sprint) { self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprint); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
-    private static void face(CompanionPlayer self, Vec3 delta) { double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
+    static void face(CompanionPlayer self, Vec3 delta) { double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
     static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) { return nearDropEdge || stairOrSlab; }
     static boolean shouldAdvance(double previous, double current) {
         return shouldAdvance(previous, current, NODE_APPROACH_DISTANCE);
