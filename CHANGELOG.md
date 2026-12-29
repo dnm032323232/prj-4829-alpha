@@ -1,5 +1,36 @@
 # CHANGELOG
 
+## Unreleased deep diving, shore/ladder and range corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added deep diving for underwater targets and lower active water nodes with swimming pose, no jumping and
+  `vy = clamp(dy * 0.12, -0.22, 0.22)`. Low air (`<=90`) retains priority; Water Breathing does not create a separate
+  interruption. Distant non-underwater targets swim without jumping, with a conditional `vy = 0.06` nudge at eye depth
+  `>=0.4`; near targets reset swimming/standing pose and retain normal walk/jump input.
+- Added supported shore exits to the water graph: horizontal `from.relative(dir).above()` destinations must be
+  non-water, have solid non-climbable support below and two clear body positions.
+- Added clearance-checked ladder-top entrance edges with the shared `0.5F` minimum malus and changed ordinary fall
+  malus to `16.0F`. Added own-column scanning for closed non-iron wooden trapdoors at feet, `above()` and `above(2)`
+  within `2.5` blocks without head collision.
+- Raised `/companion followrange` and targeted follow-range maximum to `64.0`, retaining the `32.0` default. Capped
+  pathfinding region/path distances with `effectiveRange = min(followRange, 40.0F)`.
+
+### Düzeltilenler (Fixed)
+- Prevented deep-dive and distant surface-follow ticks from requesting jumping or overriding the existing vertical
+  velocity outside the conditional surface nudge. Preserved the `2.0`-block partial-route refresh and existing air
+  hysteresis.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and Java class limits are preserved;
+  `FollowDoorController` remains at or below 250 lines through the separate `FollowTrapdoorScanner` helper.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused water, shore-graph, ladder/fall/top-entrance, trapdoor, command and pathfinder tests are included. Code head
+  `04406ac49a59f921b2e3f64a3d11721af58fb065` passed CI run `52441163451` / job `162224301337`.
+  The final documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only;
+  GameTest, dedicated-server runtime and in-game validation remain separate.
+
 ## Unreleased partial-route refresh and validation (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
