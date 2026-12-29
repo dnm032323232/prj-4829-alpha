@@ -12,6 +12,8 @@ import java.util.function.Predicate;
 
 /** Finds real top-water surfaces: water below and two clear air blocks above. */
 final class WaterSurfaceFinder {
+    static final int SCAN_DOWN = 6;
+    static final int SCAN_UP = 18;
     private static ServerLevel cachedLevel;
     private static BlockPos cachedColumn;
     private static int cachedRadius = -1;
@@ -45,7 +47,7 @@ final class WaterSurfaceFinder {
         return true;
     }
 
-    /** Search every build-height layer in the approved horizontal radius, nearest first. */
+    /** Search the bounded vertical band in the approved horizontal radius, nearest first. */
     static List<BlockPos> find(ServerLevel level, BlockPos eye, int radius) {
         long tick = level.getServer() == null ? 0 : level.getServer().getTickCount();
         BlockPos column = new BlockPos(eye.getX(), 0, eye.getZ());
@@ -60,10 +62,16 @@ final class WaterSurfaceFinder {
         return cached;
     }
 
+    static int[] scanBand(int minBuildHeight, int maxBuildHeight, int eyeY) {
+        return new int[]{Math.max(minBuildHeight, eyeY - SCAN_DOWN),
+                Math.min(maxBuildHeight - 1, eyeY + SCAN_UP)};
+    }
+
     private static List<BlockPos> scan(ServerLevel level, BlockPos eye, int radius) {
         List<BlockPos> surfaces = new ArrayList<>();
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight() - 1;
+        int[] band = scanBand(level.getMinBuildHeight(), level.getMaxBuildHeight(), eye.getY());
+        int minY = band[0];
+        int maxY = band[1];
         for (int x = eye.getX() - radius; x <= eye.getX() + radius; x++) {
             for (int z = eye.getZ() - radius; z <= eye.getZ() + radius; z++) {
                 for (int y = minY; y <= maxY; y++) {

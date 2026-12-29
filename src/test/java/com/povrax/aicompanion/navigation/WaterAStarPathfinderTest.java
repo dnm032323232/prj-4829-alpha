@@ -78,6 +78,11 @@ public class WaterAStarPathfinderTest {
         assertEquals(List.of(start, upperStart, upperFirst, upperSecond, upperGoal, goal), route);
     }
 
+    @Test
+    public void visitedNodeBudgetIsBoundedForServerTick() {
+        assertEquals(1200, WaterAStarPathfinder.MAX_VISITED_NODES);
+    }
+
     private static final class FakeAccess implements WaterVoxelGraph.Access {
         private final Set<BlockPos> water = new HashSet<>();
         private final Set<BlockPos> clear = new HashSet<>();

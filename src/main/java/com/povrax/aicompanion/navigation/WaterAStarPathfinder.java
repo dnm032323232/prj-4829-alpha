@@ -19,7 +19,7 @@ import java.util.Set;
 /** A ground-free, three-dimensional A* over water voxels. */
 final class WaterAStarPathfinder {
     static final int REFRESH_INTERVAL_TICKS = 15;
-    static final int MAX_VISITED_NODES = 4000;
+    static final int MAX_VISITED_NODES = 1200;
     private static final List<BlockPos> EMPTY = List.of();
     private static final double TARGET_MOVE_THRESHOLD = 2.5;
     private static final int SNAP_RADIUS = 2;
