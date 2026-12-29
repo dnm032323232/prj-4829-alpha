@@ -56,7 +56,8 @@ final class FollowDoorController {
     boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
         markEntered(self);
         if (tickClose(self)) return true;
-        BlockPos pos = findRouteInteraction(self, route, nodeIndex);
+        BlockPos pos = FollowTrapdoorScanner.find(self);
+        if (pos == null) pos = findRouteInteraction(self, route, nodeIndex);
         if (pos == null) return false;
         long tick = self.serverLevel().getServer().getTickCount();
         if (isRepeatedInteraction(pos, true, tick)) return false;
@@ -116,7 +117,7 @@ final class FollowDoorController {
         BlockPos[] candidates = {next, front};
         for (BlockPos candidate : candidates) {
             BlockPos pos = interactionPosition(level, candidate);
-            if (pos != null && canInteract(self, level, pos, direction)) return pos;
+            if (pos != null && canRouteInteract(self, level, pos, direction)) return pos;
         }
         return null;
     }
@@ -148,10 +149,6 @@ final class FollowDoorController {
             if (level.isLoaded(lower) && level.getBlockState(lower).getBlock() instanceof DoorBlock) return lower;
         }
         return candidate;
-    }
-
-    private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
-        return canRouteInteract(self, level, pos, direction);
     }
 
     static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
