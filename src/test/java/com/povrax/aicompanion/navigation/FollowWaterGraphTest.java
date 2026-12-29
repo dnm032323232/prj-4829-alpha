@@ -87,7 +87,7 @@ public class FollowWaterGraphTest {
         }
 
         @Override
-        public boolean canFloat() {
+        public boolean isFloatAllowed() {
             return canFloat;
         }
 
