@@ -26,6 +26,14 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > only the periodic refresh wait; target movement, goal changes and the existing `REFRESH_INTERVAL_TICKS` policy remain.
 > Code/tests passed CI run `52429727761` / job `162185890675`.
 
+> **U6 deep diving/surface swimming (2026-12-27):** `FollowWaterController` gives an underwater target or a lower
+> active water node priority over surfacing, writes swimming pose with jumping disabled and uses 3D direction with
+> `vy = clamp(dy * 0.12, -0.22, 0.22)`. Only the existing low-air controller (`airSupply <= 90`) suspends that follow;
+> Water Breathing has no separate interruption. For other targets, distances beyond `followDistance + 2.5` use
+> swimming without jumping and a `0.06` upward nudge only when the eye is at least `0.4` below the surface; nearer
+> targets reset the swimming pose and retain normal walk/jump input. Code/tests passed CI run `52440351089` /
+> job `162221593069`; runtime validation remains separate.
+
 ## Paket Yapısı
 ```
 com.povrax.aicompanion

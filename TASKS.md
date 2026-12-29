@@ -25,6 +25,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   tests are present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` are updated. CI is compile/unit-test evidence only,
   not GameTest, dedicated-server runtime or in-game approval; the final documentation head is validated by PR #9's
   exact-head `build` workflow.
+- [x] **U6 — Deep diving and surface swimming:** Underwater targets and lower active water nodes use swimming pose,
+  no jumping and `vy = clamp(dy * 0.12, -0.22, 0.22)`; only air supply `<=90` interrupts the follow. Other targets
+  beyond `followDistance + 2.5` swim without jumping, with `vy = 0.06` only at eye depth `>=0.4`; nearer targets reset
+  swimming/standing pose and use normal walk/jump input. Focused policy tests are included; code head `1936cfb` passed
+  CI `52440351089` / job `162221593069`. CI is compile/unit-test evidence only.
 
 ## Current navigation/debug corrections — 2026-12-27
 
