@@ -104,9 +104,9 @@ final class WaterAStarPathfinder {
             visited++;
             if (current.pos.equals(goal)) return reconstruct(parents, start, goal);
             for (WaterVoxelGraph.Edge edge : WaterVoxelGraph.neighbors(access, current.pos)) {
-                BlockPos next = edge.to;
+                BlockPos next = edge.to();
                 if (closed.contains(next)) continue;
-                double tentative = current.g + edge.cost;
+                double tentative = current.g + edge.cost();
                 if (tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
                 costs.put(next, tentative);
                 parents.put(next, current.pos);
