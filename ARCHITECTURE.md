@@ -5,6 +5,21 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Water-only 3D A* routing (2026-12-27; supersedes conflicting historical water-surface entries):** The swim route
+> no longer uses `VanillaPathfinder(true)`, its evaluator, or a `Zombie` proxy. Direct open-water movement uses the
+> player's 3D eye/body line; blocked cave and tunnel movement uses water-only A* with wall-aware costs.
+>
+> - `WaterVoxelGraph` — loaded water nodes, 0.6 swimming clearance, six axes, safe diagonals, `DRAG_DOWN` exclusion and wall cost.
+> - `WaterAStarPathfinder` — ground-free 3D A*, direct-line state, safe snapping and route refresh.
+> - `WaterSurfaceFinder` — strict top-water surfaces and continuous-column ascent validation.
+> - `WaterRouteSteering` — three-node pure-pursuit look-ahead over node centers.
+>
+> A surface requires water at the candidate and below it, no water in either block above, and two collision-free air
+> blocks. Escape candidates are probed with A*; a stalled target is excluded after 15 ticks and alternatives are tried.
+> If all candidates are blocked, air locks are released and normal player following resumes without retaining the old
+> target. `FollowAscentPolicy` keeps its `0.16` block/tick rise cap. `VanillaPathfinder`, land rules and `client/` are
+> unchanged. Focused JUnit coverage is compile/unit-test evidence only; no GameTest or live-game validation is claimed.
+
 > **Current hazard/navigation hardening (2026-12-27; supersedes conflicting historical entries):** Damage handling
 > skips custom knockback/recording for attacker-null sources and `DROWN`/`HOT_FLOOR`, while preserving hurt lifecycle
 > bookkeeping. Cave escape selection requires an open surface or open sky plus `FollowSteering.clearLine`; two open

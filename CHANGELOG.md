@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## Unreleased water-only 3D A* routing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `WaterVoxelGraph` and `WaterAStarPathfinder` for ground-free 3D water routing with six axis directions,
+  collision-safe horizontal diagonals, 0.6 swimming clearance, `DRAG_DOWN` exclusion and `1.5F` wall-adjacent cost.
+- Added `WaterSurfaceFinder` and `WaterRouteSteering` for strict open-surface recovery and three-node pure-pursuit
+  steering. Escape candidates are A*-probed; stalled targets are excluded after 15 ticks and blocked searches hand
+  control back to player following.
+- Added focused graph, hitbox, diagonal, wall-cost, A*, cave/surface, column-ascent and look-ahead unit tests.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterRoute` now uses the water-only engine instead of `VanillaPathfinder(true)`; direct open-water lines
+  retain the 3D eye/body target while caves and narrow tunnels use node-centered A* steering.
+- Open sky alone and water in either of the two surface-air blocks no longer qualify as an open surface. Direct
+  ascent requires a continuous clear water column, and failed escape searches release air-recovery locks instead of
+  retaining a blocked target.
+- Land pathfinding, land rules, the `FollowAscentPolicy` `0.16` rise cap and `client/` isolation are unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. Production classes remain ≤250 lines and
+  `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation
+  are not claimed.
+
 ## Unreleased underwater pathfinding corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

@@ -77,8 +77,9 @@ final class WaterAStarPathfinder {
             return route;
         }
         BlockPos start = nearestNode(access, self.blockPosition(), self.position(), SNAP_RADIUS,
-                self.position(), allowAirLine);
-        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS, targetPosition, allowAirLine);
+                self.blockPosition().getCenter(), true);
+        Vec3 endLineFrom = allowAirLine ? targetPosition : goal.getCenter();
+        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS, endLineFrom, allowAirLine);
         if (start == null || end == null) {
             route = EMPTY;
             return route;

@@ -21,6 +21,8 @@ public class WaterSurfaceFinderTest {
                 pos -> !pos.equals(water.above())));
         assertFalse(WaterSurfaceFinder.isOpenSurface(water, waterPositions::contains,
                 pos -> !pos.equals(water.above(2))));
+        assertFalse(WaterSurfaceFinder.isOpenSurface(water,
+                Set.of(water, water.below(), water.above(2))::contains, clear::contains));
     }
 
     @Test

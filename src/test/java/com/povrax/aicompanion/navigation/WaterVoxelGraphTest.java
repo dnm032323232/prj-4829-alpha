@@ -34,6 +34,12 @@ public class WaterVoxelGraphTest {
     }
 
     @Test
+    public void invalidOriginDoesNotExpandEdges() {
+        BlockPos pos = new BlockPos(0, 64, 0);
+        assertTrue(WaterVoxelGraph.neighbors(fake(), pos).isEmpty());
+    }
+
+    @Test
     public void swimBoxIsSixTenthsCubeInsideVoxel() {
         AABB box = WaterVoxelGraph.swimBox(new BlockPos(2, 64, -3));
         assertEquals(0.6, box.maxX - box.minX, 0.000001);

@@ -68,6 +68,7 @@ final class WaterVoxelGraph {
     }
 
     static List<Edge> neighbors(Access access, BlockPos from) {
+        if (!isNode(access, from)) return List.of();
         List<Edge> edges = new ArrayList<>(14);
         for (Direction direction : Direction.values()) {
             BlockPos to = from.relative(direction);
@@ -126,18 +127,27 @@ final class WaterVoxelGraph {
         }
 
         public boolean solidAt(BlockPos pos) {
-            return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+            return !level.isLoaded(pos) || !clearAt(pos);
+        }
+
+        @Override
+        public boolean clearLine(Vec3 from, Vec3 to) {
+            return line(from, to, true);
         }
 
         @Override
         public boolean directLine(Vec3 from, Vec3 to) {
+            return line(from, to, false);
+        }
+
+        private boolean line(Vec3 from, Vec3 to, boolean waterOnly) {
             int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 8.0));
             Vec3 delta = to.subtract(from);
             for (int i = 0; i <= steps; i++) {
                 Vec3 sample = from.add(delta.scale((double) i / steps));
-                if (!level.isLoaded(BlockPos.containing(sample)) || !level.noCollision(swimBox(sample))) {
-                    return false;
-                }
+                BlockPos pos = BlockPos.containing(sample);
+                if (!level.isLoaded(pos) || !level.noCollision(swimBox(sample))) return false;
+                if (waterOnly && (!waterAt(pos) || !clearAt(pos) || downwardBubbleAt(pos))) return false;
             }
             return true;
         }

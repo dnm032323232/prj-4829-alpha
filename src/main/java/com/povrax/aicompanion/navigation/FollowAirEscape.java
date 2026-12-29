@@ -118,12 +118,6 @@ final class FollowAirEscape {
                 continue;
             }
             route.rememberEscapeGoal(target);
-            if (FollowSteering.clearLine(self, target.getCenter())) {
-                if (swim(self, target)) return true;
-                route.reset();
-                target = findExcluding(self, eye, attempted::contains);
-                continue;
-            }
             Vec3 direction = route.escapeDirection(self, target);
             if (direction.lengthSqr() > 1.0E-6) return swim(self, direction);
             route.reset();

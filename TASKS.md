@@ -4,6 +4,25 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Water-only 3D A* routing — 2026-12-27
+- [x] **Water voxel graph:** `WaterVoxelGraph` uses only loaded `FluidTags.WATER` nodes with collision-free
+  0.6-block swimming clearance. It provides six axis edges, corner-safe horizontal diagonals, excludes every
+  `DRAG_DOWN` bubble node, and adds `1.5F` for wall-adjacent destinations. No ground-support search,
+  `WalkNodeEvaluator`, `Zombie`, or swim proxy is used.
+- [x] **3D A* integration:** `WaterAStarPathfinder` owns water-only A*, direct eye/body line-of-sight routing,
+  safe start/goal snapping and route refresh state. `FollowWaterRoute` now uses it instead of `VanillaPathfinder(true)`;
+  land pathfinding and land rules are untouched.
+- [x] **Real surface recovery:** `WaterSurfaceFinder` requires water at the candidate and below it, no water in
+  either of the two blocks above, and two collision-free air blocks. `FollowAirEscape` probes candidates with the
+  new A* engine, excludes the stalled target after 15 ticks, tries alternatives, and releases air locks for player
+  following when every candidate is blocked. Direct ascent also requires a continuous clear water column.
+- [x] **Node steering:** `WaterRouteSteering` selects the farthest clear look-ahead node within three nodes and
+  feeds node-centered directions to `FollowRotation.faceNode`; direct lines retain the 3D target direction. The
+  `FollowAscentPolicy` rising limit remains `0.16` block/tick.
+- [x] **Focused tests and scope:** Added graph/hitbox/diagonal/wall-cost/A*/cave/surface/look-ahead tests. Production
+  classes remain ≤250 lines, `CompanionPlayer` ≤150 lines, and `client/` isolation is unchanged. Exact-head PR #9
+  `build` is the compile/unit-test gate; GameTest, dedicated-server and live-game validation are not claimed.
+
 ## Live-test anchor, orbit and ascent corrections — 2026-12-27
 - [x] **Open-surface graph edge:** allow the upward air edge only from a genuine open surface with two clear
   blocks above; sealed cave air pockets remain excluded. Focused graph tests cover both cases.

@@ -23,7 +23,7 @@ final class WaterSurfaceFinder {
 
     static boolean isOpenSurface(BlockPos water, Predicate<BlockPos> waterAt, Predicate<BlockPos> clearAt) {
         return waterAt.test(water) && waterAt.test(water.below())
-                && !waterAt.test(water.above())
+                && !waterAt.test(water.above()) && !waterAt.test(water.above(2))
                 && clearAt.test(water.above()) && clearAt.test(water.above(2));
     }
 
