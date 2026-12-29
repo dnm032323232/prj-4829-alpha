@@ -25,8 +25,6 @@ final class FollowDoorController {
     static final long COOLDOWN_TICKS = 20;
     static final double INTERACTION_DISTANCE = 2.2;
     static final double OPEN_MIN_DISTANCE = 1.0;
-    static final double CLOSE_DISTANCE = 1.2;
-    static final double HITBOX_MARGIN = 0.2;
     private BlockPos lastInteraction;
     private long lastInteractionTick = Long.MIN_VALUE;
     private boolean lastInteractionOpening = true;
@@ -81,6 +79,10 @@ final class FollowDoorController {
         long tick = level.getServer().getTickCount();
         for (BlockPos pos : Set.copyOf(openedBlocks.keySet())) {
             if (!level.isLoaded(pos)) {
+                openedBlocks.remove(pos);
+                continue;
+            }
+            if (FollowDoorReach.beyond(self.position(), pos)) {
                 openedBlocks.remove(pos);
                 continue;
             }
@@ -186,8 +188,7 @@ final class FollowDoorController {
     }
 
     static boolean canCloseFrom(Vec3 playerPos, AABB playerBox, BlockPos pos, boolean door) {
-        return playerPos.distanceToSqr(pos.getCenter()) >= CLOSE_DISTANCE * CLOSE_DISTANCE
-                && !playerBox.inflate(HITBOX_MARGIN).intersects(FollowBarrierClearance.blockBox(pos, door));
+        return FollowDoorReach.canClose(playerPos, playerBox, pos, door);
     }
 
     static boolean withinRange(Vec3 playerPos, BlockPos pos, double range) {

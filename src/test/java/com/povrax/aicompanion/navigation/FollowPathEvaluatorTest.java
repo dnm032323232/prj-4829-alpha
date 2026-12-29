@@ -25,6 +25,15 @@ public class FollowPathEvaluatorTest {
     }
 
     @Test
+    public void openWoodenTrapdoorIsWalkableButIronOrClosedStaysExcluded() {
+        BlockState wooden = Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true);
+        BlockState iron = Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true);
+        assertTrue(FollowPathEvaluator.isOpenWoodenTrapdoor(wooden));
+        assertFalse(FollowPathEvaluator.isOpenWoodenTrapdoor(wooden.setValue(TrapDoorBlock.OPEN, false)));
+        assertFalse(FollowPathEvaluator.isOpenWoodenTrapdoor(iron));
+    }
+
+    @Test
     public void swimmingTunnelUsesWalkableOnlyWithClearFeetAndBlockedHead() {
         assertTrue(FollowPathEvaluator.shouldUseSwimmingTunnelType(true, true, false));
         assertFalse(FollowPathEvaluator.shouldUseSwimmingTunnelType(false, true, false));
