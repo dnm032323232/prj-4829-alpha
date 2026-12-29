@@ -139,6 +139,7 @@ public final class FollowTraversal {
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance,
                               double targetHorizontal, double followDistance, boolean grounded,
                               boolean collisionJump) {
+        if (collisionJump) return true;
         if (!isNearTarget(targetHorizontal, followDistance)) {
             return nextY > selfY + 0.1 || Double.isFinite(horizontalDistance)
                     && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);

@@ -82,6 +82,7 @@ public class FollowTraversalTest {
         assertTrue(FollowTraversal.shouldJump(64.0, 64.2, 1.0, 4.0, 1.8, true, false));
         assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, true));
         assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, true));
         assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, false));
         assertTrue(FollowModule.shouldSprint(4.31, true, false, false, 0.0, 4.3));
         assertFalse(FollowModule.shouldSprint(4.3, true, false, false, 0.0, 4.3));
