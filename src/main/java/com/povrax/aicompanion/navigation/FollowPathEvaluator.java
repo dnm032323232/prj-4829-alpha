@@ -15,7 +15,7 @@ import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-final class FollowPathEvaluator extends WalkNodeEvaluator {
+final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
@@ -48,23 +48,23 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         return FollowWaterGraph.addNeighbors(this, neighbors, count, node);
     }
 
-    boolean waterAt(BlockPos pos) {
+    public boolean waterAt(BlockPos pos) {
         return currentContext.level().getFluidState(pos).is(FluidTags.WATER);
     }
 
-    boolean clearAt(BlockPos pos) {
+    public boolean clearAt(BlockPos pos) {
         return stateAt(pos).getCollisionShape(currentContext.level(), pos).isEmpty();
     }
 
-    Node nodeAt(BlockPos pos) {
+    public Node nodeAt(BlockPos pos) {
         return getNode(pos);
     }
 
-    PathType pathTypeAt(BlockPos pos) {
+    public PathType pathTypeAt(BlockPos pos) {
         return getCachedPathType(pos.getX(), pos.getY(), pos.getZ());
     }
 
-    float pathMalus(PathType type) {
+    public float pathMalus(PathType type) {
         return mob.getPathfindingMalus(type);
     }
 

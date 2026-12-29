@@ -8,30 +8,43 @@ import java.util.function.Predicate;
 
 /** Adds clearance-checked vertical edges only between water nodes in the swim-enabled graph. */
 final class FollowWaterGraph {
+    interface Access {
+        boolean canFloat();
+        boolean waterAt(BlockPos pos);
+        boolean clearAt(BlockPos pos);
+        Node nodeAt(BlockPos pos);
+        PathType pathTypeAt(BlockPos pos);
+        float pathMalus(PathType type);
+    }
+
     private FollowWaterGraph() {
     }
 
     static int addNeighbors(FollowPathEvaluator evaluator, Node[] neighbors, int count, Node current) {
-        if (!evaluator.canFloat()) {
-            return count;
-        }
-        BlockPos from = current.asBlockPos();
-        count = addVertical(evaluator, neighbors, count, current, from.below());
-        return addVertical(evaluator, neighbors, count, current, from.above());
+        return addNeighbors(neighbors, count, current, evaluator);
     }
 
-    private static int addVertical(FollowPathEvaluator evaluator, Node[] neighbors, int count,
-                                   Node current, BlockPos target) {
-        BlockPos from = current.asBlockPos();
-        if (!isVerticalTransition(from, target, evaluator::waterAt, evaluator::clearAt)) {
+    static int addNeighbors(Node[] neighbors, int count, Node current, Access access) {
+        if (!access.canFloat()) {
             return count;
         }
-        Node candidate = evaluator.nodeAt(target);
+        BlockPos from = current.asBlockPos();
+        count = addVertical(access, neighbors, count, current, from.below());
+        return addVertical(access, neighbors, count, current, from.above());
+    }
+
+    private static int addVertical(Access access, Node[] neighbors, int count,
+                                   Node current, BlockPos target) {
+        BlockPos from = current.asBlockPos();
+        if (!isVerticalTransition(from, target, access::waterAt, access::clearAt)) {
+            return count;
+        }
+        Node candidate = access.nodeAt(target);
         if (candidate.closed || candidate.equals(current)) {
             return count;
         }
-        PathType type = evaluator.pathTypeAt(target);
-        float base = evaluator.pathMalus(type);
+        PathType type = access.pathTypeAt(target);
+        float base = access.pathMalus(type);
         if (base < 0.0F) {
             return count;
         }
