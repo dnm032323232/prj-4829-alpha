@@ -60,7 +60,7 @@ public class SprintJumpSimulatorTest {
     public void gapTwoAndThreeSelectBoundedSafeRunup() {
         World two = new World(3, 0);
         two.runway(1, 1, 0);
-        ParkourJumpPolicy.Rule twoRule = ParkourJumpPolicy.evaluate(2, 0, false, true, 1, false, true, false);
+        ParkourJumpPolicy.Rule twoRule = ParkourJumpPolicy.evaluate(2, 0, false, true, 1, false, true, true);
         SprintJumpSimulator.SimulationResult twoResult = SprintJumpSimulator.simulate(two,
                 two.from, two.to, 64.0, 64.0, twoRule);
         assertTrue(twoResult.safe());

@@ -94,12 +94,12 @@ public class ParkourSafetyCheckTest {
         states.put(to.east(), Blocks.LAVA.defaultBlockState());
         assertTrue(ParkourSafetyCheck.hazardNear(level, to));
         states.clear();
-        states.put(to, Blocks.WATER.defaultBlockState());
         states.put(to.below(), Blocks.WATER.defaultBlockState());
+        states.put(to.below(2), Blocks.WATER.defaultBlockState());
         assertTrue(ParkourSafetyCheck.isSafeWater(level, to));
-        states.remove(to.below());
+        states.remove(to.below(2));
         assertFalse(ParkourSafetyCheck.isSafeWater(level, to));
-        states.put(to.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
+        states.put(to.below(2), Blocks.MAGMA_BLOCK.defaultBlockState());
         assertFalse(ParkourSafetyCheck.isSafeWater(level, to));
     }
 
