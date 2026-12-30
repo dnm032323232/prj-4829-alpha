@@ -143,6 +143,8 @@ public class FollowParkourTest {
         }
         assertEquals(0, count(new FakeAccess(), from));
         assertEquals(0, count(new FakeAccess().solid(support).blocked(target.above(2)), from));
+        assertEquals(0, count(new FakeAccess().solid(support).blocked(from.above(2)), from));
+        assertEquals(0, count(new FakeAccess().solid(support).blocked(from.above(3)), from));
     }
 
     @Test

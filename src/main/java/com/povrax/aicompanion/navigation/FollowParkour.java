@@ -77,7 +77,7 @@ final class FollowParkour {
                     || hazard(access, xShoulder.above(y)) || hazard(access, zShoulder.above(y))
                     || hazard(access, from.above(y))) return false;
         }
-        return true;
+        return access.clearAt(from.above(2)) && (dy == 0 || access.clearAt(from.above(3)));
     }
 
     private static boolean destinationClear(Access access, BlockPos target) {
