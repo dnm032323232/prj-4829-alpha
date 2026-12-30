@@ -72,11 +72,16 @@ public class VanillaPathfinderTest {
     }
 
     @Test
-    public void airborneGoalPrefersImmediateSupportThenNearbyElevatedPlatform() {
+    public void airborneGoalUsesImmediateSupportThenHeightWeightedNearbyPlatform() {
         BlockPos target = new BlockPos(0, 80, 0);
-        BlockPos immediate = new BlockPos(0, 77, 0), elevated = new BlockPos(2, 79, 0);
+        BlockPos lower = new BlockPos(0, 77, 0), elevated = new BlockPos(2, 79, 0);
         BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, true,
-                pos -> pos.equals(immediate) || pos.equals(elevated));
+                pos -> pos.equals(lower) || pos.equals(elevated));
+        assertEquals(elevated.above(), goal);
+
+        BlockPos immediate = new BlockPos(0, 79, 0);
+        goal = VanillaPathfinder.resolveGroundGoal(target, true,
+                pos -> pos.equals(immediate) || pos.equals(lower));
         assertEquals(immediate.above(), goal);
 
         BlockPos elevatedTarget = new BlockPos(0, 69, 0), platform = new BlockPos(2, 68, 0);
@@ -89,7 +94,7 @@ public class VanillaPathfinderTest {
     @Test
     public void nearbyGoalUsesSupportTopAndRejectsObstructedBody() {
         BlockPos target = new BlockPos(0, 69, 0);
-        BlockPos slab = new BlockPos(1, 67, 0), full = new BlockPos(2, 68, 0);
+        BlockPos slab = new BlockPos(1, 67, 0), full = new BlockPos(3, 68, 0);
         List<BlockPos> supports = List.of(slab, full);
         BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, List.of(target), true,
                 supports::contains, pos -> pos.equals(slab) ? 68.5 : 69.0, pos -> true);
@@ -100,6 +105,29 @@ public class VanillaPathfinderTest {
         BlockPos fallback = VanillaPathfinder.resolveGroundGoal(target, List.of(target), true,
                 solid::contains, pos -> pos.getY() + 1.0, pos -> !pos.equals(blocked.above(2)));
         assertEquals(ground.above(), fallback);
+    }
+
+    @Test
+    public void groundedElevatedGoalSelectsPlatformAndDoesNotFallBackToFloor() {
+        BlockPos target = new BlockPos(0, 66, 0), floor = new BlockPos(0, 63, 0);
+        BlockPos platform = new BlockPos(2, 65, 0);
+        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, List.of(target), false,
+                pos -> pos.equals(floor) || pos.equals(platform), pos -> pos.getY() + 1.0, pos -> true);
+        assertEquals(platform.above(), goal);
+        goal = VanillaPathfinder.resolveGroundGoal(target, List.of(target), false,
+                pos -> pos.equals(floor), pos -> pos.getY() + 1.0, pos -> true);
+        assertEquals(target, goal);
+    }
+
+    @Test
+    public void elevatedSearchHonorsHorizontalAndVerticalBounds() {
+        BlockPos target = new BlockPos(0, 69, 0);
+        BlockPos near = new BlockPos(8, 68, 0), far = new BlockPos(9, 68, 0);
+        assertEquals(near.above(), VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.equals(near)));
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.equals(far)));
+        BlockPos high = new BlockPos(2, 75, 0), tooHigh = new BlockPos(2, 76, 0);
+        assertEquals(high.above(), VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.equals(high)));
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.equals(tooHigh)));
     }
 
     @Test

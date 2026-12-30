@@ -25,8 +25,8 @@ public final class VanillaPathfinder {
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 2.0;
     static final int MAX_VISITED_NODES = 4000;
-    private static final int REACH_RANGE = 1, GROUND_SEARCH_DEPTH = 32, IMMEDIATE_DEPTH = 3;
-    private static final int LOCAL_HORIZONTAL_RADIUS = 6, LOCAL_VERTICAL_RADIUS = 4;
+    private static final int REACH_RANGE = 1, GROUND_SEARCH_DEPTH = 32, IMMEDIATE_DEPTH = 1;
+    private static final int LOCAL_HORIZONTAL_RADIUS = 8, LOCAL_VERTICAL_RADIUS = 6;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
     private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
@@ -59,10 +59,11 @@ public final class VanillaPathfinder {
         }
         publish(self, target); return route;
     }
-    /** Resolve airborne goals to immediate support, then the nearest safe nearby elevated support. */
+    /** Resolve airborne or elevated goals to immediate support, then a nearby platform at target height. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
-        boolean airborne = !target.onGround() && !FollowShoreExitPolicy.isTargetInWater(level, target);
+        if (FollowShoreExitPolicy.isTargetInWater(level, target)) return targetPos;
+        boolean airborne = !target.onGround();
         return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
                 pos -> level.isLoaded(pos) && hasCollision(level, pos), pos -> supportTop(level, pos),
                 pos -> level.isLoaded(pos) && !hasCollision(level, pos));
@@ -92,27 +93,39 @@ public final class VanillaPathfinder {
     static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
                                       Function<BlockPos, Boolean> solidGround, ToDoubleFunction<BlockPos> supportTop,
                                       Function<BlockPos, Boolean> clearBody) {
-        if (!airborne) return target;
+        boolean elevated = airborne || isAtLeastTwoBlocksAboveFloor(target, columns, solidGround, supportTop, clearBody);
+        if (!airborne && !elevated) return target;
         for (int distance = 0; distance <= IMMEDIATE_DEPTH; distance++) for (BlockPos column : columns) {
             BlockPos support = column.below(distance);
             if (validSupport(support, solidGround, supportTop, clearBody)) return support.above();
         }
-        BlockPos best = null; double bestDistance = Double.POSITIVE_INFINITY;
+        BlockPos best = null; double bestScore = Double.POSITIVE_INFINITY;
         BlockPos min = target.offset(-LOCAL_HORIZONTAL_RADIUS, -LOCAL_VERTICAL_RADIUS, -LOCAL_HORIZONTAL_RADIUS);
         BlockPos max = target.offset(LOCAL_HORIZONTAL_RADIUS, LOCAL_VERTICAL_RADIUS, LOCAL_HORIZONTAL_RADIUS);
         for (BlockPos support : BlockPos.betweenClosed(min, max)) {
             if (!validSupport(support, solidGround, supportTop, clearBody)) continue;
-            double top = supportTop.applyAsDouble(support), dy = top - target.getY();
+            double top = supportTop.applyAsDouble(support);
+            if (!airborne && target.getY() - top >= 2.0) continue;
             double dx = support.getX() - target.getX(), dz = support.getZ() - target.getZ();
-            double distance = dx * dx + dz * dz + dy * dy;
-            if (distance < bestDistance) { best = support.immutable(); bestDistance = distance; }
+            double score = Math.abs(top - target.getY()) * 2.5 + Math.hypot(dx, dz);
+            if (score < bestScore) { best = support.immutable(); bestScore = score; }
         }
         if (best != null) return best.above();
-        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : columns) {
+        if (airborne) for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : columns) {
             BlockPos support = column.below(distance);
             if (validSupport(support, solidGround, supportTop, clearBody)) return support.above();
         }
         return target;
+    }
+    private static boolean isAtLeastTwoBlocksAboveFloor(BlockPos target, List<BlockPos> columns,
+            Function<BlockPos, Boolean> solidGround, ToDoubleFunction<BlockPos> supportTop,
+            Function<BlockPos, Boolean> clearBody) {
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : columns) {
+            BlockPos support = column.below(distance);
+            if (validSupport(support, solidGround, supportTop, clearBody))
+                return target.getY() - supportTop.applyAsDouble(support) >= 2.0;
+        }
+        return false;
     }
     private static boolean validSupport(BlockPos support, Function<BlockPos, Boolean> solidGround,
                                         ToDoubleFunction<BlockPos> supportTop, Function<BlockPos, Boolean> clearBody) {
