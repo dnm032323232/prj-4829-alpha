@@ -58,8 +58,9 @@ final class WaterAStarPathfinder {
         Vec3 targetPosition = flyingTarget ? goal.getCenter() : target.isUnderWater() ? target.getEyePosition() : target.position();
         BlockPos requestedGoal = goal != null ? goal : BlockPos.containing(targetPosition);
         long tick = level.getServer().getTickCount();
-        if (shouldRecalculate(directLine, flyingTarget,
-                shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick), !requestedGoal.equals(lastGoal))) {
+        boolean recalculate = shouldRecalculate(directLine, flyingTarget,
+                shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick), !requestedGoal.equals(lastGoal));
+        if (shouldRefresh(self.getBlackboard().aiShoreExitLockTicks, recalculate)) {
             route = calculate(self, requestedGoal, targetPosition, !target.isUnderWater() && !flyingTarget);
             lastGoal = requestedGoal.immutable();
             lastTargetPosition = targetPosition;
@@ -70,6 +71,10 @@ final class WaterAStarPathfinder {
 
     static boolean shouldRecalculate(boolean directLine, boolean flyingTarget, boolean refresh, boolean goalChanged) {
         return directLine && !flyingTarget || refresh || goalChanged;
+    }
+
+    static boolean shouldRefresh(int shoreExitLockTicks, boolean refresh) {
+        return shoreExitLockTicks <= 0 && refresh;
     }
 
     static boolean shouldSnapAirLine(boolean allowAirLine, boolean goalWater) {

@@ -103,6 +103,10 @@ final class FollowWaterRoute {
         return nodeIndex < route.size() ? route.get(nodeIndex) : null;
     }
 
+    boolean isEmpty() {
+        return route.isEmpty();
+    }
+
     Vec3 movementDirection(Vec3 selfPos, Vec3 targetPos, Vec3 direction, BlockPos next,
                            boolean deepTarget, boolean directTarget) {
         if (pathfinder.hasDirectLine()) return direction;
@@ -120,7 +124,8 @@ final class FollowWaterRoute {
     }
 
     boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
-        return progress.shouldRefresh(self.position(), !target.isInWater(), target.getAbilities().flying,
+        return self.getBlackboard().aiShoreExitLockTicks <= 0
+                && progress.shouldRefresh(self.position(), !target.isInWater(), target.getAbilities().flying,
                 self.serverLevel().getServer().getTickCount());
     }
 

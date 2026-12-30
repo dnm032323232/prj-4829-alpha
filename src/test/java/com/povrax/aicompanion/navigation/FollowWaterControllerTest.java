@@ -116,15 +116,21 @@ public class FollowWaterControllerTest {
 
     @Test
     public void shoreExitLockSuppressesSurfaceLockAndCountsDownOncePerWaterTick() {
-        assertEquals(12, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
-        int remaining = 12;
-        for (int tick = 0; tick < 12; tick++) {
+        assertEquals(20, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
+        assertTrue(FollowWaterController.shouldKeepShoreExitActive(20, true));
+        assertTrue(FollowWaterController.shouldKeepShoreExitActive(1, true));
+        assertFalse(FollowWaterController.shouldKeepShoreExitActive(0, true));
+        assertFalse(FollowWaterController.shouldKeepShoreExitActive(20, false));
+        int remaining = 20;
+        for (int tick = 0; tick < 20; tick++) {
             assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, remaining));
             remaining = FollowWaterController.nextShoreExitLock(remaining, true);
         }
         assertEquals(0, remaining);
+        assertEquals(19, FollowWaterController.nextShoreExitLock(20, true));
+        assertEquals(1, FollowWaterController.nextShoreExitLock(2, true));
         assertEquals(0, FollowWaterController.nextShoreExitLock(0, true));
-        assertEquals(0, FollowWaterController.nextShoreExitLock(12, false));
+        assertEquals(0, FollowWaterController.nextShoreExitLock(20, false));
         assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, 0));
     }
 
@@ -152,10 +158,13 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void sprintSwimStartsOnlyBeyondFollowDistancePlusTwoPointFive() {
-        assertTrue(FollowWaterController.shouldSprintSwim(5.51, 3.0));
+    public void underwaterSprintIgnoresDirectTargetAndStartsOnlyBeyondThreshold() {
+        boolean directTarget = FollowWaterRoute.shouldDirectTarget(true, true, true, false, 5.5, 3.0);
+        assertTrue(directTarget);
         assertFalse(FollowWaterController.shouldSprintSwim(5.5, 3.0));
         assertFalse(FollowWaterController.shouldSprintSwim(2.0, 3.0));
+        assertTrue(FollowWaterRoute.shouldDirectTarget(true, true, true, false, 5.51, 3.0));
+        assertTrue(FollowWaterController.shouldSprintSwim(5.51, 3.0));
     }
 
     @Test

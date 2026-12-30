@@ -1,11 +1,32 @@
 # CHANGELOG
 
+## Unreleased shoreline exit and underwater sprint corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added a dry/grounded-target shoreline fallback for empty or exhausted water routes within `4.5` horizontal blocks,
+  using forward cardinal/diagonal ground probes instead of a single diagonal dominant direction. Added focused regression tests.
+
+### Düzeltilenler (Fixed)
+- Shoreline exit no longer flickers between swimming and walking: the lock lasts `20` ticks, remains active for the
+  whole positive-lock window, faces `targetPos`, and writes `STANDING`, jumping and `zza=1.0F` until land/lock expiry.
+  Periodic route-progress and direct-line/periodic A* recalculation are suppressed during the lock.
+- Underwater deep-dive sprint now depends only on `distance > followDistance + 2.5`; `directTarget` no longer forces
+  sprint at or below that threshold.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased underwater corridor, downhill and shore-exit corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
 - Added underwater ascent look-ahead suppression and a centered water-column corridor with `0.15` tolerance,
   lifted-`0.2` blocked/tight detection, `0.24` horizontal centering/`vy=0` hold, and centered `0.16` ascent.
-- Added the `12`-tick `aiShoreExitLockTicks` shore-exit pose lock, plus focused ascent, downhill and shore-exit
+- Added the `20`-tick `aiShoreExitLockTicks` shore-exit pose lock, plus focused ascent, downhill and shore-exit
   regression test sources.
 
 ### Düzeltilenler (Fixed)
@@ -14,9 +35,8 @@
   ascending air surfacing, while the prior ceiling slide-out and blocked `-0.03` vertical clamp remain intact.
 - Downhill travel unconditionally suppresses normal and recovery jumps, uses horizontal approach/passed-node
   progression, and aligns head yaw smoothly with forward body yaw instead of the player's eyes.
-- Shore exit preserves `STANDING` (unless swimming must be retained), jumping and forward input for the lock;
-  surface, underwater, swimming-state and vanilla pose writers cannot overwrite it while the counter is positive.
-  Land/board resets clear it.
+- Locked shore exit preserves `STANDING`, jumping and forward input; reset, surface, underwater, swimming-state
+  and vanilla pose writers cannot overwrite it while the counter is positive. Land/board resets clear it.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.

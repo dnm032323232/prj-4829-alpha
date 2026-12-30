@@ -87,6 +87,14 @@ public class WaterAStarPathfinderTest {
     }
 
     @Test
+    public void shoreExitLockSuppressesPeriodicAndDirectLineRefresh() {
+        assertFalse(WaterAStarPathfinder.shouldRefresh(20, true));
+        assertFalse(WaterAStarPathfinder.shouldRefresh(1, true));
+        assertTrue(WaterAStarPathfinder.shouldRefresh(0, true));
+        assertFalse(WaterAStarPathfinder.shouldRefresh(0, false));
+    }
+
+    @Test
     public void groundGoalSnappingMayCrossAirButWaterGoalKeepsWaterLine() {
         assertTrue(WaterAStarPathfinder.shouldSnapAirLine(false, false));
         assertFalse(WaterAStarPathfinder.shouldSnapAirLine(false, true));

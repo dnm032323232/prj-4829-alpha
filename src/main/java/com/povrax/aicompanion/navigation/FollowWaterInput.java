@@ -12,7 +12,7 @@ final class FollowWaterInput {
     static final double ASCENT_VERTICAL_LIMIT = FollowAscentPolicy.NATURAL_SWIM_SPEED;
     static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
-    static final int SHORE_EXIT_LOCK_TICKS = 12;
+    static final int SHORE_EXIT_LOCK_TICKS = 20;
     private FollowWaterInput() {
     }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface,
@@ -216,12 +216,19 @@ final class FollowWaterInput {
     }
     static void shoreExitInput(CompanionPlayer self) { shoreExitInput(self, true); }
     static void shoreExitInput(CompanionPlayer self, boolean startLock) {
-        FollowModule.clearInputs(self);
-        CompanionBlackboard board = self.getBlackboard();
+        FollowModule.clearInputs(self); CompanionBlackboard board = self.getBlackboard();
         if (startLock) board.aiShoreExitLockTicks = shoreExitLockTicks(self.isInWater());
+        if (board.aiShoreExitLockTicks > 0) { lockedShoreExitInput(self, self.position().add(self.getLookAngle())); return; }
         applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self), true);
     }
     static int shoreExitLockTicks(boolean inWater) { return inWater ? SHORE_EXIT_LOCK_TICKS : 0; }
+    static void lockedShoreExitInput(CompanionPlayer self, Vec3 targetPos) {
+        FollowModule.clearInputs(self); FollowModule.face(self, targetPos.subtract(self.position()));
+        ShoreExitInputs inputs = lockedShoreExitInputs(); CompanionBlackboard board = self.getBlackboard();
+        board.aiSwimming = false; board.aiStandingUnderwater = self.isInWater(); board.aiTunnelSwimming = false;
+        self.setSwimming(inputs.swimming()); self.setPose(inputs.pose()); self.setJumping(inputs.jumping()); self.zza = inputs.forward();
+    }
+    static ShoreExitInputs lockedShoreExitInputs() { return new ShoreExitInputs(Pose.STANDING, false, true, 1.0F); }
     private static void applyExitInputs(CompanionPlayer self, boolean retainSwimming, boolean bypassSurfaceLock) {
         if (!bypassSurfaceLock && FollowWaterController.shouldLockSurfaceSwimming(self)) { FollowWaterController.lockSurfaceSwimming(self); self.zza = 1.0F; self.setJumping(true); return; }
         FollowWaterController.resetSwimming(self);

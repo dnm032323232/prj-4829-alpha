@@ -35,10 +35,19 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void shoreExitLockStartsAtTwelveAndClearsOnLand() {
-        assertEquals(12, FollowWaterInput.shoreExitLockTicks(true));
+    public void lockedShoreExitAlwaysWritesStandingJumpAndForward() {
+        FollowWaterInput.ShoreExitInputs locked = FollowWaterInput.lockedShoreExitInputs();
+        assertEquals(Pose.STANDING, locked.pose());
+        assertFalse(locked.swimming());
+        assertTrue(locked.jumping());
+        assertEquals(1.0F, locked.forward(), 0.0F);
+    }
+
+    @Test
+    public void shoreExitLockStartsAtTwentyAndClearsOnLand() {
+        assertEquals(20, FollowWaterInput.shoreExitLockTicks(true));
         assertEquals(0, FollowWaterInput.shoreExitLockTicks(false));
-        assertEquals(12, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
+        assertEquals(20, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
     }
 
     @Test

@@ -52,6 +52,15 @@ public class FollowWaterRouteTest {
     }
 
     @Test
+    public void emptyRouteHasNoNextNode() {
+        FollowWaterRoute route = new FollowWaterRoute();
+        assertTrue(route.isEmpty());
+        assertNull(route.next());
+        route.reset();
+        assertTrue(route.isEmpty());
+    }
+
+    @Test
     public void deepDiveFollowsValidAStarLookaheadDirection() {
         Vec3 self = new Vec3(0.0, 64.0, 0.0);
         Vec3 target = new Vec3(5.0, 60.0, 0.0);
