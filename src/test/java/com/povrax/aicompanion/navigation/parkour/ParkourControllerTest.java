@@ -28,17 +28,21 @@ public class ParkourControllerTest {
         assertTrue(ParkourMovementGeometry.atTakeOffEdge(front, fromCenter, direction));
         assertFalse(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.7, 64.0, 0.5), fromCenter, direction));
         assertFalse(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.2, 64.0, 0.5), fromCenter, direction));
+        assertFalse(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.8, 64.0, 0.8), fromCenter, direction));
+        assertTrue(ParkourMovementGeometry.atTakeOffEdge(front.add(new Vec3(0.0, 0.18, 0.0)), fromCenter, direction));
+        assertFalse(ParkourMovementGeometry.atTakeOffEdge(front.add(new Vec3(0.0, 0.18001, 0.0)), fromCenter, direction));
         assertFalse(ParkourController.atTakeOffEdge(fromCenter, front, fromCenter, true));
         assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.8, 64.0, 0.5), front, fromCenter, false));
     }
 
     @Test
-    public void rearRunwayIsCappedAtTwoSteps() {
+    public void rearRunwayUsesOneBlockPerRunUpTick() {
         Vec3 center = new Vec3(0.5, 64.0, 0.5), direction = new Vec3(1.0, 0.0, 0.0);
         Vec3 one = ParkourMovementGeometry.rearRunway(center, direction, 1);
         Vec3 three = ParkourMovementGeometry.rearRunway(center, direction, 3);
-        assertEquals(-0.35, one.x, 0.0001);
-        assertEquals(-1.20, three.x, 0.0001);
+        assertEquals(-0.5, one.x, 0.0001);
+        assertEquals(-2.5, three.x, 0.0001);
+        assertEquals(center, ParkourMovementGeometry.rearRunway(center, direction, 0));
         assertEquals(center.y, three.y, 0.0);
     }
 
@@ -58,5 +62,8 @@ public class ParkourControllerTest {
         Vec3 damped = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
                 new Vec3(1.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
         assertEquals(new Vec3(2.0, -0.3, 0.8), damped);
+        Vec3 diagonal = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
+                new Vec3(2.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
+        assertEquals(damped, diagonal);
     }
 }
