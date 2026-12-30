@@ -101,7 +101,9 @@ public final class ParkourGraphEdges {
         boolean wide = ParkourSafetyCheck.isWideLanding(level, to);
         SprintJumpSimulator.Collision collision = ParkourWorld.collision(level);
         int runway = SprintJumpSimulator.runwayTicks(collision, from, to, takeOffTopY);
-        boolean backstep = SprintJumpSimulator.backstepAvailable(collision, from, to, takeOffTopY);
+        boolean narrow = SprintJumpSimulator.narrowLanding(collision, from, to, landingTopY);
+        boolean backstep = SprintJumpSimulator.backstepAvailable(collision, from, to, takeOffTopY)
+                && ParkourJumpPolicy.allowsBackstep(diagonal, runway, narrow);
         ParkourJumpPolicy.Rule structural = diagonal
                 ? ParkourJumpPolicy.evaluateDiagonal(dx, dz, dy, shoulders, true)
                 : ParkourJumpPolicy.evaluate(gap, dy, false, shoulders, runway, backstep, wide, true);

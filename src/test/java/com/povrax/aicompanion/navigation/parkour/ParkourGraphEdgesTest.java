@@ -112,6 +112,27 @@ public class ParkourGraphEdgesTest {
         assertNull(find(states, FROM, to, true, false));
     }
 
+    @Test
+    public void destinationPreflightRejectsUnsupportedAndObstructedAir() {
+        Map<BlockPos, BlockState> states = new HashMap<>();
+        BlockPos to = new BlockPos(2, 64, 0);
+        CollisionGetter level = level(states);
+        assertFalse(ParkourGraphEdges.hasDestinationAir(level, to));
+        states.put(to.below(), Blocks.STONE.defaultBlockState());
+        assertTrue(ParkourGraphEdges.hasDestinationAir(level, to));
+        states.put(to.above(), Blocks.STONE.defaultBlockState());
+        assertFalse(ParkourGraphEdges.hasDestinationAir(level, to));
+    }
+
+    @Test
+    public void diagonalPillarDoesNotRequestBackstep() {
+        Map<BlockPos, BlockState> states = diagonalPlatforms(2, 1, 1);
+        states.put(new BlockPos(-1, 63, -1), Blocks.STONE.defaultBlockState());
+        ParkourEdge edge = find(states, FROM, new BlockPos(2, 65, 1), true, false);
+        assertNotNull(edge);
+        assertFalse(edge.needsBackstep());
+    }
+
     private static ParkourEdge find(Map<BlockPos, BlockState> states, BlockPos from, BlockPos to,
                                     boolean grounded, boolean floatAllowed) {
         return ParkourGraphEdges.findEdge(level(states), from, to, grounded, floatAllowed);
