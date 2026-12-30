@@ -54,7 +54,7 @@ public final class ParkourSafetyCheck {
 
     public static boolean effectiveRiseAllowed(double takeOffTopY, double landingTopY) {
         return Double.isFinite(takeOffTopY) && Double.isFinite(landingTopY)
-                && landingTopY - takeOffTopY <= ParkourJumpPolicy.MAX_RISE + 1.0E-6;
+                && landingTopY - takeOffTopY <= ParkourJumpPolicy.MAX_RISE;
     }
 
     public static boolean clearAt(CollisionGetter level, BlockPos pos) {
@@ -103,14 +103,18 @@ public final class ParkourSafetyCheck {
     }
 
     public static boolean isSafeWater(CollisionGetter level, BlockPos landing) {
+        int start = 0;
+        while (start <= 2 && !level.getFluidState(landing.below(start)).is(FluidTags.WATER)) start++;
+        if (start > 2) return false;
         int depth = 0;
-        boolean magma = false;
-        for (int distance = 0; distance < 6; distance++) {
-            BlockPos pos = landing.below(distance);
-            if (level.getFluidState(pos).is(FluidTags.WATER)) depth++;
-            if (level.getBlockState(pos).is(Blocks.MAGMA_BLOCK)) magma = true;
+        for (int distance = start; distance < start + 6; distance++) {
+            if (!level.getFluidState(landing.below(distance)).is(FluidTags.WATER)) break;
+            depth++;
         }
-        return depth >= 2 && !magma;
+        for (int distance = 0; distance < 6; distance++) {
+            if (level.getBlockState(landing.below(distance)).is(Blocks.MAGMA_BLOCK)) return false;
+        }
+        return depth >= 2;
     }
 
     public static boolean isDropAllowed(double takeOffTopY, double landingTopY, boolean safeWater) {

@@ -17,9 +17,9 @@ public final class SprintJumpSimulator {
     public static final double APEX_RISE = 1.25;
     public static final int MAX_RUN_UP_TICKS = 3;
     public static final int MAX_AIR_TICKS = 20;
-    private static final double GROUND_ACCELERATION = 0.20;
-    private static final double WALK_SPEED = 0.10;
-    private static final double SPRINT_SPEED = 0.10;
+    private static final double GROUND_ACCELERATION = 0.15;
+    private static final double WALK_SPEED = 0.05;
+    private static final double SPRINT_SPEED = 0.05;
 
     /** Minimal world surface used by both the live adapter and focused unit tests. */
     public interface Collision {
@@ -93,8 +93,7 @@ public final class SprintJumpSimulator {
                 fraction = Math.max(0.0, Math.min(1.0, fraction));
                 Vec3 landed = position.add(next.subtract(position).scale(fraction));
                 landed = new Vec3(landed.x, landingTopY, landed.z);
-                if (overlapsTarget(landed, to) && !world.collides(box(landed))
-                        && !world.hazard(BlockPos.containing(landed.x, landingTopY, landed.z))) {
+                if (overlapsTarget(landed, to) && !world.collides(box(landed)) && !world.hazard(to)) {
                     return new SimulationResult(true, runUpTicks, runUpTicks > runway && backstep,
                             narrow, yaw, landingCenter);
                 }

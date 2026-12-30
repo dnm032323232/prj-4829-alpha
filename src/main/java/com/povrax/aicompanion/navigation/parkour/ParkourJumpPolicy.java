@@ -24,7 +24,7 @@ public final class ParkourJumpPolicy {
     public static Rule evaluate(int gap, double dy, boolean diagonal, boolean shoulderClear,
                                 int runwayTicks, boolean backstepAvailable, boolean wideLanding,
                                 boolean simulatorSafe) {
-        if (!Double.isFinite(dy) || dy < -MAX_DROP || dy > MAX_RISE + EPSILON) return Rule.reject();
+        if (!Double.isFinite(dy) || dy < -MAX_DROP || dy > MAX_RISE) return Rule.reject();
         if (gap == 0 && !diagonal) {
             return dy >= 1.5 ? Rule.reject() : new Rule(true, 0, 0, true, false, 0.0F);
         }
