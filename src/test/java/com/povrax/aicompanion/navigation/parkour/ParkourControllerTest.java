@@ -24,6 +24,9 @@ public class ParkourControllerTest {
         assertFalse(ParkourController.atTakeOffEdge(from, edge, from, false));
         assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.8, 64.0, 0.5), edge, from, false));
         assertTrue(ParkourController.atTakeOffEdge(from, edge, from, true));
+        Vec3 centerEdge = new Vec3(0.5, 64.0, 0.5);
+        assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.7, 64.0, 0.5), centerEdge, from, false));
+        assertFalse(ParkourController.atTakeOffEdge(new Vec3(0.9, 64.0, 0.5), centerEdge, from, false));
     }
 
     @Test

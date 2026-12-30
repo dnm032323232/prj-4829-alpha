@@ -230,7 +230,8 @@ public final class ParkourController {
 
     public static boolean atTakeOffEdge(Vec3 position, Vec3 edge, Vec3 fromCenter, boolean collision) {
         return collision || position.subtract(edge).horizontalDistance() <= NARROW_RADIUS
-                || position.subtract(fromCenter).horizontalDistance() >= 0.30;
+                || edge.subtract(fromCenter).horizontalDistance() > 1.0E-6
+                && position.subtract(fromCenter).horizontalDistance() >= 0.30;
     }
 
     public static Vec3 backstepTarget(Vec3 position, Vec3 direction) {

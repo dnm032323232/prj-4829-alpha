@@ -23,6 +23,8 @@ public class SprintJumpSimulatorTest {
         AABB apex = SprintJumpSimulator.apexBox(from, 64.0);
         assertEquals(65.25, apex.minY, 0.0001);
         assertEquals(67.05, apex.maxY, 0.0001);
+        assertEquals(new Vec3(0.5, 64.0, 0.5),
+                SprintJumpSimulator.takeOffEdge(from, 64.0, new Vec3(1.0, 0.0, 0.0)));
         assertEquals(0.30, SprintJumpSimulator.initialHorizontalSpeed(0), 0.0001);
         assertEquals(0.4546, SprintJumpSimulator.initialHorizontalSpeed(1), 0.0001);
         assertEquals(0.5390116, SprintJumpSimulator.initialHorizontalSpeed(2), 0.0001);

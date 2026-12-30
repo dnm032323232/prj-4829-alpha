@@ -192,6 +192,7 @@ public final class SprintJumpSimulator {
         return (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
     }
 
+    /** The deterministic jump starts at the take-off node center and support height. */
     public static Vec3 takeOffEdge(BlockPos from, double topY, Vec3 direction) {
         return new Vec3(from.getX() + 0.5, topY, from.getZ() + 0.5);
     }
