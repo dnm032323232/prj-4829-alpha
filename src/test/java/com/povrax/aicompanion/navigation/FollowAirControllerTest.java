@@ -59,10 +59,10 @@ public class FollowAirControllerTest {
 
     @Test
     public void blockedTunnelEscapeRequiresWaterAndClearHeadAndUsesHorizontalDirection() {
-        assertTrue(FollowAirController.isEscapeCandidate(true, true, true));
-        assertFalse(FollowAirController.isEscapeCandidate(false, true, true));
-        assertFalse(FollowAirController.isEscapeCandidate(true, false, true));
-        assertFalse(FollowAirController.isEscapeCandidate(true, true, false));
+        assertTrue(FollowAirEscape.isCandidate(true, true, true));
+        assertFalse(FollowAirEscape.isCandidate(false, true, true));
+        assertFalse(FollowAirEscape.isCandidate(true, false, true));
+        assertFalse(FollowAirEscape.isCandidate(true, true, false));
         Vec3 direction = FollowAirController.horizontalDirection(new Vec3(0.5, 64.0, 0.5),
                 new BlockPos(2, 65, 0));
         assertEquals(2.0, direction.x, 0.0);
@@ -101,9 +101,9 @@ public class FollowAirControllerTest {
         BlockPos near = new BlockPos(2, 64, 0);
         BlockPos far = new BlockPos(4, 64, 0);
         Set<BlockPos> clearAbove = Set.of(near.above(), far.above());
-        BlockPos selected = FollowAirController.nearestEscape(new Vec3(0.5, 64.0, 0.5),
+        BlockPos selected = FollowAirEscape.nearest(new Vec3(0.5, 64.0, 0.5),
                 List.of(far, blocked, near),
-                pos -> FollowAirController.isEscapeCandidate(true, true, clearAbove.contains(pos.above())));
+                pos -> FollowAirEscape.isCandidate(true, true, clearAbove.contains(pos.above())));
         assertEquals(near, selected);
     }
 

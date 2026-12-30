@@ -5,6 +5,8 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Dead-code audit and temporary trace diagnostics (2026-12-27; current):** The source/test call-graph audit removed only unreferenced registry, model-cache and pose helpers, the disabled legacy ladder controller/progress state, and superseded water/traversal/module wrappers; active route-owned ladder graph/search/descent behavior and movement thresholds remain. `FollowLadderController` and `FollowLadderProgress` are removed, while `FollowLadderSearch.trapdoorPositions` and `FollowLadderDescent.controlledVelocity` remain the active helpers. `CompanionBlackboard` owns independent per-companion, per-channel five-server-tick trace rate limits, cleared on reset. `FollowWaterController.tick` emits the requested `SHORE` fields through `CompanionDebugEvents.log("TRACE", ...)` for an in-water companion following a dry target; the observational trace precedes the unchanged active-latch early return. `CompanionPlayer.travel` emits the requested `SPEED` fields after normal `travelVanilla` only for underwater following companions; the knockback return path is unchanged. These read-only diagnostics use the existing client F9 listener path without common-to-client imports and do not write movement, pose, or velocity. Focused blackboard test source covers rate limiting. Earlier records below are historical where they mention removed APIs. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 > **Single-authority water movement corrections (2026-12-27; supersedes the earlier 20-tick shore-exit lock, route-empty fallback, and 0.25 center-pull records):** `CompanionBlackboard.aiShoreExitActive` is the only shore-exit latch state and is cleared by board reset and reset/cancel paths. `FollowShoreExitPolicy` arms it only for an in-water companion with a non-null dry grounded target when `FollowTraversal.canWaterExit(self,target)` succeeds or horizontal distance is `<=4.5` with a successful forward `hasGroundTowardTarget` probe, regardless of route emptiness. It clears on a grounded dry exit or target re-entry into water. `FollowModule` prepares the latch before proximity; `FollowWaterController.tick` then performs one locked-input call and returns before `syncPose`, route refresh, or A* while active, and route/A* refresh is suppressed. `FollowWaterInput.lockedShoreExitInput` is the sole locked-shore-exit input writer of `STANDING`, `setSwimming(false)`, jumping and `zza=1.0F`; pose/reset, proximity, ascent and centering writers are gated, with the latch check immediately after `onClimbable()` in `CompanionSwimmingPose.updateSwimming`.
 >
 > - `FollowShoreExitPolicy` — pure latch arming, clearing and forward-ground policy shared by controller and tests.
@@ -219,9 +221,9 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > **Güncel durum — 2026-12-27:** A-package navigation/debug corrections and the airborne/route follow-up are
 > implemented on PR #9. `VanillaPathfinder` resolves airborne targets to ground and uses door-aware shortest-route
 > selection with an open-only empty-route fallback. `FollowModule` combines narrow-passage/shoreline center steering,
-> bounded recovery and direct route-owned ladder movement; the legacy `FollowLadderController` pathfinder flow is disabled.
+> bounded recovery and direct route-owned ladder movement; the disabled legacy controller and its progress state were removed.
 > `FollowLadderGraph` supplies clearance-checked ladder entries, vertical edges and top-platform exits in the main graph,
-> while `FollowRouteState`, `FollowLadderProgress` and `FollowNarrowPassage` own focused progression and passage policies.
+> while `FollowRouteState` and `FollowNarrowPassage` own focused progression and passage policies.
 > `FollowPathEvaluator` excludes iron doors/trapdoors and obstructed trapdoors in both routing passes.
 > The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
@@ -384,10 +386,8 @@ com.povrax.aicompanion
 │   ├── FollowAirController.java   # low-air/Water Breathing surfacing and breathing hysteresis
 │   ├── FollowWaterGraph.java      # horizontal/vertical water edges and supported shore exits with clearance checks
 │   ├── FollowLadderGraph.java     # main-graph ladder entries, vertical/top edges and fall malus
-│   ├── FollowLadderController.java # disabled legacy fallback; no longer owned by FollowModule
-│   ├── FollowLadderSearch.java    # ladder base/platform search and 60-tick failed-ladder cooldown
-│   ├── FollowLadderDescent.java   # controlled lower-target approach/descent and safe-ground search
-│   ├── FollowLadderProgress.java  # per-phase 30-tick ladder progress window
+│   ├── FollowLadderSearch.java    # active trapdoor positions for route-owned ladder movement
+│   ├── FollowLadderDescent.java   # active controlled horizontal/descent velocity policy
 │   ├── FollowNarrowPassage.java   # 3.0-block block/2×1 center and jump/sprint guard
 │   ├── FollowJumpClearance.java   # target-step two-block clearance for rising steps
 │   ├── FollowThinRoute.java       # side-drop/gap detection and idempotent thin-route malus
@@ -456,7 +456,7 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
 - **CompanionAppearance** — Appearance değişiminde aynı dimension'daki gerçek viewer'lara PlayerInfo remove/update gönderir ve entity tracking'i yeniler.
 - **FollowWaterCentering / FollowWaterRoute / WaterRouteSteering** — Share ceiling-aware swimmer targets for underwater progression, centering and look-ahead; solid ceilings use `pos.getY()+0.20`.
 - **FollowRouteState** — Owns approach/passed-node decisions, rising-node holds, next-two-node sprint height checks, collision-recovery policy and bounded stuck/recovery state.
-- **FollowLadderProgress** — Tracks stationary progress independently for ladder approach, climb and exit phases.
+- **FollowLadderSearch / FollowLadderDescent** — Active trapdoor positions and controlled descent velocity for route-owned ladder movement; the disabled controller/progress state is removed.
 - **FollowNarrowPassage** — Finds the exact openable block or next-two-node 2×1 entry requiring centered no-jump/no-sprint movement.
 - **FollowModule / VanillaPathfinder** — `FollowModule` owns the synchronous route, `nodeIndex`, proximity holding,
   stuck recovery and movement inputs. `resolveGroundGoal` scans at most 32 blocks below an airborne, non-water
@@ -509,9 +509,9 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   trapdoors, while blocked/iron/obstructed passages remain excluded.
 - **FollowModule direct ladder movement** — The main route owns ladder steps; `FollowModule` calls its direct climb
   writer and, while attached, writes horizontal centering plus `DESCENT_SPEED = -0.15` downward velocity without jumping.
-  Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The old
-  `FollowLadderController` is no longer instantiated or ticked by `FollowModule`; its separate pathfinder flow is disabled.
-  `FollowLadderSearch` and `FollowLadderDescent` remain helper/policy code, not a competing route owner.
+  Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The disabled
+  `FollowLadderController` and `FollowLadderProgress` state are removed; `FollowLadderSearch` and `FollowLadderDescent`
+  remain active helper/policy code, not a competing route owner.
 - **FollowWaterController / FollowWaterInput / FollowAirController** — Own water route snapshots and node progression.
   `FollowShoreExitPolicy` arms and clears the boolean shore-exit latch before proximity; while active, the controller
   calls `lockedShoreExitInput` once before pose/route/A* work. Normal underwater movement uses the shared `0.55F`/`1.0F`

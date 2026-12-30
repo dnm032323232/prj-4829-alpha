@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.core;
-
 import com.mojang.authlib.GameProfile;
 import com.povrax.aicompanion.navigation.FollowAscentPolicy;
 import com.povrax.aicompanion.navigation.FollowModule;
@@ -12,12 +11,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
-
 /** A real ServerPlayer whose AI pipeline is driven by the independent companion ticker. */
 public class CompanionPlayer extends ServerPlayer {
     private static final byte ALL_SKIN_LAYERS = 0x7F;
@@ -29,10 +26,8 @@ public class CompanionPlayer extends ServerPlayer {
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
-    private boolean slimModel;
     public CompanionPlayer(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation clientInfo) {
         super(server, level, profile, clientInfo);
-        this.slimModel = CompanionModelPreference.read(getGameProfile(), false);
         this.invulnerableTime = 0;
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
@@ -45,8 +40,6 @@ public class CompanionPlayer extends ServerPlayer {
     public CompanionBlackboard getBlackboard() { return blackboard; }
     public void setOwner(UUID owner) { ownerUuid = owner; }
     public UUID getOwner() { return ownerUuid; }
-    public boolean isSlimModel() { return slimModel; }
-    public void setSlimModel(boolean slimModel) { this.slimModel = slimModel; }
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         restoreKnockback();
@@ -144,6 +137,13 @@ public class CompanionPlayer extends ServerPlayer {
             return;
         }
         travelVanilla(movement);
+        if (isUnderWater() && blackboard.isFollowing()
+                && blackboard.shouldLogTrace("SPEED", serverLevel().getServer().getTickCount())) {
+            double distanceToTarget = distanceTo(blackboard.followTarget);
+            CompanionDebugEvents.log("TRACE", "SPEED: dist=" + distanceToTarget
+                    + " hSpeed=" + Math.sqrt(getDeltaMovement().horizontalDistanceSqr()) + " vy=" + getDeltaMovement().y
+                    + " zza=" + zza + " sprint=" + isSprinting() + " pose=" + getPose());
+        }
         FollowModule.afterTravel(this, jumping, false);
     }
 }

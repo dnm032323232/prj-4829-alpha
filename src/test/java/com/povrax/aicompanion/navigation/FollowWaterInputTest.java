@@ -82,14 +82,6 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void ascentVerticalSpeedIsCappedAtNaturalSwimSpeed() {
-        assertEquals(0.16, FollowWaterInput.ASCENT_VERTICAL_LIMIT, 0.0);
-        assertEquals(0.16, FollowWaterInput.ascentVerticalSpeed(0.8), 0.0);
-        assertEquals(0.1, FollowWaterInput.ascentVerticalSpeed(0.1), 0.0);
-        assertEquals(-0.2, FollowWaterInput.ascentVerticalSpeed(-0.2), 0.0);
-    }
-
-    @Test
     public void verticalSprintKeepsDownwardInputButRemovesUpwardDoubleImpulse() {
         FollowWaterInput.VerticalSprintInput down = FollowWaterInput.verticalSprintInputs(-0.66);
         assertEquals(Pose.SWIMMING, down.pose());

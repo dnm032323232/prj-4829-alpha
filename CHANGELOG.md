@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased dead-code audit and temporary trace diagnostics (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added temporary `SHORE` and `SPEED` diagnostics through `CompanionDebugEvents.log("TRACE", ...)`, using the existing client F9 log listener path without common-to-client imports. Each companion has independent five-server-tick rate limits for the two channels, cleared by blackboard reset.
+- Added focused blackboard test source for per-companion/channel rate limiting and reset behavior.
+
+### Düzeltilenler (Fixed)
+- Removed only proven unreferenced registry, model-cache and pose helpers, the confirmed-disabled `FollowLadderController`/`FollowLadderProgress` flow and obsolete tests, plus superseded water/traversal/module wrappers. Active route-owned ladder graph/search/descent behavior and movement thresholds are preserved.
+- Kept movement, pose and velocity writes unchanged: `SHORE` is a read-only observation before the existing active-latch early return, and `SPEED` is emitted only on the normal post-`travelVanilla` underwater/following path; knockback behavior is unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Java parser/reference, line-limit and client-isolation static checks were run. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased single-authority water movement corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

@@ -170,14 +170,6 @@ final class FollowWaterCentering {
                 blocked || tight, !blocked);
     }
 
-    static boolean shouldAscentSlide(Vec3 velocity, double selfY, BlockPos target) {
-        return target != null && velocity.y > 0.0 && target.getY() > selfY;
-    }
-
-    static boolean shouldContinueCeilingSlide(Vec3 velocity, double selfY, BlockPos target, boolean upward) {
-        return upward && target != null && velocity.y >= 0.0 && target.getY() > selfY;
-    }
-
     static Vec3 ascentCeilingVelocity(Vec3 velocity, Vec3 horizontalDirection, boolean horizontalClear) {
         return ascentCeilingVelocity(velocity, horizontalDirection, horizontalClear, false);
     }

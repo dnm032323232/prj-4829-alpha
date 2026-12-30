@@ -4,6 +4,12 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Dead-code audit and temporary trace diagnostics — 2026-12-27
+- [x] **1 — Call-graph cleanup:** Removed only unreferenced registry/model-cache/pose helpers, confirmed-disabled `FollowLadderController` and `FollowLadderProgress`, their obsolete tests, and superseded water/traversal/module wrappers. Active `FollowLadderGraph`, route-owned ladder movement, `FollowLadderSearch.trapdoorPositions` and `FollowLadderDescent.controlledVelocity` remain; movement thresholds and behavior are unchanged. Earlier references below to removed controller/progress, `slimModel`, or `shouldSurface` APIs are historical.
+- [x] **2 — SHORE trace:** `FollowWaterController.tick` emits the requested `SHORE` fields through `CompanionDebugEvents.log("TRACE", ...)` when the companion is in water and the non-null target is dry. The read-only observation precedes the unchanged active-latch early return.
+- [x] **3 — SPEED trace:** `CompanionPlayer.travel` emits the requested `SPEED` fields after normal `travelVanilla` when underwater and following; the knockback early-return path is unchanged.
+- [x] **4 — Rate limit, tests and records:** `CompanionBlackboard` provides independent per-companion/channel five-server-tick trace windows and clears them on reset. Focused blackboard test source covers companion/channel isolation and reset. Both traces use the existing client F9 log listener path without common-to-client imports and do not write movement, pose or velocity. Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150. Exact-head CI is required; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Single-authority water movement corrections — 2026-12-27
 - [x] **1 — Boolean shore-exit latch:** Replaced the production 20-tick timer with `CompanionBlackboard.aiShoreExitActive`; board/reset/cancel clears it, grounded dry exit and target water re-entry clear it, and arming uses `canWaterExit` or the `<=4.5` forward-ground fallback without route-emptiness conditions.
 - [x] **2 — Single locked-input path:** `FollowModule` prepares before proximity; `FollowWaterController.tick` calls `lockedShoreExitInput` once and returns before pose/route/A* work while active. Route/A* refresh and pose/reset/ascent/centering writers are gated, and the vanilla pose latch remains immediately after `onClimbable()`.
@@ -321,8 +327,8 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] **U1 — Unified ladder graph:** `FollowLadderGraph` is called by `FollowPathEvaluator.getNeighbors`; it adds
   climbable entry and `y+1`/`y-1` edges plus clearance-checked top-platform horizontal edges with `0.5F` malus.
   Ordinary non-ladder drops of at least two blocks receive an idempotent `16.0F` malus. `FollowModule` owns the single
-  main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the separate `FollowLadderController` flow is
-  disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
+  main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the later dead-code audit removed the disabled
+  `FollowLadderController` and its progress state. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
 - [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
   intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
 - [x] **U3 — Swimming and air:** Added real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset on stop
@@ -463,8 +469,8 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   and a horizontal-faced `BlockHitResult`; only iron doors/trapdoors are excluded. B3 narrows route opening to the
   1.0–2.2-block active-segment window. The 3.0-block passage guard forces jump/sprint off and centers on the
   relevant block or next-two-node entry.
-- [x] **Focused coverage** `VanillaPathfinderTest`, `FollowLadderControllerTest`, `FollowLadderSearchTest`,
-  `FollowRouteStateTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover
+- [x] **Focused coverage (historical controller tests removed by the later audit)** `VanillaPathfinderTest`, `FollowLadderSearchTest`,
+  `FollowLadderDescentTest`, `FollowRouteStateTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, and `FollowPathEvaluatorTest` cover
   ground projection, ladder timeout/reset/cooldown, upcoming-node jumps, passed-node advancement, openable
   block/fallback policy, recovery, door range/hitbox safeguards, and the 3.0-block passage boundary.
   Exact-head validation uses PR #8's `build` workflow. CI is compile/unit-test evidence only; in-game and GameTest

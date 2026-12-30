@@ -100,10 +100,6 @@ public final class CompanionSwimmingPose {
         return !onClimbable && shouldRetainSwimming(swimming, clearAbove);
     }
 
-    public static Pose poseAfterWaterEnds(boolean retainSwimming) {
-        return retainSwimming ? Pose.SWIMMING : Pose.STANDING;
-    }
-
     private static boolean inWater(CompanionPlayer self) {
         return self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
     }

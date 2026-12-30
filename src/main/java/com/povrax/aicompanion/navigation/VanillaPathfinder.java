@@ -167,10 +167,6 @@ public final class VanillaPathfinder {
     }
 
     static float waterMalus(boolean waterPathfinding, float fallback) { return waterPathfinding ? 0.0F : fallback; }
-    public List<BlockPos> currentPath() {
-        return route;
-    }
-
     public boolean isRouteReachable() {
         return routeReachable;
     }

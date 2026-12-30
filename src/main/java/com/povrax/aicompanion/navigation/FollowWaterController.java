@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSwimmingPose;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,15 @@ final class FollowWaterController {
     void prepareShoreExit(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) { FollowShoreExitPolicy.prepare(self, target, targetPos); }
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         try {
+        double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
+        if (self.isInWater() && target != null && !target.isInWater()
+                && board.shouldLogTrace("SHORE", self.serverLevel().getServer().getTickCount())) {
+            CompanionDebugEvents.log("TRACE", "SHORE: pose=" + self.getPose()
+                    + " swim=" + self.isSwimming() + " latch=" + board.aiShoreExitActive
+                    + " waterExit=" + FollowTraversal.canWaterExit(self, target)
+                    + " hDist=" + horizontalDistance + " vy=" + self.getDeltaMovement().y
+                    + " hCol=" + self.horizontalCollision + " onGround=" + self.onGround());
+        }
         if (board.aiShoreExitActive) {
             FollowWaterInput.lockedShoreExitInput(self, targetPos);
             return;
@@ -39,7 +49,6 @@ final class FollowWaterController {
         boolean targetDryGrounded = !target.isInWater() && target.onGround();
         boolean waterExit = targetDryGrounded && FollowTraversal.canWaterExit(self, target);
         double distance = self.position().distanceTo(targetPos);
-        double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         boolean targetFar = shouldSwim(distance, board.followDistance);
         BlockPos waterGoal = resolveWaterGoal(self.serverLevel(), target);
         if (route.shouldRefresh(self, target)) route.reset();

@@ -70,7 +70,6 @@ public final class CompanionSkin {
         if (companion.getServer() == null || companion.isRemoved()) {
             return false;
         }
-        companion.setSlimModel(slim);
         CompanionModelPreference.write(companion.getGameProfile(), slim);
         CompanionAppearance.refresh(companion);
         return true;
@@ -87,7 +86,6 @@ public final class CompanionSkin {
         setTexture(companion, property);
         Boolean slim = CompanionModelPreference.fromTexture(property);
         if (slim != null) {
-            companion.setSlimModel(slim);
             CompanionModelPreference.write(companion.getGameProfile(), slim);
         }
         CompanionAppearance.refresh(companion);

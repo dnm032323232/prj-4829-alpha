@@ -159,16 +159,8 @@ final class FollowAirController {
         return found;
     }
 
-    static BlockPos nearestEscape(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
-        return FollowAirEscape.nearest(origin, candidates, valid);
-    }
-
     private boolean swimHorizontally(CompanionPlayer self, BlockPos target) {
         return FollowAirEscape.swim(self, target, escapeRoute);
-    }
-
-    static boolean isEscapeCandidate(boolean water, boolean clear, boolean clearAbove) {
-        return FollowAirEscape.isCandidate(water, clear, clearAbove);
     }
 
     static Vec3 horizontalDirection(Vec3 selfPos, BlockPos target) {
