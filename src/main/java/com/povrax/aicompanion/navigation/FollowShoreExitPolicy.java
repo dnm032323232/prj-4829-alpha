@@ -21,9 +21,9 @@ final class FollowShoreExitPolicy {
         return targetNull || targetInWater || !inWater && grounded;
     }
 
-    static boolean shouldArm(boolean inWater, boolean targetDryGrounded, boolean waterExit,
+    static boolean shouldArm(boolean inWater, boolean targetDry, boolean waterExit,
                              double horizontalDistance, boolean groundTowardTarget) {
-        return inWater && targetDryGrounded
+        return inWater && targetDry
                 && (waterExit || horizontalDistance <= DIRECT_DISTANCE && groundTowardTarget);
     }
 
@@ -43,15 +43,15 @@ final class FollowShoreExitPolicy {
         boolean inWater = self.isInWater();
         boolean targetInWater = target != null && target.isInWater();
         boolean clear = clearIfNeeded(self, target);
-        boolean targetDryGrounded = target != null && !targetInWater && target.onGround();
+        boolean targetDry = target != null && !targetInWater && !target.getAbilities().flying;
         Vec3 position = targetPos != null ? targetPos : target == null ? null : target.position();
         double horizontal = position == null ? Double.POSITIVE_INFINITY
                 : Math.hypot(position.x - self.getX(), position.z - self.getZ());
-        boolean waterExit = !clear && targetDryGrounded && FollowTraversal.canWaterExit(self, target);
-        boolean ground = !clear && targetDryGrounded && horizontal <= DIRECT_DISTANCE
+        boolean waterExit = !clear && targetDry && FollowTraversal.canWaterExit(self, target);
+        boolean ground = !clear && targetDry && horizontal <= DIRECT_DISTANCE
                 && hasGroundTowardTarget(self.blockPosition(), self.position(), position, solid(self.serverLevel()));
         board.aiShoreExitActive = nextActive(board.aiShoreExitActive, clear,
-                shouldArm(inWater, targetDryGrounded, waterExit, horizontal, ground));
+                shouldArm(inWater, targetDry, waterExit, horizontal, ground));
     }
 
     private static Predicate<BlockPos> solid(ServerLevel level) {
@@ -68,7 +68,7 @@ final class FollowShoreExitPolicy {
             BlockPos ahead = origin.offset(direction[0], 0, direction[1]);
             Vec3 toAhead = ahead.getCenter().subtract(selfPos);
             if (toAhead.x * delta.x + toAhead.z * delta.z > 0.0
-                    && (solid.test(ahead) || solid.test(ahead.below()))) return true;
+                    && (solid.test(ahead.above()) || solid.test(ahead) || solid.test(ahead.below()))) return true;
         }
         return false;
     }

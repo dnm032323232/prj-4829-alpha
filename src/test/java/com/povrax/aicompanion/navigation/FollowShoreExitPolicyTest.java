@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowShoreExitPolicyTest {
     @Test
-    public void armingRequiresWaterDryGroundedTargetAndEitherExitProof() {
+    public void armingRequiresWaterDryTargetAndEitherExitProof() {
         assertTrue(FollowShoreExitPolicy.shouldArm(true, true, true, 20.0, false));
         assertTrue(FollowShoreExitPolicy.shouldArm(true, true, false, 4.5, true));
         assertFalse(FollowShoreExitPolicy.shouldArm(true, true, false, 4.5001, true));

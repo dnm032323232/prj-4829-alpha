@@ -1,6 +1,22 @@
 # CHANGELOG
 
-## Unreleased dead-code audit and temporary trace diagnostics (MC 1.21.1) - 2026-12-27
+## Unreleased live-trace shore and underwater corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for dry non-grounded target arming, raised shore-step detection, the shore-hop vertical floor, and distance-based underwater speed caps.
+
+### Düzeltilenler (Fixed)
+- Removed the `target.onGround()` arming requirement, included `ahead.above()` in forward ground detection, and added the `0.42` in-water horizontal-collision hop floor while preserving locked shore-exit inputs.
+- Reduced non-sprinting horizontal water speed to `0.09` blocks/tick and to `0.06` when `distance <= followDistance + 1.5`; the water controller now passes target distance to the final cap.
+- Removed the temporary `SHORE` and `SPEED` diagnostics and their blackboard rate-limit state so the console remains clean.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Historical dead-code audit and temporary trace diagnostics (MC 1.21.1) - 2026-12-27 (superseded)
 
 ### Eklenenler (Added)
 - Added temporary `SHORE` and `SPEED` diagnostics through `CompanionDebugEvents.log("TRACE", ...)`, using the existing client F9 log listener path without common-to-client imports. Each companion has independent five-server-tick rate limits for the two channels, cleared by blackboard reset.

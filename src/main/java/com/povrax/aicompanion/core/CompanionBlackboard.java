@@ -4,9 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * Per-companion shared state. Every {@link CompanionModule} reads and writes this board
  * instead of calling sibling modules, which prevents behaviour collisions.
@@ -16,8 +13,6 @@ import java.util.Map;
 public final class CompanionBlackboard {
 
     public static final int KNOCKBACK_DURATION = 8;
-    private static final long TRACE_INTERVAL_TICKS = 5;
-    private final Map<String, Long> traceTicks = new HashMap<>();
 
     /** Attitude toward hostile mobs. */
     public enum State { PASSIVE, NEUTRAL, AGGRESSIVE }
@@ -102,16 +97,6 @@ public final class CompanionBlackboard {
         return followTarget != null && !sitting && !busyWithCombat && alive;
     }
 
-    /** Allows one diagnostic per channel and companion every five server ticks. */
-    public boolean shouldLogTrace(String channel, long serverTick) {
-        Long previous = traceTicks.get(channel);
-        if (previous != null && serverTick >= previous && serverTick - previous < TRACE_INTERVAL_TICKS) {
-            return false;
-        }
-        traceTicks.put(channel, serverTick);
-        return true;
-    }
-
     /** Restore sensible defaults (used on (re)spawn). */
     public void reset() {
         followTarget = null;
@@ -130,7 +115,6 @@ public final class CompanionBlackboard {
         aiAscentTarget = null;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
-        traceTicks.clear();
         airLocked = false;
         airLockedYaw = 0.0F;
         state = State.PASSIVE;

@@ -215,6 +215,10 @@ final class FollowWaterInput {
     record VerticalSprintInput(Pose pose, float pitch, boolean sprinting, boolean jumping, float forward,
                                boolean shift) {
     }
+    static Vec3 shoreHopVelocity(Vec3 vel) {
+        return new Vec3(vel.x, Math.max(vel.y, 0.42), vel.z);
+    }
+
     /** The only shore-exit pose writer; the controller returns immediately after this call. */
     static void lockedShoreExitInput(CompanionPlayer self, Vec3 targetPos) {
         self.xxa = 0.0F; self.yya = 0.0F; self.setSprinting(false); self.setShiftKeyDown(false);
@@ -227,5 +231,8 @@ final class FollowWaterInput {
         self.setPose(Pose.STANDING);
         self.setJumping(true);
         self.zza = 1.0F;
+        if (self.horizontalCollision && self.isInWater()) {
+            self.setDeltaMovement(shoreHopVelocity(self.getDeltaMovement()));
+        }
     }
 }

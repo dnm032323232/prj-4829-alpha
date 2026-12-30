@@ -28,20 +28,6 @@ public class CompanionBlackboardTest {
     }
 
     @Test
-    public void traceRateLimitIsPerCompanionAndChannelAndResetClearsIt() {
-        CompanionBlackboard first = new CompanionBlackboard();
-        CompanionBlackboard second = new CompanionBlackboard();
-        assertTrue(first.shouldLogTrace("SHORE", 10));
-        assertFalse(first.shouldLogTrace("SHORE", 14));
-        assertTrue(first.shouldLogTrace("SHORE", 15));
-        assertTrue(first.shouldLogTrace("SPEED", 14));
-        assertFalse(first.shouldLogTrace("SPEED", 18));
-        assertTrue(second.shouldLogTrace("SHORE", 14));
-        first.reset();
-        assertTrue(first.shouldLogTrace("SHORE", 15));
-    }
-
-    @Test
     public void resetClearsKnockbackWithoutResettingFollowConfiguration() {
         CompanionBlackboard board = new CompanionBlackboard();
         board.recordKnockback(new Vec3(1.0, 0.2, 0.0));

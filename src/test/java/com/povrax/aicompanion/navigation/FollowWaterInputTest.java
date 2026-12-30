@@ -120,4 +120,16 @@ public class FollowWaterInputTest {
         assertTrue(FollowWaterInput.isVerticalDirection(new Vec3(0.0, -0.7, 0.0)));
         assertTrue(FollowWaterInput.isVerticalDirection(new Vec3(0.0, 0.7, 0.0)));
     }
+
+    @Test
+    public void shoreHopPreservesHorizontalVelocityAndRaisesLowVerticalSpeed() {
+        Vec3 low = new Vec3(0.2, -0.1, -0.3);
+        Vec3 hopped = FollowWaterInput.shoreHopVelocity(low);
+        assertEquals(low.x, hopped.x, 0.0);
+        assertEquals(0.42, hopped.y, 0.0);
+        assertEquals(low.z, hopped.z, 0.0);
+
+        Vec3 high = new Vec3(0.2, 0.5, -0.3);
+        assertEquals(high.y, FollowWaterInput.shoreHopVelocity(high).y, 0.0);
+    }
 }

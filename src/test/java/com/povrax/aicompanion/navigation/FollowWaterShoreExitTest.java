@@ -23,12 +23,14 @@ public class FollowWaterShoreExitTest {
     }
 
     @Test
-    public void groundProbeUsesForwardNeighborsInsteadOfDominantAxis() {
+    public void groundProbeUsesForwardNeighborsIncludingRaisedShoreStep() {
         BlockPos origin = new BlockPos(0, 64, 0);
         Vec3 self = origin.getCenter();
         Vec3 diagonal = new Vec3(3.0, 64.5, 4.0);
         Set<BlockPos> eastGround = Set.of(origin.offset(1, 0, 0).below());
         assertTrue(FollowWaterController.hasGroundTowardTarget(origin, self, diagonal, eastGround::contains));
+        Set<BlockPos> raisedEastGround = Set.of(origin.offset(1, 0, 0).above());
+        assertTrue(FollowWaterController.hasGroundTowardTarget(origin, self, diagonal, raisedEastGround::contains));
         Set<BlockPos> southGround = Set.of(origin.offset(0, 0, 1).below());
         assertTrue(FollowWaterController.hasGroundTowardTarget(origin, self, diagonal, southGround::contains));
         Set<BlockPos> diagonalGround = Set.of(origin.offset(1, 0, 1).below());

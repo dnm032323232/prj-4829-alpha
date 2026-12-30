@@ -137,13 +137,6 @@ public class CompanionPlayer extends ServerPlayer {
             return;
         }
         travelVanilla(movement);
-        if (isUnderWater() && blackboard.isFollowing()
-                && blackboard.shouldLogTrace("SPEED", serverLevel().getServer().getTickCount())) {
-            double distanceToTarget = distanceTo(blackboard.followTarget);
-            CompanionDebugEvents.log("TRACE", "SPEED: dist=" + distanceToTarget
-                    + " hSpeed=" + Math.sqrt(getDeltaMovement().horizontalDistanceSqr()) + " vy=" + getDeltaMovement().y
-                    + " zza=" + zza + " sprint=" + isSprinting() + " pose=" + getPose());
-        }
         FollowModule.afterTravel(this, jumping, false);
     }
 }

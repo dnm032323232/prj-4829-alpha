@@ -8,7 +8,9 @@ import net.minecraft.world.phys.Vec3;
 final class FollowWaterMotion {
     static final float FORWARD_WALK = 0.55F;
     static final float FORWARD_SPRINT = 1.0F;
-    static final double MAX_HORIZONTAL_SPEED = 0.15;
+    static final double MAX_HORIZONTAL_SPEED = 0.09;
+    static final double NEAR_HORIZONTAL_SPEED = 0.06;
+    static final double NEAR_DISTANCE_MARGIN = 1.5;
 
     private FollowWaterMotion() {
     }
@@ -18,11 +20,20 @@ final class FollowWaterMotion {
     }
 
     static Vec3 limitHorizontal(Vec3 velocity, boolean sprinting) {
+        return limitHorizontal(velocity, sprinting, MAX_HORIZONTAL_SPEED);
+    }
+
+    static Vec3 limitHorizontal(Vec3 velocity, boolean sprinting, double maxSpeed) {
         if (sprinting) return velocity;
         double horizontal = Math.sqrt(velocity.horizontalDistanceSqr());
-        if (horizontal <= MAX_HORIZONTAL_SPEED) return velocity;
-        double scale = MAX_HORIZONTAL_SPEED / horizontal;
+        if (horizontal <= maxSpeed) return velocity;
+        double scale = maxSpeed / horizontal;
         return new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
+    }
+
+    static double horizontalSpeedLimit(double distance, double followDistance) {
+        return distance <= followDistance + NEAR_DISTANCE_MARGIN
+                ? NEAR_HORIZONTAL_SPEED : MAX_HORIZONTAL_SPEED;
     }
 
     static boolean isWater(CompanionPlayer self) {
@@ -30,8 +41,14 @@ final class FollowWaterMotion {
     }
 
     static void capIfNotSprinting(CompanionPlayer self) {
+        capIfNotSprinting(self, self.getBlackboard().followTarget == null
+                ? Double.POSITIVE_INFINITY : self.distanceTo(self.getBlackboard().followTarget));
+    }
+
+    static void capIfNotSprinting(CompanionPlayer self, double distance) {
         if (self.getBlackboard().isKnockbackActive() || self.isSprinting()
                 || !isWater(self) && !self.getBlackboard().aiShoreExitActive) return;
-        self.setDeltaMovement(limitHorizontal(self.getDeltaMovement(), false));
+        double maxSpeed = horizontalSpeedLimit(distance, self.getBlackboard().followDistance);
+        self.setDeltaMovement(limitHorizontal(self.getDeltaMovement(), false, maxSpeed));
     }
 }
