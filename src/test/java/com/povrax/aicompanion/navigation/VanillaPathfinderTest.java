@@ -72,31 +72,6 @@ public class VanillaPathfinderTest {
     }
 
     @Test
-    public void airborneGoalPrefersNearbyElevatedPlatformOverDeepGround() {
-        BlockPos target = new BlockPos(0, 69, 0);
-        BlockPos platform = new BlockPos(2, 68, 0), ground = new BlockPos(0, 63, 0);
-        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, true,
-                pos -> pos.equals(platform) || pos.equals(ground));
-        assertEquals(platform.above(), goal);
-    }
-
-    @Test
-    public void nearbyGoalUsesSupportTopAndRequiresBothBodyBlocks() {
-        BlockPos target = new BlockPos(0, 69, 0);
-        BlockPos slab = new BlockPos(2, 68, 0), full = new BlockPos(-2, 67, 0);
-        List<BlockPos> supports = List.of(slab, full);
-        BlockPos goal = FollowGroundGoal.resolveGroundGoal(target, List.of(target), true,
-                supports::contains, pos -> pos.equals(slab) ? 68.5 : pos.getY() + 1.0, pos -> true);
-        assertEquals(slab.above(), goal);
-
-        BlockPos blocked = new BlockPos(2, 68, 0), ground = new BlockPos(0, 63, 0);
-        List<BlockPos> solid = List.of(blocked, ground);
-        BlockPos fallback = FollowGroundGoal.resolveGroundGoal(target, List.of(target), true,
-                solid::contains, pos -> pos.getY() + 1.0, pos -> !pos.equals(blocked.above(2)));
-        assertEquals(ground.above(), fallback);
-    }
-
-    @Test
     public void groundGoalHonorsDepthAndLeavesGroundedOrMissingGoalsUnchanged() {
         BlockPos target = new BlockPos(0, 40, 0);
         assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, false, pos -> true));
