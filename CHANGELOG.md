@@ -14,7 +14,7 @@
 - MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the existing API baseline are unchanged. `FollowRouteState`, `FollowSteering` and `VanillaPathfinder.resolveGroundGoal` are unchanged; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
 
 ### Doğrulama (Verification)
-- Focused JUnit sources plus batch line-limit, `CompanionPlayer`, isolation and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head PR #11 CI is pending. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
+- Focused JUnit sources plus batch line-limit, `CompanionPlayer`, isolation and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head PR #11 CI is the compile/unit-test gate and its result is reported on PR #11. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 ## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
 
