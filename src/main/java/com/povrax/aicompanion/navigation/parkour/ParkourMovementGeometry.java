@@ -9,7 +9,7 @@ public final class ParkourMovementGeometry {
     public static final double FORWARD_TRIGGER_DISTANCE = 0.30;
     public static final double REAR_RUNWAY_STEP = 1.0;
     public static final double POSITION_TOLERANCE = 0.18;
-    public static final double LATERAL_DAMPING = 0.80;
+    public static final double LATERAL_DAMPING = 0.45;
     private static final double DISTANCE_EPSILON = 1.0E-9;
 
     private ParkourMovementGeometry() {

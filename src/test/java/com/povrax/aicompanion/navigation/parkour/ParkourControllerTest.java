@@ -73,15 +73,15 @@ public class ParkourControllerTest {
     public void airDampingRemovesOnlyLateralVelocity() {
         Vec3 damped = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
                 new Vec3(1.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
-        assertEquals(new Vec3(2.0, -0.3, 0.8), damped);
+        assertEquals(new Vec3(2.0, -0.3, 0.45), damped);
         Vec3 diagonal = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
                 new Vec3(2.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
         assertEquals(damped, diagonal);
         Vec3 diagonalDirection = new Vec3(1.0, 0.0, 1.0).normalize();
         Vec3 diagonalDamped = ParkourMovementGeometry.dampLateral(new Vec3(1.0, -0.3, 0.0),
                 diagonalDirection, ParkourMovementGeometry.LATERAL_DAMPING);
-        assertEquals(0.9, diagonalDamped.x, 0.000001);
+        assertEquals(0.725, diagonalDamped.x, 0.000001);
         assertEquals(-0.3, diagonalDamped.y, 0.0);
-        assertEquals(0.1, diagonalDamped.z, 0.000001);
+        assertEquals(0.275, diagonalDamped.z, 0.000001);
     }
 }
