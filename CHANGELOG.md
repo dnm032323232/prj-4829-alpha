@@ -1,6 +1,23 @@
 # CHANGELOG
 
-## Unreleased live-test parkour corrections (MC 1.21.1) - 2026-12-27
+## Unreleased live-game route, elevated-goal and parkour take-off corrections (MC 1.21.1) - 2026-12-30
+
+### Eklenenler (Added)
+- Added passed-first-node route index restoration, airborne and grounded elevated support search within ±8 horizontal/±6 vertical using collision `supportTop` and weighted height/distance scoring, and bounded run-up/take-off geometry.
+- Added focused route, elevated-goal, take-off boundary and rear-runway regression coverage.
+
+### Düzeltilenler (Fixed)
+- Prevented the 15-tick route refresh from turning the companion back toward the previous node on straight paths.
+- Prevented the short immediate scan from masking the player's elevated platform; grounded elevated searches no longer redirect to a floor at least two blocks below the target.
+- Replaced narrow front-edge sampling and rear-facing run-up pacing with the `0.25..0.85` forward band, landing-facing reverse/forward throttle, bounded run-up targets and a 12-tick long-run-up alignment cap while retaining active edge ownership.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, simulator physics, diagonal/backstep safety, landing damping, water and ordinary grounded behavior, and `client/` isolation remain unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
+
+### Doğrulama (Verification)
+- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is required as the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased live-test parkour corrections (MC 1.21.1) - 2026-12-27 (superseded by the live-game route/elevation/take-off corrections above)
 
 ### Eklenenler (Added)
 - Added immediate and nearby elevated airborne-goal resolution with collision `supportTop`, two clear body blocks, bounding-box support columns and the retained deep-ground fallback.
