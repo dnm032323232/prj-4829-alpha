@@ -5,6 +5,21 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Problems 5–7 navigation corrections (2026-12-27; supersedes the earlier ceiling and dry-target summaries):** Ascent
+> ceiling handling now runs for every in-water upward intent: `direction.y>0.01`, `velocity.y>0.01`, `aiControlledAscent`,
+> or `airSurfacing`, including a null `aiAscentTarget`. The full entity AABB is lifted `0.2`; a blocked probe releases
+> `vy` to `min(vy,-0.03)`. Horizontal fallback is target → direction → velocity, then the nearest of eight cardinal/
+> diagonal water neighbors whose lifted AABB is collision-free; the slide component is `0.28` blocks/tick and existing
+> horizontal velocity is retained. `FollowAscentPolicy` retains the ascent target during air surfacing/upward motion,
+> while land and knockback resets remain intact.
+>
+> `HazardEvaluator.isNearWaterOrDrop` now treats only drops `>3.0` as shoreline hazards (water and unknown support remain
+> conservative). Safe downhill movement (`downhill && !edgeGuard`) faces the horizontal projection of the active/next
+> downhill node, keeps `zza=1.0F`, and avoids sharp-turn damping/early input clearing; passed upper nodes may advance
+> through `FollowRouteState` instead of causing a backward spin. Surface swimming lock now requires a dry target that is
+> `onGround()` or creative-flying; an airborne water-surface jump keeps the normal surface pose hysteresis. Focused unit
+> tests and parser/static checks are included. Exact-head CI, GameTest and live-game validation are not claimed by this record.
+
 > **Four navigation fixes (2026-12-27; supersedes the earlier velocity/ceiling summary):** `FollowTraversal.canPreContactStepJump(self, moveDirection)`
 > uses normalized horizontal steering ×`0.85`; velocity is only the fallback when steering horizontal distance squared is
 > `<=1.0E-6`. It checks `BlockPos.containing(ahead)` and the ahead-edge `relative(facing)` block, requires a solid top in

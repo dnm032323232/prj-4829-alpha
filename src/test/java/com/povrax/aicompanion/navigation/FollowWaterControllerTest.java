@@ -105,11 +105,13 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void dryTargetLocksCompanionSurfacePoseOnlyWhileCompanionIsInWater() {
-        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false));
-        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, true));
-        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, false));
-        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, true));
+    public void dryTargetLocksOnlyForSupportedGroundOrCreativeFlying() {
+        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false));
+        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, false, true));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, false, false, false));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, true, true, false));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, false, true, false));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, true, false, true));
     }
 
     @Test

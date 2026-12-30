@@ -4,6 +4,21 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Problems 5–7 navigation corrections — 2026-12-27
+- [x] **1 — Underwater ceiling slide-out:** upward intent includes direction/velocity above `0.01`, controlled ascent and
+  `airSurfacing`, even with a null ascent target. The lifted `0.2` AABB probe releases blocked `vy` to `-0.03`; horizontal
+  fallback is target → direction → velocity → nearest clear water neighbor among eight cardinal/diagonal positions, with
+  a `0.28` slide component and preserved horizontal velocity. `FollowAscentPolicy` retains upward/air-surface targets.
+- [x] **2 — Smooth safe step-down:** `isNearWaterOrDrop` uses a strict `>3.0` drop threshold while retaining water and
+  unknown-support hazards. Safe downhill steering uses the active/next node's horizontal projection, keeps forward input,
+  skips sharp-turn damping/early clearing, and allows genuinely passed upper nodes to advance without backward spinning.
+- [x] **3 — Surface pose flicker:** dry-target swimming lock now requires `target.onGround()` or creative `flying`;
+  airborne water-surface jumps retain `updateSurfacePose` and `aiSurfacePoseLockTicks` hysteresis instead of toggling pose.
+- [x] **4 — Focused tests and records:** Updated ceiling, neighbor-selection, `3.0`-drop, passed-upper-node and lock
+  predicate tests; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Java classes remain ≤250 lines,
+  `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Parser/static checks passed; exact-head CI, GameTest and
+  live-game validation are not claimed by this record.
+
 ## Four navigation fixes — 2026-12-27
 - [x] **1 — Pre-contact step-up:** `canPreContactStepJump(self, moveDirection)` uses normalized horizontal steering
   ×`0.85`, with velocity fallback only at `<=1.0E-6`; ahead/edge probes require solid top `selfY+0.55..1.05` and loaded

@@ -98,14 +98,14 @@ public class FollowModule implements CompanionModule {
         boolean preJump = FollowTraversal.shouldPreJump(route, nodeIndex, self.position(), self.getY()) && !narrow && !lowCeiling
                 && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
         BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
-        Vec3 delta = (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
+        boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
+        boolean downhill = HazardEvaluator.isDownhillSlope(self, next), safeDownhill = downhill && !edgeGuard;
+        Vec3 delta = safeDownhill ? nextDelta : (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = nextDelta.horizontalDistance();
-        Vec3 direction = centerNode ? delta : FollowSteering.separated(self, delta);
-        boolean sharpTurn = horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
+        Vec3 direction = safeDownhill ? new Vec3(delta.x, 0.0, delta.z) : centerNode ? delta : FollowSteering.separated(self, delta);
+        boolean sharpTurn = !safeDownhill && horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, direction);
-        boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
-        boolean downhill = HazardEvaluator.isDownhillSlope(self, next);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean risingAhead = FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex),
                 currentJump = FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
@@ -122,7 +122,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1 && !preJump && !forcedRisingStep) { clearInputs(self); resetStuck(); return; }
+        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }

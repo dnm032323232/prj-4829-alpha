@@ -35,6 +35,16 @@ public class FollowRouteStateTest {
     }
 
     @Test
+    public void passedUpperNodeAdvancesWithoutHoldingDescent() {
+        Vec3 passed = new Vec3(-0.5, 1.0, 0.0);
+        Vec3 ahead = new Vec3(0.5, -1.0, 0.0);
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, passed, ahead,
+                -1.0, 0.75, 64.0, 65.0));
+        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, new Vec3(0.5, 1.0, 0.0),
+                Vec3.ZERO, -1.0, 0.75, 64.0, 65.0));
+    }
+
+    @Test
     public void risingNodeWaitsUntilPointOneFiveBelowTop() {
         Vec3 toCurrent = new Vec3(0.5, 0.0, 0.0);
         assertTrue(FollowRouteState.shouldHoldRisingNode(64.0, 65.0));

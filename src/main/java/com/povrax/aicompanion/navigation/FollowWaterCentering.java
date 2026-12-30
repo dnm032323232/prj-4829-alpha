@@ -4,18 +4,21 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.List;
 import java.util.function.Predicate;
 
 /** Softly pulls an underwater swimmer toward the active node center without changing land steering. */
 final class FollowWaterCentering {
     static final double CENTER_PULL = 0.25;
     static final double ASCENT_CENTER_PULL = 0.35;
-    static final double ASCENT_SLIDE_SPEED = 0.28, ASCENT_CEILING_Y_SPEED = 0.0;
+    static final double ASCENT_SLIDE_SPEED = 0.28, ASCENT_CEILING_Y_SPEED = -0.03;
     static final double ASCENT_CEILING_LIFT = 0.2, ASCENT_RESUME_Y_SPEED = 0.16;
+    static final double ASCENT_UPWARD_INTENT = 0.01, ASCENT_HORIZONTAL_EPSILON = 1.0E-6;
 
     private FollowWaterCentering() {
     }
@@ -132,31 +135,47 @@ final class FollowWaterCentering {
         return new Vec3(velocity.x, upward ? Math.max(velocity.y, ASCENT_RESUME_Y_SPEED) : velocity.y, velocity.z);
     }
 
-    static Vec3 ascentCeilingVelocity(CompanionPlayer self, BlockPos target, Vec3 velocity, Vec3 direction) {
-        boolean upward = direction != null && direction.y > 0.0;
-        if (!self.isInWater() || !shouldContinueCeilingSlide(velocity, self.getY(), target, upward)) return velocity;
-        ServerLevel level = self.serverLevel();
-        AABB box = self.getBoundingBox();
-        // Probe the full entity box lifted by exactly 0.2 blocks; no unverified mapping field is used.
-        if (level.noCollision(self, box.move(0.0, ASCENT_CEILING_LIFT, 0.0))) {
-            return resumeRisingVelocity(velocity, upward);
-        }
-        Vec3 horizontal = horizontal(target.getCenter().subtract(self.position()), direction, velocity);
-        if (horizontal.lengthSqr() <= 1.0E-6) {
-            return new Vec3(0.0, Math.min(velocity.y, ASCENT_CEILING_Y_SPEED), 0.0);
-        }
-        Vec3 slide = horizontal.normalize().scale(ASCENT_SLIDE_SPEED);
-        double nextX = velocity.x + slide.x, nextZ = velocity.z + slide.z;
-        boolean clear = level.noCollision(self, box.move(nextX, ASCENT_CEILING_LIFT, nextZ));
-        return ascentCeilingVelocity(velocity, horizontal, clear, upward);
+    static boolean hasUpwardIntent(Vec3 velocity, Vec3 direction, boolean controlled, boolean airSurfacing) {
+        return (direction != null && direction.y > ASCENT_UPWARD_INTENT) || velocity.y > ASCENT_UPWARD_INTENT
+                || controlled || airSurfacing;
     }
 
-    private static Vec3 horizontal(Vec3 centerDelta, Vec3 direction, Vec3 velocity) {
-        Vec3 horizontal = new Vec3(centerDelta.x, 0.0, centerDelta.z);
-        if (horizontal.lengthSqr() > 1.0E-6) return horizontal;
+    static List<BlockPos> horizontalNeighbors(BlockPos pos) {
+        return List.of(pos.north(), pos.south(), pos.east(), pos.west(),
+                pos.north().east(), pos.north().west(), pos.south().east(), pos.south().west());
+    }
+
+    static BlockPos nearestWaterNeighbor(Vec3 origin, BlockPos current,
+                                         Predicate<BlockPos> water, Predicate<BlockPos> clear) {
+        return FollowAirEscape.nearest(origin, horizontalNeighbors(current), pos -> water.test(pos) && clear.test(pos));
+    }
+
+    static Vec3 ascentCeilingVelocity(CompanionPlayer self, BlockPos target, Vec3 velocity, Vec3 direction) {
+        boolean upward = hasUpwardIntent(velocity, direction, self.getBlackboard().aiControlledAscent,
+                self.getBlackboard().airSurfacing);
+        if (!self.isInWater() || !upward) return velocity;
+        ServerLevel level = self.serverLevel();
+        AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);
+        if (level.noCollision(self, lifted)) return resumeRisingVelocity(velocity, upward);
+        Vec3 horizontal = horizontal(target == null ? null : target.getCenter().subtract(self.position()), direction, velocity);
+        if (horizontal.horizontalDistanceSqr() <= ASCENT_HORIZONTAL_EPSILON) {
+            BlockPos origin = self.blockPosition();
+            BlockPos escape = nearestWaterNeighbor(self.position(), origin,
+                    pos -> level.getFluidState(pos).is(FluidTags.WATER),
+                    pos -> level.noCollision(self, lifted.move(pos.getX() - origin.getX(), 0.0,
+                            pos.getZ() - origin.getZ())));
+            if (escape != null) horizontal = new Vec3(escape.getX() + 0.5 - self.getX(), 0.0,
+                    escape.getZ() + 0.5 - self.getZ());
+        }
+        return ascentCeilingVelocity(velocity, horizontal, false, upward);
+    }
+
+    static Vec3 horizontal(Vec3 centerDelta, Vec3 direction, Vec3 velocity) {
+        Vec3 horizontal = centerDelta == null ? Vec3.ZERO : new Vec3(centerDelta.x, 0.0, centerDelta.z);
+        if (horizontal.horizontalDistanceSqr() > ASCENT_HORIZONTAL_EPSILON) return horizontal;
         if (direction != null) {
             horizontal = new Vec3(direction.x, 0.0, direction.z);
-            if (horizontal.lengthSqr() > 1.0E-6) return horizontal;
+            if (horizontal.horizontalDistanceSqr() > ASCENT_HORIZONTAL_EPSILON) return horizontal;
         }
         return new Vec3(velocity.x, 0.0, velocity.z);
     }

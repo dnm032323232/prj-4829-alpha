@@ -15,10 +15,12 @@ public class HazardEvaluatorTest {
     }
 
     @Test
-    public void shorelineGuardIncludesWaterAndStrictOneBlockDrops() {
+    public void shorelineGuardIncludesWaterAndStrictThreeBlockDrops() {
         assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, true, 64.0));
         assertFalse(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 63.0));
-        assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 62.99));
+        assertFalse(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 61.0));
+        assertFalse(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 61.01));
+        assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, false, 64.0, 60.99));
         assertTrue(HazardEvaluator.isNearWaterOrDrop(64.0, false, Double.NaN));
     }
 

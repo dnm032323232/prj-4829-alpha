@@ -8,6 +8,7 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class FollowWaterCenteringTest {
@@ -99,6 +100,43 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
+    public void upwardIntentAcceptsVelocityControlledAscentAndAirSurfacing() {
+        assertTrue(FollowWaterCentering.hasUpwardIntent(new Vec3(0.0, 0.02, 0.0),
+                Vec3.ZERO, false, false));
+        assertTrue(FollowWaterCentering.hasUpwardIntent(Vec3.ZERO, Vec3.ZERO, true, false));
+        assertTrue(FollowWaterCentering.hasUpwardIntent(Vec3.ZERO, Vec3.ZERO, false, true));
+        assertFalse(FollowWaterCentering.hasUpwardIntent(new Vec3(0.0, 0.01, 0.0),
+                new Vec3(0.0, 0.01, 0.0), false, false));
+        assertFalse(FollowWaterCentering.hasUpwardIntent(new Vec3(0.0, -0.1, 0.0),
+                null, false, false));
+    }
+
+    @Test
+    public void nullTargetFallbackUsesDirectionThenVelocityAndReleasesDownward() {
+        Vec3 velocity = new Vec3(0.0, 0.16, -1.0);
+        assertVector(Vec3.ZERO, FollowWaterCentering.horizontal(null, Vec3.ZERO, Vec3.ZERO));
+        assertVector(new Vec3(2.0, 0.0, 0.0), FollowWaterCentering.horizontal(null,
+                new Vec3(2.0, 1.0, 0.0), velocity));
+        Vec3 horizontal = FollowWaterCentering.horizontal(null, Vec3.ZERO, velocity);
+        assertVector(new Vec3(0.0, 0.0, -1.0), horizontal);
+        assertVector(new Vec3(0.0, -0.03, -1.28), FollowWaterCentering.ascentCeilingVelocity(
+                velocity, horizontal, false, true));
+    }
+
+    @Test
+    public void ceilingFallbackFindsNearestClearWaterNeighbor() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        BlockPos east = current.east(), diagonal = current.north().east();
+        assertEquals(8, FollowWaterCentering.horizontalNeighbors(current).size());
+        assertEquals(east, FollowWaterCentering.nearestWaterNeighbor(current.getCenter(), current,
+                Set.of(east, diagonal)::contains, pos -> true));
+        assertEquals(diagonal, FollowWaterCentering.nearestWaterNeighbor(current.getCenter(), current,
+                Set.of(east, diagonal)::contains, pos -> !pos.equals(east)));
+        assertNull(FollowWaterCentering.nearestWaterNeighbor(current.getCenter(), current,
+                Set.of(east)::contains, pos -> false));
+    }
+
+    @Test
     public void ceilingSlideRequiresUpwardIntentAndContinuesAtZero() {
         BlockPos above = new BlockPos(0, 65, 0);
         assertTrue(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, 0.16, 0.0), 64.0, above));
@@ -116,15 +154,17 @@ public class FollowWaterCenteringTest {
         Vec3 direction = new Vec3(3.0, 0.0, 4.0);
         assertVector(new Vec3(0.268, 0.16, 0.124),
                 FollowWaterCentering.ascentCeilingVelocity(velocity, direction, true));
-        assertVector(new Vec3(0.268, 0.0, 0.124),
+        assertVector(new Vec3(0.268, -0.03, 0.124),
                 FollowWaterCentering.ascentCeilingVelocity(velocity, direction, false));
-        assertVector(new Vec3(0.1, 0.0, -0.1), FollowWaterCentering.ascentCeilingVelocity(
+        assertVector(new Vec3(0.1, -0.03, -0.1), FollowWaterCentering.ascentCeilingVelocity(
                 velocity, Vec3.ZERO, false));
+        assertVector(new Vec3(0.0, -0.03, 0.0), FollowWaterCentering.ascentCeilingVelocity(
+                new Vec3(0.0, 0.16, 0.0), Vec3.ZERO, false, true));
         assertVector(new Vec3(0.168, 0.16, 0.224), FollowWaterCentering.ascentCeilingVelocity(
                 new Vec3(0.0, 0.0, 0.0), direction, true, true));
         assertEquals(0.2, FollowWaterCentering.ASCENT_CEILING_LIFT, 0.0);
         assertEquals(0.28, FollowWaterCentering.ASCENT_SLIDE_SPEED, 0.0);
-        assertEquals(0.0, FollowWaterCentering.ASCENT_CEILING_Y_SPEED, 0.0);
+        assertEquals(-0.03, FollowWaterCentering.ASCENT_CEILING_Y_SPEED, 0.0);
         assertVector(new Vec3(0.1, 0.16, -0.1), FollowWaterCentering.resumeRisingVelocity(
                 new Vec3(0.1, 0.0, -0.1), true));
         assertVector(velocity, FollowWaterCentering.resumeRisingVelocity(velocity, false));

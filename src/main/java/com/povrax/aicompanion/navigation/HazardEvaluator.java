@@ -174,7 +174,7 @@ public final class HazardEvaluator {
             return true;
         }
         for (double columnY : columnYs) {
-            if (Double.isNaN(columnY) || currentY - columnY > 1.0) {
+            if (Double.isNaN(columnY) || currentY - columnY > 3.0) {
                 return true;
             }
         }

@@ -22,7 +22,11 @@ public final class FollowAscentPolicy {
             self.setDeltaMovement(FollowWaterCentering.ascentCeilingVelocity(
                     self, board.aiAscentTarget, centered, direction));
         }
-        if (!controlled) { board.aiAscentTarget = null; return; }
+        if (!controlled) {
+            if (!self.isInWater() || board.isKnockbackActive()
+                    || !shouldRetainAscentTarget(board, velocity, direction)) board.aiAscentTarget = null;
+            return;
+        }
         nodePitch = self.getXRot();
         self.setXRot(0.0F);
         limitRisingVelocity(self);
@@ -38,6 +42,10 @@ public final class FollowAscentPolicy {
     private static void limitRisingVelocity(CompanionPlayer self) {
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x, limitRising(velocity.y), velocity.z));
+    }
+
+    static boolean shouldRetainAscentTarget(CompanionBlackboard board, Vec3 velocity, Vec3 direction) {
+        return board.airSurfacing || velocity.y > 0.01 || direction != null && direction.y > 0.01;
     }
 
     static boolean isUpward(Vec3 direction) {

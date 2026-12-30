@@ -104,7 +104,9 @@ final class FollowRouteState {
 
     static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                          double previousDistance, double approach, double selfY, double nextY) {
-        return !shouldHoldRisingNode(selfY, nextY)
+        boolean passedUpper = nextY > selfY + 0.25
+                && shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
+        return (passedUpper || !shouldHoldRisingNode(selfY, nextY))
                 && shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
     }
 

@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -22,6 +23,17 @@ public class FollowAscentPolicyTest {
         Vec3 diagonalUp = new Vec3(1.0, 1.0, 0.0);
         assertEquals(1.0F, FollowAscentPolicy.forward(diagonalUp, 1.0F), 0.0F);
         assertEquals(0.16, FollowAscentPolicy.verticalSpeed(diagonalUp, 0.22), 0.0);
+    }
+
+    @Test
+    public void ascentTargetSurvivesAirSurfacingAndUpwardIntent() {
+        CompanionBlackboard board = new CompanionBlackboard();
+        board.airSurfacing = true;
+        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, Vec3.ZERO));
+        board.airSurfacing = false;
+        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, new Vec3(0.0, 0.02, 0.0), Vec3.ZERO));
+        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, new Vec3(0.0, 0.02, 0.0)));
+        assertFalse(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, Vec3.ZERO));
     }
 
     @Test

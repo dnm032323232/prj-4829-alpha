@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## Unreleased ceiling, step-down and surface-pose corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for upward intent without an ascent target, air-surfacing target retention,
+  eight-neighbor water slide-out, safe-drop thresholds and grounded/flying surface-lock rules.
+
+### Düzeltilenler (Fixed)
+- Underwater ceiling handling now probes the lifted `0.2` entity AABB for every upward intent, releases blocked
+  vertical velocity to `-0.03`, and slides `0.28` blocks/tick using target → direction → velocity → nearest clear
+  water-neighbor fallback without discarding horizontal velocity. `FollowAscentPolicy` retains upward/air-surface targets.
+- Safe 1–3 block step-downs no longer trigger the shoreline `0.35` approach guard; the hazard threshold is strictly
+  `>3.0`. Safe downhill movement keeps forward input aligned to the active/next node's horizontal projection and can
+  advance passed upper nodes instead of spinning backward.
+- Surface swimming lock now requires a genuinely dry target on supported ground or creative-flying. Airborne jumps at
+  the water surface retain normal pose hysteresis instead of repeatedly switching `SWIMMING` and `STANDING`.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI, GameTest and live-game validation
+  are not claimed by this record.
+
 ## Unreleased four navigation fixes (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
