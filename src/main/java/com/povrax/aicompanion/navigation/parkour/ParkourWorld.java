@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation.parkour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
 /** Adapts a live collision region to the deterministic simulator without client dependencies. */
@@ -29,7 +30,7 @@ public final class ParkourWorld {
             }
 
             @Override public boolean water(BlockPos pos) {
-                return level.getFluidState(pos).is(FluidTags.WATER);
+                return level.getBlockState(pos).is(Blocks.WATER) || level.getFluidState(pos).is(FluidTags.WATER);
             }
 
             @Override public boolean hazard(BlockPos pos) {
