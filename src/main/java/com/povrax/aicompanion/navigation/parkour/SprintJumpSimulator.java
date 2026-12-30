@@ -55,7 +55,9 @@ public final class SprintJumpSimulator {
                 || !world.clear(from) || !world.clear(from.above())
                 || !world.clear(to) || !world.clear(to.above())) return unsafe;
         int runway = runwayTicks(world, from, to, takeOffTopY);
-        boolean backstep = backstepAvailable(world, from, to, takeOffTopY);
+        boolean diagonal = ParkourJumpPolicy.isDiagonal(to.getX() - from.getX(), to.getZ() - from.getZ());
+        boolean backstep = backstepAvailable(world, from, to, takeOffTopY)
+                && ParkourJumpPolicy.allowsBackstep(diagonal, runway, narrow);
         int maximum = Math.min(MAX_RUN_UP_TICKS, Math.max(0, runway) + (backstep ? 1 : 0));
         for (int ticks = 0; ticks <= maximum; ticks++) {
             if (rule != null && !ParkourJumpPolicy.allowsRunUp(rule, ticks)) continue;

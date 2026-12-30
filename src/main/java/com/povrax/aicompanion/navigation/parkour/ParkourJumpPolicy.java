@@ -93,6 +93,11 @@ public final class ParkourJumpPolicy {
         return gap == 0 && integer(dy, -1);
     }
 
+    /** Diagonal pillars cannot buy a backstep when no actual runway exists. */
+    public static boolean allowsBackstep(boolean diagonal, int runwayTicks, boolean narrowLanding) {
+        return !diagonal || runwayTicks > 0 || !narrowLanding;
+    }
+
     /** A backstep can supply one additional solid run-up tick, never more. */
     public static boolean hasRunway(int actualTicks, boolean backstepAvailable, int requiredTicks) {
         return Math.max(0, actualTicks) + (backstepAvailable ? 1 : 0) >= requiredTicks;
