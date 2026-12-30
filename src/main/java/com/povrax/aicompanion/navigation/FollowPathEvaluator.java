@@ -79,7 +79,7 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         boolean floating = isFloatAllowed();
         boolean grounded = mob.onGround() && solidAt(from.below());
         return FollowParkour.addNeighbors(this, neighbors, count, node,
-                grounded && !inWater && !floating);
+                grounded && !inWater, floating);
     }
 
     private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
