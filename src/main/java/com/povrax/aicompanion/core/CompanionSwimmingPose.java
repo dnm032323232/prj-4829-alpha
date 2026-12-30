@@ -40,7 +40,7 @@ public final class CompanionSwimmingPose {
             return true;
         }
         if (aiSwimming && self.isInWater()) {
-            self.setSwimming(true);
+            self.setSwimming(true); self.setJumping(false);
             return true;
         }
         if (self.hasPose(Pose.SWIMMING) && !self.isInWater()) {
