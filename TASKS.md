@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Live-test parkour corrections — 2026-12-27
+## Live-game route, elevated-goal and parkour take-off corrections — 2026-12-30
+- [x] **1 — Route refresh continuity:** `FollowModule` uses `FollowRouteState.initialNodeIndex` after route replacement instead of resetting to node zero; passed-first-node, before-node and empty/single-node regressions are covered.
+- [x] **2 — Elevated goals:** `VanillaPathfinder` uses immediate depth `1`, airborne or grounded `>=2`-block elevation detection, ±8 horizontal/±6 vertical valid-support search and `abs(supportTop-targetY)*2.5 + horizontalDistance` scoring. Grounded elevated searches do not redirect to a floor at least two blocks below; airborne deep fallback and water/ordinary grounded behavior remain intact.
+- [x] **3 — Take-off gate:** `ParkourMovementGeometry.atTakeOffEdge` now requires forward progress `0.25..0.85`, lateral offset `<=0.45` and vertical offset `<=0.65`, with focused boundary and zero-direction tests.
+- [x] **4 — Run-up execution and ownership:** `ParkourController` keeps landing-center facing, uses reverse/forward throttle without turning away, implements zero/one/long run-up targets (`0`, `0.35`, and `min(runUpTicks,2)*0.75`), caps long-run-up alignment at 12 ticks before forward movement, and retains the armed edge through the take-off lip while active.
+- [x] **5 — Focused coverage and records:** Updated route, goal and parkour unit tests plus `ARCHITECTURE.md`, this file and `CHANGELOG.md`. All Java classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation unchanged. Local command: `gradlew.bat build`; exact-head PR #11 `build` is required. GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Live-test parkour corrections — 2026-12-27 (superseded by the live-game route/elevation/take-off corrections above)
 - [x] **1 — Airborne/elevated goals:** `VanillaPathfinder` checks immediate support within three blocks below, then searches ±6 horizontal/±4 vertical for the nearest valid collision `supportTop` with two clear body blocks; the 32-block downward scan is fallback only and bounding-box columns/immutable candidates are retained.
 - [x] **2 — Budget and destination safety:** Raised `PARKOUR_EVALUATION_LIMIT` to `1500`; unsupported or obstructed destination air is rejected before budget consumption, while per-route reset and grounded/non-float gating remain intact.
 - [x] **3 — Diagonal ascent and backsteps:** Allowed `dy=+1` only for signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)` and `(±2,±2)` with `HARD_MALUS` and upper-shoulder clearance; diagonal zero-runway narrow-pillar backsteps are blocked in policy, graph and simulation.
