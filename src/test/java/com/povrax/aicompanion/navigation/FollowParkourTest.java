@@ -108,6 +108,57 @@ public class FollowParkourTest {
         assertTrue(FollowTraversal.edgeJumpLip(prev.east(), center, prev, prev.offset(2, 0, 0), 2));
     }
 
+    @Test
+    public void diagonalGraphCoversEverySignedOffsetAndMalus() {
+        BlockPos from = new BlockPos(0, 64, 0);
+        for (int ax = 1; ax <= 2; ax++) for (int az = 1; az <= 2; az++)
+            for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
+                for (int dy = 0; dy <= 1; dy++) {
+                    BlockPos support = from.offset(ax * sx, 0, az * sz);
+                    FakeAccess world = new FakeAccess();
+                    if (dy == 0) world.solid(support.below()); else world.solid(support);
+                    Node[] neighbors = new Node[128];
+                    int count = FollowParkour.addNeighbors(world, neighbors, 0, world.nodeAt(from), true, false);
+                    assertEquals(1, count);
+                    assertEquals(from.offset(ax * sx, dy, az * sz), neighbors[0].asBlockPos());
+                    assertEquals(dy == 0 ? 4.5F : 5.5F, neighbors[0].costMalus, 0.0F);
+                }
+    }
+
+    @Test
+    public void diagonalShouldersRequireClearColumnsThroughAscendingHeadroom() {
+        BlockPos from = new BlockPos(0, 64, 0), support = from.offset(2, 0, 1);
+        for (int y = 0; y <= 3; y++) {
+            assertEquals(0, count(new FakeAccess().solid(support).blocked(from.east().above(y)), from));
+            assertEquals(0, count(new FakeAccess().solid(support).blocked(from.south().above(y)), from));
+        }
+    }
+
+    @Test
+    public void diagonalRejectsAdjacentHazardsMissingSupportAndBlockedHeadroom() {
+        BlockPos from = new BlockPos(0, 64, 0), support = from.offset(2, 0, 1), target = support.above();
+        for (BlockState hazard : List.of(Blocks.LAVA.defaultBlockState(), Blocks.FIRE.defaultBlockState(),
+                Blocks.MAGMA_BLOCK.defaultBlockState(), Blocks.CACTUS.defaultBlockState())) {
+            assertEquals(0, count(new FakeAccess().solid(support).state(from.east(), hazard), from));
+        }
+        assertEquals(0, count(new FakeAccess(), from));
+        assertEquals(0, count(new FakeAccess().solid(support).blocked(target.above(2)), from));
+    }
+
+    @Test
+    public void diagonalMovementUsesNormalizedLipAndSprintThresholds() {
+        assertTrue(FollowParkour.isDiagonalStep(1, 1));
+        assertTrue(FollowParkour.isDiagonalStep(2, 2));
+        assertFalse(FollowParkour.isDiagonalStep(1, 0));
+        assertFalse(FollowParkour.diagonalSprint(1, 1, 0));
+        assertTrue(FollowParkour.diagonalSprint(2, 1, 0));
+        assertTrue(FollowParkour.diagonalSprint(1, 1, 1));
+        BlockPos prev = new BlockPos(0, 64, 0);
+        Vec3 direction = new Vec3(1, 0, 1).normalize();
+        assertTrue(FollowParkour.diagonalLip(prev.getBottomCenter().add(direction.scale(0.35)), prev, 1, 1));
+        assertFalse(FollowParkour.diagonalLip(prev.getBottomCenter().add(direction.scale(0.34)), prev, 1, 1));
+    }
+
     private static int count(FakeAccess world, BlockPos from) {
         return FollowParkour.addNeighbors(world, new Node[32], 0, world.nodeAt(from), true, false);
     }

@@ -6,8 +6,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
 
-/** Stateless cardinal edge-jump graph policy; no route or movement state is retained. */
+/** Stateless cardinal and diagonal edge-jump graph policy; no route state is retained. */
 final class FollowParkour {
     interface Access {
         BlockState stateAt(BlockPos pos);
@@ -46,7 +47,64 @@ final class FollowParkour {
                 if (!air(access, dest.above(3))) break;
             }
         }
+        for (int ax = 1; ax <= 2; ax++) for (int az = 1; az <= 2; az++)
+            for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
+                for (int dy = 0; dy <= 1; dy++)
+                    count = addDiagonal(access, neighbors, count, current, from, ax * sx, az * sz, dy);
         return count;
+    }
+
+    private static int addDiagonal(Access access, Node[] neighbors, int count, Node current,
+                                   BlockPos from, int dx, int dz, int dy) {
+        if (!shouldersClear(access, from, dx, dz, dy)) return count;
+        BlockPos support = from.offset(dx, 0, dz);
+        BlockPos target = dy == 0 ? support : support.above();
+        BlockPos floor = dy == 0 ? support.below() : support;
+        if (!access.solidAt(floor) || !destinationClear(access, target)) return count;
+        BlockPos xShoulder = from.offset(Integer.signum(dx), 0, 0);
+        BlockPos zShoulder = from.offset(0, 0, Integer.signum(dz));
+        if (hazardNear(access, from) || hazardNear(access, support) || hazardNear(access, target)
+                || hazardNear(access, xShoulder) || hazardNear(access, zShoulder)) return count;
+        return add(access, neighbors, count, current, target, dy == 0 ? 4.5F : 5.5F);
+    }
+
+    private static boolean shouldersClear(Access access, BlockPos from, int dx, int dz, int dy) {
+        BlockPos xShoulder = from.offset(Integer.signum(dx), 0, 0);
+        BlockPos zShoulder = from.offset(0, 0, Integer.signum(dz));
+        int top = dy == 1 ? 3 : 2;
+        for (int y = 0; y <= top; y++) {
+            if (!access.clearAt(xShoulder.above(y)) || !access.clearAt(zShoulder.above(y))
+                    || hazard(access, xShoulder.above(y)) || hazard(access, zShoulder.above(y))
+                    || hazard(access, from.above(y))) return false;
+        }
+        return true;
+    }
+
+    private static boolean destinationClear(Access access, BlockPos target) {
+        return air(access, target) && air(access, target.above()) && air(access, target.above(2));
+    }
+
+    private static boolean hazardNear(Access access, BlockPos pos) {
+        if (hazard(access, pos) || hazard(access, pos.below())) return true;
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (hazard(access, pos.relative(direction)) || hazard(access, pos.below().relative(direction))) return true;
+        }
+        return false;
+    }
+
+    static boolean isDiagonalStep(int dx, int dz) {
+        return Math.abs(dx) >= 1 && Math.abs(dz) >= 1 && Math.hypot(dx, dz) >= 1.4;
+    }
+
+    static boolean diagonalSprint(int dx, int dz, int dy) {
+        return Math.hypot(dx, dz) >= 2.2 || dy > 0;
+    }
+
+    static boolean diagonalLip(Vec3 position, BlockPos prev, int dx, int dz) {
+        double length = Math.hypot(dx, dz);
+        if (length <= 1.0E-6) return false;
+        Vec3 offset = position.subtract(prev.getBottomCenter());
+        return (offset.x * dx + offset.z * dz) / length >= 0.35 - 1.0E-9;
     }
 
     private static boolean air(Access access, BlockPos pos) {

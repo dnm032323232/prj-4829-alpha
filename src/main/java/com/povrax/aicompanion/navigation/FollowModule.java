@@ -45,6 +45,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
+        pathfinder.track(self, target);
         if (airControl.tick(board, self) && !self.onClimbable() && !board.aiShoreExitActive) {
             waterController.reset(self); applyAirControl(self, board); FollowWaterMotion.capIfNotSprinting(self);
             return;
@@ -209,7 +210,7 @@ public class FollowModule implements CompanionModule {
         pathfinder.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(self); magmaController.reset(self); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self); airControl.cancel(self.getBlackboard()); clearInputs(self); FollowWaterMotion.capIfNotSprinting(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); pathfinder.track(self, null); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(self); magmaController.reset(self); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self); airControl.cancel(self.getBlackboard()); clearInputs(self); FollowWaterMotion.capIfNotSprinting(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);

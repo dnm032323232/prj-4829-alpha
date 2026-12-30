@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Stateless cardinal edge-jump bridge — 2026-12-27
+## Diagonal parkour, bounded horizon and breadcrumbs — 2026-12-27
+- [x] **1 — Diagonal graph and stateless movement:** Added all signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)` and `(±2,±2)` edges for flat/ascending parkour with `4.5F`/`5.5F` maluses, shoulder/headroom/support checks and adjacent hazard rejection. `FollowTraversal.tickEdgeJump` uses the requested diagonal recognition, bottom-center aim, sprint and grounded normalized-lip thresholds without persistent diagonal state or backsteps.
+- [x] **2 — Bounded horizon:** `VanillaPathfinder` uses `HORIZON_RADIUS=16`, `MAX_VISITED_NODES=1500`, capped region/path distance and a 15-block interim projection for distant goals. Partial routes refresh within `3.5` blocks of their last node; fallback searches remain bounded. The intended TPS result is `20.0`, not a measured guarantee.
+- [x] **3 — Breadcrumb trail:** Added `PlayerBreadcrumbTracker` with a 128-entry ring, inclusive `1.5`-block supported/surface-water recording, `1.5`-block companion pruning, furthest-first horizon candidates and vertical (`>=3`) or unreachable-direct-route fallback. The tracker is updated for land and water follow ticks and cleared when following is cancelled.
+- [x] **4 — Focused coverage and limits:** Added diagonal graph/movement and horizon tests plus `PlayerBreadcrumbTrackerTest`; all Java classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Batch line-limit, isolation, brace and whitespace checks pass.
+- [ ] **5 — Records and exact-head validation:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Local build command is `gradlew.bat build`; exact-head CI is pending reconciliation of merged PR #11 with the requested draft-PR target. No GameTest, dedicated-server runtime, live-game validation or measured TPS claim is made.
+
+## Stateless cardinal edge-jump bridge — 2026-12-27 (superseded by the diagonal/horizon/breadcrumb record above)
 - [x] **1 — Baseline rollback:** Deleted both `navigation/parkour` source/test packages and restored the requested swimming, door, ladder, follow, blackboard and affected test files to the exact `origin/main` baseline. Removed `aiParkourActive`, `ParkourController`, `ParkourGraphEdges`, `initialNodeIndex` and the prior `resolveGroundGoal` changes.
 - [x] **2 — Stateless graph:** Added `FollowParkour` for grounded, non-floating cardinal N/S/E/W edges at `dist=2..4`, including adjacent air/floor/hazard and headroom checks, ascent/flat landing rules and exact `3.5F`/`4.5F` maluses. No route locks or diagonal/backstep policy were added.
 - [x] **3 — ServerPlayer keybind bridge:** `FollowTraversal.tickEdgeJump`, called before route advancement in `FollowModule.tickRoute`, faces `next.getBottomCenter()`, holds `zza=1.0F`, applies the sprint and grounded-lip rules, and maintains the same inputs while airborne until landing. `FollowRouteState`, `FollowSteering` and `VanillaPathfinder.resolveGroundGoal` remain unchanged.

@@ -39,23 +39,35 @@ public class VanillaPathfinderTest {
         Vec3 lastNode = route.get(1).getBottomCenter();
 
         assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode));
-        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.0, 0, 0)));
-        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.01, 0, 0)));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(3.5, 0, 0)));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(3.51, 0, 0)));
         assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, true, route, lastNode));
         assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, List.of(), lastNode));
     }
 
     @Test
-    public void followRangeControlsSearchRegionDistanceAndNodeBudget() {
-        assertEquals(4000, VanillaPathfinder.MAX_VISITED_NODES);
-        assertEquals(40, VanillaPathfinder.regionRadius(32.0F));
-        assertEquals(41, VanillaPathfinder.regionRadius(32.1F));
-        assertEquals(48.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
-        assertEquals(48, VanillaPathfinder.regionRadius(40.0F));
-        assertEquals(48, VanillaPathfinder.regionRadius(64.0F));
-        assertEquals(60.0F, VanillaPathfinder.pathDistance(40.0F), 0.0F);
-        assertEquals(60.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
-        assertEquals(2.0, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
+    public void horizonCapsRegionDistanceAndNodeBudgetIndependentOfFollowRange() {
+        assertEquals(16, VanillaPathfinder.HORIZON_RADIUS);
+        assertEquals(1500, VanillaPathfinder.MAX_VISITED_NODES);
+        assertEquals(16, VanillaPathfinder.regionRadius(32.0F));
+        assertEquals(16, VanillaPathfinder.regionRadius(32.1F));
+        assertEquals(16.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+        assertEquals(16, VanillaPathfinder.regionRadius(40.0F));
+        assertEquals(16, VanillaPathfinder.regionRadius(64.0F));
+        assertEquals(16, VanillaPathfinder.regionRadius(40000.0F));
+        assertEquals(16.0F, VanillaPathfinder.pathDistance(40000.0F), 0.0F);
+        assertEquals(8, VanillaPathfinder.regionRadius(8.0F));
+        assertEquals(8.0F, VanillaPathfinder.pathDistance(8.0F), 0.0F);
+        assertEquals(3.5, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
+    }
+
+    @Test
+    public void distantGoalsProjectToFifteenBlockInterimSegments() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        assertEquals(start.offset(16, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(16, 0, 0)));
+        assertEquals(start.offset(15, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(64, 0, 0)));
+        assertEquals(start.offset(-15, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(-64, 0, 0)));
+        assertEquals(start.offset(8, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(8, 0, 0)));
     }
 
     @Test

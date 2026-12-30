@@ -1,6 +1,23 @@
 # CHANGELOG
 
-## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27
+## Unreleased diagonal parkour, bounded horizon and breadcrumbs (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added signed diagonal parkour edges for flat and ascending movement with `4.5F`/`5.5F` maluses, shoulder/support/headroom checks, adjacent hazard rejection and stateless diagonal edge-jump steering.
+- Added `VanillaPathfinder`’s `HORIZON_RADIUS=16`, `MAX_VISITED_NODES=1500`, 15-block interim projection and `3.5`-block partial-route refresh.
+- Added `PlayerBreadcrumbTracker` with a bounded 128-entry ring, supported/surface-water recording, companion pruning and bounded furthest-first breadcrumb fallback for elevated or unreachable targets.
+
+### Düzeltilenler (Fixed)
+- Distant follows no longer expand A* work with `followRange` values such as `64` or `40000`; partial segments refresh as the companion approaches their last node.
+- Elevated players and direct-route failures can use recorded breadcrumbs instead of leaving the companion stuck below S-shaped bridges, turns or pillar routes.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, protected route-state/steering/ground-goal baselines and `client/` isolation remain unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and batch line-limit, isolation, brace and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head CI is pending PR reconciliation. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime, live-game validation and a measured TPS-20.0 guarantee are not claimed.
+
+## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27 (superseded by the diagonal/horizon/breadcrumb record above)
 
 ### Eklenenler (Added)
 - Added the stateless `FollowParkour` cardinal graph policy and `FollowTraversal.tickEdgeJump` server-side `W + Sprint + Edge Jump` bridge, with focused coverage in `FollowParkourTest`.
