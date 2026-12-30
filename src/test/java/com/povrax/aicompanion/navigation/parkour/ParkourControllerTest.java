@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation.parkour;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -58,6 +59,17 @@ public class ParkourControllerTest {
     }
 
     @Test
+    public void pillarEdgeUsesTheBottomCenterForZeroRunUpAlignment() {
+        BlockPos from = new BlockPos(0, 64, 0), to = new BlockPos(2, 64, 0);
+        ParkourJumpPolicy.Rule rule = ParkourJumpPolicy.evaluate(1, 0, false, true, 0, false, true, true);
+        SprintJumpSimulator.SimulationResult simulation = new SprintJumpSimulator.SimulationResult(
+                true, 0, false, true, -90.0F, new Vec3(2.5, 64.0, 0.5));
+        ParkourEdge edge = new ParkourEdge(from, to, 1, 0.0, false, 64.0, 64.0, rule, simulation);
+        assertEquals(from.getBottomCenter(), edge.takeOffCenter());
+        assertEquals(0, edge.runUpTicks());
+    }
+
+    @Test
     public void airDampingRemovesOnlyLateralVelocity() {
         Vec3 damped = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
                 new Vec3(1.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
@@ -65,5 +77,11 @@ public class ParkourControllerTest {
         Vec3 diagonal = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
                 new Vec3(2.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
         assertEquals(damped, diagonal);
+        Vec3 diagonalDirection = new Vec3(1.0, 0.0, 1.0).normalize();
+        Vec3 diagonalDamped = ParkourMovementGeometry.dampLateral(new Vec3(1.0, -0.3, 0.0),
+                diagonalDirection, ParkourMovementGeometry.LATERAL_DAMPING);
+        assertEquals(0.9, diagonalDamped.x, 0.000001);
+        assertEquals(-0.3, diagonalDamped.y, 0.0);
+        assertEquals(0.1, diagonalDamped.z, 0.000001);
     }
 }
