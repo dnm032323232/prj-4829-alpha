@@ -33,7 +33,7 @@ jobs:
           set -o pipefail
           build_log="$(mktemp)"
           trap 'rm -f "$build_log"' EXIT
-          if gradle build --no-daemon 2>&1 | tee "$build_log"; then
+          if gradle build --no-daemon --info 2>&1 | tee "$build_log"; then
             exit 0
           fi
 
