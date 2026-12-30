@@ -15,7 +15,7 @@
 - MC 1.21.1, Java 21, official Mojang mappings, protected route-state/steering/ground-goal baselines and `client/` isolation remain unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
 
 ### Doğrulama (Verification)
-- Focused JUnit sources and batch line-limit, isolation, brace and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head CI is pending PR reconciliation. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime, live-game validation and a measured TPS-20.0 guarantee are not claimed.
+- Focused JUnit sources and batch line-limit, isolation, brace and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head CI is required for draft PR #12 and will be reported separately. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime, live-game validation and a measured TPS-20.0 guarantee are not claimed.
 
 ## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27 (superseded by the diagonal/horizon/breadcrumb record above)
 
