@@ -131,7 +131,7 @@ public final class ParkourController {
             }
             backstepPending = false; return;
         }
-        Vec3 center = edge.takeOffCenter(), direction = edge.direction();
+        Vec3 center = edge.from().getBottomCenter(), direction = edge.direction();
         if (!runUpPrepared) {
             Vec3 target = edge.runUpTicks() > 0
                     ? ParkourMovementGeometry.rearRunway(center, direction, edge.runUpTicks()) : center;
@@ -235,8 +235,8 @@ public final class ParkourController {
     }
 
     public static boolean atTakeOffEdge(Vec3 position, Vec3 edge, Vec3 fromCenter, boolean collision) {
-        return edge.subtract(fromCenter).horizontalDistanceSqr() > 1.0E-6
-                && ParkourMovementGeometry.atTakeOffEdge(position, fromCenter, edge.subtract(fromCenter).normalize());
+        Vec3 delta = edge.subtract(fromCenter);
+        return ParkourMovementGeometry.atTakeOffEdge(position, fromCenter, new Vec3(delta.x, 0.0, delta.z));
     }
 
     public static Vec3 backstepTarget(Vec3 position, Vec3 direction) {

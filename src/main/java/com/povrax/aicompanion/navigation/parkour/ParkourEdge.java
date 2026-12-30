@@ -37,7 +37,7 @@ public record ParkourEdge(BlockPos from, BlockPos to, int gap, double dy, boolea
     }
 
     public Vec3 takeOffCenter() {
-        return new Vec3(from.getX() + 0.5, takeOffTopY, from.getZ() + 0.5);
+        return from.getBottomCenter();
     }
 
     public double horizontalDistance() {
