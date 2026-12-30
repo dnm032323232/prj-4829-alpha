@@ -124,7 +124,7 @@ final class FollowWaterRoute {
     }
 
     boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
-        return self.getBlackboard().aiShoreExitLockTicks <= 0
+        return !self.getBlackboard().aiShoreExitActive
                 && progress.shouldRefresh(self.position(), !target.isInWater(), target.getAbilities().flying,
                 self.serverLevel().getServer().getTickCount());
     }

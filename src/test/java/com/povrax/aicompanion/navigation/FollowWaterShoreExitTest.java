@@ -11,14 +11,14 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowWaterShoreExitTest {
     @Test
-    public void groundedShoreExitRequiresDryGroundedTargetAndSupportedEmptyRouteFallback() {
+    public void groundedShoreExitRequiresDryGroundedTargetAndIgnoresRouteEmptiness() {
         BlockPos next = new BlockPos(1, 64, 0);
         assertTrue(FollowWaterController.shouldGroundedShoreExit(true, true, 20.0, false, null, false));
         assertFalse(FollowWaterController.shouldGroundedShoreExit(false, true, 4.5, true, null, true));
         assertTrue(FollowWaterController.shouldGroundedShoreExit(true, false, 4.5, true, null, true));
         assertTrue(FollowWaterController.shouldGroundedShoreExit(true, false, 4.5, false, null, true));
         assertFalse(FollowWaterController.shouldGroundedShoreExit(true, false, 4.51, true, null, true));
-        assertFalse(FollowWaterController.shouldGroundedShoreExit(true, false, 4.5, false, next, true));
+        assertTrue(FollowWaterController.shouldGroundedShoreExit(true, false, 4.5, false, next, true));
         assertFalse(FollowWaterController.shouldGroundedShoreExit(true, false, 4.5, true, null, false));
     }
 

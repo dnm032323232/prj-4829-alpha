@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Single-authority water movement corrections — 2026-12-27
+- [x] **1 — Boolean shore-exit latch:** Replaced the production 20-tick timer with `CompanionBlackboard.aiShoreExitActive`; board/reset/cancel clears it, grounded dry exit and target water re-entry clear it, and arming uses `canWaterExit` or the `<=4.5` forward-ground fallback without route-emptiness conditions.
+- [x] **2 — Single locked-input path:** `FollowModule` prepares before proximity; `FollowWaterController.tick` calls `lockedShoreExitInput` once and returns before pose/route/A* work while active. Route/A* refresh and pose/reset/ascent/centering writers are gated, and the vanilla pose latch remains immediately after `onClimbable()`.
+- [x] **3 — Water throttle and final speed cap:** Preserved strict `distance > followDistance + 2.5` sprinting. `FollowWaterMotion` supplies `0.55F` without sprint and `1.0F` only with sprint, prevents water `walk` overwrites, and caps final non-sprint horizontal magnitude to `0.15` while preserving direction/vertical velocity through centering, corridor, ascent and travel hooks.
+- [x] **4 — Combined centering:** Set `CENTER_PULL=0.15`; `narrowCenterVelocity` now combines current-axis and next-node correction before one interpolation, while the separate ascent pull remains `0.35`.
+- [x] **5 — Focused tests and records:** Updated timer/pose/speed/centering tests and added latch/motion regression tests; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Shoreline exit and underwater sprint corrections — 2026-12-27
 - [x] **1 — Stable shoreline exit:** dry and grounded targets use `waterExit` or the `<=4.5` empty/exhausted-route fallback with solid ground in a forward cardinal/diagonal neighboring column; diagonal dominant-axis flicker no longer selects the only probe. Existing supported-`next` shore behavior remains for targets in water.
 - [x] **2 — Continuous shore-exit lock:** `SHORE_EXIT_LOCK_TICKS=20`; positive lock keeps `shoreExitActive` set, and locked input faces `targetPos` with `STANDING`, jumping and `zza=1.0F` until land/lock expiry. Periodic route-progress and A* direct-line/periodic recalculation are suppressed during the lock.

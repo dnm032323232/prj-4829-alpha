@@ -81,10 +81,6 @@ public class FollowWaterControllerTest {
                 FollowWaterController.shouldSurfaceSprint(6.0)));
         assertTrue(FollowWaterController.allowSprint(true, true,
                 FollowWaterController.shouldSurfaceSprint(6.0)));
-        FollowWaterInput.ShoreExitInputs near = FollowWaterInput.shoreExitInputs(false);
-        assertEquals(Pose.STANDING, near.pose());
-        assertFalse(near.swimming());
-        assertTrue(near.jumping());
     }
 
     @Test
@@ -115,23 +111,13 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void shoreExitLockSuppressesSurfaceLockAndCountsDownOncePerWaterTick() {
-        assertEquals(20, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
-        assertTrue(FollowWaterController.shouldKeepShoreExitActive(20, true));
-        assertTrue(FollowWaterController.shouldKeepShoreExitActive(1, true));
-        assertFalse(FollowWaterController.shouldKeepShoreExitActive(0, true));
-        assertFalse(FollowWaterController.shouldKeepShoreExitActive(20, false));
-        int remaining = 20;
-        for (int tick = 0; tick < 20; tick++) {
-            assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, remaining));
-            remaining = FollowWaterController.nextShoreExitLock(remaining, true);
-        }
-        assertEquals(0, remaining);
-        assertEquals(19, FollowWaterController.nextShoreExitLock(20, true));
-        assertEquals(1, FollowWaterController.nextShoreExitLock(2, true));
-        assertEquals(0, FollowWaterController.nextShoreExitLock(0, true));
-        assertEquals(0, FollowWaterController.nextShoreExitLock(20, false));
-        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, 0));
+    public void shoreExitLatchSuppressesSurfaceLockWithoutCountdown() {
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, true));
+        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, false));
+        assertTrue(FollowShoreExitPolicy.nextActive(true, false, false));
+        assertFalse(FollowShoreExitPolicy.nextActive(true, true, false));
+        assertTrue(FollowShoreExitPolicy.nextActive(false, false, true));
+        assertFalse(FollowShoreExitPolicy.nextActive(false, false, false));
     }
 
     @Test

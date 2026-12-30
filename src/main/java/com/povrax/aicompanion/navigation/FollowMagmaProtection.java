@@ -40,7 +40,7 @@ final class FollowMagmaProtection {
 
     /** Applies after normal water input so its input clearing cannot release the protection. */
     static void protectWater(CompanionPlayer self) {
-        if (!self.isInWater()) return;
+        if (self.getBlackboard().aiShoreExitActive || !self.isInWater()) return;
         ServerLevel level = self.serverLevel();
         AABB box = magmaScanBox(self.getBoundingBox());
         boolean magmaNear = touchesMagma(level, box);

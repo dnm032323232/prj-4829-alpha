@@ -53,24 +53,24 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
-    public void swimmingNarrowCenterAlignsCurrentAxisAndNextFullCenter() {
+    public void swimmingNarrowCenterCombinesAxisAndNextBeforeOnePull() {
         BlockPos current = new BlockPos(0, 64, 0);
         BlockPos next = new BlockPos(1, 64, 0);
         Vec3 selfPos = new Vec3(0.2, 64.2, 0.4);
 
         Vec3 actual = FollowWaterCentering.narrowCenterVelocity(Vec3.ZERO, selfPos, current, next, true);
-        assertVector(new Vec3(0.38125, 0.075, 0.04375), actual);
+        assertVector(new Vec3(0.24, 0.045, 0.03), actual);
         Vec3 nextOnly = FollowWaterCentering.narrowCenterVelocity(Vec3.ZERO, selfPos, current, next, false);
-        assertVector(new Vec3(0.325, 0.075, 0.025), nextOnly);
+        assertVector(new Vec3(0.195, 0.045, 0.015), nextOnly);
     }
 
     @Test
-    public void centerPullUsesFullThreeDimensionalDeltaAtQuarterStrength() {
+    public void centerPullUsesFullThreeDimensionalDeltaAtPointFifteenStrength() {
         Vec3 velocity = new Vec3(0.2, -0.1, 0.4);
         Vec3 delta = new Vec3(0.6, 0.5, -0.2);
-        Vec3 expected = new Vec3(0.3, 0.05, 0.25);
+        Vec3 expected = new Vec3(0.26, -0.01, 0.31);
         assertVector(expected, FollowWaterCentering.centeredVelocity(velocity, delta));
-        assertEquals(0.25, FollowWaterCentering.CENTER_PULL, 0.0);
+        assertEquals(0.15, FollowWaterCentering.CENTER_PULL, 0.0);
     }
 
     @Test

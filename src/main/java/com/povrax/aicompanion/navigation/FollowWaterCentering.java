@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 
 /** Softly pulls an underwater swimmer toward the active node center without changing land steering. */
 final class FollowWaterCentering {
-    static final double CENTER_PULL = 0.25;
+    static final double CENTER_PULL = 0.15;
     static final double ASCENT_CENTER_PULL = 0.35;
     static final double ASCENT_SLIDE_SPEED = 0.28, ASCENT_CEILING_Y_SPEED = -0.03;
     static final double ASCENT_CEILING_LIFT = 0.2, ASCENT_RESUME_Y_SPEED = 0.16;
@@ -25,6 +25,7 @@ final class FollowWaterCentering {
     }
 
     static void apply(CompanionPlayer self, BlockPos next, boolean directTarget, boolean waterExit) {
+        if (self.getBlackboard().aiShoreExitActive) return;
         if (next == null || directTarget || waterExit) return;
         ServerLevel level = self.serverLevel();
         boolean underwater = FollowWaterRoute.isUnderwater(level, next);
@@ -72,12 +73,12 @@ final class FollowWaterCentering {
 
     static Vec3 narrowCenterVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, BlockPos next,
                                      boolean currentNarrow, boolean ceilingBlocked) {
+        Vec3 correction = swimmerCenter(next, ceilingBlocked).subtract(selfPos);
         if (currentNarrow) {
-            Vec3 axisDelta = new Vec3(current.getX() + 0.5 - selfPos.x, 0.0,
-                    current.getZ() + 0.5 - selfPos.z);
-            velocity = centeredVelocity(velocity, axisDelta);
+            correction = correction.add(new Vec3(current.getX() + 0.5 - selfPos.x, 0.0,
+                    current.getZ() + 0.5 - selfPos.z));
         }
-        return centeredVelocity(velocity, swimmerCenter(next, ceilingBlocked).subtract(selfPos));
+        return centeredVelocity(velocity, correction);
     }
 
     static boolean shouldCenter(Vec3 selfPos, BlockPos next, boolean underwater, boolean narrow) {
@@ -93,7 +94,7 @@ final class FollowWaterCentering {
         return false;
     }
 
-    /** Interpolate the existing velocity toward the full 3D center delta with a 0.25 pull. */
+    /** Interpolate the existing velocity toward the full 3D center delta with a 0.15 pull. */
     static Vec3 centeredVelocity(Vec3 velocity, Vec3 centerDelta) {
         return new Vec3(velocity.x + (centerDelta.x - velocity.x) * CENTER_PULL,
                 velocity.y + (centerDelta.y - velocity.y) * CENTER_PULL,
@@ -153,7 +154,7 @@ final class FollowWaterCentering {
     }
 
     static Vec3 ascentCorridorVelocity(CompanionPlayer self, BlockPos next, Vec3 velocity) {
-        if (!self.isInWater()) return velocity;
+        if (self.getBlackboard().aiShoreExitActive || !self.isInWater()) return velocity;
         ServerLevel level = self.serverLevel();
         BlockPos current = self.blockPosition();
         if (!FollowWaterRoute.isUnderwater(level, current)) return velocity;

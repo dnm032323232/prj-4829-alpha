@@ -60,7 +60,7 @@ final class WaterAStarPathfinder {
         long tick = level.getServer().getTickCount();
         boolean recalculate = shouldRecalculate(directLine, flyingTarget,
                 shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick), !requestedGoal.equals(lastGoal));
-        if (shouldRefresh(self.getBlackboard().aiShoreExitLockTicks, recalculate)) {
+        if (shouldRefresh(self.getBlackboard().aiShoreExitActive, recalculate)) {
             route = calculate(self, requestedGoal, targetPosition, !target.isUnderWater() && !flyingTarget);
             lastGoal = requestedGoal.immutable();
             lastTargetPosition = targetPosition;
@@ -73,8 +73,8 @@ final class WaterAStarPathfinder {
         return directLine && !flyingTarget || refresh || goalChanged;
     }
 
-    static boolean shouldRefresh(int shoreExitLockTicks, boolean refresh) {
-        return shoreExitLockTicks <= 0 && refresh;
+    static boolean shouldRefresh(boolean shoreExitActive, boolean refresh) {
+        return !shoreExitActive && refresh;
     }
 
     static boolean shouldSnapAirLine(boolean allowAirLine, boolean goalWater) {

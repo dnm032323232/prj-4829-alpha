@@ -20,34 +20,15 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void shoreExitRequestsStandingJumpAndForwardUnlessTunnelRetainsSwimming() {
-        FollowWaterInput.ShoreExitInputs open = FollowWaterInput.shoreExitInputs(false);
-        assertEquals(Pose.STANDING, open.pose());
-        assertFalse(open.swimming());
-        assertTrue(open.jumping());
-        assertEquals(1.0F, open.forward(), 0.0F);
-
-        FollowWaterInput.ShoreExitInputs tunnel = FollowWaterInput.shoreExitInputs(true);
-        assertEquals(Pose.SWIMMING, tunnel.pose());
-        assertTrue(tunnel.swimming());
-        assertTrue(tunnel.jumping());
-        assertEquals(1.0F, tunnel.forward(), 0.0F);
+    public void waterForwardThrottleIsPoint55UnlessSprinting() {
+        assertEquals(0.55F, FollowWaterMotion.forwardThrottle(false), 0.0F);
+        assertEquals(1.0F, FollowWaterMotion.forwardThrottle(true), 0.0F);
     }
 
     @Test
-    public void lockedShoreExitAlwaysWritesStandingJumpAndForward() {
-        FollowWaterInput.ShoreExitInputs locked = FollowWaterInput.lockedShoreExitInputs();
-        assertEquals(Pose.STANDING, locked.pose());
-        assertFalse(locked.swimming());
-        assertTrue(locked.jumping());
-        assertEquals(1.0F, locked.forward(), 0.0F);
-    }
-
-    @Test
-    public void shoreExitLockStartsAtTwentyAndClearsOnLand() {
-        assertEquals(20, FollowWaterInput.shoreExitLockTicks(true));
-        assertEquals(0, FollowWaterInput.shoreExitLockTicks(false));
-        assertEquals(20, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
+    public void shoreExitLatchDoesNotExpireByTickCount() {
+        assertTrue(FollowShoreExitPolicy.nextActive(true, false, false));
+        assertFalse(FollowShoreExitPolicy.nextActive(true, true, false));
     }
 
     @Test

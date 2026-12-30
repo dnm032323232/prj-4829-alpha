@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased single-authority water movement corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy` for the boolean shore-exit latch and `FollowWaterMotion` for shared water throttle/final-speed policy, with focused JUnit regression coverage.
+
+### Düzeltilenler (Fixed)
+- Replaced the 20-tick shore-exit timer with `CompanionBlackboard.aiShoreExitActive`; arming no longer depends on route emptiness, and grounded dry exit, target water re-entry and reset/cancel clear the latch. Locked input now runs once before pose/route/A* work and cannot be overwritten by proximity, reset, ascent or centering writers.
+- Preserved strict `distance > followDistance + 2.5` sprinting. Water forward input is `0.55F` without sprint and `1.0F` only with sprint; final non-sprint horizontal velocity is capped to `0.15` blocks/tick without changing direction or vertical velocity.
+- Set water `CENTER_PULL` to `0.15` and combined current-axis/next-node centering into one interpolation; the separate ascent pull remains `0.35`.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased shoreline exit and underwater sprint corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

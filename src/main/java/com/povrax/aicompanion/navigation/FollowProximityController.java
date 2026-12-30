@@ -13,6 +13,7 @@ public final class FollowProximityController {
 
     /** Update the hold state and write inputs only while the companion is holding position. */
     public boolean tick(CompanionPlayer self, Vec3 targetPos, double followDistance) {
+        if (self.getBlackboard().aiShoreExitActive) return false;
         if (self.isFallFlying()) {
             reset();
             return false;
@@ -43,6 +44,7 @@ public final class FollowProximityController {
         }
         FollowRotation.faceTargetSoft(self, targetPos.x - self.getX(), targetPos.y - self.getY(),
                 targetPos.z - self.getZ(), horizontal);
+        if (water) FollowWaterMotion.capIfNotSprinting(self);
         return true;
     }
 

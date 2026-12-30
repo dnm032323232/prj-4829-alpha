@@ -87,11 +87,11 @@ public class WaterAStarPathfinderTest {
     }
 
     @Test
-    public void shoreExitLockSuppressesPeriodicAndDirectLineRefresh() {
-        assertFalse(WaterAStarPathfinder.shouldRefresh(20, true));
-        assertFalse(WaterAStarPathfinder.shouldRefresh(1, true));
-        assertTrue(WaterAStarPathfinder.shouldRefresh(0, true));
-        assertFalse(WaterAStarPathfinder.shouldRefresh(0, false));
+    public void shoreExitLatchSuppressesPeriodicAndDirectLineRefresh() {
+        assertFalse(WaterAStarPathfinder.shouldRefresh(true, true));
+        assertFalse(WaterAStarPathfinder.shouldRefresh(true, false));
+        assertTrue(WaterAStarPathfinder.shouldRefresh(false, true));
+        assertFalse(WaterAStarPathfinder.shouldRefresh(false, false));
     }
 
     @Test

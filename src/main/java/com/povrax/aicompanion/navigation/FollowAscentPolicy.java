@@ -13,7 +13,16 @@ public final class FollowAscentPolicy {
 
     /** Level look only for vanilla physics; the node pitch is restored after travel. */
     public void beforeTravel(CompanionPlayer self) {
+        try {
+            beforeTravelInternal(self);
+        } finally {
+            FollowWaterMotion.capIfNotSprinting(self);
+        }
+    }
+
+    private void beforeTravelInternal(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
+        if (board.aiShoreExitActive) return;
         Vec3 velocity = self.getDeltaMovement();
         Vec3 direction = board.aiAscentDirection;
         controlled = board.aiControlledAscent && self.isInWater() && !board.isKnockbackActive();
@@ -34,6 +43,18 @@ public final class FollowAscentPolicy {
     }
 
     public void afterTravel(CompanionPlayer self) {
+        try {
+            afterTravelInternal(self);
+        } finally {
+            FollowWaterMotion.capIfNotSprinting(self);
+        }
+    }
+
+    private void afterTravelInternal(CompanionPlayer self) {
+        if (self.getBlackboard().aiShoreExitActive) {
+            controlled = false;
+            return;
+        }
         if (!controlled) return;
         self.setXRot(nodePitch);
         limitRisingVelocity(self);
@@ -72,8 +93,9 @@ public final class FollowAscentPolicy {
     static void writeVertical(CompanionPlayer self, Vec3 direction, float forwardInput, boolean sprintInput,
                               boolean jumpInput, boolean shift, double fallbackVerticalSpeed) {
         boolean ascending = isUpward(direction);
-        self.zza = forward(direction, forwardInput);
         self.setSprinting(sprinting(direction, sprintInput));
+        float requested = forward(direction, forwardInput);
+        self.zza = requested == 0.0F ? 0.0F : FollowWaterMotion.forwardThrottle(self.isSprinting());
         self.setJumping(!ascending && jumpInput);
         self.setShiftKeyDown(shift);
         mark(self, direction);
