@@ -141,6 +141,8 @@ public class ParkourJumpPolicyTest {
         assertTrue(ParkourJumpPolicy.evaluateDiagonal(-1, 2, 1, true, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(3, 2, 1, true, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, -3, 1, true, true).allowed());
+        assertFalse(ParkourJumpPolicy.evaluate(0, 1, true, true, 0, false, true, true).allowed());
+        assertFalse(ParkourJumpPolicy.evaluate(3, 1, true, true, 0, false, true, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, 1, false, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, -3, true, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, 0, false, true).allowed());
