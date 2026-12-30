@@ -33,11 +33,11 @@ jobs:
           set -o pipefail
           build_log="$(mktemp)"
           trap 'rm -f "$build_log"' EXIT
-          if gradle build --no-daemon --info 2>&1 | tee "$build_log"; then
+          if gradle build --no-daemon 2>&1 | tee "$build_log"; then
             exit 0
           fi
 
-          failure_pattern='error:|FAILED|FAILURE:|AssertionError|There were test failures|expected:|safe=|dy=|ticks=|PARKOUR_DEBUG'
+          failure_pattern='error:|FAILED|FAILURE:|AssertionError|There were test failures|expected:'
           error_lines="$(grep -E "$failure_pattern" "$build_log" || true)"
           error_details="$(grep -E -A 8 "$failure_pattern" "$build_log" || true)"
           {
