@@ -82,43 +82,15 @@ public class FollowWaterInputTest {
     }
 
     @Test
-    public void verticalSprintKeepsDownwardInputButRemovesUpwardDoubleImpulse() {
-        FollowWaterInput.VerticalSprintInput down = FollowWaterInput.verticalSprintInputs(-0.66);
-        assertEquals(Pose.SWIMMING, down.pose());
-        assertEquals(90.0F, down.pitch(), 0.0F);
-        assertTrue(down.pitch() > 0.0F);
-        assertTrue(down.sprinting());
-        assertFalse(down.jumping());
-        assertFalse(down.shift());
-        assertEquals(1.0F, down.forward(), 0.0F);
-
-        FollowWaterInput.VerticalSprintInput up = FollowWaterInput.verticalSprintInputs(0.66);
-        assertEquals(Pose.SWIMMING, up.pose());
-        assertEquals(0.0F, up.pitch(), 0.0F);
-        assertFalse(up.sprinting());
-        assertFalse(up.jumping());
-        assertFalse(up.shift());
-        assertEquals(1.0F, up.forward(), 0.0F);
-    }
-
-    @Test
-    public void verticalSprintThresholdRequiresStrictlyGreaterThanPoint65() {
-        assertEquals(0.65, FollowWaterInput.VERTICAL_SPRINT_THRESHOLD, 0.0);
-        assertFalse(FollowWaterInput.shouldVerticalSprint(-0.65));
-        assertFalse(FollowWaterInput.shouldVerticalSprint(0.65));
-        assertFalse(FollowWaterInput.shouldVerticalSprint(-0.26));
-        assertFalse(FollowWaterInput.shouldVerticalSprint(0.26));
-        assertFalse(FollowWaterInput.shouldVerticalSprint(0.0));
-        assertTrue(FollowWaterInput.shouldVerticalSprint(-0.6501));
-        assertTrue(FollowWaterInput.shouldVerticalSprint(0.6501));
-    }
-
-    @Test
-    public void onlyFullyVerticalDirectionsUseNinetyDegreePitch() {
-        assertFalse(FollowWaterInput.isVerticalDirection(new Vec3(1.0, -0.7, 0.0)));
-        assertFalse(FollowWaterInput.isVerticalDirection(new Vec3(0.01, 0.7, 0.0)));
-        assertTrue(FollowWaterInput.isVerticalDirection(new Vec3(0.0, -0.7, 0.0)));
-        assertTrue(FollowWaterInput.isVerticalDirection(new Vec3(0.0, 0.7, 0.0)));
+    public void verticalSprintRequiresSteepPitchAndDistanceBeyondTheHorizontalCone() {
+        assertEquals(60.0F, FollowWaterInput.VERTICAL_SPRINT_PITCH, 0.0F);
+        assertEquals(2.5, FollowWaterInput.VERTICAL_SPRINT_DISTANCE_MARGIN, 0.0);
+        assertFalse(FollowWaterInput.shouldVerticalSprint(60.0F, 10.0, 3.0));
+        assertFalse(FollowWaterInput.shouldVerticalSprint(-60.0F, 10.0, 3.0));
+        assertFalse(FollowWaterInput.shouldVerticalSprint(60.01F, 5.5, 3.0));
+        assertFalse(FollowWaterInput.shouldVerticalSprint(30.0F, 10.0, 3.0));
+        assertTrue(FollowWaterInput.shouldVerticalSprint(60.01F, 5.51, 3.0));
+        assertTrue(FollowWaterInput.shouldVerticalSprint(-60.01F, 5.51, 3.0));
     }
 
     @Test

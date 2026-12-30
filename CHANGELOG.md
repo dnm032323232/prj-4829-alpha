@@ -1,6 +1,25 @@
 # CHANGELOG
 
-## Unreleased shore and underwater movement corrections (MC 1.21.1) - 2026-12-27
+## Unreleased shallow shore, dry-target rise and pitch/3D motion corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy.isShallowShoreWater` with feet/below water, clear-above and solid-collision checks; shallow in-water dry targets now arm the persistent shore latch immediately.
+- Added dry-target deep-water surface swimming with `Pose.SWIMMING`, `setSwimming(true)` and a minimum underwater rise of `vy=0.08` when the requested `followDistance` is at least `2.0` blocks.
+- Added focused regression coverage for shallow arming, level locked-shore pose, the `0.42` hop, pitch/distance gating and full-3D near-underwater speed limits.
+
+### Düzeltilenler (Fixed)
+- Locked shallow-shore input now writes `STANDING`, `setSwimming(false)`, `aiSwimming=false`, `aiStandingUnderwater=true`, `self.setXRot(0.0F)`, `zza=1.0F` and jumping; horizontal collision applies the `0.42` hop until dry grounded land clears the latch.
+- Vertical sprint requires both `abs(pitch)>60.0F` and `distance>followDistance+2.5`; the normal horizontal-speed cone remains `-60..+60`. The old direction-`0.65` policy and obsolete tests/helpers are removed.
+- Near underwater non-sprinting motion (`distance<=followDistance+1.5`) clamps the complete 3D velocity magnitude to the target player's current 3D movement magnitude clamped to `0.05..0.09`, preserving knockback, sprint and shore-latch guards.
+- Removed superseded forward-ground shore arming helpers and their obsolete test class; updated `ARCHITECTURE.md`, `TASKS.md` and this changelog.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation, common/server separation and Java class limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shore and underwater movement corrections (MC 1.21.1) - 2026-12-27 (superseded by the current shallow-shore/pitch/3D record above)
 
 ### Eklenenler (Added)
 - Added focused regression coverage for dry non-grounded target arming, raised shore-step detection, shallow-water feet/below probes, the shore-hop vertical floor, underwater target routing, and horizontal/vertical speed caps.

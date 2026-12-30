@@ -4,6 +4,8 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class FollowWaterMotionTest {
     @Test
@@ -81,6 +83,26 @@ public class FollowWaterMotionTest {
         Vec3 cappedAscent = FollowWaterMotion.limitHorizontal(ascent, false);
         assertEquals(0.09, Math.sqrt(cappedAscent.horizontalDistanceSqr()), 0.000001);
         assertEquals(ascent.y, cappedAscent.y, 0.0);
+    }
+
+    @Test
+    public void nearUnderwaterCapUsesTargetSpeedAndTheFull3DVector() {
+        assertEquals(0.05, FollowWaterMotion.nearUnderwaterSpeed(0.0), 0.0);
+        assertEquals(0.07, FollowWaterMotion.nearUnderwaterSpeed(0.07), 0.0);
+        assertEquals(0.09, FollowWaterMotion.nearUnderwaterSpeed(0.2), 0.0);
+        Vec3 velocity = new Vec3(0.3, 0.4, -0.3);
+        Vec3 capped = FollowWaterMotion.limit3D(velocity, false, 0.09);
+        assertEquals(0.09, capped.length(), 0.000001);
+        assertEquals(velocity.x / velocity.length(), capped.x / capped.length(), 0.000001);
+        assertEquals(velocity.y / velocity.length(), capped.y / capped.length(), 0.000001);
+        assertVector(velocity, FollowWaterMotion.limit3D(velocity, true, 0.09));
+    }
+
+    @Test
+    public void underwater3DCapRequiresTheNearDistanceBand() {
+        assertTrue(FollowWaterMotion.shouldCapUnderwater3D(true, 4.5, 3.0));
+        assertFalse(FollowWaterMotion.shouldCapUnderwater3D(true, 4.5001, 3.0));
+        assertFalse(FollowWaterMotion.shouldCapUnderwater3D(false, 4.5, 3.0));
     }
 
     private static void assertVector(Vec3 expected, Vec3 actual) {

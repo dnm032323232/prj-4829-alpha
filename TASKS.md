@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Shore and underwater movement corrections — 2026-12-27
+## Shallow shore, dry-target rise and pitch/3D motion corrections — 2026-12-27
+- [x] **1 — Shallow shore latch:** `FollowShoreExitPolicy.isShallowShoreWater` checks water at feet/below, no water above and nonempty collision below. In-water dry-target shallow water arms the latch immediately; locked input writes standing/level pose and the `0.42` collision hop until dry grounded land clears it. Superseded forward-ground arming helpers and their obsolete test class are removed.
+- [x] **2 — Dry-target surface rise:** Non-shallow water with a non-null dry target and requested `followDistance >= 2.0` retains `Pose.SWIMMING`/`setSwimming(true)` and applies a minimum upward `vy` of `0.08` while below the surface.
+- [x] **3 — Pitch/distance vertical sprint:** `FollowWaterInput` requires both `abs(pitch)>60.0F` and `distance>followDistance+2.5`; the normal horizontal cone remains `-60..+60`. The old direction-`0.65` policy, record and tests are removed.
+- [x] **4 — Near underwater 3D cap:** `FollowWaterMotion.capIfNotSprinting` clamps the full velocity magnitude when underwater and `distance<=followDistance+1.5`, using the target player's current 3D speed clamped to `0.05..0.09`; knockback, sprint and shore-latch guards remain.
+- [x] **5 — Focused tests and records:** Updated focused JUnit sources plus `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150. Local command is `gradlew.bat build`; exact-head CI, GameTest, dedicated-server runtime and live-game validation are not claimed by this edit.
+
+## Shore and underwater movement corrections — 2026-12-27 (superseded by the current shallow-shore/pitch/3D record above)
 - [x] **1 — Fluid-aware shore latch:** `FollowShoreExitPolicy.shouldClear` now clears only for `targetNull`, `targetInWater`, or `(!inWater && grounded && !inShoreWater)`. `hasShoreWater` checks `FluidTags.WATER` at the companion's feet and the block below, so shallow-water flicker cannot cancel the latch. The earlier dry-target arming, dead-code cleanup and raised-step probe remain unchanged; no obsolete four-argument `shouldClear` overload remains.
 - [x] **2 — Shore-step hop:** `FollowWaterInput.lockedShoreExitInput` retains `STANDING`, non-swimming, jumping and `zza=1.0F`; in-water horizontal collision raises low vertical velocity to at least `0.42` without changing horizontal components.
 - [x] **3 — Controlled underwater approach:** `FollowWaterController` routes `deepTarget || target.isUnderWater() || directTarget` through underwater movement instead of `surfaceWalkInput`. `FollowWaterMotion` retains the `0.09`/`0.06` horizontal caps and caps non-sprinting underwater upward velocity at `0.10` unless `aiShoreExitActive` is true; sprint, knockback and shore-exit behavior remain guarded.

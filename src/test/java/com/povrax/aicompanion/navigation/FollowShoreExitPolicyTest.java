@@ -8,16 +8,6 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowShoreExitPolicyTest {
     @Test
-    public void armingRequiresWaterDryTargetAndEitherExitProof() {
-        assertTrue(FollowShoreExitPolicy.shouldArm(true, true, true, 20.0, false));
-        assertTrue(FollowShoreExitPolicy.shouldArm(true, true, false, 4.5, true));
-        assertFalse(FollowShoreExitPolicy.shouldArm(true, true, false, 4.5001, true));
-        assertFalse(FollowShoreExitPolicy.shouldArm(true, true, false, 4.5, false));
-        assertFalse(FollowShoreExitPolicy.shouldArm(false, true, true, 2.0, true));
-        assertFalse(FollowShoreExitPolicy.shouldArm(true, false, true, 2.0, true));
-    }
-
-    @Test
     public void clearingRequiresDryGroundWithoutShoreWaterOrExplicitTargetClear() {
         assertTrue(FollowShoreExitPolicy.shouldClear(false, true, false, false, false));
         assertFalse(FollowShoreExitPolicy.shouldClear(false, false, false, false, false));
@@ -35,6 +25,22 @@ public class FollowShoreExitPolicyTest {
         assertTrue(FollowShoreExitPolicy.hasShoreWater(feet, pos -> pos.equals(feet)));
         assertTrue(FollowShoreExitPolicy.hasShoreWater(feet, pos -> pos.equals(feet.below())));
         assertFalse(FollowShoreExitPolicy.hasShoreWater(feet, pos -> false));
+    }
+
+    @Test
+    public void shallowShoreRequiresWaterSurfaceAndSolidBottom() {
+        assertTrue(FollowShoreExitPolicy.isShallowShore(true, false, true));
+        assertFalse(FollowShoreExitPolicy.isShallowShore(false, false, true));
+        assertFalse(FollowShoreExitPolicy.isShallowShore(true, true, true));
+        assertFalse(FollowShoreExitPolicy.isShallowShore(true, false, false));
+    }
+
+    @Test
+    public void shallowArmingRequiresWaterDryTargetAndShallowWater() {
+        assertTrue(FollowShoreExitPolicy.shouldArmShallowShore(true, true, true));
+        assertFalse(FollowShoreExitPolicy.shouldArmShallowShore(false, true, true));
+        assertFalse(FollowShoreExitPolicy.shouldArmShallowShore(true, false, true));
+        assertFalse(FollowShoreExitPolicy.shouldArmShallowShore(true, true, false));
     }
 
     @Test

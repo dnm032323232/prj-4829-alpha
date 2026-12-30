@@ -8,7 +8,9 @@ import net.minecraft.world.phys.Vec3;
 /** Writes water movement inputs without growing the route controller. */
 final class FollowWaterInput {
     private static final double VERTICAL_SPEED = 0.15;
-    static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
+    static final float VERTICAL_SPRINT_PITCH = 60.0F;
+    static final double VERTICAL_SPRINT_DISTANCE_MARGIN = 2.5;
+    static final double DRY_TARGET_RISE_SPEED = 0.08;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
     private FollowWaterInput() {
     }
@@ -126,6 +128,13 @@ final class FollowWaterInput {
         self.setSprinting(allowSprint(self, sprint));
         if (moving) self.zza = FollowWaterMotion.forwardThrottle(self.isSprinting());
     }
+    static void dryTargetSurfaceInput(CompanionPlayer self, Vec3 direction) {
+        if (self.getBlackboard().aiShoreExitActive) return;
+        surfaceSwimInput(self, direction, false, false);
+        Vec3 velocity = self.getDeltaMovement();
+        self.setDeltaMovement(new Vec3(velocity.x,
+                FollowWaterController.dryTargetVerticalSpeed(self.isUnderWater(), velocity.y), velocity.z));
+    }
     static boolean shouldSurfaceJump(CompanionPlayer self) {
         return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER));
     }
@@ -188,32 +197,20 @@ final class FollowWaterInput {
     }
     record AscentInput(Pose pose, float pitch, boolean swimming, boolean sprinting, boolean jumping, float forward) {
     }
-    static boolean verticalSprintInput(CompanionPlayer self, Vec3 direction) {
+    static boolean verticalSprintInput(CompanionPlayer self, Vec3 direction, double pitch, double distance) {
         if (self.getBlackboard().aiShoreExitActive) return true;
-        if (!shouldVerticalSprint(direction.y)) return false;
+        if (!shouldVerticalSprint(pitch, distance, self.getBlackboard().followDistance)) return false;
         FollowModule.clearInputs(self);
-        VerticalSprintInput input = verticalSprintInputs(direction.y);
         FollowWaterController.setSwimmingState(self, true);
-        self.setPose(input.pose());
-        if (FollowAscentPolicy.isUpward(direction)) FollowRotation.faceNode(self, direction);
-        else if (isVerticalDirection(direction)) self.setXRot(input.pitch());
-        else FollowRotation.faceNode(self, direction);
-        FollowAscentPolicy.writeVertical(self, direction, input.forward(), input.sprinting(), input.jumping(),
-                input.shift(), self.getDeltaMovement().y);
+        self.setPose(Pose.SWIMMING);
+        FollowRotation.faceNode(self, direction);
+        FollowAscentPolicy.writeVertical(self, direction, 1.0F, pitch > 0.0F, false, false,
+                self.getDeltaMovement().y);
         return true;
     }
-    static boolean shouldVerticalSprint(double vertical) {
-        return Math.abs(vertical) > VERTICAL_SPRINT_THRESHOLD;
-    }
-    static boolean isVerticalDirection(Vec3 direction) {
-        return direction.horizontalDistanceSqr() <= 1.0E-6;
-    }
-    static VerticalSprintInput verticalSprintInputs(double vertical) {
-        return new VerticalSprintInput(Pose.SWIMMING, vertical > 0.0 ? 0.0F : 90.0F,
-                vertical <= 0.0, false, 1.0F, false);
-    }
-    record VerticalSprintInput(Pose pose, float pitch, boolean sprinting, boolean jumping, float forward,
-                               boolean shift) {
+    static boolean shouldVerticalSprint(double pitch, double distance, double followDistance) {
+        return Math.abs(pitch) > VERTICAL_SPRINT_PITCH
+                && distance > followDistance + VERTICAL_SPRINT_DISTANCE_MARGIN;
     }
     static Vec3 shoreHopVelocity(Vec3 vel) {
         return new Vec3(vel.x, Math.max(vel.y, 0.42), vel.z);
@@ -223,15 +220,16 @@ final class FollowWaterInput {
     static void lockedShoreExitInput(CompanionPlayer self, Vec3 targetPos) {
         self.xxa = 0.0F; self.yya = 0.0F; self.setSprinting(false); self.setShiftKeyDown(false);
         FollowModule.face(self, targetPos.subtract(self.position()));
+        self.setXRot(0.0F);
         CompanionBlackboard board = self.getBlackboard();
         board.aiSwimming = false;
-        board.aiStandingUnderwater = board.aiShoreExitActive;
+        board.aiStandingUnderwater = true;
         board.aiTunnelSwimming = false;
         self.setSwimming(false);
         self.setPose(Pose.STANDING);
         self.setJumping(true);
         self.zza = 1.0F;
-        if (self.horizontalCollision && self.isInWater()) {
+        if (self.horizontalCollision) {
             self.setDeltaMovement(shoreHopVelocity(self.getDeltaMovement()));
         }
     }
