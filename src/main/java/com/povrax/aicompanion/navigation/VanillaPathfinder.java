@@ -27,7 +27,6 @@ public final class VanillaPathfinder {
     static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 2.0;
     static final int MAX_VISITED_NODES = 4000;
     private static final int REACH_RANGE = 1;
-    private static final int GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
     private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
@@ -75,43 +74,22 @@ public final class VanillaPathfinder {
         publish(self, target);
         return route;
     }
-    /** Resolve an airborne player to the standing position above the first collidable support below. */
+    /** Resolve an airborne player to the nearest safe standing position, including elevated platforms. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
-        BlockPos targetPos = target.blockPosition();
-        boolean airborne = !target.onGround() && !FollowShoreExitPolicy.isTargetInWater(level, target);
-        return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
-                pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+        return FollowGroundGoal.resolve(level, target);
     }
 
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
-        List<BlockPos> columns = new ArrayList<>();
-        columns.add(target);
-        addGroundColumn(columns, target.getY(), box.minX, box.minZ);
-        addGroundColumn(columns, target.getY(), box.minX, box.maxZ);
-        addGroundColumn(columns, target.getY(), box.maxX, box.minZ);
-        addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
-        return columns;
-    }
-
-    private static void addGroundColumn(List<BlockPos> columns, int y, double x, double z) {
-        BlockPos pos = BlockPos.containing(x, y, z);
-        if (!columns.contains(pos)) columns.add(pos);
+        return FollowGroundGoal.groundColumns(target, box);
     }
 
     static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
-        return resolveGroundGoal(target, List.of(target), airborne, solidGround);
+        return FollowGroundGoal.resolveGroundGoal(target, airborne, solidGround);
     }
 
     static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
                                       Function<BlockPos, Boolean> solidGround) {
-        if (!airborne) return target;
-        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
-            for (BlockPos column : columns) {
-                BlockPos candidate = column.below(distance);
-                if (solidGround.apply(candidate)) return candidate.above();
-            }
-        }
-        return target;
+        return FollowGroundGoal.resolveGroundGoal(target, columns, airborne, solidGround);
     }
 
     /** Calculate one path on the server thread; the proxy is deliberately never added to the level. */
