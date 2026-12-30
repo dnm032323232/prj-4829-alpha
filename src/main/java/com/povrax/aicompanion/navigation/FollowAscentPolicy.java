@@ -11,6 +11,16 @@ public final class FollowAscentPolicy {
     private boolean controlled;
     private float nodePitch;
 
+    static boolean shouldApplyCeilingAscent(double distance, double followDistance) {
+        return !Double.isFinite(followDistance) || distance > followDistance + 2.5;
+    }
+
+    static boolean shouldApplyCeilingAscent(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        return board.followTarget == null || shouldApplyCeilingAscent(
+                self.position().distanceTo(board.followTarget.position()), board.followDistance);
+    }
+
     /** Level look only for vanilla physics; the node pitch is restored after travel. */
     public void beforeTravel(CompanionPlayer self) {
         try {

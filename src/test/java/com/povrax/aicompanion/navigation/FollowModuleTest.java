@@ -59,6 +59,20 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void activeShoreClimbKeepsWaterRouteOnlyWithShoreWater() {
+        assertTrue(FollowModule.shouldUseWaterRoute(false, true, () -> true));
+        assertFalse(FollowModule.shouldUseWaterRoute(false, true, () -> false));
+        assertTrue(FollowModule.shouldUseWaterRoute(true, true, () -> false));
+        assertFalse(FollowModule.shouldUseWaterRoute(false, false, () -> true));
+        boolean[] queried = {false};
+        assertFalse(FollowModule.shouldUseWaterRoute(false, false, () -> {
+            queried[0] = true;
+            return true;
+        }));
+        assertFalse(queried[0]);
+    }
+
+    @Test
     public void routeRecoveryConstantsRemainBounded() {
         assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
         assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);

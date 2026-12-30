@@ -227,7 +227,7 @@ final class FollowWaterInput {
         board.aiTunnelSwimming = false;
         self.setSwimming(false);
         self.setPose(Pose.STANDING);
-        self.setJumping(true);
+        self.setJumping(self.horizontalCollision);
         self.zza = 1.0F;
         if (self.horizontalCollision) {
             self.setDeltaMovement(shoreHopVelocity(self.getDeltaMovement()));

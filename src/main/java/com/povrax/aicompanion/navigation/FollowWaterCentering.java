@@ -164,12 +164,16 @@ final class FollowWaterCentering {
         if (!ascending) return velocity;
         AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);
         boolean blocked = !level.noCollision(self, lifted);
+        if (!FollowAscentPolicy.shouldApplyCeilingAscent(self)) return nearTargetCeilingVelocity(velocity, blocked);
         boolean tight = self.horizontalCollision || isNarrowPassage(self, current)
                 || corridorNext != null && isNarrowPassage(self, corridorNext);
         return ascentCorridorVelocity(velocity, self.position(), current, corridorNext, ascending,
                 blocked || tight, !blocked);
     }
 
+    static Vec3 nearTargetCeilingVelocity(Vec3 velocity, boolean blocked) {
+        return blocked ? new Vec3(velocity.x, Math.min(velocity.y, 0.0), velocity.z) : velocity;
+    }
     static Vec3 ascentCeilingVelocity(Vec3 velocity, Vec3 horizontalDirection, boolean horizontalClear) {
         return ascentCeilingVelocity(velocity, horizontalDirection, horizontalClear, false);
     }
@@ -211,7 +215,9 @@ final class FollowWaterCentering {
         if (self.getBlackboard().aiShoreExitActive || !self.isInWater() || !upward) return velocity;
         ServerLevel level = self.serverLevel();
         AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);
-        if (level.noCollision(self, lifted)) return resumeRisingVelocity(velocity, upward);
+        boolean blocked = !level.noCollision(self, lifted);
+        if (!FollowAscentPolicy.shouldApplyCeilingAscent(self)) return nearTargetCeilingVelocity(velocity, blocked);
+        if (!blocked) return resumeRisingVelocity(velocity, upward);
         Vec3 horizontal = horizontal(target == null ? null : target.getCenter().subtract(self.position()), direction, velocity);
         if (horizontal.horizontalDistanceSqr() <= ASCENT_HORIZONTAL_EPSILON) {
             BlockPos origin = self.blockPosition();

@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Shallow shore, dry-target rise and pitch/3D motion corrections — 2026-12-27
+## Shore-contact jumping and near-target ceiling corrections — 2026-12-27
+- [x] **1 — Contact-only shore jump:** `FollowWaterInput.lockedShoreExitInput` now uses `self.setJumping(self.horizontalCollision)` while preserving standing/non-swimming/level-pitch/`zza=1.0F` and the `0.42` hop floor on contact.
+- [x] **2 — Active shore climb stays on water route:** `FollowModule.shouldUseWaterRoute` includes feet/below `FluidTags.WATER` only while `aiShoreExitActive` is true, preventing `VanillaPathfinder` from interrupting the step hop. Its lazy probe and truth table have focused tests.
+- [x] **3 — Ceiling ascent distance gate:** `FollowAscentPolicy.shouldApplyCeilingAscent(distance, followDistance)` returns `distance > followDistance + 2.5`, or `true` for unknown/non-finite follow distance; the bound-target overload uses current 3D distance.
+- [x] **4 — Near-target ceiling/corridor suppression:** `FollowWaterCentering` skips the `0.28` slide and `0.24` corridor boosts near the bound target. Only blocked positive upward `vy` is clamped to `0.0`; horizontal velocity and far-target behavior remain unchanged. Focused tests cover gate boundaries, unknown distance and velocity clamping.
+- [x] **5 — Records and validation:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150, with `client/` isolation unchanged. Local command is `gradlew.bat build`; exact-head CI, GameTest, dedicated-server runtime and live-game validation are not claimed by this edit.
+
+## Shallow shore, dry-target rise and pitch/3D motion corrections — 2026-12-27 (superseded by the current shore-contact/ceiling record above)
 - [x] **1 — Shallow shore latch:** `FollowShoreExitPolicy.isShallowShoreWater` checks water at feet/below, no water above and nonempty collision below. In-water dry-target shallow water arms the latch immediately; locked input writes standing/level pose and the `0.42` collision hop until dry grounded land clears it. Superseded forward-ground arming helpers and their obsolete test class are removed.
 - [x] **2 — Dry-target surface rise:** Non-shallow water with a non-null dry target and requested `followDistance >= 2.0` retains `Pose.SWIMMING`/`setSwimming(true)` and applies a minimum upward `vy` of `0.08` while below the surface.
 - [x] **3 — Pitch/distance vertical sprint:** `FollowWaterInput` requires both `abs(pitch)>60.0F` and `distance>followDistance+2.5`; the normal horizontal cone remains `-60..+60`. The old direction-`0.65` policy, record and tests are removed.

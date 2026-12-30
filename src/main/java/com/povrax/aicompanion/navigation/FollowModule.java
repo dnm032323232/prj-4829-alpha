@@ -5,9 +5,11 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 /** Owns follow routing and every companion movement input. */
 public class FollowModule implements CompanionModule {
     static final double NODE_APPROACH_DISTANCE = 0.75;
@@ -47,7 +49,10 @@ public class FollowModule implements CompanionModule {
             waterController.reset(self); applyAirControl(self, board); FollowWaterMotion.capIfNotSprinting(self);
             return;
         }
-        boolean inWater = self.isInWater(); Vec3 targetPos = target.position();
+        boolean inWater = shouldUseWaterRoute(self.isInWater(), board.aiShoreExitActive,
+                () -> FollowShoreExitPolicy.hasShoreWater(self.blockPosition(),
+                        pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+        Vec3 targetPos = target.position();
         double distance = self.position().distanceTo(targetPos);
         if (distance > board.followRange && (!inWater || !FollowWaterController.shouldSwim(distance, board.followDistance))) {
             cancel(self);
@@ -76,6 +81,10 @@ public class FollowModule implements CompanionModule {
         }
         tickRoute(board, self, target);
     }
+    static boolean shouldUseWaterRoute(boolean inWater, boolean shoreExitActive, BooleanSupplier shoreWater) {
+        return inWater || shoreExitActive && shoreWater.getAsBoolean();
+    }
+
     private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
         List<BlockPos> updated = pathfinder.update(self, target);
         if (!updated.equals(route)) {

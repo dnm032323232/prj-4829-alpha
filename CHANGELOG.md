@@ -1,6 +1,23 @@
 # CHANGELOG
 
-## Unreleased shallow shore, dry-target rise and pitch/3D motion corrections (MC 1.21.1) - 2026-12-27
+## Unreleased shore-contact jumping and near-target ceiling corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for active shore-climb water routing, the ceiling-ascent distance gate, unknown follow distance and near-target ceiling velocity clamping.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterInput.lockedShoreExitInput` now requests jumping only on `horizontalCollision`, instead of continuously hopping through one-block shallow water; standing, non-swimming, level pitch, `zza=1.0F` and the `0.42` contact hop are preserved.
+- `FollowModule` treats feet/below shore water as water only while `aiShoreExitActive` is true, keeping `VanillaPathfinder` out of active shore climbs during the step hop.
+- Near the bound target (`distance <= followDistance + 2.5`), `FollowWaterCentering` no longer adds the `0.28` ceiling slide or `0.24` corridor speed boosts. Blocked ceilings only clamp positive upward `vy` to `0.0`; horizontal velocity and far-target behavior remain unchanged. Unknown/non-finite follow distance retains ceiling ascent.
+- Updated `ARCHITECTURE.md`, `TASKS.md` and this changelog; superseded the earlier shallow-shore record without changing client isolation or Java class limits.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shallow shore, dry-target rise and pitch/3D motion corrections (MC 1.21.1) - 2026-12-27 (superseded by the current shore-contact/ceiling record above)
 
 ### Eklenenler (Added)
 - Added `FollowShoreExitPolicy.isShallowShoreWater` with feet/below water, clear-above and solid-collision checks; shallow in-water dry targets now arm the persistent shore latch immediately.

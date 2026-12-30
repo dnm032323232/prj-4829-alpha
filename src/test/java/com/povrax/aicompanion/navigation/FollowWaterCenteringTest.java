@@ -196,6 +196,16 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
+    public void nearTargetCeilingVelocityOnlyClampsBlockedPositiveVerticalSpeed() {
+        Vec3 rising = new Vec3(0.2, 0.16, -0.1);
+        assertVector(new Vec3(0.2, 0.0, -0.1),
+                FollowWaterCentering.nearTargetCeilingVelocity(rising, true));
+        Vec3 falling = new Vec3(0.2, -0.16, -0.1);
+        assertVector(falling, FollowWaterCentering.nearTargetCeilingVelocity(falling, true));
+        assertVector(rising, FollowWaterCentering.nearTargetCeilingVelocity(rising, false));
+    }
+
+    @Test
     public void ceilingSlideUsesPointTwoEightAndClampsOnlyWhenBlocked() {
         Vec3 velocity = new Vec3(0.1, 0.16, -0.1);
         Vec3 direction = new Vec3(3.0, 0.0, 4.0);
