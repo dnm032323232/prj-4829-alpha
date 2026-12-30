@@ -10,6 +10,7 @@ import java.util.List;
 /** Executes one validated route edge without letting periodic path refreshes interrupt it. */
 public final class ParkourController {
     public static final int TIMEOUT_TICKS = 25;
+    public static final int RUN_UP_PHASE_LIMIT = 12;
     public static final double BACKSTEP_DISTANCE = 0.6;
     public static final double NARROW_RADIUS = 0.35;
     public static final double CENTERING_RADIUS = 1.0;
@@ -76,7 +77,7 @@ public final class ParkourController {
                 return true;
             }
         }
-        if (phase == 1) tickRunUp(board, self);
+        if (phase == 1 || phase == 3) tickRunUp(board, self);
         else tickAir(board, self);
         return true;
     }
@@ -116,34 +117,40 @@ public final class ParkourController {
     }
     private void tickRunUp(CompanionBlackboard board, CompanionPlayer self) {
         face(self, edge.landingCenter());
-        if (backstepPending) {
-            if (!backstep(self)) {
-                abort(board, self);
-                return;
-            }
+        if (phase == 1 && backstepPending) {
+            if (!backstep(self)) { abort(board, self); return; }
             backstepPending = false; return;
         }
         Vec3 center = edge.from().getBottomCenter(), direction = edge.direction();
-        if (!runUpPrepared) {
-            Vec3 target = edge.runUpTicks() > 0
-                    ? ParkourMovementGeometry.rearRunway(center, direction, edge.runUpTicks()) : center;
-            if (!ParkourMovementGeometry.near(self.position(), target,
-                    ParkourMovementGeometry.POSITION_TOLERANCE)) {
-                moveToward(self, target, false);
-                return;
+        if (phase == 1 && edge.runUpTicks() == 0) {
+            if (!ParkourMovementGeometry.near(self.position(), center, ParkourMovementGeometry.POSITION_TOLERANCE)) {
+                moveToward(self, center, false); return;
             }
             runUpPrepared = true;
         }
-        if (edge.runUpTicks() == 0 || ParkourMovementGeometry.atTakeOffEdge(
-                self.position(), center, direction)) {
+        if (phase == 1 && edge.runUpTicks() > 0 && !runUpPrepared
+                && (edge.runUpTicks() < 2 || timeoutTicks < RUN_UP_PHASE_LIMIT)) {
+            Vec3 target = ParkourMovementGeometry.rearRunway(center, direction, edge.runUpTicks());
+            if (!ParkourMovementGeometry.near(self.position(), target, ParkourMovementGeometry.POSITION_TOLERANCE)) {
+                moveToward(self, target, false); return;
+            }
+            runUpPrepared = true;
+        }
+        if (edge.runUpTicks() == 0 && runUpPrepared
+                || ParkourMovementGeometry.atTakeOffEdge(self.position(), center, direction)) {
             phase = 2; airTicks = 0; jumpSent = false;
             airControl.lock(board, edge.landingCenter().subtract(self.position()));
             tickAir(board, self);
             return;
         }
+        if (phase == 1 && (runUpPrepared || edge.runUpTicks() >= 2 && timeoutTicks >= RUN_UP_PHASE_LIMIT)) phase = 3;
         moveToward(self, ParkourMovementGeometry.frontEdge(center, direction), true);
     }
-    private static void moveToward(CompanionPlayer self, Vec3 target, boolean sprint) { face(self, target); inputs(self, 1.0F, sprint, false); }
+    private void moveToward(CompanionPlayer self, Vec3 target, boolean sprint) {
+        Vec3 delta = target.subtract(self.position()), direction = edge.direction();
+        double forward = delta.x * direction.x + delta.z * direction.z;
+        inputs(self, forward < -0.05 ? -1.0F : 1.0F, sprint, false);
+    }
     private void tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean first = airTicks++ == 0;
         if (!airControl.isLocked(board)) airControl.lock(board, edge.landingCenter().subtract(self.position()));
