@@ -1,5 +1,602 @@
 # CHANGELOG
 
+## Unreleased single-authority water movement corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy` for the boolean shore-exit latch and `FollowWaterMotion` for shared water throttle/final-speed policy, with focused JUnit regression coverage.
+
+### Düzeltilenler (Fixed)
+- Replaced the 20-tick shore-exit timer with `CompanionBlackboard.aiShoreExitActive`; arming no longer depends on route emptiness, and grounded dry exit, target water re-entry and reset/cancel clear the latch. Locked input now runs once before pose/route/A* work while the latch remains active; proximity, ascent and centering writers are gated, and reset/cancel clears the latch.
+- Preserved strict `distance > followDistance + 2.5` sprinting. Water forward input is `0.55F` without sprint and `1.0F` only with sprint; final non-sprint horizontal velocity is capped to `0.15` blocks/tick without changing direction or vertical velocity.
+- Set water `CENTER_PULL` to `0.15` and combined current-axis/next-node centering into one interpolation; the separate ascent pull remains `0.35`.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shoreline exit and underwater sprint corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added a dry/grounded-target shoreline fallback for empty or exhausted water routes within `4.5` horizontal blocks,
+  using forward cardinal/diagonal ground probes instead of a single diagonal dominant direction. Added focused regression tests.
+
+### Düzeltilenler (Fixed)
+- The former countdown-based shoreline lock was superseded by `CompanionBlackboard.aiShoreExitActive`; arming no
+  longer depends on route emptiness and target water re-entry clears the latch. The single locked-input path suppresses
+  periodic route-progress and direct-line/periodic A* recalculation while active.
+- Underwater deep-dive sprint now depends only on `distance > followDistance + 2.5`; `directTarget` no longer forces
+  sprint at or below that threshold.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased underwater corridor, downhill and shore-exit corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added underwater ascent look-ahead suppression and a centered water-column corridor with `0.15` tolerance,
+  lifted-`0.2` blocked/tight detection, `0.24` horizontal centering/`vy=0` hold, and centered `0.16` ascent.
+- Added focused ascent, downhill and boolean shore-exit latch regression test sources.
+
+### Düzeltilenler (Fixed)
+- Rising underwater routes no longer look ahead through the active climb column. Root ascent intent recognizes
+  rising next nodes and `direction.y>0.05`; corridor activation is limited to rising underwater next nodes or
+  ascending air surfacing, while the prior ceiling slide-out and blocked `-0.03` vertical clamp remain intact.
+- Downhill travel unconditionally suppresses normal and recovery jumps, uses horizontal approach/passed-node
+  progression, and aligns head yaw smoothly with forward body yaw instead of the player's eyes.
+- Locked shore exit preserves `STANDING`, jumping and forward input; reset, surface, underwater, swimming-state
+  and vanilla pose writers cannot overwrite it while the boolean latch is active. Board/reset/cancel paths clear it.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  The strict `>3.0` safe-drop threshold and supported-ground/creative-flying surface-lock fixes are preserved.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased ceiling, step-down and surface-pose corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for upward intent without an ascent target, air-surfacing target retention,
+  eight-neighbor water slide-out, safe-drop thresholds and grounded/flying surface-lock rules.
+
+### Düzeltilenler (Fixed)
+- Underwater ceiling handling now probes the lifted `0.2` entity AABB for every upward intent, releases blocked
+  vertical velocity to `-0.03`, and slides `0.28` blocks/tick using target → direction → velocity → nearest clear
+  water-neighbor fallback without discarding horizontal velocity. `FollowAscentPolicy` retains upward/air-surface targets.
+- Safe 1–3 block step-downs no longer trigger the shoreline `0.35` approach guard; the hazard threshold is strictly
+  `>3.0`. Safe downhill movement keeps forward input aligned to the active/next node's horizontal projection and can
+  advance passed upper nodes instead of spinning backward.
+- Surface swimming lock now requires a genuinely dry target on supported ground or creative-flying. Airborne jumps at
+  the water surface retain normal pose hysteresis instead of repeatedly switching `SWIMMING` and `STANDING`.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI, GameTest and live-game validation
+  are not claimed by this record.
+
+## Unreleased four navigation fixes (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added normalized horizontal `moveDirection` pre-contact look-ahead with velocity-only fallback, ahead-edge step probes,
+  dry-target swimming lock, stable flying-target surface/ground goals, and focused regression test sources.
+
+### Düzeltilenler (Fixed)
+- Pre-contact and close rising steps now force jump without near-target, narrow-passage or low-ceiling suppression while
+  retaining the existing sprint policy. The solid-step band is `selfY+0.55..selfY+1.05` with loaded headroom checks.
+- A companion in water following a dry target remains locked to `Pose.SWIMMING`, `setSwimming(true)`, `aiSwimming=true`
+  and `aiStandingUnderwater=false`; shore exit requires a real supported solid shore or leaving water. Creative-flying
+  targets no longer cause air direct-line routing or per-tick direct recalculation.
+- Surface follow disables sprint, and `FollowWaterCentering` applies velocity pull only to narrow voxels; open water no
+  longer receives an extra `centeredVelocity` pull.
+- Upward underwater ceiling handling uses a `0.2` full-AABB lift, clamps blocked `vy<=0`, slides `0.28` blocks/tick toward
+  the next open node's horizontal center, and restores upward speed after clearance. Upward graph swim-box/AABB clearance
+  remains enforced.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources were added and Java parser/static checks passed. Exact-head CI, GameTest and live-game
+  validation are not claimed by this record.
+
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for water-state pose gating, pre-contact step-up, ceiling slide-out and
+  upward water-node clearance.
+
+### Düzeltilenler (Fixed)
+- Underwater swim/walk mirroring now depends only on companion and player water states, preventing land or
+  creative-flying players from driving the companion's upright pose while preserving surface water following.
+- Land step-up jumps use a `0.85` velocity-direction look-ahead, `<=1.05` step height and clear headroom before
+  hitbox contact; the step-up path preserves sprint state without clearing it.
+- Upward underwater travel now slides laterally toward the next open node when its bounding box meets a ceiling,
+  and reduces upward thrust when horizontal clearance is blocked.
+- Upward water graph edges now require full swim-box/entity-AABB horizontal clearance rather than only a clear
+  destination center block.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`. Local build, CI, GameTest and live-game validation are not claimed.
+
+## Unreleased step, pre-jump, proximity-height and ascent-centering corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added bounded rising-node pre-jump lookahead at `1.35` blocks with the existing clearance guard ladder, and
+  current-water-voxel horizontal centering for upward swimming, including air surfacing.
+- Added focused tests for pre-jump node/range/height boundaries, proximity hold height hysteresis, and ascent
+  centering pull, axis, vertical preservation and `direction.y>0.1` threshold.
+
+### Düzeltilenler (Fixed)
+- `FollowModule` can pre-jump toward a rising `nodeIndex+1` without bypassing narrow, ceiling, loaded/front/openable,
+  edge or downhill guards. The existing two-node rising-ahead behavior remains intact.
+- `FollowProximityController.MAX_HEIGHT_DIFFERENCE` is now `0.35`; both hold entry and exit reject targets beyond
+  `abs(dy)<=0.35`, while water's 3D hold hysteresis is unchanged.
+- `FollowAscentPolicy` applies a `0.35` horizontal pull toward the current water voxel's `x+0.5/z+0.5` axis during
+  upward travel without changing vertical rising speed or knockback/water guards.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. `WaterVoxelGraph` is unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit tests and static line/client checks are included. Exact-head PR #9 `build` remains the final
+  compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Unreleased rising-node, oxygen-lock and underwater-ceiling corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowWaterCentering.swimmerCenter(pos, ceilingBlocked)` and shared ceiling-aware targets for underwater
+  progression, centering and three-node look-ahead. Solid ceilings use `pos.getY()+0.20`; open nodes retain their
+  normal center and land nodes retain `getBottomCenter()`.
+- Added focused rising-node, collision-recovery, oxygen-lock, magma-boundary and solid-ceiling unit coverage.
+
+### Düzeltilenler (Fixed)
+- `FollowAirController.AIR_SURFACE_TRIGGER` is now `45`; an active `board.airSurfacing` lock is held while
+  `air < maxAir` and released only when `air >= maxAir`. Water Breathing helper policies remain available, the shared
+  magma low-air trigger follows `45`, and magma recovery remains `240`.
+- Land and recovery-time node advancement no longer skips a rising node while `self.getY() < next.getY()-0.15`.
+  Rising/active and next-two-node height-change routes suppress sprint. `collisionJump` recovery now moves forward
+  with jump instead of backward recovery.
+- `FollowWaterRoute` and `WaterRouteSteering` use the same ceiling-aware swimmer target as `FollowWaterCentering`.
+  The existing water pathfinding behavior and `WaterVoxelGraph` engine are otherwise unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the final compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
+## Unreleased bounded water, tunnel and oxygen corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused coverage for the clamped `eyeY-6..eyeY+18` surface scan band, `1200`-node water A* budget,
+  companion swimming-state proxy selection, supported dry-tunnel `WALKABLE` edges, narrow-passage look-ahead
+  suppression/centering and full-oxygen recovery.
+
+### Düzeltilenler (Fixed)
+- `WaterSurfaceFinder.scan` no longer scans the whole build-height range and its cache refreshes when `eyeY` changes.
+- Land pathfinding can use the swimming proxy for in-water, swimming, `Pose.SWIMMING` or `aiTunnelSwimming` states;
+  dry one-block tunnels retain supported horizontal `WALKABLE` transitions without changing the water-only engine.
+- Narrow/tunnel routes disable three-node look-ahead and center on the next node; swimming narrow passages also
+  apply the current-block horizontal axis and next-node full-center pulls.
+- Normal air-surfacing recovery now uses the entity's full `maxAir` supply (`AIR_RESUME=300`) instead of the old fixed
+  `240` threshold. Water Breathing interruption behavior and the separate magma recovery threshold are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the ≤250-line/≤150-line class limits are
+  unchanged. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the final compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
+## Unreleased narrow-water and debug corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowWaterCentering` for a soft `0.25` full-3D center pull in narrow underwater passages and while
+  approaching an active underwater node. Added focused threshold, centered-hold, center-pull, diagonal-side and
+  remaining-route unit tests.
+
+### Düzeltilenler (Fixed)
+- Underwater node approach/passed thresholds are now `0.35`/`0.85`; blocked next-line transitions cannot cut a
+  corner before the current center is within `0.28`, while land thresholds remain unchanged.
+- `FollowWaterGraph` rejects diagonal water edges unless both orthogonal side voxels are water and collision-clear.
+  The existing `WaterVoxelGraph` water-only engine is preserved.
+- Normal and escape water routes publish their remaining node slice every tick through loader-neutral debug events;
+  `DebugWorldRenderer` draws route segments at the same `getCenter()` height as its waypoint boxes.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain ≤250
+  lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Final exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
+## Unreleased water-only 3D A* routing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `WaterVoxelGraph` and `WaterAStarPathfinder` for ground-free 3D water routing with six axis directions,
+  collision-safe horizontal diagonals, 0.6 swimming clearance, `DRAG_DOWN` exclusion and `1.5F` wall-adjacent cost.
+- Added `WaterSurfaceFinder` and `WaterRouteSteering` for strict open-surface recovery and three-node pure-pursuit
+  steering. Escape candidates are A*-probed; stalled targets are excluded after 15 ticks and blocked searches hand
+  control back to player following.
+- Added focused graph, hitbox, diagonal, wall-cost, A*, cave/surface, column-ascent and look-ahead unit tests.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterRoute` now uses the water-only engine instead of `VanillaPathfinder(true)`; direct open-water lines
+  retain the 3D eye/body target while caves and narrow tunnels use node-centered A* steering.
+- Open sky alone and water in either of the two surface-air blocks no longer qualify as an open surface. Direct
+  ascent requires a continuous clear water column, and failed escape searches release air-recovery locks instead of
+  retaining a blocked target.
+- Land pathfinding, land rules, the `FollowAscentPolicy` `0.16` rise cap and `client/` isolation are unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. Production classes remain ≤250 lines and
+  `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation
+  are not claimed.
+
+## Unreleased underwater pathfinding corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added horizontal one-block water graph edges and destination-only clearance for vertical water edges;
+  supported shore exits retain their two-block clearance and existing hazard filters remain intact.
+- Added a swim-only Zombie pathfinding proxy with 0.6-block swimming dimensions, real underwater target
+  goal resolution, target-independent 15-tick stalled-route refresh, and centered/full-3D underwater A*
+  node progression. Focused unit tests cover graph, evaluator, proxy, goal, progress, route and controller policies.
+- Added zero `WATER`/`WATER_BORDER` malus for swim proxies, an explicit 0.6 × 0.6 proxy AABB, and indirect
+  open-exit routing through a dedicated water A* route for blocked cave escapes.
+- Added `FollowAscentPolicy` for upward ascent/deep-dive/vertical-sprint input and travel limiting, with focused
+  policy, input and blackboard-reset tests.
+
+### Düzeltilenler (Fixed)
+- Underwater targets now keep their actual block position instead of being redirected to `topWater`; only
+  surface swimmers use the top-water goal, while a separate surface query preserves deep-dive depth detection.
+- Deep dives follow a valid original A* direction through `next.getCenter()` instead of bypassing the route
+  for `targetPos`. Direct target movement remains limited to `next == null` or `directTarget` fallback.
+- Land pathfinding, land/shore node progression, damage/knockback, magma protection and downward vertical-sprint
+  behavior are unchanged.
+- Stalled air escapes now reset and exclude the previous open-surface target only while selecting another 3D
+  route; if no alternative exists, the previous goal is retained for retry. Suppression state and its early
+  giving-up return are removed, and player-follow fallback preserves air-recovery locks. Underwater movement faces
+  the active A* node center with the `1.15` approach and `<2.2` tangent-passed thresholds.
+- Prevented blocked cave air escapes from locking on nodes without a clear line by trying the nearest genuine
+  open exit with an A* water route. Upward ascent/deep-dive/vertical-sprint paths no longer combine `-90°`, W and
+  Jump; rising velocity is capped at `0.16` block/tick before and after `travel()`.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. Main classes remain
+  ≤250 lines and `CompanionPlayer` remains ≤150 lines. `gradlew.bat build` remains the local build command.
+
+### Doğrulama (Verification)
+- Exact-head PR #9 `build` is the compile/unit-test gate for this correction. Focused helper tests cover escape
+  target retention, node steering and ascent boundaries; GameTest, dedicated-server runtime and live-game validation
+  are not claimed.
+
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Release scope was derived from the actual PR #9 diff from merge-base `ef8b25f`, including the final
+  version and documentation changes, not only the closed-cave fix. The complete innovation groups in that diff are:
+  - **Ladder and vertical routing:** unified climbable-entry, upward/downward and top-platform graph edges;
+    route-owned climbing and controlled descent, 3D vertical progress, ladder air-control handoff, top exits,
+    safe-ground selection and ladder/trapdoor continuation.
+  - **Doors and trapdoors:** TOP/BOTTOM wooden trapdoor handling, bottom hitbox clearance, own-column scanning,
+    rear-barrier checks, active-route interaction and bounded door closing.
+  - **Swimming and air:** persistent AI swimming/pose state, water-only vertical graph edges, low-air emergency
+    surfacing (`<=90`) with recovery at `>=240`, and depth/duration-based Water Breathing interruption with
+    independent surfacing locks.
+  - **Water movement and breathing:** deep diving, surface walk/swim and proximity holding, supported shore exits,
+    narrow-tunnel pose retention, vertical sprint inputs, fluid-height bobbing (`0.22`), surface hysteresis
+    (`3.8`/`5.5`) with a `20`-tick lock, and strict low-ceiling surface detection.
+  - **Magma safety:** underwater magma following and safe fallback, Shift/`CROUCHING` protection on approach and
+    destination, water/proximity magma fallback, downward-bubble routing and water-scoped crouch retention.
+  - **Route and pathfinding:** partial-route refresh near its last node, airborne ground-goal resolution, safer
+    route progression/recovery, follow-range maximum `64.0`, and pathfinding range capped at `40.0`.
+  - **Air-surface presentation:** soft target head tracking and stable surface/sprint/pose input guards.
+- Added collision-free, reachable-only 3D cave breathing exits. `FollowAirEscape` now requires
+  `FollowSteering.clearLine(self, pos.getCenter())` and returns `null` when no real open exit is reachable;
+  closed-water fallback selection was removed.
+- Added player-follow handoff and suppression state for sealed caves, plus focused tests for reachability,
+  null selection, flag release, suppression and resume behavior.
+
+### Düzeltilenler (Fixed)
+- Hardened environmental knockback and navigation fallback policies: attacker-null/`DROWN`/`HOT_FLOOR` sources skip
+  custom knockback recording; cave exits require open surface/sky and clear-line reachability; magma underfoot
+  scanning includes feet and preserves swimming pose; direct water targets handle empty/unreachable/stalled/finished
+  routes; vertical sprint uses `abs(dy)>0.65` with 90-degree pitch only for fully vertical directions.
+- Added focused policy tests for these boundaries and updated `ARCHITECTURE.md`/`TASKS.md`. Final exact-head PR #9
+  `build` is compile/unit-test evidence only; local command is `gradlew.bat build`. No GameTest, dedicated-server
+  runtime or live-game validation is claimed.
+- Sealed underwater caves no longer force the companion into a ceiling/wall fallback. When ascent is impossible
+  and no reachable breathing point exists, `FollowAirController` clears both surfacing flags and returns control
+  to normal player following; valid ascent/escape, leaving water, or air recovery resumes normal breathing.
+- This release also includes the water-navigation corrections: strict low-ceiling surface detection and swimming
+  pose retention, fluid-height `0.22` bobbing, `1.35` deep dive, `3.8`/`5.5` surface hysteresis with a `20`-tick
+  lock, and magma Shift/`CROUCHING` protection including proximity returns.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Version bump: `aicompanion-0.2.0.jar` → `aicompanion-0.3.0.jar` (`mod_version=0.3.0`) for MC 1.21.1/Java 21
+  with official Mojang mappings. `client/` isolation and class limits are preserved (`FollowAirController=246`,
+  `FollowAirEscape=133`, `CompanionBlackboard=116`, `CompanionPlayer=147`; all classes ≤250 lines).
+- Focused unit tests and exact-head PR #9 `build` are compile/unit-test evidence only; no GameTest,
+  dedicated-server runtime or live-game validation is claimed.
+
+## Prior live-test water-navigation corrections (MC 1.21.1) - 2026-12-27 (superseded by v0.3.0)
+
+### Eklenenler (Added)
+- Added `FollowAirEscape` for 3D cave escape candidate selection and `FollowMagmaProtection` for shared magma
+  approach/underfoot protection. Added focused tests for every new threshold, low-ceiling rejection, escape input,
+  surface hysteresis/lock, magma approach/underfoot protection and crouch-pose retention.
+
+### Düzeltilenler (Fixed)
+- Air surfacing now requires an open surface at the feet or below; low-ceiling air pockets remain `SWIMMING`.
+  Escape searches `dy=-4..+2`, `x/z=±12`, prefers open-sky/open-surface/two-open-air water and otherwise nearest
+  clear/clearAbove water, while writing `SWIMMING`, Sprint/Ctrl, `zza=1.0F` and target-Y-based vertical speed.
+- Surface bobbing uses fluid height `0.22`; deep dive uses `1.35`; surface pose uses `3.8`/`5.5` hysteresis and a
+  `20`-tick lock. These values supersede the earlier `0.35`, `0.8`, `4.2`/`4.8` and `10`-tick descriptions below.
+- Magma approach and destination retain Shift and `Pose.CROUCHING`; `FollowMagmaController.move` no longer releases
+  Shift. `FollowWaterController.tick` and the proximity return path also protect magma underfoot or approach within
+  `0.4` blocks above it even when the magma controller is inactive, and the swimming-pose guard preserves crouching
+  in water.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within
+  250 lines and `CompanionPlayer` within 150 (`FollowModule=249`, `FollowWaterController=248`,
+  `FollowAirController=217`, `FollowAirEscape=137`, `FollowWaterInput=235`, `FollowMagmaController=202`,
+  `FollowMagmaEscape=138`, `FollowMagmaProtection=64`, `CompanionSwimmingPose=108`, `CompanionPlayer=147`).
+
+### Doğrulama (Verification)
+- Focused unit tests and all three documentation updates are included. Code head `c9b1b14` passed CI run
+  `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head `build`.
+  No GameTest, dedicated-server runtime or live-game validation is claimed.
+
+## Unreleased navigation input and hazard corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added explicit air-ascent and surface input records, strict vertical dive inputs for both directions, downward-bubble
+  graph filtering, and a magma escape helper that seeks safe horizontal water while protecting Shift.
+- Added focused tests for far/near surface W+jump versus bobbing, both `dy` thresholds and inputs, bubble graph edges,
+  magma Shift protection, open-water surface-exit removal and solid-ground shore conditions.
+
+### Düzeltilenler (Fixed)
+- Air ascent now writes `SWIMMING`, negative pitch, Sprint+W+Jump. Air-surface bobbing uses only fluid height (`<0.35`
+  false, `>=0.35` true); far horizontal targets use W+jump without sprint, near targets use `zza=0` and bobbing.
+- Deep-dive input switches at strict `abs(direction.y)>0.25`: downward uses positive pitch, Sprint+W, no jump/Shift;
+  upward uses upward look, Sprint+W+Jump. Air `>=240` resumes normal follow/dive.
+- Downward bubble columns suppress upward graph edges. Magma/target departure holds Shift on magma or in a downward
+  bubble, seeks `magmaPos.above().relative(N/S/E/W)` for the nearest safe water, and releases only after safe water;
+  magma escape retains `STANDING`. Open-water vertical air exits are removed and shore exits require supported,
+  non-climbable land. The `>4.8` sprint-swim and `<=4.2` standing+bobbing hysteresis is preserved. These corrections
+  supersede conflicting earlier bobbing, open-air graph-exit and immediate magma-release entries below.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. All classes remain within 250
+  lines and `CompanionPlayer` within 150 (`FollowModule=249`, `FollowWaterController=248`, `FollowAirController=239`,
+  `FollowWaterInput=235`, `FollowMagmaController=200`, `FollowMagmaEscape=138`, `CompanionPlayer=147`).
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests and all three documentation updates are included. Final PR #9 exact-head `build` is the
+  compile/unit-test gate; no GameTest, dedicated-server runtime or live-game validation is claimed.
+
+## Unreleased five water-surface corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added stable top-water goals, clear-line direct surface steering, same-Y/`Y+1` shore graph edges, and
+  `FollowWaterRouteProgress` for stalled land-target water routes.
+- Added focused tests for the `0.35` bobbing threshold, `0.8` dive depth, `4.2`/`4.8` pose hysteresis,
+  `10`-tick pose lock, `6.0` direct-steering limit, graph clearances, `15`-tick/`0.2`-block route refresh and
+  immediate land clearing.
+
+### Düzeltilenler (Fixed)
+- Surface jumping is disabled below fluid height `0.35` unless the eye-near-water condition applies, allowing natural
+  bobbing during standing breathing, waiting and surface walking.
+- Deep dive now requires the target to be genuinely at least `0.8` blocks below the real fluid surface. Surface
+  sprint-swim is limited to `SWIMMING` beyond horizontal `4.8`; swim-to-standing uses `<=4.2`, standing-to-swim uses
+  `>4.8`, and a per-companion `10`-tick pose lock prevents rapid pose flapping.
+- A land target with less than `0.2` blocks of progress for `15` ticks resets and recomputes the water route; leaving
+  water clears that route immediately.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation are unchanged. `CompanionPlayer` remains at
+  `147` lines; `FollowModule=249`, `FollowWaterController=243`, `FollowWaterInput=175`, `FollowWaterRoute=65` and
+  `FollowWaterRouteProgress=35` lines. `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Item 1–4 exact-head builds passed: `97bf18e`/`52474654387`, `001b12f`/`52475027864`, `ffaca8c`/`52475593062`
+  and `90064f4`/`52475873179`. Final PR #9 exact-head `build` is the compile/unit-test gate for this documentation
+  head; no GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to
+  separate user approval.
+
+## Unreleased live-game stability corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused unit coverage for climbable pose overrides, ladder-top support/centered exits, bounding-box corner
+  support columns, the `3.5` surface threshold, surface/upper-layer following, underwater `3.0` pose synchronization,
+  water/surface sprint gating, magma seating velocity, and soft target tracking.
+- Added the shared surface-input and sprint policy helpers while preserving the existing water, air, tunnel, ladder,
+  and door behavior outside these requested corrections.
+
+### Düzeltilenler (Fixed)
+- Climbable blocks now clear tunnel/swimming flags and force `STANDING`; ladder-top exits use exact node-center x/z
+  alignment, and airborne ground goals inspect bounding-box corner support columns.
+- Surface walking uses `STANDING + jumping` at horizontal distance `<=3.5` and swimming above `3.5`. Air-surface
+  following softly faces the target every tick, follows a non-underwater surface/upper-layer target beyond
+  `followDistance` with `zza=1.0F` and `sprint=false`, and resumes diving after the target dives and `airSupply>=240`.
+- Underwater walking targets synchronize to `STANDING` only at 3D distance `<=3.0`; farther targets remain `SWIMMING`.
+  Water/surface ticks clear sprint whenever the companion is not `SWIMMING`.
+- Magma seating no longer zeroes velocity: horizontal velocity is damped by `0.2`, vertical velocity uses
+  `Math.min(vy, -0.08)`, and `STANDING + Shift` plus soft target tracking are retained.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and class limits are preserved;
+  current limits are `FollowModule=248`, `FollowWaterController=249`, `FollowAirController=243`, and `CompanionPlayer=147`.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests are included. Code head `48326f9` passed CI run `52472166738` / job `162326202101`; the final
+  documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only; no local
+  GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to separate
+  user approval.
+
+## Unreleased magma following and regression coverage (MC 1.21.1) - 2026-12-29
+
+### Eklenenler (Added)
+- Added water-only `FollowMagmaController` integration after the air delegate. It handles an underwater target above
+  `Blocks.MAGMA_BLOCK` or air `<=150` without Water Breathing, searches the nearest magma within `12` blocks, preserves
+  adjacent-empty/same-block fallback with player-block exclusion, and requests `Pose.STANDING` plus Shift on
+  `magmaPos.above()`. Target departure with air `>=240` releases Shift and resumes normal following.
+- Added focused magma trigger, radius, fallback, player-exclusion and pose tests, plus direct regression coverage for
+  Water Breathing lock clearing, nearest clear-head tunnel escape and the horizontal `5.0` surface policy.
+
+### Düzeltilenler (Fixed)
+- Preserved the existing `3.0` follow default, underwater pose synchronization, surface breathing `0.0F`/jump/`STANDING`,
+  swimming-tunnel `WALKABLE` and `1.5`-block entry, open wooden trapdoor/ladder continuation, and `1.2..2.8` door reach
+  policies while adding the regression coverage.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and class limits are preserved;
+  `FollowModule` is 246 lines, `FollowAirController` is 236 lines and `CompanionPlayer` is 147 lines.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused unit tests are included. PR #9's exact-head `build` workflow provides compile/unit-test evidence; no local
+  GameTest, dedicated-server runtime or live-game validation is claimed. GameTest setup remains subject to separate
+  user approval.
+
+## Unreleased deep diving, shore/ladder and range corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added deep diving for underwater targets and lower active water nodes with swimming pose, no jumping and
+  `vy = clamp(dy * 0.12, -0.22, 0.22)`. Low air (`<=90`) and the Water Breathing duration/depth policy can suspend
+  following. Distant non-underwater targets swim without jumping, with a conditional `vy = 0.06` nudge at eye depth
+  `>=0.4`; near targets reset swimming/standing pose and retain normal walk/jump input.
+- Added extracted water proximity holding with 3D distance, horizontal damping, no underwater vertical drift, and
+  surface swimming reset/jump behavior. Deep-dive sprinting uses the `followDistance + 2.5` threshold; non-underwater
+  surface walk/swim uses the horizontal `5.0`-block threshold. The default `followDistance` is now `3.0`.
+- Added underwater target pose synchronization and open-surface breathing with pitch `0.0F`, jumping and
+  `Pose.STANDING`, instead of the upward `-90` pose or zero-velocity lock.
+- Added explicit shore-exit input for non-water/rising active nodes and `waterExit`: standing when clear (or retained
+  swimming in a blocked one-block tunnel), `jumping = true`, and `zza = 1.0F`.
+- Added narrow-tunnel swimming pose preservation after water ends and swimming-tunnel `WALKABLE` path evaluation.
+- Fixed Water Breathing surfacing locks by releasing sufficient-effect interruptions immediately and added horizontal
+  escape for blocked eye-above tunnels. Dry one-block route tunnels now retain swimming pose through `FollowTunnelController`.
+- Added Water Breathing interruption when remaining duration is at most `(int) Math.ceil(depth) * 8 + 60`, measured to
+  the nearest open surface. The reason is tracked separately so the existing `90`/`240` air hysteresis does not cancel
+  an active Water Breathing interruption.
+- Extended shared wooden trapdoor handling to `Half.TOP` and `Half.BOTTOM` except iron, with `2.5`-block range,
+  barrier clearance, the established bottom hitbox exception, and top lower-bound/hitbox checks.
+- Open wooden trapdoors now evaluate as walkable and can continue a ladder column when directly supported by a
+  climbable block. Door closing is limited to `1.2..2.8` blocks, with tracked blocks forgotten beyond that range.
+- Added supported shore exits to the water graph: horizontal `from.relative(dir).above()` destinations must be
+  non-water, have solid non-climbable support below and two clear body positions.
+- Added clearance-checked ladder-top entrance edges with the shared `0.5F` minimum malus and changed ordinary fall
+  malus to `16.0F`. Added own-column scanning for closed non-iron wooden trapdoors at feet, `above()` and `above(2)`
+  within `2.5` blocks without head collision.
+- Raised `/companion followrange` and targeted follow-range maximum to `64.0`, retaining the `32.0` default. Capped
+  pathfinding region/path distances with `effectiveRange = min(followRange, 40.0F)`.
+
+### Düzeltilenler (Fixed)
+- Prevented deep-dive and distant surface-follow ticks from requesting jumping or overriding the existing vertical
+  velocity outside the conditional surface nudge. Preserved the `2.0`-block partial-route refresh and existing air
+  hysteresis.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and Java class limits are preserved;
+  `FollowDoorController` remains at or below 250 lines through the separate `FollowTrapdoorScanner` helper.
+  `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Focused water-hold, sprint-threshold, shore-input, narrow-tunnel, Water Breathing, TOP/BOTTOM trapdoor, shore-graph,
+  ladder/fall/top-entrance, command and pathfinder tests are included. Earlier code head
+  `04406ac49a59f921b2e3f64a3d11721af58fb065` passed CI run `52441163451` / job `162224301337`.
+  The final documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only;
+  GameTest, dedicated-server runtime and in-game validation remain separate.
+
+## Unreleased partial-route refresh and validation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- `VanillaPathfinder` now refreshes immediately for a non-empty partial route when the companion is within `2.0` blocks
+  of its last node, without waiting for `REFRESH_INTERVAL_TICKS`. Reachable and empty routes retain the previous policy.
+- Completed the focused ladder/fall, bottom-trapdoor, underwater vertical-node, air-threshold and partial-route test
+  coverage, with architecture, task and changelog records.
+
+### Düzeltilenler (Fixed)
+- Partial routes near their final node no longer remain stale until the next periodic refresh; ordinary target movement,
+  goal changes and the 15-tick refresh behavior are preserved.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. No client code or runtime-only validation claim was added.
+
+### Doğrulama (Verification)
+- U4 code head `87bebffcbc963949dbdc00c5c99edcb2cf42f032` passed CI run `52429727761` / job `162185890675`.
+  The final documentation head is checked by PR #9's exact-head `build` workflow. CI is compile/unit-test evidence only;
+  GameTest, dedicated-server runtime and in-game validation remain separate.
+
+## Unreleased swimming and air navigation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added real AI swimming with `setSwimming` and `Pose.SWIMMING`, including reset on stopped movement, cancellation and
+  water exit. Added water-only same-column `y±1` path graph edges with water-fluid and destination/head clearance checks.
+- Added low-air emergency surfacing at `getAirSupply() <= 90`: target following is suspended, upward movement is direct,
+  and breathing continues until air supply recovers to `>= 240`.
+
+### Düzeltilenler (Fixed)
+- Preserved AI-requested swimming across vanilla entity-tick swimming updates without overriding passenger/flying rules.
+- Added focused tests for underwater vertical neighbors, vertical route direction, open-surface clearance and both air
+  thresholds; fixed a duplicate-position error in the new graph test setup.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Client isolation and the `FollowModule` 250-line and
+  `CompanionPlayer` 150-line limits are preserved. `gradlew.bat build` remains the required local build command.
+
+### Doğrulama (Verification)
+- Code head `0bc39e13f2634b4dcbf55df43ab5f2ed6814b3dd` passed PR #9 CI run `52429464343` / job `162185070389`.
+  CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and in-game validation remain separate.
+
+## Unreleased unified ladder graph (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowLadderGraph` to the main `FollowPathEvaluator` neighbor flow: climbable entry, upward/downward ladder
+  edges and clearance-checked top-platform horizontal edges use a `0.5F` malus. Ordinary non-ladder drops of at least
+  two blocks receive an idempotent `6.0F` malus. Added focused graph, fall-cost and vertical route-progress tests.
+
+### Düzeltilenler (Fixed)
+- Closed wooden `Half.BOTTOM` trapdoors can now be operated through `canRouteInteract` despite hitbox intersection,
+  within `2.5` blocks of their center and with valid barrier clearance. Climbable blocks, including ladders above a
+  trapdoor, count as passable clearance; ordinary door/gate range and hitbox safeguards are unchanged.
+- Replaced the separate `FollowLadderController` pathfinder flow in `FollowModule` with direct route-owned climbing and
+  controlled descent at `DESCENT_SPEED = -0.15`. Vertical route nodes now use full 3D approach distance and ladder
+  movement can cancel air-lock ownership without creating a competing route.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings are unchanged. Vanilla walking neighbors and client isolation are
+  preserved; `FollowModule` remains within the 250-line class limit.
+
+### Doğrulama (Verification)
+- Focused unit tests and the PR #9 `build` workflow provide compile/unit-test evidence. GameTest, dedicated-server
+  runtime and in-game validation remain separate.
+
 ## Unreleased airborne, ladder and route safety corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

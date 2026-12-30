@@ -27,6 +27,10 @@ final class FollowJumpClearance {
 
     /** Validates the current segment and a rising look-ahead node without using the origin ceiling. */
     static boolean hasClearRisingAhead(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
+        return hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 2);
+    }
+
+    static boolean hasClearRisingAhead(CompanionPlayer self, List<BlockPos> route, int nodeIndex, int lastIndex) {
         if (nodeIndex < 0 || nodeIndex >= route.size()) return false;
         ServerLevel level = self.serverLevel();
         BlockPos origin = self.blockPosition();
@@ -37,7 +41,7 @@ final class FollowJumpClearance {
         BlockPos currentTarget = targetStep(origin, current, currentDirection, currentCollision);
         if (!hasTargetClearance(currentTarget, pos -> hasCollision(level, pos))
                 || !hasTargetClearance(currentFront, pos -> hasCollision(level, pos))) return false;
-        for (int index = nodeIndex; index <= nodeIndex + 2 && index < route.size(); index++) {
+        for (int index = nodeIndex; index <= lastIndex && index < route.size(); index++) {
             BlockPos node = route.get(index);
             Vec3 direction = node.getBottomCenter().subtract(self.position());
             BlockPos front = FollowDoorController.front(origin, node, direction);
@@ -45,7 +49,7 @@ final class FollowJumpClearance {
                     || FollowDoorController.isOpenable(level.getBlockState(node))
                     || FollowDoorController.isOpenable(level.getBlockState(front))) return false;
         }
-        for (int index = nodeIndex + 1; index <= nodeIndex + 2 && index < route.size(); index++) {
+        for (int index = nodeIndex + 1; index <= lastIndex && index < route.size(); index++) {
             BlockPos node = route.get(index);
             Vec3 direction = node.getBottomCenter().subtract(self.position());
             if (node.getY() <= self.getY() + 0.1 || direction.horizontalDistance() > 1.5

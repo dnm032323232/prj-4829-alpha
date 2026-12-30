@@ -24,6 +24,35 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void preContactAndCloseRisingNodesForceJumpWithoutGuards() {
+        assertTrue(FollowModule.shouldForceRisingStep(true, 64.0, 64.0, 2.0));
+        assertTrue(FollowModule.shouldForceRisingStep(false, 64.0, 64.11, 1.35));
+        assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 64.11, 1.36));
+        assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 64.1, 0.5));
+        assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 63.0, 0.5));
+    }
+
+    @Test
+    public void downhillSuppressesEveryJumpRequest() {
+        assertFalse(FollowModule.allowJump(true, true));
+        assertFalse(FollowModule.allowJump(true, false));
+        assertFalse(FollowModule.allowJump(true, FollowModule.shouldForceRisingStep(true, 64.0, 65.0, 0.5)));
+        assertTrue(FollowModule.allowJump(false, true));
+        assertFalse(FollowModule.allowJump(false, false));
+    }
+
+    @Test
+    public void downhillHeadYawSmoothlyFollowsBodyInsteadOfEyeTarget() {
+        float aligned = FollowRotation.downhillHeadYaw(0.0F, 90.0F);
+        assertTrue(aligned > 0.0F && aligned < 90.0F);
+        assertEquals(90.0F, FollowRotation.downhillHeadYaw(90.0F, 90.0F), 0.001F);
+        assertEquals(162.0F, FollowRotation.downhillHeadYaw(180.0F, 0.0F), 0.001F);
+        float head = 0.0F;
+        for (int tick = 0; tick < 8; tick++) head = FollowRotation.downhillHeadYaw(head, 90.0F);
+        assertEquals(90.0F, head, 0.001F);
+    }
+
+    @Test
     public void nodeProgressUsesPointSevenFiveApproachAndOvershoot() {
         assertTrue(FollowModule.shouldAdvance(-1.0, 0.75));
         assertTrue(FollowModule.shouldAdvance(0.8, 0.7));
@@ -47,6 +76,12 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void knockbackOnlyResetsSwimmingOnLand() {
+        assertTrue(FollowModule.shouldResetSwimmingOnKnockback(false));
+        assertFalse(FollowModule.shouldResetSwimmingOnKnockback(true));
+    }
+
+    @Test
     public void jumpAllowsHigherNodeOrPreJumpRange() {
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
         assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
@@ -59,9 +94,9 @@ public class FollowModuleTest {
 
     @Test
     public void closeRangeHoldUsesConfiguredDistanceAndHysteresis() {
-        assertTrue(FollowProximityController.nextHold(false, 3.0, 1.0, 3.0));
+        assertTrue(FollowProximityController.nextHold(false, 3.0, 0.35, 3.0));
         assertFalse(FollowProximityController.nextHold(false, 3.01, 0.0, 3.0));
-        assertFalse(FollowProximityController.nextHold(false, 3.0, 1.01, 3.0));
+        assertFalse(FollowProximityController.nextHold(false, 3.0, 0.3501, 3.0));
         assertTrue(FollowProximityController.nextHold(true, 3.7, 0.0, 3.0));
         assertFalse(FollowProximityController.nextHold(true, 3.71, 0.0, 3.0));
         assertTrue(FollowProximityController.nextHold(false, 1.2, 0.0, 0.5));
@@ -76,6 +111,23 @@ public class FollowModuleTest {
         assertEquals(-45.0F, FollowRotation.softPitch(-40.0F, 10.0, 0.0), 0.001F);
         assertEquals(45.0F, FollowRotation.softPitch(40.0F, -10.0, 0.0), 0.001F);
         assertTrue(FollowRotation.CLOSE_RANGE_PITCH_STEP == 18.0F);
+    }
+
+    @Test
+    public void underwaterNodeFacingUsesDirectNodeYawAndPitch() {
+        assertEquals(-90.0F, FollowRotation.nodeYaw(1.0, 0.0, 37.0F), 0.001F);
+        assertEquals(37.0F, FollowRotation.nodeYaw(0.0, 0.0, 37.0F), 0.001F);
+        assertEquals(-45.0F, FollowRotation.nodePitch(1.0, 1.0), 0.001F);
+        assertEquals(-90.0F, FollowRotation.nodePitch(1.0, 0.0), 0.001F);
+        assertEquals(90.0F, FollowRotation.nodePitch(-1.0, 0.0), 0.001F);
+    }
+
+    @Test
+    public void targetLookUsesEyeDeltaForSurfaceAndMagmaTracking() {
+        Vec3 look = FollowRotation.targetLook(new Vec3(0.0, 64.0, 0.0), new Vec3(2.0, 66.0, 0.0));
+        assertEquals(2.0, look.x, 0.000001);
+        assertEquals(2.0, look.y, 0.000001);
+        assertEquals(-18.0F, FollowRotation.softPitch(0.0F, look.y, look.horizontalDistance()), 0.001F);
     }
 
     @Test

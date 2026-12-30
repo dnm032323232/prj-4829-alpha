@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class FollowTraversalTest {
@@ -82,9 +83,61 @@ public class FollowTraversalTest {
         assertTrue(FollowTraversal.shouldJump(64.0, 64.2, 1.0, 4.0, 1.8, true, false));
         assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 1.0, 4.0, 1.8, true, true));
         assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, true, false));
+        assertTrue(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, true));
         assertFalse(FollowTraversal.shouldJump(64.0, 64.0, 2.0, 5.0, 1.8, false, false));
         assertTrue(FollowModule.shouldSprint(4.31, true, false, false, 0.0, 4.3));
         assertFalse(FollowModule.shouldSprint(4.3, true, false, false, 0.0, 4.3));
+    }
+
+    @Test
+    public void preJumpChecksOnlyTheNextLookaheadNodeWithin135Blocks() {
+        assertEquals(1.35, FollowTraversal.PRE_JUMP_LOOKAHEAD_DISTANCE, 0.0);
+        Vec3 self = new Vec3(0.5, 64.0, 0.5);
+        List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0));
+        assertTrue(FollowTraversal.shouldPreJump(rising, 0, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, 1, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, -1, self, 64.0));
+
+        List<BlockPos> flat = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0));
+        assertFalse(FollowTraversal.shouldPreJump(flat, 0, self, 64.0));
+        List<BlockPos> distant = List.of(new BlockPos(0, 64, 0), new BlockPos(3, 65, 0));
+        assertFalse(FollowTraversal.shouldPreJump(distant, 0, self, 64.0));
+        List<BlockPos> laterRise = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(1, 65, 0));
+        assertFalse(FollowTraversal.shouldPreJump(laterRise, 0, self, 64.0));
+        assertFalse(FollowTraversal.shouldPreJump(rising, 0, self, 64.95));
+    }
+
+    @Test
+    public void preContactLookAheadPrefersSteeringAndFallsBackToVelocity() {
+        Vec3 origin = new Vec3(0.5, 64.0, 0.5);
+        Vec3 steering = FollowTraversal.preContactLookAhead(origin, new Vec3(0.0, 0.0, 2.0),
+                new Vec3(2.0, 0.0, 0.0));
+        assertEquals(0.5, steering.x, 0.000001);
+        assertEquals(1.35, steering.z, 0.000001);
+        Vec3 fallback = FollowTraversal.preContactLookAhead(origin, Vec3.ZERO, new Vec3(2.0, 0.0, 0.0));
+        assertEquals(1.35, fallback.x, 0.000001);
+        assertEquals(0.5, fallback.z, 0.000001);
+        Vec3 diagonal = FollowTraversal.preContactLookAhead(origin, new Vec3(3.0, 0.0, 4.0));
+        assertEquals(1.01, diagonal.x, 0.000001);
+        assertEquals(1.18, diagonal.z, 0.000001);
+        assertNull(FollowTraversal.preContactLookAhead(origin, Vec3.ZERO));
+        assertNull(FollowTraversal.preContactLookAhead(origin, new Vec3(Double.NaN, 0.0, 0.0)));
+    }
+
+    @Test
+    public void preContactStepUsesInclusivePointFiveFiveToOnePointZeroFiveBand() {
+        assertTrue(FollowTraversal.isPreContactStepHeight(64.0, 64.55));
+        assertTrue(FollowTraversal.isPreContactStepHeight(64.0, 65.0));
+        assertTrue(FollowTraversal.isPreContactStepHeight(64.0, 65.05));
+        assertFalse(FollowTraversal.isPreContactStepHeight(64.0, 64.54));
+        assertFalse(FollowTraversal.isPreContactStepHeight(64.0, 65.06));
+        assertFalse(FollowTraversal.isPreContactStepHeight(64.0, 64.1));
+        assertTrue(FollowTraversal.onBlockEdge(new Vec3(1.0, 64.0, 0.5)));
+        assertFalse(FollowTraversal.onBlockEdge(new Vec3(0.5, 64.0, 0.5)));
+        assertEquals(0.85, FollowTraversal.PRE_CONTACT_LOOK_AHEAD, 0.0);
+        assertEquals(0.55, FollowTraversal.PRE_CONTACT_MIN_STEP_HEIGHT, 0.0);
+        assertEquals(1.05, FollowTraversal.PRE_CONTACT_STEP_HEIGHT, 0.0);
     }
 
     @Test

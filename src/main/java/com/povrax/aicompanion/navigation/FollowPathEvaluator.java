@@ -1,7 +1,13 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BubbleColumnBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -10,17 +16,40 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-final class FollowPathEvaluator extends WalkNodeEvaluator {
+final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
         BlockPos pos = new BlockPos(x, y, z);
         BlockState state = context.getBlockState(pos);
+        if (isOpenWoodenTrapdoor(state)) return PathType.WALKABLE;
+        boolean waterOrSwimming = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING);
+        if (shouldUseSwimmingTunnelType(waterOrSwimming, clearAt(pos), clearAt(pos.above()))) {
+            return PathType.WALKABLE;
+        }
         boolean clearAbove = !(state.getBlock() instanceof TrapDoorBlock) || hasClearAbove(context, pos);
         PathType closedType = closedBlockType(state, canOpenDoors, clearAbove);
-        return closedType == null ? type : closedType;
+        if (closedType != null) return closedType;
+        return waterPathType(isFloatAllowed(), waterAt(pos), clearAt(pos), type);
+    }
+
+    static boolean isOpenWoodenTrapdoor(BlockState state) {
+        return state.getBlock() instanceof TrapDoorBlock && state.getValue(TrapDoorBlock.OPEN)
+                && FollowDoorController.isOpenable(state);
+    }
+
+    static boolean shouldUseSwimmingTunnelType(boolean waterOrSwimming, boolean clear, boolean clearAbove) {
+        return waterOrSwimming && clear && !clearAbove;
+    }
+
+    static PathType waterPathType(boolean floatAllowed, boolean water, boolean clear, PathType fallback) {
+        return floatAllowed && water && clear ? PathType.WATER : fallback;
     }
 
     @Override
@@ -28,13 +57,120 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
         int count = super.getNeighbors(neighbors, node);
         for (int index = 0; index < count; index++) {
             Node neighbor = neighbors[index];
-            if (neighbor == null || neighbor.costMalus < 0.0F) continue;
+            if (neighbor == null || neighbor.costMalus < 0.0F
+                    || FollowLadderGraph.isLadderTransition(currentContext.level(), node, neighbor)) continue;
             BlockPos pos = new BlockPos(neighbor.x, neighbor.y, neighbor.z);
-            if (!FollowThinRoute.hasThinSideGround(currentContext, pos)) continue;
-            float base = mob.getPathfindingMalus(neighbor.type);
-            neighbor.costMalus = FollowThinRoute.transitionMalus(neighbor.costMalus, base);
+            if (FollowThinRoute.hasThinSideGround(currentContext, pos)) {
+                float base = mob.getPathfindingMalus(neighbor.type);
+                neighbor.costMalus = FollowThinRoute.transitionMalus(neighbor.costMalus, base);
+            }
+            if (FollowLadderGraph.isOrdinaryFall(currentContext.level(), node, neighbor)) {
+                float base = mob.getPathfindingMalus(neighbor.type);
+                neighbor.costMalus = FollowLadderGraph.fallMalus(
+                        neighbor.costMalus, base, node.y - neighbor.y);
+            }
+        }
+        count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
+        count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
+        return addDryTunnelNeighbors(neighbors, count, node);
+    }
+
+    private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
+        if (!mob.hasPose(Pose.SWIMMING)) return count;
+        BlockPos from = node.asBlockPos();
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos to = from.relative(direction);
+            if (!isDryTunnelHorizontalTransition(from, to, this::clearAt, this::solidAt)) continue;
+            Node neighbor = nodeAt(to);
+            if (neighbor == null || neighbor.closed) continue;
+            PathType type = pathTypeAt(to);
+            float base = pathMalus(type);
+            if (type != PathType.WALKABLE || base < 0.0F) continue;
+            neighbor.type = type;
+            neighbor.costMalus = Math.max(neighbor.costMalus, base);
+            boolean duplicate = false;
+            for (int index = 0; index < count; index++) {
+                if (neighbors[index] != null && neighbors[index].equals(neighbor)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate && count < neighbors.length) neighbors[count++] = neighbor;
         }
         return count;
+    }
+
+    static boolean isDryTunnelHorizontalTransition(BlockPos from, BlockPos to,
+                                                    Predicate<BlockPos> clear, Predicate<BlockPos> solid) {
+        if (from.getY() != to.getY()
+                || Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) != 1) {
+            return false;
+        }
+        return clear.test(to) && !clear.test(to.above()) && solid.test(to.below());
+    }
+
+    @Override
+    public boolean isFloatAllowed() {
+        return canFloat();
+    }
+
+    public boolean waterAt(BlockPos pos) {
+        return currentContext.level().getFluidState(pos).is(FluidTags.WATER);
+    }
+
+    @Override
+    public boolean downwardBubbleAt(BlockPos pos) {
+        BlockState state = stateAt(pos);
+        return state.is(Blocks.BUBBLE_COLUMN) && state.getValue(BubbleColumnBlock.DRAG_DOWN);
+    }
+
+    public boolean clearAt(BlockPos pos) {
+        return stateAt(pos).getCollisionShape(currentContext.level(), pos).isEmpty();
+    }
+
+    @Override
+    public boolean fitsSwimBox(BlockPos pos) {
+        Vec3 target = pos.getBottomCenter();
+        AABB box = mob.getBoundingBox().move(target.x - mob.getX(), target.y - mob.getY(), target.z - mob.getZ());
+        CollisionGetter level = currentContext.level();
+        return hasClearBox(box, candidate -> !level.getBlockState(candidate)
+                .getCollisionShape(level, candidate).isEmpty());
+    }
+
+    static boolean hasClearBox(AABB box, Predicate<BlockPos> collision) {
+        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        for (BlockPos candidate : BlockPos.betweenClosed(min, max)) {
+            if (collision.test(candidate)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean solidAt(BlockPos pos) {
+        BlockState state = stateAt(pos);
+        return !state.is(BlockTags.CLIMBABLE)
+                && !state.getCollisionShape(currentContext.level(), pos).isEmpty();
+    }
+
+    public Node nodeAt(BlockPos pos) {
+        return getNode(pos);
+    }
+
+    public PathType pathTypeAt(BlockPos pos) {
+        return getCachedPathType(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public float pathMalus(PathType type) {
+        return mob.getPathfindingMalus(type);
+    }
+
+    BlockState stateAt(BlockPos pos) {
+        return currentContext.getBlockState(pos);
+    }
+
+    CollisionGetter level() {
+        return currentContext.level();
     }
 
     static PathType closedBlockType(BlockState state, boolean canOpen) {
@@ -62,6 +198,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator {
 
     private static boolean hasClearAbove(PathfindingContext context, BlockPos pos) {
         BlockPos above = pos.above();
-        return context.level().getBlockState(above).getCollisionShape(context.level(), above).isEmpty();
+        BlockState state = context.level().getBlockState(above);
+        return state.is(BlockTags.CLIMBABLE)
+                || state.getCollisionShape(context.level(), above).isEmpty();
     }
 }

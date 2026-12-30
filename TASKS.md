@@ -4,6 +4,405 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Single-authority water movement corrections — 2026-12-27
+- [x] **1 — Boolean shore-exit latch:** Replaced the production 20-tick timer with `CompanionBlackboard.aiShoreExitActive`; board/reset/cancel clears it, grounded dry exit and target water re-entry clear it, and arming uses `canWaterExit` or the `<=4.5` forward-ground fallback without route-emptiness conditions.
+- [x] **2 — Single locked-input path:** `FollowModule` prepares before proximity; `FollowWaterController.tick` calls `lockedShoreExitInput` once and returns before pose/route/A* work while active. Route/A* refresh and pose/reset/ascent/centering writers are gated, and the vanilla pose latch remains immediately after `onClimbable()`.
+- [x] **3 — Water throttle and final speed cap:** Preserved strict `distance > followDistance + 2.5` sprinting. `FollowWaterMotion` supplies `0.55F` without sprint and `1.0F` only with sprint, prevents water `walk` overwrites, and caps final non-sprint horizontal magnitude to `0.15` while preserving direction/vertical velocity through centering, corridor, ascent and travel hooks.
+- [x] **4 — Combined centering:** Set `CENTER_PULL=0.15`; `narrowCenterVelocity` now combines current-axis and next-node correction before one interpolation, while the separate ascent pull remains `0.35`.
+- [x] **5 — Focused tests and records:** Updated timer/pose/speed/centering tests and added latch/motion regression tests; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Shoreline exit and underwater sprint corrections — 2026-12-27
+- [x] **1 — Stable shoreline exit:** dry and grounded targets use `waterExit` or the `<=4.5` empty/exhausted-route fallback with solid ground in a forward cardinal/diagonal neighboring column; diagonal dominant-axis flicker no longer selects the only probe. Existing supported-`next` shore behavior remains for targets in water.
+- [x] **2 — Superseded timer lock:** The former continuous countdown lock was replaced by `CompanionBlackboard.aiShoreExitActive`; the current arming, clearing and single locked-input path are recorded in the single-authority task above.
+- [x] **3 — Underwater sprint gate:** deep-dive sprint uses only `distance > followDistance + 2.5`; `directTarget` no longer forces sprint at or below the threshold.
+- [x] **4 — Focused tests and records:** updated controller/input/route/pathfinder tests and added diagonal-ground fallback coverage; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Java classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/` isolation is unchanged. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation remain separate and are not claimed.
+
+## Underwater corridor, downhill and shore-exit corrections — 2026-12-27
+- [x] **1 — Underwater ascent corridor:** three-node look-ahead is disabled for an active node above the companion or a rising node in the inclusive three-node window. Root intent uses rising next/direction `>0.05`/air surfacing (velocity remains `>0.01`, with controlled intent; this supersedes the earlier direction `>0.01` summary); corridor activation requires a rising underwater next or ascending air surfacing. The `0.15` tolerance, lifted-`0.2` full-AABB blocked/tight probe, `0.24` centering speed with `vy=0`, and centered `0.16` ascent/horizontal column lock are implemented without removing the prior ceiling slide-out.
+- [x] **2 — Smooth straight descent:** downhill suppresses every jump source, including recovery; current-node approach and passed-node advancement use horizontal geometry with a following node and negative horizontal dot product. `faceDownhill` aligns head yaw to forward body yaw with bounded shortest-arc steps instead of tracking the player's eyes.
+- [x] **3 — Boolean shore-exit pose loop:** `aiShoreExitActive` is reset by board/reset/cancel paths and cleared on grounded dry exit or target water re-entry. Locked input faces the target and writes standing, jumping and forward input; controller/input/reset/vanilla-pose guards prevent swimming overwrite while the latch is active.
+- [x] **4 — Focused tests:** Added ascending look-ahead suppression/window boundaries, corridor hold/center/climb-column and intent tests, downhill no-jump/horizontal progression/wrap-safe head-yaw tests, and shore-exit countdown/pose-lock/reset coverage. Existing ceiling, `>3.0` drop, and supported-ground/creative-flying tests remain.
+- [x] **5 — Records and static checks:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/` isolation is unchanged. Parser/static checks pass. Exact-head PR #9 CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation remain separate and are not claimed.
+
+## Problems 5–7 navigation corrections — 2026-12-27
+- [x] **1 — Underwater ceiling slide-out:** upward intent includes direction/velocity above `0.01`, controlled ascent and
+  `airSurfacing`, even with a null ascent target. The lifted `0.2` AABB probe releases blocked `vy` to `-0.03`; horizontal
+  fallback is target → direction → velocity → nearest clear water neighbor among eight cardinal/diagonal positions, with
+  a `0.28` slide component and preserved horizontal velocity. `FollowAscentPolicy` retains upward/air-surface targets.
+- [x] **2 — Smooth safe step-down:** `isNearWaterOrDrop` uses a strict `>3.0` drop threshold while retaining water and
+  unknown-support hazards. Safe downhill steering uses the active/next node's horizontal projection, keeps forward input,
+  skips sharp-turn damping/early clearing, and allows genuinely passed upper nodes to advance without backward spinning.
+- [x] **3 — Surface pose flicker:** dry-target swimming lock now requires `target.onGround()` or creative `flying`;
+  airborne water-surface jumps retain `updateSurfacePose` and `aiSurfacePoseLockTicks` hysteresis instead of toggling pose.
+- [x] **4 — Focused tests and records:** Updated ceiling, neighbor-selection, `3.0`-drop, passed-upper-node and lock
+  predicate tests; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Java classes remain ≤250 lines,
+  `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Parser/static checks passed; exact-head CI, GameTest and
+  live-game validation are not claimed by this record.
+
+## Four navigation fixes — 2026-12-27
+- [x] **1 — Pre-contact step-up:** `canPreContactStepJump(self, moveDirection)` uses normalized horizontal steering
+  ×`0.85`, with velocity fallback only at `<=1.0E-6`; ahead/edge probes require solid top `selfY+0.55..1.05` and loaded
+  collision-free `above()`/`above(2)`. Rising next nodes within `1.35` force jump without near/narrow/low-ceiling suppression;
+  the existing sprint policy is unchanged.
+- [x] **2 — Water pose, shore and flying routes:** a dry target locks swimming pose/flags while the companion remains in
+  water, without surface-walk/reset pose writes. Movement continues toward a real supported solid shore or until leaving water.
+  Creative-flying targets route to the nearest surface below/ground goal without air direct-line or per-tick direct refresh.
+- [x] **3 — Rocket-speed overshoot:** surface follow (`!deepTarget && !directTarget`) requests `sprint=false`; centering
+  velocity pull is restricted to `narrow == true`, and open water receives no extra `centeredVelocity`.
+- [x] **4 — Underwater ceiling velcro:** the full entity AABB is lifted `0.2`; blocked upward travel clamps `vy<=0` and
+  slides `0.28` blocks/tick toward the next open node's horizontal center. Clearance restores upward speed while preserving
+  horizontal velocity; upward graph full swim-box/AABB clearance remains required.
+- [x] **5 — Focused tests and records:** Added regression sources for all four policies and updated `ARCHITECTURE.md`, this
+  file and `CHANGELOG.md`. Parser/static checks passed; exact-head CI, GameTest and live-game validation are not claimed here.
+
+## Step, pre-jump, proximity-height and ascent-centering corrections — 2026-12-27
+- [x] **1 — Bounded pre-jump:** `FollowTraversal.shouldPreJump` examines only `nodeIndex+1`, requires a rise above
+  `selfY+0.1` and horizontal bottom-center distance `<=1.35`. `FollowModule` retains narrow/low-ceiling, edge and
+  downhill guards; a single-node `FollowJumpClearance.hasClearRisingAhead` overload retains loaded/front/openable
+  and target-clearance checks without changing the existing two-node rising-ahead policy.
+- [x] **2 — Proximity height limit:** `FollowProximityController.MAX_HEIGHT_DIFFERENCE` is `0.35`. Both `holding`
+  entry and exit require `abs(dy)<=0.35`, preventing a lower-step hold when the target is on an upper step; water's
+  full-3D distance hysteresis is unchanged.
+- [x] **3 — Current-voxel ascent centering:** upward water travel with `direction.y>0.1`, including air surfacing,
+  applies a `0.35` horizontal pull toward the current water voxel's `x+0.5/z+0.5` axis. Vertical rising speed,
+  downward/horizontal motion and knockback/water guards remain unchanged.
+- [x] **4 — Focused tests:** Added pre-jump lookahead/range/height cases, `0.35` proximity enter/exit boundaries,
+  current-voxel ascent pull/vertical-preservation and `direction.y=0.1` threshold coverage.
+- [x] **5 — Records and static checks:** `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. All main Java
+  classes remain ≤250 lines, `CompanionPlayer` is 149 lines, no changed main file imports client code, and neither
+  `client/` nor `WaterVoxelGraph` changed. Exact-head PR #9 `build` remains the final compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Rising-node, oxygen-lock and underwater-ceiling corrections — 2026-12-27
+This section supersedes conflicting historical air-surface and sprint descriptions below.
+- [x] **1 — Oxygen surfacing lock:** `FollowAirController.AIR_SURFACE_TRIGGER=45`; while `board.airSurfacing` is
+  active, `air < maxAir` retains the surface lock and only `air >= maxAir` releases it. Water Breathing helper
+  policies remain available; the shared magma low-air trigger follows `45`, while magma recovery remains `240`.
+- [x] **2 — Rising-node traversal:** land node advancement, including forward-recovery progression, is held while
+  `self.getY() < next.getY() - 0.15`. Rising/active and next-two-node height-change routes suppress sprint;
+  `collisionJump` uses forward recovery with jump instead of backward recovery and remains a valid jump request.
+- [x] **3 — Ceiling-aware swimmer targets:** `FollowWaterCentering.swimmerCenter(pos, ceilingBlocked)` keeps the
+  horizontal center and uses `pos.getY()+0.20` for a solid ceiling, otherwise the normal `+0.5` center. Progression,
+  centering and look-ahead in `FollowWaterRoute` and `WaterRouteSteering` use the same target; land bottom centers
+  and the `WaterVoxelGraph` engine are unchanged.
+- [x] **4 — Focused tests:** Updated air/magma boundary tests and added rising-node, collision-recovery, solid-ceiling,
+  centering, route-progression and look-ahead coverage without changing the water pathfinding engine.
+- [x] **5 — Final records and exact-head CI:** `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated; production
+  classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Exact-head PR #9 `build`
+  is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Bounded water, tunnel and oxygen corrections — 2026-12-27
+- [x] **1 — Bounded surface search:** `WaterSurfaceFinder.scan` uses only the clamped `eyeY-6..eyeY+18` vertical band
+  (`max(minBuildHeight, ...)` / `min(maxBuildHeight-1, ...)`), includes `eyeY` in its cache key, and
+  `WaterAStarPathfinder.MAX_VISITED_NODES` is `1200`. Focused band/clamp and budget tests are included.
+- [x] **2 — Swimming proxy and dry tunnel edges:** `VanillaPathfinder.proxy` uses `FollowPathfindingProxy` plus
+  `prepare(proxy, true)` for every requested companion swimming state, even during land pathfinding.
+  `FollowPathEvaluator` adds supported horizontal `WALKABLE` dry-tunnel neighbors only with clear feet, blocked head
+  and solid support while `Pose.SWIMMING` is active. Other land pathfinding rules and `WaterVoxelGraph` are unchanged.
+- [x] **3 — Narrow-passage steering:** `WaterRouteSteering` and `FollowModule` disable the three-node look-ahead when
+  the current/next node is narrow or a tunnel, or `board.aiTunnelSwimming` is set, and steer only to the next node
+  center. `FollowWaterCentering` actively centers a swimming companion on the current block's `x+0.5/z+0.5` axis and
+  the next node's full center in a narrow passage.
+- [x] **4 — Full-oxygen recovery:** `FollowAirController.AIR_RESUME=300`; each tick passes `maxAir=self.getMaxAirSupply()`
+  to `shouldResumeAfterAirSurface(air, maxAir, waterBreathingSurfacing)`. Normal recovery requires `air >= maxAir`,
+  while the existing Water Breathing interruption behavior is preserved. Magma recovery remains at `240`.
+- [x] **5 — Focused validation and records:** Added focused vertical-band, `1200`-budget, dry swimming-proxy,
+  dry-tunnel `WALKABLE`, look-ahead suppression/centering and full-oxygen tests. `ARCHITECTURE.md`, this file and
+  `CHANGELOG.md` are updated. Exact-head PR #9 `build` is the final compile/unit-test gate; GameTest, dedicated-server
+  runtime and live-game validation are not claimed.
+
+## Live-test narrow-water and debug corrections — 2026-12-27
+- [x] **1 — Centered underwater transitions:** underwater approach/passed thresholds are `0.35`/`0.85`, land remains `0.75`/`1.8`, and a blocked next-line transition cannot advance before the current center is within `0.28`.
+- [x] **2 — Narrow-passage center pull:** `FollowWaterCentering` applies a `0.25` full-3D pull to the existing velocity toward the active underwater node center; direct fallback, shore exits and land steering are unchanged. The controller remains ≤250 lines.
+- [x] **3 — Corner-safe water diagonals:** `FollowWaterGraph` requires both orthogonal side voxels to be water and collision-clear. The existing `WaterVoxelGraph` water-only engine is preserved.
+- [x] **4 — Continuous debug routes:** normal and escape routes publish the remaining node slice every tick through `CompanionDebugEvents`; `DebugWorldRenderer` stays in `client/` and uses center-height route segments.
+- [x] **5 — Focused tests and records:** threshold, centered-hold, center-pull, diagonal-side and remaining-route tests are included; `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. Final exact-head PR #9 `build` is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Water-only 3D A* routing — 2026-12-27
+- [x] **Water voxel graph:** `WaterVoxelGraph` uses only loaded `FluidTags.WATER` nodes with collision-free
+  0.6-block swimming clearance. It provides six axis edges, corner-safe horizontal diagonals, excludes every
+  `DRAG_DOWN` bubble node, and adds `1.5F` for wall-adjacent destinations. No ground-support search,
+  `WalkNodeEvaluator`, `Zombie`, or swim proxy is used.
+- [x] **3D A* integration:** `WaterAStarPathfinder` owns water-only A*, direct eye/body line-of-sight routing,
+  safe start/goal snapping and route refresh state. `FollowWaterRoute` now uses it instead of `VanillaPathfinder(true)`;
+  land pathfinding and land rules are untouched.
+- [x] **Real surface recovery:** `WaterSurfaceFinder` requires water at the candidate and below it, no water in
+  either of the two blocks above, and two collision-free air blocks. `FollowAirEscape` probes candidates with the
+  new A* engine, excludes the stalled target after 15 ticks, tries alternatives, and releases air locks for player
+  following when every candidate is blocked. Direct ascent also requires a continuous clear water column.
+- [x] **Node steering:** `WaterRouteSteering` selects the farthest clear look-ahead node within three nodes and
+  feeds node-centered directions to `FollowRotation.faceNode`; direct lines retain the 3D target direction. The
+  `FollowAscentPolicy` rising limit remains `0.16` block/tick.
+- [x] **Focused tests and scope:** Added graph/hitbox/diagonal/wall-cost/A*/cave/surface/look-ahead tests. Production
+  classes remain ≤250 lines, `CompanionPlayer` ≤150 lines, and `client/` isolation is unchanged. Exact-head PR #9
+  `build` is the compile/unit-test gate; GameTest, dedicated-server and live-game validation are not claimed.
+
+## Live-test anchor, orbit and ascent corrections — 2026-12-27
+- [x] **Open-surface graph edge:** allow the upward air edge only from a genuine open surface with two clear
+  blocks above; sealed cave air pockets remain excluded. Focused graph tests cover both cases.
+- [x] **Escape progress recovery:** apply the 15-tick/0.2-block progress check to air escapes, reset and reroute
+  to another open surface when stalled. The previous goal is retained when no alternative exists; suppression
+  state and its early giving-up return are removed, while player-follow fallback preserves air-recovery locks.
+  Alternative selection, route-goal restoration and lock retention have focused tests.
+- [x] **Node-centered underwater steering:** face the active A* node center in deep-dive/escape movement, use
+  the 1.15 approach radius and 2.2 tangent-passed threshold, and keep player-eye facing only for proximity holds.
+  Rotation, approach and tangent-boundary tests are included; land thresholds remain unchanged.
+- [x] **Controlled vertical ascent:** remove the vertical `-90° + W + Jump` double impulse on upward ascent,
+  deep-dive and vertical-sprint paths; disable upward sprint/jump/vertical forward input and cap rising velocity
+  at 0.16 block/tick before and after travel. `FollowAscentPolicy` restores node pitch after the physics step;
+  downward vertical-sprint, land, knockback and magma behavior remain unchanged. Focused policy/input tests included.
+- [x] **Final tests, records and CI:** focused policy/input/route tests, documentation and boundary checks are
+  complete; exact-head PR #9 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game
+  validation are not claimed.
+
+## Remaining live-test underwater fixes — 2026-12-27
+- [x] **Swim path malus and proxy AABB:** float mode sets `WATER` and `WATER_BORDER` malus to `0.0F`;
+  land retains its fallback. The swimming proxy refreshes dimensions and explicitly rebuilds a `0.6 × 0.6`
+  AABB. Focused policy and bounding-box tests are included.
+- [x] **Indirect air escape:** prefer a direct clear-line open exit, then use the nearest genuine open exit
+  in the approved search volume with a dedicated water A* route; return `null` only when no such exit exists.
+  Focused selection and escape-direction tests are included.
+- [x] **Controlled ascent (earlier iteration):** disabled ascent sprint and capped vertical velocity at `0.26`
+  while retaining the requested swimming pose, pitch, jump and forward input. This is superseded by the active
+  `FollowAscentPolicy` 0.16/no-double-impulse correction above; downward vertical-sprint behavior remains unchanged.
+- [x] **Focused tests, records and CI gate:** graph/proxy/air-escape/route/ascent tests, documentation,
+  line/client-boundary checks and the final exact-head PR #9 `build` are the compile/unit-test gate.
+  GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Current hazard and navigation hardening — 2026-12-27
+This section supersedes conflicting historical policy descriptions below.
+- [x] **Damage/knockback scope:** `CompanionDamageController` skips the custom knockback/recording path for an
+  attacker-null source or `DamageTypes.DROWN`/`HOT_FLOOR`; hurt lifecycle bookkeeping still runs. Other attacker
+  damage keeps the existing knockback path. The focused policy test covers all three predicate inputs.
+- [x] **Closed-cave exits:** `FollowAirEscape` keeps the 3D search and clear-line reachability check, but an exit
+  must have an open surface or open sky. Two clear air blocks alone and nearest closed-water fallback are not
+  accepted; no reachable exit returns `null` for selection, while an existing escape goal is retained for retry.
+- [x] **Magma protection:** low-air magma following uses the shared air threshold (`45`), yields to a reachable
+  open surface, and retains target-on-magma priority. Approach/destination protection keeps Shift/crouching;
+  the water fallback scans an expanded AABB, includes magma at the feet or below with non-positive height, and
+  does not replace a swimming pose with crouching. Water-scoped crouch retention remains in
+  `CompanionSwimmingPose`.
+- [x] **Water fallback and 3D input:** direct-target fallback requires distance beyond `followDistance` plus an
+  empty, unreachable, stalled, or finished route. It bypasses the shore-exit branch and requests swimming. The
+  vertical sprint threshold is strict `abs(dy)>0.65`; ninety-degree pitch is used only for a fully vertical
+  direction (`horizontalDistanceSqr()<=1.0E-6`), while diagonal directions use normal facing.
+- [x] **Focused tests and records:** the changed damage, air, magma, knockback, route and water-input tests are
+  included. The final exact-head PR #9 `build` is the compile/unit-test gate; local command is
+  `gradlew.bat build`. These tests are helper/policy tests, not GameTest, dedicated-server or live-game validation.
+
+## Underwater pathfinding fidelity — 2026-12-27
+- [x] **One-block water gates:** same-Y and vertical water transitions require water at both endpoints and a
+  collision-free destination feet block, not destination head clearance. Supported shore transitions retain
+  their two-clear-block rule; downward-bubble and open-surface protections remain unchanged.
+- [x] **Evaluator and proxy:** float mode maps clear water to `PathType.WATER` without disturbing existing
+  tunnel/door policy order. Land pathfinding keeps the ordinary Zombie proxy; only swim mode prepares a
+  `SWIMMING` proxy with 0.6-block dimensions.
+- [x] **Real underwater goal and stalled refresh:** underwater targets resolve to `target.blockPosition()`;
+  only surface swimmers use `topWater`, with a separate surface query for deep-dive depth. Both land and
+  underwater targets now refresh a route after 15 ticks below `0.2` blocks of progress (`distanceSqr < 0.04`).
+- [x] **A* node fidelity:** underwater route nodes use `getCenter()` and full 3D `0.75` approach distance.
+  Deep dives follow `next.getCenter()` only for a valid original A* direction; direct target movement remains
+  limited to an exhausted route or `directTarget` fallback. Land/shore progression is unchanged.
+- [x] **Focused validation and records:** graph, evaluator, proxy, goal, progress, route and controller tests
+  are included. `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated. Final exact-head PR #9 `build`
+  is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
+  Main classes remain ≤250 lines, `CompanionPlayer` ≤150 lines, and `client/` isolation is unchanged.
+
+## v0.3.0 closed-cave follow correction — 2026-12-27 (historical, superseded above)
+- [x] **Reachable open exits:** `FollowAirEscape.find` uses `CompanionPlayer`/`BlockPos` and
+  `FollowSteering.clearLine(self, pos.getCenter())`; `select` requires both open-exit and reachability predicates.
+  Removed the nearest-clear-water and sealed-ceiling fallbacks; no genuine reachable exit returns `null`.
+- [x] **Player-follow handoff:** Underwater without ascent and with `escape == null`, the controller clears
+  `airSurfacing` and `waterBreathingSurfacing`, sets `airFollowSuppressed`, and returns `false` so normal player
+  following resumes. Suppression releases for a reachable exit, valid ascent, air recovery, or leaving water;
+  blackboard reset clears it. Focused tests cover blocked clear-line, null selection, flag/return behavior,
+  suppression and recovery.
+- [x] **Release 0.3.0:** `mod_version=0.3.0`, target artifact `aicompanion-0.3.0.jar`, and the complete feature
+  list is in `CHANGELOG.md` under `v0.3.0`. All classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/`
+  isolation is unchanged. CI is compile/unit-test evidence only; no GameTest, dedicated-server runtime or live-game
+  validation is claimed.
+
+## Prior live-test water-navigation corrections — 2026-12-27 (superseded by v0.3.0)
+The earlier N/W/S/M entries below are historical where they conflict with this completed correction.
+- [x] **L1 — Low-ceiling air and 3D escape:** `isAtSurface` requires `isOpenSurface(level, feet)` or
+  `isOpenSurface(level, feet.below())`; low-ceiling pockets retain `Pose.SWIMMING`. `FollowAirEscape` searches
+  `dy=-4..+2`, `x/z=±12`, prefers open-sky/open-surface/two-open-air water and otherwise nearest clear/clearAbove
+  water. Escape uses `SWIMMING`, Sprint/Ctrl, `zza=1.0F` and target-Y-based vertical speed without a zero-velocity stop.
+- [x] **L2 — Surface bobbing:** `SURFACE_BOB_FLUID_HEIGHT=0.22`; jumping is true at `>=0.22` and false below it,
+  including oxygen-refill bobbing. Boundary and far/near surface-input tests are included.
+- [x] **L3 — Stable surface pose:** `DEEP_DIVE_DEPTH=1.35`, `SURFACE_STAND_DISTANCE=3.8`,
+  `SURFACE_SWIM_DISTANCE=5.5`, and `SURFACE_POSE_LOCK_TICKS=20`. Hysteresis and lock-boundary tests are included.
+- [x] **L4 — Magma protection:** `FollowMagmaProtection` keeps Shift and `Pose.CROUCHING` in the `1.5`-block
+  approach and at the destination. `FollowMagmaController.move` never calls `setShiftKeyDown(false)`. Without that
+  controller, `FollowWaterController.tick` and the proximity return path retain Shift on magma underfoot or within
+  `0.4` blocks above it after final pose writes; the swimming-pose guard preserves crouching.
+- [x] **L5 — Focused tests and records:** Added low-ceiling, 3D candidate/input, bobbing, dive/pose hysteresis,
+  magma approach/underfoot and crouch-pose tests. Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`.
+  All classes remain within 250 lines, `CompanionPlayer` within 150, and `client/` is unchanged. Code head `c9b1b14`
+  passed CI run `52549486225` / job `162587772271`; the final documentation head is checked by PR #9 exact-head
+  `build`. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation remain
+  separate and are not claimed.
+
+## Navigation input and hazard corrections — 2026-12-27 (historical)
+- [x] **N1 — Air and surface inputs:** Ascent uses `SWIMMING`, negative pitch, Sprint+W+Jump. Air-surface breathing
+  uses `STANDING` and fluid-height-only bobbing (`<0.35` false, `>=0.35` true); far horizontal targets use W+jump
+  without sprint, near targets use `zza=0` and bobbing, and air `>=240` resumes normal diving.
+- [x] **N2 — Vertical dive inputs:** Strict `abs(direction.y)>0.25` selects `SWIMMING` input. Downward uses positive
+  pitch, Sprint+W, no jump/Shift; upward uses upward look, Sprint+W+Jump. Boundary and input tests are included.
+- [x] **N3 — Bubble and magma safety:** Downward bubble columns cannot add upward graph edges, including pre-existing
+  neighbors. Magma/target departure holds Shift on magma or in a downward bubble, seeks the nearest safe horizontal
+  water at `magmaPos.above().relative(N/S/E/W)`, and releases only after safe water; magma escape retains `STANDING`.
+- [x] **N4 — Supported shore routing:** Open-water vertical air exits are removed. Only horizontal same-Y/`Y+1`
+  shore transitions with non-climbable solid support below are accepted; `shouldShoreExit` checks `next.below()`.
+  The `>4.8` sprint-swim and `<=4.2` standing+bobbing hysteresis is preserved.
+- [x] **N5 — Focused tests and records:** Added far/near surface, both vertical directions/thresholds, downward-bubble
+  graph, magma Shift, open-water exit and solid-ground shore coverage. Updated `ARCHITECTURE.md`, this file and
+  `CHANGELOG.md`; these rules supersede conflicting earlier W1/W2/M1 descriptions. Class limits remain 250 lines and
+  `CompanionPlayer` remains within 150. Final PR #9 exact-head `build` is the compile/unit-test gate; GameTest,
+  dedicated-server runtime and live-game validation remain separate.
+
+## Five live-game water-surface corrections — 2026-12-27
+- [x] **W1 — Natural surface bobbing:** `FollowWaterInput`, `FollowProximityController` and `FollowAirController`
+  disable jumping below fluid height `0.35`, enable it at `>=0.35` or eye-near-water contact, and cover standing
+  breathing, waiting and surface walking. Commit `97bf18e`; exact-head CI `52474654387` / job `162334355124` passed.
+- [x] **W2 — Stable water goals and routing:** `FollowWaterController.resolveWaterGoal(ServerLevel, ServerPlayer)`
+  locks the goal to the target column's top water block; `FollowWaterGraph` adds the top-water-to-open-air edge;
+  direct surface steering is limited to horizontal `<=6.0` with a clear line. Commit `001b12f`; exact-head CI
+  `52475027864` / job `162335586545` passed.
+- [x] **W3 — Depth-gated diving and surface pose:** Deep dive requires
+  `surfaceY - target.getY() >= 0.8` using the real fluid height. Surface sprint-swim requires `SWIMMING` and horizontal
+  distance `>4.8`; hysteresis is swim-to-standing `<=4.2`, standing-to-swim `>4.8`, with a `10`-tick blackboard pose
+  lock shared by proximity and water ticks. Initial commit `ffaca8c` passed exact-head CI `52475593062` / job
+  `162337420844`; the final depth-only predicate is covered by the W5 exact-head gate.
+- [x] **W4 — Shore transitions and route refresh:** `FollowWaterGraph.isShoreTransition` accepts same-Y and `Y+1`
+  horizontal shore nodes with the requested water/solid/clear checks. `FollowWaterRouteProgress` resets/recomputes
+  after `15` ticks below `0.2` blocks of progress for a land target; leaving water clears the route immediately.
+  Commit `90064f4`; exact-head CI `52475873179` / job `162338350679` passed.
+- [x] **W5 — Focused tests and records:** Added boundary coverage for every threshold, graph edge, pose lock and
+  route-refresh rule, including blackboard reset and immediate land clearing; updated `ARCHITECTURE.md`, this file and
+  `CHANGELOG.md`. Final PR #9 exact-head `build` is the compile/unit-test gate; GameTest, dedicated-server runtime and
+  live-game validation remain separate and are not claimed.
+
+## Live-game stability corrections — 2026-12-27
+- [x] **S1 — Climbable pose override:** `CompanionSwimmingPose.updateSwimming` and `FollowTunnelController.update`
+  clear `aiTunnelSwimming`/`aiSwimming`, call `setSwimming(false)`, and force `Pose.STANDING` on climbable blocks.
+- [x] **S2 — Ladder-top exits:** `FollowLadderGraph.hasSupport` accepts the top above a `CLIMBABLE` block when the
+  position is not a `TrapDoorBlock`; `FollowModule.ladderStep` aligns top exits to `x+0.5`, `z+0.5`.
+- [x] **S3 — Airborne goals:** `VanillaPathfinder.resolveGroundGoal` checks support columns touched by the horizontal
+  corners of an airborne target's bounding box, not only its center column.
+- [x] **S4 — Surface and air following:** `SURFACE_WALK_DISTANCE=3.5` uses `STANDING + jumping` at `<=3.5` and swimming
+  above it. Air-surface following keeps standing/jumping, softly faces every tick, follows a non-underwater
+  surface/upper-layer target beyond `followDistance` with `zza=1.0F` and `sprint=false`, and resumes diving after the
+  target dives and `airSupply>=240`.
+- [x] **S5 — Underwater pose and sprint:** A walking/`STANDING` underwater target synchronizes to `STANDING` only at
+  3D distance `<=3.0`; farther targets remain `SWIMMING`. Water/surface ticks clear sprint whenever the companion is
+  not in `SWIMMING`.
+- [x] **S6 — Magma seating:** `FollowMagmaController.stand` retains `STANDING + Shift`, damps horizontal velocity by
+  `0.2`, uses `Math.min(vy, -0.08)`, and soft-faces the target on every active tick.
+- [x] **S7 — Focused tests and records:** Added boundary/policy tests for these rules, updated the three project docs,
+  preserved `client/` isolation, and kept all Java classes within 250 lines (`CompanionPlayer` within 150). PR #9's
+  exact-head `build` workflow is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game
+  validation remain separate.
+
+## Magma following and regression coverage — 2026-12-29
+- [x] **M1 — Underwater magma following:** `FollowMagmaController` is integrated after `waterController.tickAir(...)`.
+  It remains water-only, triggers for an underwater target above `Blocks.MAGMA_BLOCK` or air `<=150` without Water
+  Breathing, searches within `12` blocks, preserves adjacent-empty/same-block fallback with player-block exclusion,
+  and uses `Pose.STANDING` plus Shift on `magmaPos.above()`. Target departure with air `>=240` releases Shift and
+  resumes normal following. `FollowModule` remains within 250 lines.
+- [x] **M2 — Focused regression tests:** Added magma trigger/radius/fallback/player-exclusion/pose tests and direct
+  coverage for Water Breathing lock clearing, nearest clear-head tunnel escape and the horizontal `5.0` surface
+  policy. Existing tests retain the `3.0` default, underwater pose mirroring, surface breathing `0.0F`/jump/`STANDING`,
+  swimming-tunnel `WALKABLE`/`1.5` entry, open wooden trapdoor/ladder continuation and `1.2..2.8` door reach policies.
+  `ARCHITECTURE.md`, this file and `CHANGELOG.md` are updated; final exact-head CI is compile/unit-test evidence only.
+  GameTest setup and runtime/in-game validation remain separate user approvals.
+
+## Unified 3D navigation upgrade — 2026-12-27
+- [x] **U1 — Unified ladder graph:** `FollowLadderGraph` is called by `FollowPathEvaluator.getNeighbors`; it adds
+  climbable entry and `y+1`/`y-1` edges plus clearance-checked top-platform horizontal edges with `0.5F` malus.
+  Ordinary non-ladder drops of at least two blocks receive an idempotent `16.0F` malus. `FollowModule` owns the single
+  main route and directly climbs/descends with `DESCENT_SPEED = -0.15`; the separate `FollowLadderController` flow is
+  disabled. Vertical route progress uses full 3D distance. Focused graph and route-policy tests are included.
+- [x] **U2 — Bottom trapdoors:** Allow closed wooden `Half.BOTTOM` trapdoors in `canRouteInteract` despite hitbox
+  intersection, within `<= 2.5` blocks and with valid `FollowBarrierClearance`, including head-below/ladder-above cases.
+- [x] **U3 — Swimming and air:** Added real `Pose.SWIMMING`/`setSwimming` movement toward the target, reset on stop
+  or water exit except for the collision-blocked one-block tunnel exception, and water-only same-column `y±1` graph
+  transitions requiring water at both endpoints and clear
+  destination/head positions. Low air (`<=90`) suspends target following for direct upward surfacing and holds breathing
+  until `>=240`. Added `FollowAirController`, `FollowWaterGraph`, focused graph/air/vertical-route tests; code head
+  `0bc39e1` passed CI `52429464343` / job `162185070389`. CI is compile/unit-test evidence only.
+- [x] **U4 — Partial-route refresh:** `VanillaPathfinder` refreshes immediately when `!routeReachable && !route.isEmpty()`
+  and the companion is within `2.0` blocks of the last node, bypassing only the periodic wait. Focused tests cover the
+  distance boundary, reachable/empty routes and the pre-interval case; code head `87bebff` passed CI `52429727761` /
+  job `162185890675`.
+- [x] **U5 — Validation:** Focused ladder/fall, bottom-trapdoor, underwater vertical-node, air-threshold and partial-route
+  tests are present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` are updated. CI is compile/unit-test evidence only,
+  not GameTest, dedicated-server runtime or in-game approval; the final documentation head is validated by PR #9's
+  exact-head `build` workflow.
+- [x] **U6 — Deep diving and surface swimming:** Underwater targets and lower active water nodes use swimming pose,
+  no jumping and `vy = clamp(dy * 0.12, -0.22, 0.22)`; low air (`<=90`) and the Water Breathing duration/depth policy
+  can interrupt the follow. Other targets beyond `followDistance + 2.5` swim without jumping, with `vy = 0.06` only at
+  eye depth `>=0.4`; nearer targets reset
+  swimming/standing pose and use normal walk/jump input. Focused policy tests are included; code head `1936cfb` passed
+  CI `52440351089` / job `162221593069`. CI is compile/unit-test evidence only.
+- [x] **U7 — Supported shore edges:** `FollowWaterGraph` adds horizontal `from.relative(dir).above()` exits only from
+  water nodes to non-water destinations with solid non-climbable support below and two clear body positions. Focused
+  geometry, fluid, support, clearance and closed-node tests are included.
+- [x] **U8 — Ladder fall/top entrances:** `FALL_MALUS` is `16.0F`; horizontal ladder-top entrances require a climbable
+  destination `below()` and two clear body positions and use the shared `0.5F` minimum malus. Focused fall and entrance
+  policy tests are included.
+- [x] **U9 — Own-column trapdoors:** `FollowDoorController.tickRoute` uses `FollowTrapdoorScanner` to check feet,
+  `above()` and `above(2)` for closed non-iron wooden trapdoors within `2.5` blocks without eye-to-top head collision.
+  The scanner is separate so `FollowDoorController` remains within 250 lines.
+- [x] **U10 — Follow range and search horizon:** `followrange` accepts `64.0` while the blackboard default remains
+  `32.0`; `VanillaPathfinder` caps region/path calculations at `effectiveRange = min(followRange, 40.0F)` and retains
+  the `2.0`-block partial-route refresh. Focused command and pathfinder tests are included.
+- [x] **U11 — Focused validation and records:** Water, shore, ladder, trapdoor, command and pathfinder unit tests are
+  present; `ARCHITECTURE.md`, `TASKS.md` and `CHANGELOG.md` record the changes. Code head `04406ac` passed CI
+  `52441163451` / job `162224301337`. CI is compile/unit-test evidence only, not GameTest, dedicated-server runtime or
+  in-game approval; the final documentation head is checked by PR #9's exact-head `build` workflow.
+
+## Current proximity, water, tunnel and trapdoor corrections — 2026-12-27
+- [x] **P1 — Water proximity hold:** `FollowProximityController` owns the extracted hold policy and uses full 3D
+  distance, horizontal damping and zero underwater vertical drift. Surface holding resets swimming and requests jumping;
+  deep-dive sprinting starts only beyond `followDistance + 2.5` and stops inside that radius. Non-underwater targets use
+  swimming beyond horizontal `5.0` blocks and surface walk/jump otherwise. Focused distance, hysteresis, velocity and threshold tests
+  are included.
+- [x] **P2 — Shore exit:** A non-water or rising active route `next`, or `waterExit`, takes priority over deep diving and
+  surface swimming. `FollowWaterInput` writes reset swimming, the appropriate `Pose` (`STANDING` when clear, retained
+  `SWIMMING` in a blocked tunnel), `jumping = true` and `zza = 1.0F`.
+- [x] **P3 — One-block tunnels:** `CompanionSwimmingPose` preserves `Pose.SWIMMING`/`setSwimming(true)` while the block
+  above has solid collision, including after water ends, and stands only when clear. `FollowPathEvaluator` maps the
+  collision-free swimming tunnel position to `WALKABLE`; focused retention and path-policy tests are included.
+- [x] **P4 — Water Breathing:** While underwater, `FollowAirController` checks `MobEffects.WATER_BREATHING`, calculates
+  remaining `effect.getDuration()` and nearest-open-surface depth, and suspends target following with `airSurfacing` when
+  duration is at most `(int) Math.ceil(depth) * 8 + 60`. The interruption reason is tracked separately, and existing
+  low-air `90`/`240` hysteresis is preserved without cancelling an active Water Breathing interruption.
+- [x] **P5 — Wooden trapdoors:** `FollowTrapdoorPolicy`, `FollowLadderGraph`, `FollowDoorController.canRouteInteract`
+  and `FollowTrapdoorScanner` support closed hand-openable wooden `Half.TOP` and `Half.BOTTOM` except iron. Shared range
+  is `<=2.5` blocks with `FollowBarrierClearance`; the established bottom hitbox exception and top `1.0`-block lower-bound
+  and hitbox rules are covered by focused tests.
+- [x] **P6 — Focused validation and records:** Underwater hold, sprint thresholds, shore pose/jump/forward output, tunnel
+  pose/path preservation, Water Breathing threshold and TOP/BOTTOM trapdoor tests are present. `ARCHITECTURE.md`,
+  `TASKS.md` and `CHANGELOG.md` are updated. Final exact-head CI is required before reporting; CI is compile/unit-test
+  evidence only, not GameTest, dedicated-server runtime or in-game approval.
+
+- [x] **P7 — Surface defaults and pose synchronization:** `followDistance` defaults to `3.0`; non-underwater targets
+  use horizontal `<=5.0` standing+jump and `>5.0` swimming. Underwater target `SWIMMING`/`STANDING` pose is mirrored
+  with an `aiStandingUnderwater` override. Open-surface air breathing writes pitch `0.0F`, jumping and `STANDING`.
+  Focused default, threshold, pose and breathing-input tests are included; exact-head CI is required.
+
+- [x] **P8 — Underwater tunnel and breathing locks:** Sufficient Water Breathing duration immediately releases an
+  existing surfacing lock. Blocked eye-above tunnels use horizontal escape toward a clear-head water candidate;
+  `FollowPathEvaluator` accepts water/swimming one-block tunnels and `FollowTunnelController` preserves swim pose on
+  dry route sections within the `1.5`-block entrance policy. Focused unlock, escape, path and entry tests are included;
+  exact-head CI is required.
+
+- [x] **P9 — Trapdoor ladder continuation and door reach:** Open wooden trapdoors are `WALKABLE`; open wooden
+  trapdoors with climbable support directly below continue the ladder column. `FollowDoorReach` enforces closing at
+  `1.2..2.8` blocks with hitbox clearance, and `FollowDoorController` removes tracked blocks beyond `2.8` so remote
+  closing cannot occur. Focused path, ladder and reach tests are included; exact-head CI is required.
+
 ## Current navigation/debug corrections — 2026-12-27
 
 ### Live follow-up — jump, passages, doors and ladders
@@ -123,11 +522,12 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
   softly track the target player's eye position. Head yaw uses an 18-degree step and a ±55° body-relative neck limit;
   air control keeps the locked body yaw and forward input while applying the same head tracking. Normal route/air
   head pitch keeps the previous ±90° limit with an 18-degree soft step; close-range pitch retains ±45°.
-- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(followRange + 8)`, and
-  `findPath(..., followRange * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and `48.0F`.
+- [x] **F17** `VanillaPathfinder` uses `MAX_VISITED_NODES = 4000`, `regionRadius = ceil(min(followRange, 40.0F) + 8)`,
+  and `findPath(..., min(followRange, 40.0F) * 1.5F, REACH_RANGE, ...)`. Pure tests cover the 32-block values `40` and
+  `48.0F`, plus the 40/64-block capped values `48` and `60.0F`.
 - [x] **F18** In water, a target beyond `board.followDistance` bypasses the normal range cancellation and empty-route
-  fallback points toward the target. Forced forward input keeps `zza = 1.0F` and preserves `shouldSurface` until land;
-  invalid targets, knockback, and other safety cancellations still retain priority.
+  fallback points toward the target. The U6 deep-dive/far-surface policy owns jumping and swimming pose; invalid targets,
+  knockback, and other safety cancellations still retain priority.
 - [x] **Coverage/CI** `FollowModuleTest`, `FollowTraversalTest`, `FollowDoorControllerTest`, `FollowWaterControllerTest`,
   `HazardEvaluatorTest`, `VanillaPathfinderTest`, and `DebugOverlayStateTest` cover the revised pure
   policies. Exact-head Actions builds passed for `d784ad8`/`52314727182`, `3e505f4`/`52314935798`,

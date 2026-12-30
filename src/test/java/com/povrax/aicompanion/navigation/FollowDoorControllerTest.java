@@ -101,4 +101,17 @@ public class FollowDoorControllerTest {
         assertFalse(FollowDoorController.canCloseFrom(new Vec3(0.5, 64.5, 1.7),
                 new AABB(0, 64, 0.5, 1, 65, 1.5), trapdoor, false));
     }
+
+    @Test
+    public void routeClosingStopsAtTwoPointEightAndForgetsDistantTrackedBlocks() {
+        BlockPos door = new BlockPos(0, 64, 0);
+        Vec3 atLimit = new Vec3(0.5, 64.5, 3.3);
+        Vec3 beyond = new Vec3(0.5, 64.5, 3.3001);
+        assertTrue(FollowDoorController.canCloseFrom(atLimit,
+                new AABB(0, 64, 3.3, 1, 66, 4.3), door, true));
+        assertFalse(FollowDoorController.canCloseFrom(beyond,
+                new AABB(0, 64, 3.3001, 1, 66, 4.3001), door, true));
+        assertFalse(FollowDoorReach.beyond(atLimit, door));
+        assertTrue(FollowDoorReach.beyond(beyond, door));
+    }
 }

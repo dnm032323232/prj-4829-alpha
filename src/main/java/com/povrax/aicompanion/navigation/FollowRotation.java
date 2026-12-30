@@ -28,6 +28,21 @@ final class FollowRotation {
         self.setXRot(headPitch(self.getXRot(), look.y, lookHorizontal));
     }
 
+    /** Descent keeps the head on the forward body yaw instead of chasing the player's eyes. */
+    static void faceDownhill(CompanionPlayer self, Vec3 delta) {
+        double horizontal = Math.hypot(delta.x, delta.z);
+        if (horizontal <= 0.1) return;
+        float bodyYaw = turn(self.getYRot(), yaw(delta.x, delta.z), TURN_LIMIT);
+        self.setYRot(bodyYaw);
+        self.yBodyRot = bodyYaw;
+        self.yHeadRot = downhillHeadYaw(self.yHeadRot, bodyYaw);
+        self.setXRot(headPitch(self.getXRot(), delta.y, horizontal));
+    }
+
+    static float downhillHeadYaw(float currentHeadYaw, float bodyYaw) {
+        return turn(currentHeadYaw, bodyYaw, HEAD_TURN_STEP);
+    }
+
     /** Close-range facing uses bounded yaw and pitch steps. */
     static void faceTargetSoft(CompanionPlayer self, double dx, double dy, double dz, double horizontal) {
         float desiredYaw = yaw(dx, dz);
@@ -36,6 +51,36 @@ final class FollowRotation {
         self.yBodyRot = bodyYaw;
         self.yHeadRot = headYaw(self.yHeadRot, bodyYaw, desiredYaw, CLOSE_RANGE_YAW_STEP);
         self.setXRot(softPitch(self.getXRot(), dy, horizontal));
+    }
+
+    static void faceTargetSoft(CompanionPlayer self, ServerPlayer target) {
+        if (target == null) return;
+        Vec3 look = targetLook(self.getEyePosition(), target.getEyePosition());
+        double horizontal = Math.hypot(look.x, look.z);
+        faceTargetSoft(self, look.x, look.y, look.z, horizontal);
+    }
+
+    /** Faces an underwater route node without borrowing the player's eye direction. */
+    static void faceNode(CompanionPlayer self, Vec3 delta) {
+        if (delta.lengthSqr() <= 1.0E-6) return;
+        double horizontal = Math.hypot(delta.x, delta.z);
+        float yaw = nodeYaw(delta.x, delta.z, self.getYRot());
+        self.setYRot(yaw);
+        self.yBodyRot = yaw;
+        self.yHeadRot = yaw;
+        self.setXRot(nodePitch(delta.y, horizontal));
+    }
+
+    static float nodeYaw(double dx, double dz, float currentYaw) {
+        return Math.hypot(dx, dz) > 1.0E-6 ? yaw(dx, dz) : currentYaw;
+    }
+
+    static float nodePitch(double dy, double horizontal) {
+        return (float) -Math.toDegrees(Math.atan2(dy, Math.max(horizontal, 1.0E-6)));
+    }
+
+    static Vec3 targetLook(Vec3 selfEye, Vec3 targetEye) {
+        return targetEye.subtract(selfEye);
     }
 
     /** Keep the locked air-control body yaw while allowing the head to track the player. */

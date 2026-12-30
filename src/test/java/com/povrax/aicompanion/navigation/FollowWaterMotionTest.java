@@ -1,0 +1,60 @@
+package com.povrax.aicompanion.navigation;
+
+import net.minecraft.world.phys.Vec3;
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+
+public class FollowWaterMotionTest {
+    @Test
+    public void nonSprintingCapPreservesDirectionAndVerticalVelocity() {
+        Vec3 velocity = new Vec3(0.3, -0.4, 0.4);
+        Vec3 capped = FollowWaterMotion.limitHorizontal(velocity, false);
+
+        assertEquals(0.15, Math.sqrt(capped.horizontalDistanceSqr()), 0.000001);
+        assertEquals(-0.4, capped.y, 0.0);
+        assertEquals(velocity.x / velocity.z, capped.x / capped.z, 0.000001);
+    }
+
+    @Test
+    public void sprintingAndAlreadySlowVelocityAreNotChanged() {
+        Vec3 fast = new Vec3(1.0, 0.3, -1.0);
+        Vec3 slow = new Vec3(0.09, -0.2, 0.09);
+
+        assertVector(fast, FollowWaterMotion.limitHorizontal(fast, true));
+        assertVector(slow, FollowWaterMotion.limitHorizontal(slow, false));
+    }
+
+    @Test
+    public void capIsAppliedAfterCenteringWithoutChangingVerticalComponent() {
+        Vec3 centered = FollowWaterCentering.centeredVelocity(
+                new Vec3(1.0, 0.25, 0.0), new Vec3(-1.0, 0.5, 0.0));
+        Vec3 capped = FollowWaterMotion.limitHorizontal(centered, false);
+
+        assertEquals(0.15, Math.sqrt(capped.horizontalDistanceSqr()), 0.000001);
+        assertEquals(centered.y, capped.y, 0.0);
+    }
+
+    @Test
+    public void capSurvivesCorridorAndAscentCorrections() {
+        net.minecraft.core.BlockPos current = new net.minecraft.core.BlockPos(0, 64, 0);
+        Vec3 corridor = FollowWaterCentering.ascentCorridorVelocity(
+                new Vec3(1.0, 0.16, 0.0), new Vec3(1.0, 64.0, 0.5), current, null, true, true, false);
+        Vec3 cappedCorridor = FollowWaterMotion.limitHorizontal(corridor, false);
+        assertEquals(0.15, Math.sqrt(cappedCorridor.horizontalDistanceSqr()), 0.000001);
+        assertEquals(corridor.y, cappedCorridor.y, 0.0);
+
+        Vec3 ascent = FollowWaterCentering.ascentCenterVelocity(
+                new Vec3(1.0, 0.16, 0.0), new Vec3(0.2, 64.4, 0.4), current,
+                new Vec3(0.3, 0.2, 0.1));
+        Vec3 cappedAscent = FollowWaterMotion.limitHorizontal(ascent, false);
+        assertEquals(0.15, Math.sqrt(cappedAscent.horizontalDistanceSqr()), 0.000001);
+        assertEquals(ascent.y, cappedAscent.y, 0.0);
+    }
+
+    private static void assertVector(Vec3 expected, Vec3 actual) {
+        assertEquals(expected.x, actual.x, 0.000001);
+        assertEquals(expected.y, actual.y, 0.000001);
+        assertEquals(expected.z, actual.z, 0.000001);
+    }
+}

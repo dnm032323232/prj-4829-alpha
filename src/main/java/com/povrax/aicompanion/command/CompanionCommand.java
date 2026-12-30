@@ -21,7 +21,7 @@ import java.util.List;
 /** /companion spawn, ownership-safe appearance, follow, list and kill commands. */
 public final class CompanionCommand {
     private static final double MIN_FOLLOW_VALUE = 0.0;
-    private static final double MAX_FOLLOW_VALUE = 32.0;
+    static final double MAX_FOLLOW_VALUE = 64.0;
 
     private CompanionCommand() {
     }

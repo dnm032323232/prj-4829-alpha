@@ -25,8 +25,6 @@ final class FollowDoorController {
     static final long COOLDOWN_TICKS = 20;
     static final double INTERACTION_DISTANCE = 2.2;
     static final double OPEN_MIN_DISTANCE = 1.0;
-    static final double CLOSE_DISTANCE = 1.2;
-    static final double HITBOX_MARGIN = 0.2;
     private BlockPos lastInteraction;
     private long lastInteractionTick = Long.MIN_VALUE;
     private boolean lastInteractionOpening = true;
@@ -55,7 +53,8 @@ final class FollowDoorController {
     boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
         markEntered(self);
         if (tickClose(self)) return true;
-        BlockPos pos = findRouteInteraction(self, route, nodeIndex);
+        BlockPos pos = FollowTrapdoorScanner.find(self);
+        if (pos == null) pos = findRouteInteraction(self, route, nodeIndex);
         if (pos == null) return false;
         long tick = self.serverLevel().getServer().getTickCount();
         if (isRepeatedInteraction(pos, true, tick)) return false;
@@ -80,6 +79,10 @@ final class FollowDoorController {
         long tick = level.getServer().getTickCount();
         for (BlockPos pos : Set.copyOf(openedBlocks.keySet())) {
             if (!level.isLoaded(pos)) {
+                openedBlocks.remove(pos);
+                continue;
+            }
+            if (FollowDoorReach.beyond(self.position(), pos)) {
                 openedBlocks.remove(pos);
                 continue;
             }
@@ -115,7 +118,7 @@ final class FollowDoorController {
         BlockPos[] candidates = {next, front};
         for (BlockPos candidate : candidates) {
             BlockPos pos = interactionPosition(level, candidate);
-            if (pos != null && canInteract(self, level, pos, direction)) return pos;
+            if (pos != null && canRouteInteract(self, level, pos, direction)) return pos;
         }
         return null;
     }
@@ -149,17 +152,13 @@ final class FollowDoorController {
         return candidate;
     }
 
-    private static boolean canInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
-        return level.isLoaded(pos) && withinRange(self.position(), pos, INTERACTION_DISTANCE)
-                && isClosedOpenable(level.getBlockState(pos))
-                && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
-    }
-
-    private static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
+    static boolean canRouteInteract(CompanionPlayer self, ServerLevel level, BlockPos pos, Vec3 direction) {
         if (!level.isLoaded(pos)) return false;
         BlockState state = level.getBlockState(pos);
-        return isClosedOpenable(state) && canInteractFrom(self.position(), self.getBoundingBox(), pos,
-                state.getBlock() instanceof DoorBlock)
+        boolean trapdoor = state.getBlock() instanceof TrapDoorBlock;
+        return isClosedOpenable(state) && (trapdoor
+                ? FollowTrapdoorPolicy.canInteract(self.position(), self.getBoundingBox(), pos, state)
+                : canInteractFrom(self.position(), self.getBoundingBox(), pos, state.getBlock() instanceof DoorBlock))
                 && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
     }
 
@@ -189,8 +188,7 @@ final class FollowDoorController {
     }
 
     static boolean canCloseFrom(Vec3 playerPos, AABB playerBox, BlockPos pos, boolean door) {
-        return playerPos.distanceToSqr(pos.getCenter()) >= CLOSE_DISTANCE * CLOSE_DISTANCE
-                && !playerBox.inflate(HITBOX_MARGIN).intersects(FollowBarrierClearance.blockBox(pos, door));
+        return FollowDoorReach.canClose(playerPos, playerBox, pos, door);
     }
 
     static boolean withinRange(Vec3 playerPos, BlockPos pos, double range) {

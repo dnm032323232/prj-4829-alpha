@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -33,11 +34,28 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void partialRouteNearLastNodeRefreshesBeforeTheInterval() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0));
+        Vec3 lastNode = route.get(1).getBottomCenter();
+
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode));
+        assertTrue(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.0, 0, 0)));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(2.01, 0, 0)));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, true, route, lastNode));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, List.of(), lastNode));
+    }
+
+    @Test
     public void followRangeControlsSearchRegionDistanceAndNodeBudget() {
         assertEquals(4000, VanillaPathfinder.MAX_VISITED_NODES);
         assertEquals(40, VanillaPathfinder.regionRadius(32.0F));
         assertEquals(41, VanillaPathfinder.regionRadius(32.1F));
         assertEquals(48.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+        assertEquals(48, VanillaPathfinder.regionRadius(40.0F));
+        assertEquals(48, VanillaPathfinder.regionRadius(64.0F));
+        assertEquals(60.0F, VanillaPathfinder.pathDistance(40.0F), 0.0F);
+        assertEquals(60.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
+        assertEquals(2.0, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
     }
 
     @Test
@@ -64,6 +82,21 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void airborneGoalChecksBoundingBoxCornerSupportBeforeLowerCenter() {
+        BlockPos target = new BlockPos(4, 80, -2);
+        AABB box = new AABB(3.8, 79.0, -2.2, 4.2, 81.0, -1.8);
+        List<BlockPos> columns = VanillaPathfinder.groundColumns(target, box);
+        BlockPos corner = new BlockPos(3, 80, -3);
+        assertTrue(columns.contains(target));
+        assertTrue(columns.contains(corner));
+        BlockPos cornerSupport = corner.below(5);
+        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, columns, true,
+                pos -> pos.equals(cornerSupport) || pos.equals(target.below(20)));
+        assertEquals(cornerSupport.above(), goal);
+        assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, columns, false, pos -> true));
+    }
+
+    @Test
     public void routeSnapshotCopiesMutablePositionsAndCannotBeChanged() {
         BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
         List<BlockPos> source = new ArrayList<>();
@@ -87,5 +120,12 @@ public class VanillaPathfinderTest {
     public void emptyRouteIsSharedImmutableEmptyList() {
         assertTrue(VanillaPathfinder.immutableRoute(null).isEmpty());
         assertTrue(VanillaPathfinder.immutableRoute(List.of()).isEmpty());
+    }
+
+    @Test
+    public void swimModeZeroesWaterMalusAndLandKeepsItsFallback() {
+        assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 8.0F), 0.0F);
+        assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 3.0F), 0.0F);
+        assertEquals(8.0F, VanillaPathfinder.waterMalus(false, 8.0F), 0.0F);
     }
 }

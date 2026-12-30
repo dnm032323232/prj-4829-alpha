@@ -11,6 +11,9 @@ final class FollowRouteState {
     static final int RECOVERY_DURATION_TICKS = 20;
     static final int RECOVERY_STUCK_THRESHOLD_TICKS = 10;
     static final double PASSED_NODE_DISTANCE = 1.8;
+    static final double UNDERWATER_NODE_APPROACH_DISTANCE = 0.35;
+    static final double UNDERWATER_PASSED_NODE_DISTANCE = 0.85;
+    static final double UNDERWATER_CENTERED_APPROACH_DISTANCE = 0.28;
     static final double HEIGHT_DIFFERENCE = 0.1;
     private static final double STUCK_DISTANCE_SQR = 0.04;
     private Vec3 stuckAnchor;
@@ -84,14 +87,69 @@ final class FollowRouteState {
 
     static boolean shouldAdvanceNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                      double previousDistance, double approach) {
+        return shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach, false);
+    }
+
+    static boolean shouldAdvanceNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                     double previousDistance, double approach, boolean fullThreeDimensional) {
+        double distance = fullThreeDimensional ? toCurrent.length() : nodeDistance(toCurrent);
+        boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
+        return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext,
+                fullThreeDimensional ? UNDERWATER_PASSED_NODE_DISTANCE : PASSED_NODE_DISTANCE);
+    }
+
+    static boolean shouldHoldRisingNode(double selfY, double nextY) {
+        return selfY < nextY - 0.15;
+    }
+
+    static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                         double previousDistance, double approach, double selfY, double nextY) {
+        if (isDownhillNode(selfY, nextY)) {
+            return shouldAdvanceDownhillNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
+        }
+        boolean passedUpper = nextY > selfY + 0.25
+                && shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
+        return (passedUpper || !shouldHoldRisingNode(selfY, nextY))
+                && shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
+    }
+
+    static boolean isDownhillNode(double selfY, double currentY) {
+        return currentY < selfY - HEIGHT_DIFFERENCE;
+    }
+
+    static boolean shouldAdvanceDownhillNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                             double previousDistance, double approach) {
         double distance = toCurrent.horizontalDistance();
         boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
-        return approached || shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
+        return approached || shouldAdvancePassedDownhillNode(nodeIndex, routeSize, toCurrent, toNext);
+    }
+
+    static boolean shouldAdvancePassedDownhillNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
+        return nodeIndex >= 0 && nodeIndex + 1 < routeSize
+                && new Vec3(toCurrent.x, 0.0, toCurrent.z)
+                .dot(new Vec3(toNext.x, 0.0, toNext.z)) < 0.0;
+    }
+
+    static double nodeDistance(Vec3 toCurrent) {
+        return Math.abs(toCurrent.y) > 0.1 ? toCurrent.length() : toCurrent.horizontalDistance();
     }
 
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
+        return shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext, PASSED_NODE_DISTANCE);
+    }
+
+    static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                           double maxDistance) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
-                && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < PASSED_NODE_DISTANCE;
+                && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < maxDistance;
+    }
+
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) {
+        return nearDropEdge || stairOrSlab;
+    }
+
+    static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab, boolean collisionJump) {
+        return collisionJump || shouldRecoverForward(nearDropEdge, stairOrSlab);
     }
 
     static boolean hasHeightChangeInNextTwoNodes(List<BlockPos> route, int nodeIndex, double selfY) {
