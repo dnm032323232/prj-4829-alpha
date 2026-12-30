@@ -29,8 +29,9 @@ public final class ParkourJumpPolicy {
             return dy >= 1.5 ? Rule.reject() : new Rule(true, 0, 0, true, false, 0.0F);
         }
         if (diagonal) {
-            if (!integer(dy, -2) && !integer(dy, -1) && !integer(dy, 0)
-                    || !shoulderClear || !simulatorSafe) return Rule.reject();
+            boolean ascent = integer(dy, 1);
+            if (!integer(dy, -2) && !integer(dy, -1) && !integer(dy, 0) && !ascent
+                    || !shoulderClear || !simulatorSafe || ascent && gap >= 3) return Rule.reject();
             return new Rule(true, 0, 3, true, false, malus(gap, dy, true));
         }
         if (gap < 1 || gap > 4) return Rule.reject();
@@ -78,8 +79,14 @@ public final class ParkourJumpPolicy {
     /** Diagonal offsets are restricted to the supported jump families. */
     public static Rule evaluateDiagonal(int dx, int dz, double dy, boolean shoulderClear,
                                         boolean simulatorSafe) {
-        if (!isDiagonal(dx, dz) || !shoulderClear || !simulatorSafe) return Rule.reject();
+        if (!isDiagonal(dx, dz) || !shoulderClear || !simulatorSafe
+                || integer(dy, 1) && !supportsDiagonalAscent(dx, dz)) return Rule.reject();
         return evaluate(diagonalGap(dx, dz), dy, true, true, 0, false, true, true);
+    }
+
+    private static boolean supportsDiagonalAscent(int dx, int dz) {
+        int x = Math.abs(dx), z = Math.abs(dz);
+        return x == 1 && z == 1 || x == 2 && z == 1 || x == 1 && z == 2 || x == 2 && z == 2;
     }
 
     public static boolean walksOff(int gap, double dy) {
@@ -99,7 +106,7 @@ public final class ParkourJumpPolicy {
 
     public static float malus(int gap, double dy, boolean diagonal) {
         if (!diagonal && gap <= 0) return 0.0F;
-        return !diagonal && (gap >= 3 || dy > 0.0) || diagonal && gap >= 3
+        return !diagonal && (gap >= 3 || dy > 0.0) || diagonal && (gap >= 3 || dy > 0.0)
                 ? HARD_MALUS : STANDARD_MALUS;
     }
 
