@@ -13,10 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /** Terrain, collision-height, headroom and landing-hazard rules shared by graph and execution. */
 public final class ParkourSafetyCheck {
@@ -168,41 +165,6 @@ public final class ParkourSafetyCheck {
         return platformColumn(level, to, landingTopY) && platformColumn(level, beyond, landingTopY)
                 && clearAt(level, to) && clearAt(level, to.above())
                 && clearAt(level, beyond) && clearAt(level, beyond.above());
-    }
-
-    /** A bounded local BFS prefers any safe supported walk/stair route over a jump. */
-    public static boolean hasWalkPath(CollisionGetter level, BlockPos from, BlockPos to) {
-        BlockPos start = supportPos(level, from), target = supportPos(level, to);
-        if (start == null || target == null) return false;
-        int minX = Math.min(from.getX(), to.getX()) - 2, maxX = Math.max(from.getX(), to.getX()) + 2;
-        int minZ = Math.min(from.getZ(), to.getZ()) - 2, maxZ = Math.max(from.getZ(), to.getZ()) + 2;
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
-        queue.add(start);
-        visited.add(start);
-        while (!queue.isEmpty() && visited.size() <= 128) {
-            BlockPos support = queue.remove();
-            if (support.equals(target) && walkable(level, support)) return true;
-            double currentTop = topY(level, support);
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                BlockPos node = support.above().relative(direction);
-                BlockPos next = supportPos(level, node);
-                if (next == null || visited.contains(next) || next.getX() < minX || next.getX() > maxX
-                        || next.getZ() < minZ || next.getZ() > maxZ || !walkable(level, next)) continue;
-                double nextTop = topY(level, next);
-                if (nextTop - currentTop > ParkourJumpPolicy.MAX_RISE
-                        || currentTop - nextTop > ParkourJumpPolicy.MAX_DROP) continue;
-                visited.add(next);
-                queue.add(next);
-            }
-        }
-        return false;
-    }
-
-    private static boolean walkable(CollisionGetter level, BlockPos support) {
-        BlockPos node = support.above();
-        return clearAt(level, node) && clearAt(level, node.above())
-                && !isHazard(level.getBlockState(support)) && !isHazard(level.getBlockState(node));
     }
 
     private static boolean platformColumn(CollisionGetter level, BlockPos pos, double expectedTop) {

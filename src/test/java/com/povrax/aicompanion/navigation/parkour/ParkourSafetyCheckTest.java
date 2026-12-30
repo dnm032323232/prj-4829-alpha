@@ -104,18 +104,10 @@ public class ParkourSafetyCheckTest {
     }
 
     @Test
-    public void walkPathRequiresContinuousSupportAndIntermediateColumnsAreComplete() {
-        Map<BlockPos, BlockState> states = new HashMap<>();
-        BlockPos from = new BlockPos(0, 64, 0), to = new BlockPos(2, 64, 0);
-        states.put(from.below(), Blocks.STONE.defaultBlockState());
-        states.put(new BlockPos(1, 63, 0), Blocks.STONE.defaultBlockState());
-        states.put(to.below(), Blocks.STONE.defaultBlockState());
-        CollisionGetter level = level(states);
-        assertTrue(ParkourSafetyCheck.hasWalkPath(level, from, to));
+    public void intermediateColumnsAreComplete() {
+        BlockPos from = new BlockPos(0, 64, 0);
         assertEquals(List.of(new BlockPos(1, 64, 0)),
-                ParkourSafetyCheck.intermediateColumns(from, to));
-        states.remove(new BlockPos(1, 63, 0));
-        assertFalse(ParkourSafetyCheck.hasWalkPath(level, from, to));
+                ParkourSafetyCheck.intermediateColumns(from, new BlockPos(2, 64, 0)));
         assertEquals(List.of(new BlockPos(1, 64, 1), new BlockPos(2, 64, 1)),
                 ParkourSafetyCheck.intermediateColumns(from, new BlockPos(3, 64, 2)));
     }
