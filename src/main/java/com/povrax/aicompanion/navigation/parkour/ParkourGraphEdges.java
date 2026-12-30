@@ -96,7 +96,7 @@ public final class ParkourGraphEdges {
         if (ParkourSafetyCheck.isSlippery(takeOffState)
                 && !ParkourSafetyCheck.hasLandingDepth(level, to, dx, dz, landingTopY)) return null;
         if (dy >= 0 && !ParkourSafetyCheck.hasHeadroom(level, from, to, dy)) return null;
-        boolean shoulders = ParkourSafetyCheck.hasShoulderClearance(level, from, dx, dz);
+        boolean shoulders = ParkourSafetyCheck.hasShoulderClearance(level, from, dx, dz, diagonal && dy == 1.0);
         if (!shoulders) return null;
         boolean wide = ParkourSafetyCheck.isWideLanding(level, to);
         SprintJumpSimulator.Collision collision = ParkourWorld.collision(level);

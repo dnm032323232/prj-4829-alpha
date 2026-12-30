@@ -103,6 +103,15 @@ public class ParkourGraphEdgesTest {
         assertNull(find(blockedZ, FROM, shortTo, true, false));
     }
 
+    @Test
+    public void diagonalAscentUsesUpperShoulderClearance() {
+        Map<BlockPos, BlockState> states = diagonalPlatforms(1, 1, 1);
+        BlockPos to = new BlockPos(1, 65, 1);
+        assertNotNull(find(states, FROM, to, true, false));
+        states.put(FROM.east().above(2), Blocks.STONE.defaultBlockState());
+        assertNull(find(states, FROM, to, true, false));
+    }
+
     private static ParkourEdge find(Map<BlockPos, BlockState> states, BlockPos from, BlockPos to,
                                     boolean grounded, boolean floatAllowed) {
         return ParkourGraphEdges.findEdge(level(states), from, to, grounded, floatAllowed);
