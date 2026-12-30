@@ -23,7 +23,6 @@ final class FollowSteering {
 
     /** Select the farthest clean same-plane node in the look-ahead window. */
     static BlockPos selectTarget(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
-        if (self.getBlackboard().aiParkourActive) return route.get(nodeIndex);
         return selectTarget(route, nodeIndex, self.getY(), target -> clearLine(self, target));
     }
 

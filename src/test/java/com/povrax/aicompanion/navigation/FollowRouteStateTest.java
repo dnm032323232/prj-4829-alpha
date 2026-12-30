@@ -12,18 +12,6 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowRouteStateTest {
     @Test
-    public void refreshedRouteSkipsOnlyAnAlreadyPassedFirstNode() {
-        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
-                new BlockPos(2, 64, 0));
-        assertEquals(0, FollowRouteState.initialNodeIndex(route, new Vec3(0.3, 64.0, 0.5)));
-        assertEquals(1, FollowRouteState.initialNodeIndex(route, new Vec3(0.9, 64.0, 0.5)));
-        assertEquals(1, FollowRouteState.initialNodeIndex(route, new Vec3(1.7, 64.0, 0.5)));
-        assertEquals(0, FollowRouteState.initialNodeIndex(List.of(route.get(0)), new Vec3(0.9, 64.0, 0.5)));
-        assertEquals(0, FollowRouteState.initialNodeIndex(List.of(), new Vec3(0.9, 64.0, 0.5)));
-        assertEquals(0, FollowRouteState.initialNodeIndex(null, new Vec3(0.9, 64.0, 0.5)));
-    }
-
-    @Test
     public void passedNodeRequiresANextNodeOppositeDirectionAndCloseDistance() {
         Vec3 passed = new Vec3(-0.5, 0.0, 0.0);
         Vec3 ahead = new Vec3(0.5, 0.0, 0.0);

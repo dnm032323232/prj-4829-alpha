@@ -16,9 +16,7 @@ public class CompanionBlackboardTest {
     public void knockbackCountdownReleasesAiAndClearsSnapshot() {
         CompanionBlackboard board = new CompanionBlackboard();
         Vec3 impulse = new Vec3(0.4, 0.3, -0.2);
-        board.aiParkourActive = true;
         board.recordKnockback(impulse);
-        assertFalse(board.aiParkourActive);
         assertSame(impulse, board.knockbackVelocity);
         assertEquals(CompanionBlackboard.KNOCKBACK_DURATION, board.knockbackTicks);
         for (int tick = 0; tick < CompanionBlackboard.KNOCKBACK_DURATION; tick++) {
@@ -46,9 +44,7 @@ public class CompanionBlackboardTest {
         board.aiControlledAscent = true;
         board.aiAscentDirection = new Vec3(0.2, 1.0, -0.1);
         board.aiAscentTarget = new BlockPos(1, 65, -1);
-        board.aiParkourActive = true;
         board.reset();
-        assertFalse(board.aiParkourActive);
         assertEquals(0, board.knockbackTicks);
         assertEquals(Vec3.ZERO, board.knockbackVelocity);
         assertFalse(board.airLocked);

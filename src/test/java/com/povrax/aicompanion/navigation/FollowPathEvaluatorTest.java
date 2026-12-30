@@ -127,9 +127,4 @@ public class FollowPathEvaluatorTest {
         assertEquals(PathType.WALKABLE_DOOR, FollowPathEvaluator.closedBlockType(gate, true, false));
         assertNull(FollowPathEvaluator.closedBlockType(gate.setValue(FenceGateBlock.OPEN, true), true));
     }
-
-    @Test
-    public void parkourEvaluationLimitIsRaisedTo1500() {
-        assertEquals(1500, FollowPathEvaluator.PARKOUR_EVALUATION_LIMIT);
-    }
 }

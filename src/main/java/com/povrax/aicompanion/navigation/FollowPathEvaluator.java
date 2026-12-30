@@ -1,6 +1,5 @@
 package com.povrax.aicompanion.navigation;
 
-import com.povrax.aicompanion.navigation.parkour.ParkourGraphEdges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -23,21 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-public final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
-    public static final int PARKOUR_EVALUATION_LIMIT = 1500;
-    private boolean parkourGrounded;
-    private int parkourEvaluations;
-
-    public void resetParkourEvaluationBudget() {
-        parkourEvaluations = 0;
-    }
-
-    public boolean tryConsumeParkourEvaluation() {
-        if (parkourEvaluations >= PARKOUR_EVALUATION_LIMIT) return false;
-        parkourEvaluations++;
-        return true;
-    }
-
+final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access, FollowParkour.Access {
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
@@ -88,7 +73,13 @@ public final class FollowPathEvaluator extends WalkNodeEvaluator implements Foll
         count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
         count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
         count = addDryTunnelNeighbors(neighbors, count, node);
-        return ParkourGraphEdges.addNeighbors(this, neighbors, count, node);
+        BlockPos from = node.asBlockPos();
+        boolean inWater = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING)
+                || waterAt(from) || waterAt(from.below());
+        boolean floating = isFloatAllowed();
+        boolean grounded = mob.onGround() && solidAt(from.below());
+        return FollowParkour.addNeighbors(this, neighbors, count, node,
+                grounded && !inWater && !floating);
     }
 
     private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
@@ -128,14 +119,6 @@ public final class FollowPathEvaluator extends WalkNodeEvaluator implements Foll
     @Override
     public boolean isFloatAllowed() {
         return canFloat();
-    }
-
-    public boolean isGrounded() {
-        return parkourGrounded;
-    }
-
-    public void setParkourGrounded(boolean grounded) {
-        parkourGrounded = grounded;
     }
 
     public boolean waterAt(BlockPos pos) {
@@ -189,11 +172,12 @@ public final class FollowPathEvaluator extends WalkNodeEvaluator implements Foll
         return mob.getPathfindingMalus(type);
     }
 
-    BlockState stateAt(BlockPos pos) {
+    @Override
+    public BlockState stateAt(BlockPos pos) {
         return currentContext.getBlockState(pos);
     }
 
-    public CollisionGetter level() {
+    CollisionGetter level() {
         return currentContext.level();
     }
 

@@ -1,57 +1,20 @@
 # CHANGELOG
 
-## Unreleased live-game route, elevated-goal and parkour take-off corrections (MC 1.21.1) - 2026-12-30
+## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- Added passed-first-node route index restoration, airborne and grounded elevated support search within ±8 horizontal/±6 vertical using collision `supportTop` and weighted height/distance scoring, and bounded run-up/take-off geometry.
-- Added focused route, elevated-goal, take-off boundary and rear-runway regression coverage.
+- Added the stateless `FollowParkour` cardinal graph policy and `FollowTraversal.tickEdgeJump` server-side `W + Sprint + Edge Jump` bridge, with focused coverage in `FollowParkourTest`.
+- Added grounded/non-floating cardinal `dist=2..4` edge checks, ascent/flat landing rules, exact maluses, and the `0.45`/`0.70` take-off-lip boundaries.
 
 ### Düzeltilenler (Fixed)
-- Prevented the 15-tick route refresh from turning the companion back toward the previous node on straight paths.
-- Prevented the short immediate scan from masking the player's elevated platform; grounded elevated searches no longer redirect to a floor at least two blocks below the target.
-- Replaced narrow front-edge sampling and rear-facing run-up pacing with the `0.25..0.85` forward band, landing-facing reverse/forward throttle, bounded run-up targets and a 12-tick long-run-up alignment cap while retaining active edge ownership.
+- Removed the old `navigation/parkour` source/test packages and their stateful controller, route locks, `aiParkourActive`, and reverse-throttle backsteps; restored the requested `origin/main` swimming/door/ladder/follow baseline.
+- Kept route progression, steering and ground-goal resolution on their baseline paths while the bridge runs before node advancement and retains airborne inputs until landing.
 
 ### Sürüm Uyumluluğu (Porting/API)
-- MC 1.21.1, Java 21, official Mojang mappings, simulator physics, diagonal/backstep safety, landing damping, water and ordinary grounded behavior, and `client/` isolation remain unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the existing API baseline are unchanged. `FollowRouteState`, `FollowSteering` and `VanillaPathfinder.resolveGroundGoal` are unchanged; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
 
 ### Doğrulama (Verification)
-- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is required as the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
-
-## Unreleased live-test parkour corrections (MC 1.21.1) - 2026-12-27 (superseded by the live-game route/elevation/take-off corrections above)
-
-### Eklenenler (Added)
-- Added immediate and nearby elevated airborne-goal resolution with collision `supportTop`, two clear body blocks, bounding-box support columns and the retained deep-ground fallback.
-- Added diagonal `dy=+1` support for the approved signed families with `HARD_MALUS` and upper-shoulder clearance, plus diagonal/narrow landing centering and damping.
-- Added focused goal, destination-preflight, diagonal-policy/shoulder, simulator, graph and controller regression coverage.
-
-### Düzeltilenler (Fixed)
-- Raised `PARKOUR_EVALUATION_LIMIT` to `1500` and reject unsupported/obstructed destination air before consuming evaluation budget.
-- Prevented diagonal zero-runway narrow-pillar backsteps in policy, graph and deterministic simulation.
-- Added actual landing-center steering, `0.45` lateral damping, `1.0`-block diagonal/narrow centering and `0.20` horizontal landing damping while preserving vertical velocity and existing ownership/reset safety.
-
-### Sürüm Uyumluluğu (Porting/API)
-- MC 1.21.1, Java 21, official Mojang mappings, deterministic simulator safety, grounded dry-gap gating and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
-
-### Doğrulama (Verification)
-- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
-
-## Unreleased validated parkour navigation and live-test corrections (MC 1.21.1) - 2026-12-27 (superseded by the live-test parkour corrections above)
-
-### Eklenenler (Added)
-- Added grounded/non-float parkour graph edges, cardinal gaps and all signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)`, `(±2,±2)`, `(±3,±2)`, `(±2,±3)` diagonal policies, with a `256`-evaluation cap per A* search and no nested walk-path search.
-- Added collision-height, cheap pre-simulation headroom/hazard checks, restricted-takeoff, signum full-step shoulder/head clearance and contiguous safe-water checks, plus deterministic sprint-jump simulation and a bounded parkour controller.
-- Added focused policy, simulator, safety, graph, controller and blackboard regression coverage.
-
-### Düzeltilenler (Fixed)
-- Enforced strict effective-rise/drop boundaries and destination hazard checks without changing the original physics speed table.
-- Take-off now requires forward dot `>=0.30` and distance `<=0.18` from `frontEdge = fromCenter + dir*0.38`; run-up reaches the rear runway first, zero-run-up aligns to `from.getBottomCenter()` and immediately requests Sprint+Jump, and air velocity is damped perpendicular to the landing direction while narrow-landing braking/damping remains.
-- Parkour ownership now releases on water, knockback, reset, cancellation or route loss; ordinary vanilla graph neighbors remain integrated without a nested walk-path search.
-
-### Sürüm Uyumluluğu (Porting/API)
-- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java sources remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
-
-### Doğrulama (Verification)
-- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+- Focused JUnit sources plus batch line-limit, `CompanionPlayer`, isolation and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head PR #11 CI is pending. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 ## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
 
