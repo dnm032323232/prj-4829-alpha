@@ -1,6 +1,24 @@
 # CHANGELOG
 
-## Unreleased validated parkour navigation and live-test corrections (MC 1.21.1) - 2026-12-27
+## Unreleased live-test parkour corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added immediate and nearby elevated airborne-goal resolution with collision `supportTop`, two clear body blocks, bounding-box support columns and the retained deep-ground fallback.
+- Added diagonal `dy=+1` support for the approved signed families with `HARD_MALUS` and upper-shoulder clearance, plus diagonal/narrow landing centering and damping.
+- Added focused goal, destination-preflight, diagonal-policy/shoulder, simulator, graph and controller regression coverage.
+
+### Düzeltilenler (Fixed)
+- Raised `PARKOUR_EVALUATION_LIMIT` to `1500` and reject unsupported/obstructed destination air before consuming evaluation budget.
+- Prevented diagonal zero-runway narrow-pillar backsteps in policy, graph and deterministic simulation.
+- Added actual landing-center steering, `0.45` lateral damping, `1.0`-block diagonal/narrow centering and `0.20` horizontal landing damping while preserving vertical velocity and existing ownership/reset safety.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, deterministic simulator safety, grounded dry-gap gating and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
+
+### Doğrulama (Verification)
+- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased validated parkour navigation and live-test corrections (MC 1.21.1) - 2026-12-27 (superseded by the live-test parkour corrections above)
 
 ### Eklenenler (Added)
 - Added grounded/non-float parkour graph edges, cardinal gaps and all signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)`, `(±2,±2)`, `(±3,±2)`, `(±2,±3)` diagonal policies, with a `256`-evaluation cap per A* search and no nested walk-path search.
