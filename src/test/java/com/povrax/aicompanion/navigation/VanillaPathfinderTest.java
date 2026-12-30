@@ -120,6 +120,15 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void groundedElevationChecksTheCenterColumnBeforeBoundingBoxCorners() {
+        BlockPos target = new BlockPos(0, 66, 0), corner = new BlockPos(1, 66, 0);
+        BlockPos floor = new BlockPos(0, 63, 0), cornerSupport = new BlockPos(1, 64, 0);
+        BlockPos goal = VanillaPathfinder.resolveGroundGoal(target, List.of(target, corner), false,
+                pos -> pos.equals(floor) || pos.equals(cornerSupport), pos -> pos.getY() + 1.0, pos -> true);
+        assertEquals(cornerSupport.above(), goal);
+    }
+
+    @Test
     public void elevatedSearchHonorsHorizontalAndVerticalBounds() {
         BlockPos target = new BlockPos(0, 69, 0);
         BlockPos near = new BlockPos(8, 68, 0), far = new BlockPos(9, 68, 0);

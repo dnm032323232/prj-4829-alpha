@@ -120,7 +120,7 @@ public final class VanillaPathfinder {
     private static boolean isAtLeastTwoBlocksAboveFloor(BlockPos target, List<BlockPos> columns,
             Function<BlockPos, Boolean> solidGround, ToDoubleFunction<BlockPos> supportTop,
             Function<BlockPos, Boolean> clearBody) {
-        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : columns) {
+        for (BlockPos column : columns) for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
             BlockPos support = column.below(distance);
             if (validSupport(support, solidGround, supportTop, clearBody))
                 return target.getY() - supportTop.applyAsDouble(support) >= 2.0;
