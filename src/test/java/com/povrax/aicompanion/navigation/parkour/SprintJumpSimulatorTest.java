@@ -124,15 +124,34 @@ public class SprintJumpSimulatorTest {
         assertFalse(SprintJumpSimulator.narrowLanding(pillar, pillar.from, pillar.to, 64.0));
     }
 
+    @Test
+    public void diagonalZeroRunwayPillarCannotUseBackstep() {
+        World world = new World(new BlockPos(0, 64, 0), new BlockPos(2, 65, 1));
+        world.platform(new BlockPos(-1, 64, -1));
+        assertEquals(0, SprintJumpSimulator.runwayTicks(world, world.from, world.to, 64.0));
+        assertTrue(SprintJumpSimulator.backstepAvailable(world, world.from, world.to, 64.0));
+        ParkourJumpPolicy.Rule oneTick = new ParkourJumpPolicy.Rule(true, 1, 1, false, false,
+                ParkourJumpPolicy.STANDARD_MALUS);
+        SprintJumpSimulator.SimulationResult result = SprintJumpSimulator.simulate(world, world.from, world.to,
+                64.0, 65.0, oneTick);
+        assertFalse(result.safe());
+        assertFalse(result.needsBackstep());
+    }
+
     private static final class World implements SprintJumpSimulator.Collision {
-        final BlockPos from = new BlockPos(0, 64, 0);
+        final BlockPos from;
         final BlockPos to;
         final Set<BlockPos> solid = new HashSet<>();
         final Set<BlockPos> obstacles = new HashSet<>();
         final Set<BlockPos> hazards = new HashSet<>();
 
         World(int distance, int dy) {
-            to = new BlockPos(distance, 64 + dy, 0);
+            this(new BlockPos(0, 64, 0), new BlockPos(distance, 64 + dy, 0));
+        }
+
+        World(BlockPos from, BlockPos to) {
+            this.from = from;
+            this.to = to;
             platform(from);
             platform(to);
         }

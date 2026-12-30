@@ -153,6 +153,10 @@ public class ParkourJumpPolicyTest {
 
     @Test
     public void runwayCanSupplyOnlyOneBackstepTick() {
+        assertFalse(ParkourJumpPolicy.allowsBackstep(true, 0, true));
+        assertTrue(ParkourJumpPolicy.allowsBackstep(true, 0, false));
+        assertTrue(ParkourJumpPolicy.allowsBackstep(true, 1, true));
+        assertTrue(ParkourJumpPolicy.allowsBackstep(false, 0, true));
         assertFalse(ParkourJumpPolicy.hasRunway(2, false, 3));
         assertTrue(ParkourJumpPolicy.hasRunway(2, true, 3));
         assertFalse(ParkourJumpPolicy.hasRunway(0, true, 2));
