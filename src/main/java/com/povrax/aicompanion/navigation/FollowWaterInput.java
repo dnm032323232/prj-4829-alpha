@@ -231,6 +231,5 @@ final class FollowWaterInput {
         self.setPose(Pose.STANDING);
         self.setJumping(true);
         self.zza = 1.0F;
-        self.setDeltaMovement(FollowWaterMotion.limitHorizontal(self.getDeltaMovement(), false));
     }
 }

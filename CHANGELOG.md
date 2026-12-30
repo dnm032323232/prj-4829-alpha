@@ -6,7 +6,7 @@
 - Added `FollowShoreExitPolicy` for the boolean shore-exit latch and `FollowWaterMotion` for shared water throttle/final-speed policy, with focused JUnit regression coverage.
 
 ### Düzeltilenler (Fixed)
-- Replaced the 20-tick shore-exit timer with `CompanionBlackboard.aiShoreExitActive`; arming no longer depends on route emptiness, and grounded dry exit, target water re-entry and reset/cancel clear the latch. Locked input now runs once before pose/route/A* work and cannot be overwritten by proximity, reset, ascent or centering writers.
+- Replaced the 20-tick shore-exit timer with `CompanionBlackboard.aiShoreExitActive`; arming no longer depends on route emptiness, and grounded dry exit, target water re-entry and reset/cancel clear the latch. Locked input now runs once before pose/route/A* work while the latch remains active; proximity, ascent and centering writers are gated, and reset/cancel clears the latch.
 - Preserved strict `distance > followDistance + 2.5` sprinting. Water forward input is `0.55F` without sprint and `1.0F` only with sprint; final non-sprint horizontal velocity is capped to `0.15` blocks/tick without changing direction or vertical velocity.
 - Set water `CENTER_PULL` to `0.15` and combined current-axis/next-node centering into one interpolation; the separate ascent pull remains `0.35`.
 
@@ -23,9 +23,9 @@
   using forward cardinal/diagonal ground probes instead of a single diagonal dominant direction. Added focused regression tests.
 
 ### Düzeltilenler (Fixed)
-- Shoreline exit no longer flickers between swimming and walking: the lock lasts `20` ticks, remains active for the
-  whole positive-lock window, faces `targetPos`, and writes `STANDING`, jumping and `zza=1.0F` until land/lock expiry.
-  Periodic route-progress and direct-line/periodic A* recalculation are suppressed during the lock.
+- The former countdown-based shoreline lock was superseded by `CompanionBlackboard.aiShoreExitActive`; arming no
+  longer depends on route emptiness and target water re-entry clears the latch. The single locked-input path suppresses
+  periodic route-progress and direct-line/periodic A* recalculation while active.
 - Underwater deep-dive sprint now depends only on `distance > followDistance + 2.5`; `directTarget` no longer forces
   sprint at or below that threshold.
 
@@ -42,8 +42,7 @@
 ### Eklenenler (Added)
 - Added underwater ascent look-ahead suppression and a centered water-column corridor with `0.15` tolerance,
   lifted-`0.2` blocked/tight detection, `0.24` horizontal centering/`vy=0` hold, and centered `0.16` ascent.
-- Added the `20`-tick `aiShoreExitLockTicks` shore-exit pose lock, plus focused ascent, downhill and shore-exit
-  regression test sources.
+- Added focused ascent, downhill and boolean shore-exit latch regression test sources.
 
 ### Düzeltilenler (Fixed)
 - Rising underwater routes no longer look ahead through the active climb column. Root ascent intent recognizes
@@ -52,7 +51,7 @@
 - Downhill travel unconditionally suppresses normal and recovery jumps, uses horizontal approach/passed-node
   progression, and aligns head yaw smoothly with forward body yaw instead of the player's eyes.
 - Locked shore exit preserves `STANDING`, jumping and forward input; reset, surface, underwater, swimming-state
-  and vanilla pose writers cannot overwrite it while the counter is positive. Land/board resets clear it.
+  and vanilla pose writers cannot overwrite it while the boolean latch is active. Board/reset/cancel paths clear it.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.

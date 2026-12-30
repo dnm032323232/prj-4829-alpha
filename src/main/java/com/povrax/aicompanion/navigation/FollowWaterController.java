@@ -23,13 +23,11 @@ final class FollowWaterController {
     boolean tickAir(CompanionBlackboard board, CompanionPlayer self) { boolean active = airController.tick(board, self); if (active) reset(self); return active; }
     void prepareShoreExit(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) { FollowShoreExitPolicy.prepare(self, target, targetPos); }
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
-        if (board.aiShoreExitActive && !FollowShoreExitPolicy.clearIfNeeded(self, target)) {
+        try {
+        if (board.aiShoreExitActive) {
             FollowWaterInput.lockedShoreExitInput(self, targetPos);
             return;
         }
-        FollowShoreExitPolicy.clearIfNeeded(self, target);
-        boolean shoreExitInputWritten = false;
-        try {
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) {
             reset(self);
             resetSwimming(self);
@@ -73,9 +71,7 @@ final class FollowWaterController {
                 || groundedShoreExit;
         if (shoreExit && (targetDryGrounded || !directTarget)) {
             board.aiAscentTarget = null; route.reset();
-            if (targetDryGrounded && self.isInWater()) board.aiShoreExitActive = FollowShoreExitPolicy.shouldArm(true, true, waterExit, horizontalDistance, groundTowardTarget);
-            shoreExitInputWritten = true;
-            FollowWaterInput.lockedShoreExitInput(self, targetPos);
+            FollowWaterInput.waterInput(self, direction, true, true, false);
             return;
         }
         if (deepTarget || directTarget) {
@@ -97,7 +93,7 @@ final class FollowWaterController {
         }
         applyCentering(self, next, directTarget, shoreExit);
         } finally {
-            if (!shoreExitInputWritten) FollowMagmaProtection.protectWater(self);
+            FollowMagmaProtection.protectWater(self);
             FollowWaterMotion.capIfNotSprinting(self);
         }
     }
@@ -200,6 +196,7 @@ final class FollowWaterController {
         self.setJumping(false);
         setSwimmingState(self, true);
         self.setSprinting(FollowAscentPolicy.sprinting(direction, FollowWaterInput.allowSprint(self, sprint)));
+        if (horizontal) self.zza = FollowWaterMotion.forwardThrottle(self.isSprinting());
     }
     static void setSwimmingState(CompanionPlayer self, boolean swimming) {
         if (self.getBlackboard().aiShoreExitActive) return;
@@ -228,5 +225,5 @@ final class FollowWaterController {
         if (!self.hasPose(Pose.SWIMMING) && (self.isInWater() || self.isEyeInFluid(FluidTags.WATER))) self.setSprinting(false);
     }
     void resetRoute() { route.reset(); }
-    void reset(CompanionPlayer self) { self.getBlackboard().aiShoreExitActive = false; resetRoute(); }
+    void reset(CompanionPlayer self) { self.getBlackboard().aiShoreExitActive = false; FollowWaterInput.resetSurfacePose(self); resetRoute(); }
 }

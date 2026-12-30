@@ -26,6 +26,7 @@ final class FollowMagmaController {
     private final FollowMagmaEscape escape = new FollowMagmaEscape();
 
     boolean tick(CompanionPlayer self, ServerPlayer target, ServerLevel level, CompanionBlackboard board) {
+        if (board.aiShoreExitActive) return false;
         if (escape.isActive()) return tickEscape(self, level);
         if (!board.isFollowing() || !self.isInWater()) {
             reset(self);

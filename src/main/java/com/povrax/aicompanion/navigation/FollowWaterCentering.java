@@ -216,7 +216,7 @@ final class FollowWaterCentering {
     static Vec3 ascentCeilingVelocity(CompanionPlayer self, BlockPos target, Vec3 velocity, Vec3 direction) {
         boolean upward = hasRootAscentIntent(velocity, direction, self.blockPosition(), target,
                 self.getBlackboard().aiControlledAscent, self.getBlackboard().airSurfacing);
-        if (!self.isInWater() || !upward) return velocity;
+        if (self.getBlackboard().aiShoreExitActive || !self.isInWater() || !upward) return velocity;
         ServerLevel level = self.serverLevel();
         AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);
         if (level.noCollision(self, lifted)) return resumeRisingVelocity(velocity, upward);

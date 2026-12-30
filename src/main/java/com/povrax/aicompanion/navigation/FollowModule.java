@@ -44,7 +44,7 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
-        if (airControl.tick(board, self) && !self.onClimbable()) {
+        if (airControl.tick(board, self) && !self.onClimbable() && !board.aiShoreExitActive) {
             waterController.reset(self); applyAirControl(self, board); FollowWaterMotion.capIfNotSprinting(self);
             return;
         }
@@ -216,7 +216,7 @@ public class FollowModule implements CompanionModule {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
     static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; } static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
-    static void walk(CompanionPlayer self, boolean jump, boolean sprint) { boolean sprinting = FollowWaterInput.allowSprint(self, sprint); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(sprinting) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(sprinting); }
+    static void walk(CompanionPlayer self, boolean jump, boolean sprint) { boolean sprinting = FollowWaterInput.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(self.isSprinting()) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(false) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     static void face(CompanionPlayer self, Vec3 delta) { face(self, delta, false); }
     static void face(CompanionPlayer self, Vec3 delta, boolean downhill) { if (downhill) { FollowRotation.faceDownhill(self, delta); return; } double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }

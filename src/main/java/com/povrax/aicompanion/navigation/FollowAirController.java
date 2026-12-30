@@ -21,6 +21,7 @@ final class FollowAirController {
     private long escapeRetryTick = Long.MIN_VALUE;
 
     boolean tick(CompanionBlackboard board, CompanionPlayer self) {
+        if (board.aiShoreExitActive) return false;
         int air = self.getAirSupply();
         int maxAir = self.getMaxAirSupply();
         if (board.airSurfacing) return tickAirSurface(board, self, air, maxAir);

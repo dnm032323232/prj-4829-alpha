@@ -5,14 +5,14 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
-> **Single-authority water movement corrections (2026-12-27; supersedes the earlier 20-tick shore-exit lock, route-empty fallback, and 0.25 center-pull records):** `CompanionBlackboard.aiShoreExitActive` is the only shore-exit latch state and is cleared by board reset and reset/cancel paths. `FollowShoreExitPolicy` arms it only for an in-water companion with a non-null dry grounded target when `FollowTraversal.canWaterExit(self,target)` succeeds or horizontal distance is `<=4.5` with a successful forward `hasGroundTowardTarget` probe, regardless of route emptiness. It clears on a grounded dry exit or target re-entry into water. `FollowModule` prepares the latch before proximity; `FollowWaterController.tick` then performs one locked-input call and returns before `syncPose`, route refresh, or A* while active, and route/A* refresh is suppressed. `FollowWaterInput.lockedShoreExitInput` is the sole shore-exit writer of `STANDING`, `setSwimming(false)`, jumping and `zza=1.0F`; pose/reset, proximity, ascent and centering writers are gated, with the latch check immediately after `onClimbable()` in `CompanionSwimmingPose.updateSwimming`.
+> **Single-authority water movement corrections (2026-12-27; supersedes the earlier 20-tick shore-exit lock, route-empty fallback, and 0.25 center-pull records):** `CompanionBlackboard.aiShoreExitActive` is the only shore-exit latch state and is cleared by board reset and reset/cancel paths. `FollowShoreExitPolicy` arms it only for an in-water companion with a non-null dry grounded target when `FollowTraversal.canWaterExit(self,target)` succeeds or horizontal distance is `<=4.5` with a successful forward `hasGroundTowardTarget` probe, regardless of route emptiness. It clears on a grounded dry exit or target re-entry into water. `FollowModule` prepares the latch before proximity; `FollowWaterController.tick` then performs one locked-input call and returns before `syncPose`, route refresh, or A* while active, and route/A* refresh is suppressed. `FollowWaterInput.lockedShoreExitInput` is the sole locked-shore-exit input writer of `STANDING`, `setSwimming(false)`, jumping and `zza=1.0F`; pose/reset, proximity, ascent and centering writers are gated, with the latch check immediately after `onClimbable()` in `CompanionSwimmingPose.updateSwimming`.
 >
 > - `FollowShoreExitPolicy` — pure latch arming, clearing and forward-ground policy shared by controller and tests.
 > - `FollowWaterMotion` — shared `0.55F` non-sprint/`1.0F` sprint throttle and final horizontal cap.
 >
 > The strict sprint threshold remains `distance > followDistance + 2.5`. `FollowWaterMotion` caps non-sprinting horizontal velocity to `0.15` blocks/tick while preserving direction and vertical velocity after centering, corridor/ascent writes and travel hooks; knockback still yields. `FollowWaterCentering.CENTER_PULL` is `0.15`, and `narrowCenterVelocity` combines the current-axis and next-node corrections before one interpolation; the separate ascent pull remains `0.35`. Focused JUnit and parser/static checks cover these policies. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
 >
-> **Shoreline exit and underwater sprint corrections (2026-12-27; supersedes the earlier 12-tick shore-exit summary):** `FollowWaterController` accepts a shoreline exit for a dry, grounded target only when `waterExit` is true or the fallback has horizontal distance `<=4.5`, an empty or exhausted route (`FollowWaterRoute.isEmpty()` or `next()==null`), and solid non-climbable ground in a forward neighboring column (cardinal or diagonal). The ground probe checks all forward neighbors instead of relying on diagonal `dominantDirection`; the existing supported-`next` behavior remains for targets in water. `SHORE_EXIT_LOCK_TICKS` is `20`; `shoreExitActive` remains true throughout the positive lock and clears only at lock/land boundaries. Locked input faces `targetPos` and writes `Pose.STANDING`, `setSwimming(false)`, `jumping=true`, `zza=1.0F`, and the standing-underwater guard. Periodic route-progress refresh and both periodic/direct-line A* recalculation paths are suppressed while locked. Underwater deep-dive sprint now uses only `distance > followDistance + 2.5`; `directTarget` no longer bypasses that threshold. Focused tests cover these policies. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
+> **Shoreline exit and underwater sprint corrections (2026-12-27; superseded by the single-authority record above):** The former route-empty fallback and countdown lock are obsolete. Dry grounded arming now uses `canWaterExit` or the `<=4.5` forward-ground probe regardless of route state; target water re-entry clears the latch. The strict underwater sprint threshold remains `distance > followDistance + 2.5`. Focused tests cover these policies. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
 >
 > **Underwater corridor, downhill and shore-exit corrections (2026-12-27; supersedes the direction threshold in Problems 5–7):** `WaterRouteSteering.LOOK_AHEAD_NODES` remains `3`. Underwater ascent suppresses look-ahead when the active node is above `BlockPos.containing(selfPos)` or any node in the inclusive `nodeIndex..min(size-1,nodeIndex+3)` window rises above the active node; `centerNext` then targets only the active underwater `nodeCenter`.
 >
@@ -20,7 +20,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 >
 > Downhill movement from `HazardEvaluator.isDownhillSlope(self,next)` unconditionally suppresses `preContactStepJump`, `forcedRisingStep`, `currentJump`, `risingAhead`, `preJump`, and recovery jumps. Downhill current-node progression uses horizontal approach distance and immediately advances on a following node when horizontal `toCurrent · toNext < 0`. Safe descent uses `FollowRotation.faceDownhill`: body yaw follows the descent and head yaw makes bounded shortest-arc steps toward that body yaw, never the player's eyes.
 >
-> `CompanionBlackboard.aiShoreExitLockTicks` is reset by `reset()` and on land. `FollowWaterInput.shoreExitInput(self)` starts a `20`-tick water lock; locked input faces `targetPos` and writes `STANDING`, `setSwimming(false)`, `jumping=true` and `zza=1.0F`. The counter decrements once per water tick; while positive, reset/surface-lock, `syncPose`, underwater-pose, swimming-state, and vanilla `updateSwimming` standing guards cannot replace the requested shore-exit pose. Focused unit sources and parser/static checks cover these policies. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime, and live-game validation are not claimed.
+> The former countdown-based shore-exit lock was removed. `CompanionBlackboard.aiShoreExitActive` is cleared by board/reset/cancel paths, and the locked-input and pose guards are defined by the single-authority record above. Focused unit sources and parser/static checks cover these policies. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 > **Problems 5–7 navigation corrections (2026-12-27; supersedes the earlier ceiling and dry-target summaries):** Ascent
 > ceiling handling now runs for every in-water upward intent: `direction.y>0.01`, `velocity.y>0.01`, `aiControlledAscent`,
@@ -377,6 +377,8 @@ com.povrax.aicompanion
 │   ├── FollowBarrierClearance.java # rear feet/head or trapdoor-above passage guard
 │   ├── FollowWaterController.java # swim-enabled water routes, real swimming pose and air delegate
 │   ├── FollowWaterInput.java      # pure water/shore input policies and output values
+│   ├── FollowShoreExitPolicy.java # boolean shore-exit latch and forward-ground arming policy
+│   ├── FollowWaterMotion.java     # water throttle and final non-sprint horizontal cap
 │   ├── FollowAscentPolicy.java    # upward swimming input and pre/post-travel 0.16 velocity guard
 │   ├── FollowTunnelController.java # dry/wet one-block tunnel pose and entry policy
 │   ├── FollowAirController.java   # low-air/Water Breathing surfacing and breathing hysteresis
@@ -510,13 +512,11 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   Vertical route nodes use full 3D approach distance so they cannot be skipped by horizontal node advancement. The old
   `FollowLadderController` is no longer instantiated or ticked by `FollowModule`; its separate pathfinder flow is disabled.
   `FollowLadderSearch` and `FollowLadderDescent` remain helper/policy code, not a competing route owner.
-- **FollowWaterController / FollowWaterInput / FollowAirController** — Owns swim-enabled `VanillaPathfinder(true)`
-  water route snapshots and node progression. An underwater target or a lower active water node takes priority over
-  ordinary surfacing: jumping is disabled, swimming pose is written, and 3D direction uses
-  `vy = clamp(dy * 0.12, -0.22, 0.22)`. A non-water/rising active node or `waterExit` instead invokes the shore-exit
-  input policy: reset swimming, use `STANDING` unless a blocked tunnel retains `SWIMMING`, request jumping and write
-  `zza = 1.0F`. For other targets beyond `followDistance + 2.5`, swimming continues without jumping and only a deep-eye
-  condition adjusts `vy` to `0.06`; nearer targets reset swimming/standing pose and retain normal walk/jump input.
+- **FollowWaterController / FollowWaterInput / FollowAirController** — Own water route snapshots and node progression.
+  `FollowShoreExitPolicy` arms and clears the boolean shore-exit latch before proximity; while active, the controller
+  calls `lockedShoreExitInput` once before pose/route/A* work. Normal underwater movement uses the shared `0.55F`/`1.0F`
+  throttle and final `0.15` non-sprint horizontal cap. Deep dives retain `vy = clamp(dy * 0.12, -0.22, 0.22)` and the
+  strict `distance > followDistance + 2.5` sprint threshold.
   Stopping, cancellation and leaving water clear the AI swimming flag, subject to the narrow-tunnel pose exception.
   `FollowAirController` retains its `<=90`/`>=240` hysteresis and collision-clear upward surfacing; while underwater,
   Water Breathing also suspends following when remaining duration is at most `(int) Math.ceil(depth) * 8 + 60`, where
