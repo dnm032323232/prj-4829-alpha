@@ -4,6 +4,22 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Four navigation fixes — 2026-12-27
+- [x] **1 — Pre-contact step-up:** `canPreContactStepJump(self, moveDirection)` uses normalized horizontal steering
+  ×`0.85`, with velocity fallback only at `<=1.0E-6`; ahead/edge probes require solid top `selfY+0.55..1.05` and loaded
+  collision-free `above()`/`above(2)`. Rising next nodes within `1.35` force jump without near/narrow/low-ceiling suppression;
+  the existing sprint policy is unchanged.
+- [x] **2 — Water pose, shore and flying routes:** a dry target locks swimming pose/flags while the companion remains in
+  water, without surface-walk/reset pose writes. Movement continues toward a real supported solid shore or until leaving water.
+  Creative-flying targets route to the nearest surface below/ground goal without air direct-line or per-tick direct refresh.
+- [x] **3 — Rocket-speed overshoot:** surface follow (`!deepTarget && !directTarget`) requests `sprint=false`; centering
+  velocity pull is restricted to `narrow == true`, and open water receives no extra `centeredVelocity`.
+- [x] **4 — Underwater ceiling velcro:** the full entity AABB is lifted `0.2`; blocked upward travel clamps `vy<=0` and
+  slides `0.28` blocks/tick toward the next open node's horizontal center. Clearance restores upward speed while preserving
+  horizontal velocity; upward graph full swim-box/AABB clearance remains required.
+- [x] **5 — Focused tests and records:** Added regression sources for all four policies and updated `ARCHITECTURE.md`, this
+  file and `CHANGELOG.md`. Parser/static checks passed; exact-head CI, GameTest and live-game validation are not claimed here.
+
 ## Step, pre-jump, proximity-height and ascent-centering corrections — 2026-12-27
 - [x] **1 — Bounded pre-jump:** `FollowTraversal.shouldPreJump` examines only `nodeIndex+1`, requires a rise above
   `selfY+0.1` and horizontal bottom-center distance `<=1.35`. `FollowModule` retains narrow/low-ceiling, edge and

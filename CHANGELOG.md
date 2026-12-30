@@ -1,5 +1,51 @@
 # CHANGELOG
 
+## Unreleased four navigation fixes (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added normalized horizontal `moveDirection` pre-contact look-ahead with velocity-only fallback, ahead-edge step probes,
+  dry-target swimming lock, stable flying-target surface/ground goals, and focused regression test sources.
+
+### Düzeltilenler (Fixed)
+- Pre-contact and close rising steps now force jump without near-target, narrow-passage or low-ceiling suppression while
+  retaining the existing sprint policy. The solid-step band is `selfY+0.55..selfY+1.05` with loaded headroom checks.
+- A companion in water following a dry target remains locked to `Pose.SWIMMING`, `setSwimming(true)`, `aiSwimming=true`
+  and `aiStandingUnderwater=false`; shore exit requires a real supported solid shore or leaving water. Creative-flying
+  targets no longer cause air direct-line routing or per-tick direct recalculation.
+- Surface follow disables sprint, and `FollowWaterCentering` applies velocity pull only to narrow voxels; open water no
+  longer receives an extra `centeredVelocity` pull.
+- Upward underwater ceiling handling uses a `0.2` full-AABB lift, clamps blocked `vy<=0`, slides `0.28` blocks/tick toward
+  the next open node's horizontal center, and restores upward speed after clearance. Upward graph swim-box/AABB clearance
+  remains enforced.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources were added and Java parser/static checks passed. Exact-head CI, GameTest and live-game
+  validation are not claimed by this record.
+
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused regression coverage for water-state pose gating, pre-contact step-up, ceiling slide-out and
+  upward water-node clearance.
+
+### Düzeltilenler (Fixed)
+- Underwater swim/walk mirroring now depends only on companion and player water states, preventing land or
+  creative-flying players from driving the companion's upright pose while preserving surface water following.
+- Land step-up jumps use a `0.85` velocity-direction look-ahead, `<=1.05` step height and clear headroom before
+  hitbox contact; the step-up path preserves sprint state without clearing it.
+- Upward underwater travel now slides laterally toward the next open node when its bounding box meets a ceiling,
+  and reduces upward thrust when horizontal clearance is blocked.
+- Upward water graph edges now require full swim-box/entity-AABB horizontal clearance rather than only a clear
+  destination center block.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  Local build command: `gradlew.bat build`. Local build, CI, GameTest and live-game validation are not claimed.
+
 ## Unreleased step, pre-jump, proximity-height and ascent-centering corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

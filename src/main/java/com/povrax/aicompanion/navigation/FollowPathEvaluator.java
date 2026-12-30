@@ -16,6 +16,8 @@ import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
 
@@ -124,6 +126,24 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
 
     public boolean clearAt(BlockPos pos) {
         return stateAt(pos).getCollisionShape(currentContext.level(), pos).isEmpty();
+    }
+
+    @Override
+    public boolean fitsSwimBox(BlockPos pos) {
+        Vec3 target = pos.getBottomCenter();
+        AABB box = mob.getBoundingBox().move(target.x - mob.getX(), target.y - mob.getY(), target.z - mob.getZ());
+        CollisionGetter level = currentContext.level();
+        return hasClearBox(box, candidate -> !level.getBlockState(candidate)
+                .getCollisionShape(level, candidate).isEmpty());
+    }
+
+    static boolean hasClearBox(AABB box, Predicate<BlockPos> collision) {
+        BlockPos min = BlockPos.containing(box.minX, box.minY, box.minZ);
+        BlockPos max = BlockPos.containing(box.maxX, box.maxY, box.maxZ);
+        for (BlockPos candidate : BlockPos.betweenClosed(min, max)) {
+            if (collision.test(candidate)) return false;
+        }
+        return true;
     }
 
     @Override

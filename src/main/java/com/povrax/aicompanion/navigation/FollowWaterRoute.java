@@ -28,6 +28,7 @@ final class FollowWaterRoute {
             previousNodeDistance = -1.0;
         }
         advanceNode(self);
+        self.getBlackboard().aiAscentTarget = pathfinder.hasDirectLine() ? null : next();
         publishRemainingRoute(self, target.position());
         if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
         BlockPos next = next();
@@ -50,6 +51,7 @@ final class FollowWaterRoute {
             escapeRefreshTick = tick;
         }
         advanceNode(self);
+        self.getBlackboard().aiAscentTarget = pathfinder.hasDirectLine() ? null : next();
         publishRemainingRoute(self, goal.getCenter());
         if (pathfinder.hasDirectLine()) return pathfinder.directTarget().subtract(self.position());
         if (!pathfinder.isRouteReachable()) return Vec3.ZERO;
@@ -118,7 +120,7 @@ final class FollowWaterRoute {
     }
 
     boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
-        return progress.shouldRefresh(self.position(), !target.isInWater(),
+        return progress.shouldRefresh(self.position(), !target.isInWater(), target.getAbilities().flying,
                 self.serverLevel().getServer().getTickCount());
     }
 

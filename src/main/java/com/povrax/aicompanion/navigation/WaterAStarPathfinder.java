@@ -44,17 +44,27 @@ final class WaterAStarPathfinder {
             lastTargetPosition = null;
             lastRefreshTick = Long.MIN_VALUE;
         }
-        Vec3 targetPosition = target.isUnderWater() ? target.getEyePosition() : target.position();
+        boolean flyingTarget = target.getAbilities().flying && !target.isInWater();
+        if (flyingTarget && goal == null) { directLine = false; directTarget = null; return route; }
+        Vec3 targetPosition = flyingTarget ? goal.getCenter() : target.isUnderWater() ? target.getEyePosition() : target.position();
         BlockPos requestedGoal = goal != null ? goal : BlockPos.containing(targetPosition);
         long tick = level.getServer().getTickCount();
-        if (directLine || shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick)
-                || !requestedGoal.equals(lastGoal)) {
-            route = calculate(self, requestedGoal, targetPosition, !target.isUnderWater());
+        if (shouldRecalculate(directLine, flyingTarget,
+                shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick), !requestedGoal.equals(lastGoal))) {
+            route = calculate(self, requestedGoal, targetPosition, !target.isUnderWater() && !flyingTarget);
             lastGoal = requestedGoal.immutable();
             lastTargetPosition = targetPosition;
             lastRefreshTick = tick;
         }
         return route;
+    }
+
+    static boolean shouldRecalculate(boolean directLine, boolean flyingTarget, boolean refresh, boolean goalChanged) {
+        return directLine && !flyingTarget || refresh || goalChanged;
+    }
+
+    static boolean shouldSnapAirLine(boolean allowAirLine, boolean goalWater) {
+        return allowAirLine || !goalWater;
     }
 
     List<BlockPos> calculate(CompanionPlayer self, BlockPos goal) {
@@ -78,8 +88,9 @@ final class WaterAStarPathfinder {
         }
         BlockPos start = nearestNode(access, self.blockPosition(), self.position(), SNAP_RADIUS,
                 self.blockPosition().getCenter(), true);
-        Vec3 endLineFrom = allowAirLine ? targetPosition : goal.getCenter();
-        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS, endLineFrom, allowAirLine);
+        boolean snapAirLine = shouldSnapAirLine(allowAirLine, access.waterAt(goal));
+        Vec3 endLineFrom = snapAirLine ? targetPosition : goal.getCenter();
+        BlockPos end = nearestNode(access, goal, targetPosition, SNAP_RADIUS, endLineFrom, snapAirLine);
         if (start == null || end == null) {
             route = EMPTY;
             return route;

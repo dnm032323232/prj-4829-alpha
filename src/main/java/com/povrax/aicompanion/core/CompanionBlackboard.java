@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.core;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,6 +46,8 @@ public final class CompanionBlackboard {
     public boolean aiControlledAscent = false;
     /** Direction of the active ascent input, used for current-voxel horizontal centering. */
     public Vec3 aiAscentDirection = Vec3.ZERO;
+    /** Next open water node used for ceiling slide-out steering. */
+    public BlockPos aiAscentTarget = null;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -106,6 +109,7 @@ public final class CompanionBlackboard {
         waterBreathingSurfacing = false;
         aiControlledAscent = false;
         aiAscentDirection = Vec3.ZERO;
+        aiAscentTarget = null;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

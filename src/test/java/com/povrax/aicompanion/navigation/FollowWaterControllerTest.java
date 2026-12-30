@@ -74,6 +74,9 @@ public class FollowWaterControllerTest {
         assertTrue(FollowWaterInput.nextSurfaceSwim(true, 4.5));
         assertFalse(FollowWaterController.shouldSurfaceSprint(5.5));
         assertTrue(FollowWaterController.shouldSurfaceSprint(5.51));
+        assertFalse(FollowWaterController.shouldSurfaceSprint(false, false, 20.0));
+        assertTrue(FollowWaterController.shouldSurfaceSprint(true, false, 20.0));
+        assertTrue(FollowWaterController.shouldSurfaceSprint(false, true, 20.0));
         assertFalse(FollowWaterController.allowSprint(true, false,
                 FollowWaterController.shouldSurfaceSprint(6.0)));
         assertTrue(FollowWaterController.allowSprint(true, true,
@@ -94,6 +97,22 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void underwaterMirrorRequiresCompanionAndPlayerInWater() {
+        assertTrue(FollowWaterController.shouldMirrorUnderwaterPose(true, true));
+        assertFalse(FollowWaterController.shouldMirrorUnderwaterPose(false, true));
+        assertFalse(FollowWaterController.shouldMirrorUnderwaterPose(true, false));
+        assertFalse(FollowWaterController.shouldMirrorUnderwaterPose(false, false));
+    }
+
+    @Test
+    public void dryTargetLocksCompanionSurfacePoseOnlyWhileCompanionIsInWater() {
+        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, true));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, false));
+        assertFalse(FollowWaterController.shouldLockSurfaceSwimming(false, true));
+    }
+
+    @Test
     public void standingWalkModeCannotSprintInWater() {
         assertFalse(FollowWaterController.allowSprint(true, false, true));
         assertFalse(FollowWaterController.allowSprint(true, false, false));
@@ -102,18 +121,18 @@ public class FollowWaterControllerTest {
     }
 
     @Test
-    public void shoreExitRequiresSupportedLandOrDetectedWaterExit() {
+    public void shoreExitRequiresSupportedLandOrCompanionLeavingWater() {
         BlockPos water = new BlockPos(0, 64, 0);
         BlockPos land = water.east();
-        BlockPos risingWater = water.above();
-        assertTrue(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false,
+        assertTrue(FollowWaterController.shouldShoreExit(true, land, 64.0, pos -> false,
                 pos -> pos.equals(land.below())));
-        assertFalse(FollowWaterController.shouldShoreExit(false, land, 64.0, pos -> false, pos -> false));
-        assertFalse(FollowWaterController.shouldShoreExit(false, risingWater, 64.0, pos -> true, pos -> false));
-        assertTrue(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true, pos -> false));
-        assertFalse(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(false, water.below(), 64.0, pos -> true, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(true, land, 64.0, pos -> false, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(true, water, 64.0, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true, pos -> true));
+        assertTrue(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true, pos -> false));
+        assertTrue(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true, pos -> true));
+        assertTrue(FollowWaterController.shouldShoreExit(true, true, null, 64.0, pos -> true, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(true, false, null, 64.0, pos -> true, pos -> false));
     }
 
     @Test

@@ -5,6 +5,20 @@ Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yaz
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;
 çakışmaları önlemek için `CompanionBlackboard` üzerinden haberleşir.
 
+> **Four navigation fixes (2026-12-27; supersedes the earlier velocity/ceiling summary):** `FollowTraversal.canPreContactStepJump(self, moveDirection)`
+> uses normalized horizontal steering ×`0.85`; velocity is only the fallback when steering horizontal distance squared is
+> `<=1.0E-6`. It checks `BlockPos.containing(ahead)` and the ahead-edge `relative(facing)` block, requires a solid top in
+> `selfY+0.55..selfY+1.05`, and requires loaded, collision-free `above()`/`above(2)`. `FollowModule.tickRoute` forces jump
+> for that probe or a rising next node within `1.35`, without near-target/narrow/low-ceiling suppression; sprint policy is unchanged.
+> A dry target (`self.isInWater() && !target.isInWater()`) locks `Pose.SWIMMING`, `setSwimming(true)`, `aiSwimming=true` and
+> `aiStandingUnderwater=false`; locked movement avoids surface-walk/reset pose writes, and shore exit requires a real supported
+> solid shore or `!self.isInWater()`. Creative-flying targets use the nearest surface below/ground goal instead of air direct-line
+> routing or per-tick direct recalculation. Surface follow (`!deepTarget && !directTarget`) disables sprint, and water centering
+> pulls velocity only for `narrow == true`; open water adds no `centeredVelocity`. Upward ceiling handling probes the full AABB
+> lifted `0.2`, clamps blocked `vy<=0`, slides `0.28` blocks/tick toward the next open node's horizontal center, and restores upward
+> speed after clearance without losing horizontal velocity. Upward graph full swim-box/AABB clearance is retained. Focused unit-test
+> sources and parser/static checks are included; CI, GameTest and live-game validation are not claimed here.
+
 > **Step, pre-jump, proximity-height and ascent-centering corrections (2026-12-27):** `FollowModule` can pre-jump
 > only when `nodeIndex+1` is rising and its horizontal bottom-center distance is `<=1.35`; the single-node
 > `FollowJumpClearance.hasClearRisingAhead(..., nodeIndex+1)` check retains loaded/front/openable, narrow and ceiling

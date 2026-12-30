@@ -10,6 +10,11 @@ final class FollowWaterRouteProgress {
     private long lastProgressTick = Long.MIN_VALUE;
 
     boolean shouldRefresh(Vec3 position, boolean targetOnLand, long tick) {
+        return shouldRefresh(position, targetOnLand, false, tick);
+    }
+
+    boolean shouldRefresh(Vec3 position, boolean targetOnLand, boolean targetFlying, long tick) {
+        if (targetFlying) return false;
         if (anchor == null || position.distanceToSqr(anchor) >= PROGRESS_DISTANCE_SQR) {
             anchor = position;
             lastProgressTick = tick;

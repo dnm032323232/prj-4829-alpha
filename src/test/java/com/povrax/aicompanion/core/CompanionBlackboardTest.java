@@ -1,10 +1,12 @@
 package com.povrax.aicompanion.core;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -40,6 +42,7 @@ public class CompanionBlackboardTest {
         board.aiSurfacePoseInitialized = true;
         board.aiControlledAscent = true;
         board.aiAscentDirection = new Vec3(0.2, 1.0, -0.1);
+        board.aiAscentTarget = new BlockPos(1, 65, -1);
         board.reset();
         assertEquals(0, board.knockbackTicks);
         assertEquals(Vec3.ZERO, board.knockbackVelocity);
@@ -50,6 +53,7 @@ public class CompanionBlackboardTest {
         assertFalse(board.aiSurfacePoseInitialized);
         assertFalse(board.aiControlledAscent);
         assertEquals(Vec3.ZERO, board.aiAscentDirection);
+        assertNull(board.aiAscentTarget);
         assertEquals(4.0, board.followDistance, 0.0);
         assertEquals(12.0, board.followRange, 0.0);
     }

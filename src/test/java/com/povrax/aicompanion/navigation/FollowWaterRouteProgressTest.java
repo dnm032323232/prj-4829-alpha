@@ -49,6 +49,15 @@ public class FollowWaterRouteProgressTest {
     }
 
     @Test
+    public void flyingTargetSuppressesStationaryProgressRefresh() {
+        FollowWaterRouteProgress progress = new FollowWaterRouteProgress();
+        Vec3 position = new Vec3(0.0, 80.0, 0.0);
+        assertFalse(progress.shouldRefresh(position, true, true, 0));
+        assertFalse(progress.shouldRefresh(position, true, true, FollowWaterRouteProgress.REFRESH_TICKS));
+        assertFalse(progress.shouldRefresh(position, true, true, FollowWaterRouteProgress.REFRESH_TICKS + 1));
+    }
+
+    @Test
     public void leavingWaterClearsTheWaterRouteImmediately() {
         assertTrue(FollowWaterRoute.shouldClearOnLand(false));
         assertFalse(FollowWaterRoute.shouldClearOnLand(true));

@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.AABB;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -56,6 +57,15 @@ public class FollowPathEvaluatorTest {
                 pos -> pos.equals(to.above()), pos -> pos.equals(to.below())));
         assertFalse(FollowPathEvaluator.isDryTunnelHorizontalTransition(from, new BlockPos(1, 65, 1),
                 pos -> !pos.equals(to.above()), pos -> pos.equals(to.below())));
+    }
+
+    @Test
+    public void swimBoxClearanceChecksEveryOverlappedBlock() {
+        AABB inside = new AABB(0.2, 64.2, 0.2, 0.8, 64.8, 0.8);
+        AABB crossing = new AABB(0.2, 64.2, 0.2, 1.1, 64.8, 0.8);
+        assertTrue(FollowPathEvaluator.hasClearBox(inside, pos -> pos.equals(new BlockPos(1, 64, 0))));
+        assertFalse(FollowPathEvaluator.hasClearBox(crossing, pos -> pos.equals(new BlockPos(1, 64, 0))));
+        assertFalse(FollowPathEvaluator.hasClearBox(inside, pos -> pos.equals(new BlockPos(0, 64, 0))));
     }
 
     @Test

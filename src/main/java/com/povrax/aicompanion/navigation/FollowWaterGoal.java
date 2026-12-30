@@ -5,17 +5,37 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** Resolves real underwater goals and stable top-water goals for surface swimmers. */
 final class FollowWaterGoal {
+    static final int FLYING_SURFACE_RADIUS = 12;
     private FollowWaterGoal() {
     }
 
     static BlockPos resolve(ServerLevel level, ServerPlayer target) {
         BlockPos pos = target.blockPosition();
+        if (target.getAbilities().flying && !target.isInWater()) return flyingGoal(level, target, pos);
         return selectGoal(target.isUnderWater(), target.isInWater(), pos, () -> surfaceGoal(level, target));
+    }
+
+    static BlockPos flyingGoal(ServerLevel level, ServerPlayer target, BlockPos pos) {
+        BlockPos ground = VanillaPathfinder.resolveGroundGoal(level, target);
+        return selectFlyingGoal(pos, WaterSurfaceFinder.find(level, pos, FLYING_SURFACE_RADIUS), ground);
+    }
+
+    static BlockPos selectFlyingGoal(BlockPos target, List<BlockPos> surfaces, BlockPos ground) {
+        BlockPos nearest = null;
+        double best = Double.MAX_VALUE;
+        for (BlockPos surface : surfaces) {
+            if (surface.getY() > target.getY()) continue;
+            double distance = target.getCenter().distanceToSqr(surface.getCenter());
+            if (distance < best) { best = distance; nearest = surface.immutable(); }
+        }
+        if (nearest != null) return nearest;
+        return ground != null && ground.getY() < target.getY() ? ground : null;
     }
 
     /** Underwater targets keep their real position; only surface swimmers use a top-water goal. */

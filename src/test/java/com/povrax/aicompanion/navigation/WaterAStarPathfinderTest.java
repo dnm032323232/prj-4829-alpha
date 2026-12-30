@@ -79,6 +79,21 @@ public class WaterAStarPathfinderTest {
     }
 
     @Test
+    public void flyingTargetDoesNotRecalculateDirectLineEveryTick() {
+        assertTrue(WaterAStarPathfinder.shouldRecalculate(true, false, false, false));
+        assertFalse(WaterAStarPathfinder.shouldRecalculate(true, true, false, false));
+        assertTrue(WaterAStarPathfinder.shouldRecalculate(false, true, true, false));
+        assertTrue(WaterAStarPathfinder.shouldRecalculate(false, true, false, true));
+    }
+
+    @Test
+    public void groundGoalSnappingMayCrossAirButWaterGoalKeepsWaterLine() {
+        assertTrue(WaterAStarPathfinder.shouldSnapAirLine(false, false));
+        assertFalse(WaterAStarPathfinder.shouldSnapAirLine(false, true));
+        assertTrue(WaterAStarPathfinder.shouldSnapAirLine(true, true));
+    }
+
+    @Test
     public void visitedNodeBudgetIsBoundedForServerTick() {
         assertEquals(1200, WaterAStarPathfinder.MAX_VISITED_NODES);
     }

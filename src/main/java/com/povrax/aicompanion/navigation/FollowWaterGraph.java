@@ -16,6 +16,9 @@ final class FollowWaterGraph {
             return false;
         }
         boolean clearAt(BlockPos pos);
+        default boolean fitsSwimBox(BlockPos pos) {
+            return clearAt(pos);
+        }
         default boolean openSurfaceAt(BlockPos pos) {
             return waterAt(pos) && !waterAt(pos.above())
                     && clearAt(pos.above()) && clearAt(pos.above(2));
@@ -61,6 +64,7 @@ final class FollowWaterGraph {
             if (isUnsafeWaterDiagonal(access, from, to)) continue;
             boolean openWaterExit = to.equals(from.above()) && !access.waterAt(to)
                     && !access.openSurfaceAt(from);
+            if (to.getY() > from.getY() && access.waterAt(to) && !access.fitsSwimBox(to)) continue;
             if (to.getY() > from.getY() && (openWaterExit
                     || access.downwardBubbleAt(from) || access.downwardBubbleAt(to))) {
                 continue;
@@ -82,7 +86,7 @@ final class FollowWaterGraph {
                                    Node current, BlockPos target) {
         BlockPos from = current.asBlockPos();
         if (!isVerticalTransition(from, target, access::waterAt, access::clearAt,
-                access::downwardBubbleAt)) {
+                access::downwardBubbleAt, access::fitsSwimBox)) {
             return count;
         }
         return add(access, neighbors, count, current, target);
@@ -166,6 +170,12 @@ final class FollowWaterGraph {
     /** Both endpoints must contain water; downward-bubble protection remains destination-specific. */
     static boolean isVerticalTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
                                         Predicate<BlockPos> clear, Predicate<BlockPos> downwardBubble) {
+        return isVerticalTransition(from, to, water, clear, downwardBubble, clear);
+    }
+
+    static boolean isVerticalTransition(BlockPos from, BlockPos to, Predicate<BlockPos> water,
+                                        Predicate<BlockPos> clear, Predicate<BlockPos> downwardBubble,
+                                        Predicate<BlockPos> fitsSwimBox) {
         if (from.getX() != to.getX() || from.getZ() != to.getZ()
                 || Math.abs(from.getY() - to.getY()) != 1) {
             return false;
@@ -173,7 +183,8 @@ final class FollowWaterGraph {
         if (to.getY() > from.getY() && (downwardBubble.test(from) || downwardBubble.test(to))) {
             return false;
         }
-        return water.test(from) && water.test(to) && clear.test(to);
+        return water.test(from) && water.test(to) && clear.test(to)
+                && (to.getY() < from.getY() || fitsSwimBox.test(to));
     }
 
     /** A shore node is a horizontal neighbor at the same Y or one block above, with support and two clear blocks. */

@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import net.minecraft.core.BlockPos;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -23,6 +24,27 @@ public class FollowWaterGoalTest {
 
         assertSame(target, resolved);
         assertEquals(0, scans.get());
+    }
+
+    @Test
+    public void flyingTargetUsesNearestSurfaceBelowInsteadOfAirPosition() {
+        BlockPos target = new BlockPos(4, 80, -2);
+        BlockPos near = new BlockPos(5, 79, -2);
+        BlockPos far = new BlockPos(8, 78, -2);
+        BlockPos above = target.above();
+        BlockPos ground = new BlockPos(4, 70, -2);
+
+        assertEquals(near, FollowWaterGoal.selectFlyingGoal(target, List.of(far, above, near), ground));
+        assertEquals(12, FollowWaterGoal.FLYING_SURFACE_RADIUS);
+    }
+
+    @Test
+    public void flyingTargetFallsBackToSupportedGroundOnlyBelowTarget() {
+        BlockPos target = new BlockPos(4, 80, -2);
+        BlockPos ground = new BlockPos(4, 70, -2);
+        assertEquals(ground, FollowWaterGoal.selectFlyingGoal(target, List.of(), ground));
+        assertNull(FollowWaterGoal.selectFlyingGoal(target, List.of(), target));
+        assertNull(FollowWaterGoal.selectFlyingGoal(target, List.of(), null));
     }
 
     @Test

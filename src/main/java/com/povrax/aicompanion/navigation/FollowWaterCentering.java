@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
@@ -13,6 +14,8 @@ import java.util.function.Predicate;
 final class FollowWaterCentering {
     static final double CENTER_PULL = 0.25;
     static final double ASCENT_CENTER_PULL = 0.35;
+    static final double ASCENT_SLIDE_SPEED = 0.28, ASCENT_CEILING_Y_SPEED = 0.0;
+    static final double ASCENT_CEILING_LIFT = 0.2, ASCENT_RESUME_Y_SPEED = 0.16;
 
     private FollowWaterCentering() {
     }
@@ -74,8 +77,7 @@ final class FollowWaterCentering {
     }
 
     static boolean shouldCenter(Vec3 selfPos, BlockPos next, boolean underwater, boolean narrow) {
-        return next != null && underwater && (narrow
-                || selfPos.distanceTo(next.getCenter()) > FollowRouteState.UNDERWATER_CENTERED_APPROACH_DISTANCE);
+        return next != null && underwater && narrow;
     }
 
     /** A block above or any horizontal side makes the current voxel a narrow swimming passage. */
@@ -100,6 +102,59 @@ final class FollowWaterCentering {
         double centerX = current.getX() + 0.5, centerZ = current.getZ() + 0.5;
         return new Vec3(velocity.x + (centerX - selfPos.x - velocity.x) * ASCENT_CENTER_PULL, velocity.y,
                 velocity.z + (centerZ - selfPos.z - velocity.z) * ASCENT_CENTER_PULL);
+    }
+
+    static boolean shouldAscentSlide(Vec3 velocity, double selfY, BlockPos target) {
+        return target != null && velocity.y > 0.0 && target.getY() > selfY;
+    }
+
+    static boolean shouldContinueCeilingSlide(Vec3 velocity, double selfY, BlockPos target, boolean upward) {
+        return upward && target != null && velocity.y >= 0.0 && target.getY() > selfY;
+    }
+
+    static Vec3 ascentCeilingVelocity(Vec3 velocity, Vec3 horizontalDirection, boolean horizontalClear) {
+        return ascentCeilingVelocity(velocity, horizontalDirection, horizontalClear, false);
+    }
+
+    static Vec3 ascentCeilingVelocity(Vec3 velocity, Vec3 horizontalDirection, boolean horizontalClear, boolean upward) {
+        double length = Math.sqrt(horizontalDirection.horizontalDistanceSqr());
+        Vec3 slide = length <= 1.0E-6 ? Vec3.ZERO : new Vec3(horizontalDirection.x / length * ASCENT_SLIDE_SPEED, 0.0,
+                horizontalDirection.z / length * ASCENT_SLIDE_SPEED);
+        double y = horizontalClear ? upward ? Math.max(velocity.y, ASCENT_RESUME_Y_SPEED) : velocity.y
+                : Math.min(velocity.y, ASCENT_CEILING_Y_SPEED);
+        return new Vec3(slide.x, y, slide.z);
+    }
+
+    static Vec3 resumeRisingVelocity(Vec3 velocity, boolean upward) {
+        return new Vec3(velocity.x, upward ? Math.max(velocity.y, ASCENT_RESUME_Y_SPEED) : velocity.y, velocity.z);
+    }
+
+    static Vec3 ascentCeilingVelocity(CompanionPlayer self, BlockPos target, Vec3 velocity, Vec3 direction) {
+        boolean upward = direction != null && direction.y > 0.0;
+        if (!self.isInWater() || !shouldContinueCeilingSlide(velocity, self.getY(), target, upward)) return velocity;
+        ServerLevel level = self.serverLevel();
+        AABB box = self.getBoundingBox();
+        // Probe the full entity box lifted by exactly 0.2 blocks; no unverified mapping field is used.
+        if (level.noCollision(self, box.move(0.0, ASCENT_CEILING_LIFT, 0.0))) {
+            return resumeRisingVelocity(velocity, upward);
+        }
+        Vec3 horizontal = horizontal(target.getCenter().subtract(self.position()), direction, velocity);
+        if (horizontal.lengthSqr() <= 1.0E-6) {
+            return new Vec3(0.0, Math.min(velocity.y, ASCENT_CEILING_Y_SPEED), 0.0);
+        }
+        Vec3 slide = horizontal.normalize().scale(ASCENT_SLIDE_SPEED);
+        boolean clear = level.noCollision(self, box.move(slide.x, ASCENT_CEILING_LIFT, slide.z));
+        return ascentCeilingVelocity(velocity, horizontal, clear, upward);
+    }
+
+    private static Vec3 horizontal(Vec3 centerDelta, Vec3 direction, Vec3 velocity) {
+        Vec3 horizontal = new Vec3(centerDelta.x, 0.0, centerDelta.z);
+        if (horizontal.lengthSqr() > 1.0E-6) return horizontal;
+        if (direction != null) {
+            horizontal = new Vec3(direction.x, 0.0, direction.z);
+            if (horizontal.lengthSqr() > 1.0E-6) return horizontal;
+        }
+        return new Vec3(velocity.x, 0.0, velocity.z);
     }
 
     private static boolean hasCollision(ServerLevel level, BlockPos pos) {

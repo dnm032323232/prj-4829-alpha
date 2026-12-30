@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,15 +12,17 @@ public final class FollowAscentPolicy {
 
     /** Level look only for vanilla physics; the node pitch is restored after travel. */
     public void beforeTravel(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
         Vec3 velocity = self.getDeltaMovement();
-        Vec3 direction = self.getBlackboard().aiAscentDirection;
-        if (self.isInWater() && !self.getBlackboard().isKnockbackActive()) {
-            self.setDeltaMovement(FollowWaterCentering.ascentCenterVelocity(
-                    velocity, self.position(), self.blockPosition(), direction));
+        Vec3 direction = board.aiAscentDirection;
+        controlled = board.aiControlledAscent && self.isInWater() && !board.isKnockbackActive();
+        if (self.isInWater() && !board.isKnockbackActive()) {
+            Vec3 centered = FollowWaterCentering.ascentCenterVelocity(
+                    velocity, self.position(), self.blockPosition(), direction);
+            self.setDeltaMovement(FollowWaterCentering.ascentCeilingVelocity(
+                    self, board.aiAscentTarget, centered, direction));
         }
-        controlled = self.getBlackboard().aiControlledAscent && self.isInWater()
-                && !self.getBlackboard().isKnockbackActive();
-        if (!controlled) return;
+        if (!controlled) { board.aiAscentTarget = null; return; }
         nodePitch = self.getXRot();
         self.setXRot(0.0F);
         limitRisingVelocity(self);

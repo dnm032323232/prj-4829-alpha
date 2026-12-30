@@ -34,10 +34,10 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
-    public void centerDecisionCoversNarrowPassageAndActiveApproach() {
+    public void centerDecisionRequiresNarrowWaterAndSkipsOpenWaterPull() {
         BlockPos next = new BlockPos(1, 64, 0);
         Vec3 center = next.getCenter();
-        assertTrue(FollowWaterCentering.shouldCenter(center.add(0.3, 0.0, 0.0), next, true, false));
+        assertFalse(FollowWaterCentering.shouldCenter(center.add(0.3, 0.0, 0.0), next, true, false));
         assertFalse(FollowWaterCentering.shouldCenter(center, next, true, false));
         assertTrue(FollowWaterCentering.shouldCenter(center, next, true, true));
         assertFalse(FollowWaterCentering.shouldCenter(center.add(0.3, 0.0, 0.0), next, false, true));
@@ -96,6 +96,38 @@ public class FollowWaterCenteringTest {
         Vec3 ascending = FollowWaterCentering.ascentCenterVelocity(velocity, selfPos, current,
                 new Vec3(0.2, 0.1001, 0.4));
         assertVector(new Vec3(0.235, 0.16, 0.295), ascending);
+    }
+
+    @Test
+    public void ceilingSlideRequiresUpwardIntentAndContinuesAtZero() {
+        BlockPos above = new BlockPos(0, 65, 0);
+        assertTrue(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, 0.16, 0.0), 64.0, above));
+        assertFalse(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above));
+        assertFalse(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, -0.02, 0.0), 64.0, above));
+        assertTrue(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above, true));
+        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above, false));
+        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.16, 0.0), 65.0, above, true));
+        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.16, 0.0), 64.0, null, true));
+    }
+
+    @Test
+    public void ceilingSlideUsesPointTwoEightAndClampsOnlyWhenBlocked() {
+        Vec3 velocity = new Vec3(0.1, 0.16, -0.1);
+        Vec3 direction = new Vec3(3.0, 0.0, 4.0);
+        assertVector(new Vec3(0.268, 0.16, 0.124),
+                FollowWaterCentering.ascentCeilingVelocity(velocity, direction, true));
+        assertVector(new Vec3(0.268, 0.0, 0.124),
+                FollowWaterCentering.ascentCeilingVelocity(velocity, direction, false));
+        assertVector(new Vec3(0.0, 0.0, 0.0), FollowWaterCentering.ascentCeilingVelocity(
+                velocity, Vec3.ZERO, false));
+        assertVector(new Vec3(0.168, 0.16, 0.224), FollowWaterCentering.ascentCeilingVelocity(
+                new Vec3(0.0, 0.0, 0.0), direction, true, true));
+        assertEquals(0.2, FollowWaterCentering.ASCENT_CEILING_LIFT, 0.0);
+        assertEquals(0.28, FollowWaterCentering.ASCENT_SLIDE_SPEED, 0.0);
+        assertEquals(0.0, FollowWaterCentering.ASCENT_CEILING_Y_SPEED, 0.0);
+        assertVector(new Vec3(0.1, 0.16, -0.1), FollowWaterCentering.resumeRisingVelocity(
+                new Vec3(0.1, 0.0, -0.1), true));
+        assertVector(velocity, FollowWaterCentering.resumeRisingVelocity(velocity, false));
     }
 
     private static void assertVector(Vec3 expected, Vec3 actual) {

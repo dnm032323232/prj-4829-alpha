@@ -29,7 +29,7 @@ public class FollowModule implements CompanionModule {
     @Override public int priority() { return 10; }
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
-        rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO;
+        rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) { waterController.reset(); FollowWaterInput.resetSurfacePose(self); }
         if (board.isKnockbackActive()) {
             resetRoute(); if (shouldResetSwimmingOnKnockback(self.isInWater())) FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
@@ -95,10 +95,9 @@ public class FollowModule implements CompanionModule {
                 self.getY(), collisionJump, nextDelta);
         BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex); boolean centerNext = FollowWaterCentering.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next); boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
-        BlockPos following = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next;
         boolean preJump = FollowTraversal.shouldPreJump(route, nodeIndex, self.position(), self.getY()) && !narrow && !lowCeiling
                 && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
-        BlockPos steeringTarget = preJump ? following : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
         double horizontal = delta.horizontalDistance();
         double nextHorizontal = nextDelta.horizontalDistance();
@@ -111,8 +110,10 @@ public class FollowModule implements CompanionModule {
         boolean risingAhead = FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex),
                 currentJump = FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal,
                         targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
-        boolean jump = (currentJump || risingAhead || preJump) && !edgeGuard && !downhill
-                && (collisionJump || preJump || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
+        boolean preContactStepJump = FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position()));
+        boolean forcedRisingStep = shouldForceRisingStep(preContactStepJump, self.getY(), next.getY(), nextHorizontal);
+        boolean jump = (currentJump || risingAhead || preJump || forcedRisingStep) && !edgeGuard && !downhill
+                && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()));
         if (routeState.isRecovering()) {
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next);
@@ -121,7 +122,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1 && !preJump) { clearInputs(self); resetStuck(); return; }
+        if (horizontal <= 0.1 && !preJump && !forcedRisingStep) { clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
@@ -131,8 +132,7 @@ public class FollowModule implements CompanionModule {
                 && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
         walk(self, jump, sprint);
-        if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement()));
-        updateStuck(self);
+        if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement())); updateStuck(self);
     }
     static Vec3 steeringDirection(BlockPos next, Vec3 selfPos, boolean centerNode, Vec3 direction) { return centerNode ? next.getBottomCenter().subtract(selfPos) : direction; }
     private boolean ladderStep(CompanionPlayer self, List<BlockPos> route, int index) {
@@ -216,6 +216,7 @@ public class FollowModule implements CompanionModule {
         face(self, direction);
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
+    static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; }
     static void walk(CompanionPlayer self, boolean jump, boolean sprint) { self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(jump); self.setSprinting(FollowWaterInput.allowSprint(self, sprint)); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     static void face(CompanionPlayer self, Vec3 delta) { double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
