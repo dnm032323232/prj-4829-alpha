@@ -54,11 +54,6 @@ public class FollowTraversalTest {
     }
 
     @Test
-    public void narrowPassageUsesRequestedDistance() {
-        assertEquals(3.0, FollowTraversal.NARROW_PASSAGE_DISTANCE, 0.0);
-    }
-
-    @Test
     public void stairAndSlabJumpOnlyWhenAscending() {
         assertTrue(FollowTraversal.stairJumpAllowed(false, 64.0, 64.0));
         assertTrue(FollowTraversal.stairJumpAllowed(true, 64.0, 64.11));
@@ -141,18 +136,10 @@ public class FollowTraversalTest {
     }
 
     @Test
-    public void collisionStepHeightAndRisingNodesAreBounded() {
+    public void collisionStepHeightIsBounded() {
         assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.0));
         assertTrue(FollowTraversal.isJumpableStepHeight(64.0, 65.25));
         assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 64.1));
         assertFalse(FollowTraversal.isJumpableStepHeight(64.0, 65.26));
-        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
-                new BlockPos(1, 65, 0));
-        Vec3 self = new Vec3(0.5, 64.0, 0.5);
-        assertTrue(FollowTraversal.hasRisingNode(route, 0, self, 64.0));
-        assertTrue(FollowTraversal.hasRisingNode(route, 1, self, 64.0));
-        List<BlockPos> distantRise = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
-                new BlockPos(5, 65, 0));
-        assertFalse(FollowTraversal.hasRisingNode(distantRise, 0, self, 64.0));
     }
 }

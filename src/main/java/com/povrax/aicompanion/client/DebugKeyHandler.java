@@ -26,10 +26,6 @@ public final class DebugKeyHandler {
         return overlay == Overlay.CONSOLE;
     }
 
-    public static boolean isFocused() {
-        return focused;
-    }
-
     /** Apply a single cycle, or complete a double from the gesture's initial state. */
     public static void toggle(Minecraft minecraft) {
         long now = System.currentTimeMillis();

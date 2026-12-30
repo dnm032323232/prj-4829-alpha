@@ -26,12 +26,12 @@ public final class CompanionSwimmingPose {
         if (shouldRetainCrouching(inWater(self), self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
         if (self.getBlackboard().aiTunnelSwimming) {
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
             return true;
         }
         if (shouldRetainSwimming(self)) {
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
             return true;
         }
         if (shouldStandUnderwater(self.getBlackboard().aiStandingUnderwater, self.isInWater())) {
@@ -40,7 +40,7 @@ public final class CompanionSwimmingPose {
             return true;
         }
         if (aiSwimming && self.isInWater()) {
-            self.setSwimming(true);
+            self.setSwimming(true); self.setJumping(false);
             return true;
         }
         if (self.hasPose(Pose.SWIMMING) && !self.isInWater()) {
@@ -98,10 +98,6 @@ public final class CompanionSwimmingPose {
 
     public static boolean shouldRetainSwimming(boolean swimming, boolean clearAbove, boolean onClimbable) {
         return !onClimbable && shouldRetainSwimming(swimming, clearAbove);
-    }
-
-    public static Pose poseAfterWaterEnds(boolean retainSwimming) {
-        return retainSwimming ? Pose.SWIMMING : Pose.STANDING;
     }
 
     private static boolean inWater(CompanionPlayer self) {

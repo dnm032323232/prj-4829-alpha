@@ -196,15 +196,13 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
-    public void ceilingSlideRequiresUpwardIntentAndContinuesAtZero() {
-        BlockPos above = new BlockPos(0, 65, 0);
-        assertTrue(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, 0.16, 0.0), 64.0, above));
-        assertFalse(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above));
-        assertFalse(FollowWaterCentering.shouldAscentSlide(new Vec3(0.0, -0.02, 0.0), 64.0, above));
-        assertTrue(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above, true));
-        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.0, 0.0), 64.0, above, false));
-        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.16, 0.0), 65.0, above, true));
-        assertFalse(FollowWaterCentering.shouldContinueCeilingSlide(new Vec3(0.0, 0.16, 0.0), 64.0, null, true));
+    public void nearTargetCeilingVelocityOnlyClampsBlockedPositiveVerticalSpeed() {
+        Vec3 rising = new Vec3(0.2, 0.16, -0.1);
+        assertVector(new Vec3(0.2, 0.0, -0.1),
+                FollowWaterCentering.nearTargetCeilingVelocity(rising, true));
+        Vec3 falling = new Vec3(0.2, -0.16, -0.1);
+        assertVector(falling, FollowWaterCentering.nearTargetCeilingVelocity(falling, true));
+        assertVector(rising, FollowWaterCentering.nearTargetCeilingVelocity(rising, false));
     }
 
     @Test

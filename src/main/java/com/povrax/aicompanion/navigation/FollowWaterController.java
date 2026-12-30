@@ -22,24 +22,36 @@ final class FollowWaterController {
     private final FollowWaterRoute route = new FollowWaterRoute();
     boolean tickAir(CompanionBlackboard board, CompanionPlayer self) { boolean active = airController.tick(board, self); if (active) reset(self); return active; }
     void prepareShoreExit(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) { FollowShoreExitPolicy.prepare(self, target, targetPos); }
+    static boolean isCompanionInWater(CompanionPlayer self) { return self.isInWater() || FollowShoreExitPolicy.hasShoreWater(self.blockPosition(), pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER)); }
     void tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
+        double distance = self.position().distanceTo(targetPos);
         try {
+        double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         if (board.aiShoreExitActive) {
             FollowWaterInput.lockedShoreExitInput(self, targetPos);
             return;
         }
-        if (FollowWaterRoute.shouldClearOnLand(self.isInWater())) {
+        if (FollowWaterRoute.shouldClearOnLand(isCompanionInWater(self))) {
             reset(self);
             resetSwimming(self);
             FollowWaterInput.resetSurfacePose(self);
             return;
         }
+        boolean dryTarget = FollowShoreExitPolicy.isTargetOnDryLand(self.serverLevel(), target);
+        boolean targetInWater = FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target);
+        boolean targetUnderwater = FollowShoreExitPolicy.isTargetUnderwater(self.serverLevel(), target);
+        boolean shallowShore = FollowShoreExitPolicy.isShallowShoreWater(self.serverLevel(), self.blockPosition());
+        if (shouldSurfaceDryTarget(isCompanionInWater(self), dryTarget, shallowShore, board.followDistance)) {
+            board.aiAscentTarget = null;
+            route.reset();
+            Vec3 delta = targetPos.subtract(self.position());
+            FollowWaterInput.dryTargetSurfaceInput(self, new Vec3(delta.x, 0.0, delta.z));
+            return;
+        }
         boolean deepTarget = syncPose(self, target, targetPos);
-        boolean flyingTarget = target.getAbilities().flying && !target.isInWater();
-        boolean targetDryGrounded = !target.isInWater() && target.onGround();
+        boolean flyingTarget = target.getAbilities().flying && dryTarget;
+        boolean targetDryGrounded = dryTarget && target.onGround();
         boolean waterExit = targetDryGrounded && FollowTraversal.canWaterExit(self, target);
-        double distance = self.position().distanceTo(targetPos);
-        double horizontalDistance = Math.hypot(targetPos.x - self.getX(), targetPos.z - self.getZ());
         boolean targetFar = shouldSwim(distance, board.followDistance);
         BlockPos waterGoal = resolveWaterGoal(self.serverLevel(), target);
         if (route.shouldRefresh(self, target)) route.reset();
@@ -52,7 +64,7 @@ final class FollowWaterController {
                 direction = new Vec3(targetPos.x - self.getX(), 0.0, targetPos.z - self.getZ());
             }
             moving = direction.lengthSqr() > 1.0E-6;
-            if (!moving && !flyingTarget && (targetFar || target.isInWater())) {
+            if (!moving && !flyingTarget && (targetFar || targetInWater)) {
                 moving = targetFar || distance > board.followDistance + 0.05;
                 if (moving) direction = FollowTraversal.waterTurnDirection(self, targetPos, false);
             }
@@ -63,19 +75,14 @@ final class FollowWaterController {
         BlockPos next = route.next(); if (FollowWaterCentering.isRisingNext(self.blockPosition(), next)) self.getBlackboard().aiAscentTarget = FollowWaterRoute.isUnderwater(self.serverLevel(), next) ? next : null;
         Predicate<BlockPos> water = pos -> self.serverLevel().getFluidState(pos).is(FluidTags.WATER);
         Predicate<BlockPos> solid = pos -> self.serverLevel().isLoaded(pos) && !self.serverLevel().getBlockState(pos).is(BlockTags.CLIMBABLE) && !self.serverLevel().getBlockState(pos).getCollisionShape(self.serverLevel(), pos).isEmpty();
-        boolean groundTowardTarget = targetDryGrounded && !waterExit
-                && hasGroundTowardTarget(self.blockPosition(), self.position(), targetPos, solid);
-        boolean groundedShoreExit = shouldGroundedShoreExit(targetDryGrounded, waterExit, horizontalDistance, route.isEmpty(), next, groundTowardTarget);
-        boolean shoreExit = !self.isInWater()
-                || target.isInWater() && shouldShoreExit(true, false, next, self.getY(), water, solid)
-                || groundedShoreExit;
+        boolean shoreExit = shouldShoreExit(isCompanionInWater(self), targetInWater, next, water, solid);
         if (shoreExit && (targetDryGrounded || !directTarget)) {
             board.aiAscentTarget = null; route.reset();
             FollowWaterInput.waterInput(self, direction, true, true, false);
             return;
         }
-        if (deepTarget || directTarget) {
-            deepDiveInput(self, route.movementDirection(self.position(), movementTarget, aStarDirection, next, deepTarget, directTarget), shouldSprintSwim(distance, board.followDistance));
+        if (shouldUseUnderwaterMovement(deepTarget, targetUnderwater, directTarget)) {
+            deepDiveInput(self, route.movementDirection(self.position(), movementTarget, aStarDirection, next, deepTarget, directTarget), shouldSprintSwim(distance, board.followDistance), distance);
             if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
             applyCentering(self, next, directTarget, shoreExit);
             return;
@@ -94,15 +101,21 @@ final class FollowWaterController {
         applyCentering(self, next, directTarget, shoreExit);
         } finally {
             FollowMagmaProtection.protectWater(self);
-            FollowWaterMotion.capIfNotSprinting(self);
+            FollowWaterMotion.capIfNotSprinting(self, distance);
         }
     }
     static boolean shouldSwim(double distance, double followDistance) { return distance > followDistance; }
+    static boolean shouldSurfaceDryTarget(boolean inWater, boolean dryTarget, boolean shallow, double followDistance) {
+        return inWater && dryTarget && !shallow && followDistance >= 2.0;
+    }
+    static double dryTargetVerticalSpeed(boolean belowSurface, double currentVy) {
+        return belowSurface ? Math.max(FollowWaterInput.DRY_TARGET_RISE_SPEED, currentVy) : currentVy;
+    }
     static BlockPos resolveWaterGoal(ServerLevel level, ServerPlayer target) { return FollowWaterGoal.resolve(level, target); }
     static boolean shouldDirectSurfaceSteer(boolean surfaceTarget, double horizontalDistance, boolean clearLine) { return surfaceTarget && horizontalDistance <= DIRECT_SURFACE_DISTANCE && clearLine; }
     private static boolean shouldDirectSurfaceSteer(CompanionPlayer self, ServerPlayer target, BlockPos waterGoal,
                                                      double horizontalDistance, Vec3 targetPos) {
-        boolean surfaceTarget = waterGoal != null && !target.isUnderWater() && !target.getAbilities().flying;
+        boolean surfaceTarget = waterGoal != null && !FollowShoreExitPolicy.isTargetUnderwater(self.serverLevel(), target) && !target.getAbilities().flying;
         boolean clearLine = surfaceTarget && horizontalDistance <= DIRECT_SURFACE_DISTANCE
                 && FollowSteering.clearLine(self, targetPos);
         return shouldDirectSurfaceSteer(surfaceTarget, horizontalDistance, clearLine);
@@ -110,8 +123,8 @@ final class FollowWaterController {
     /** Synchronizes either the deep-dive pose or the hysteretic surface pose once per tick. */
     boolean syncPose(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         if (self.getBlackboard().aiShoreExitActive) return false;
-        if (!self.isInWater()) return false;
-        if (shouldLockSurfaceSwimming(true, target.isInWater(), target.onGround(), target.getAbilities().flying)) { lockSurfaceSwimming(self); return false; }
+        if (!isCompanionInWater(self)) return false;
+        if (shouldLockSurfaceSwimming(true, FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target), target.onGround(), target.getAbilities().flying)) { lockSurfaceSwimming(self); return false; }
         double surfaceY = surfaceY(self, target);
         if (shouldDeepDive(surfaceY, target.getY())) {
             FollowWaterInput.resetSurfacePose(self);
@@ -128,6 +141,9 @@ final class FollowWaterController {
         if (top != null) return top.getY() + level.getFluidState(top).getHeight(level, top);
         return target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER);
     }
+    static boolean shouldUseUnderwaterMovement(boolean deepTarget, boolean targetUnderwater, boolean directTarget) {
+        return deepTarget || targetUnderwater || directTarget;
+    }
     static boolean shouldDeepDive(double surfaceY, double targetY) { return surfaceY - targetY >= DEEP_DIVE_DEPTH; }
     static boolean shouldMirrorUnderwaterPose(boolean companionInWater, boolean playerInWater) { return companionInWater && playerInWater; }
     static boolean shouldLockSurfaceSwimming(boolean companionInWater, boolean targetInWater) { return shouldLockSurfaceSwimming(companionInWater, targetInWater, true, false); }
@@ -138,27 +154,23 @@ final class FollowWaterController {
     static boolean shouldLockSurfaceSwimming(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard(); ServerPlayer target = board.followTarget;
         return !board.aiShoreExitActive && board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected()
-                && shouldLockSurfaceSwimming(self.isInWater(), target.isInWater(), target.onGround(), target.getAbilities().flying, board.aiShoreExitActive);
+                && shouldLockSurfaceSwimming(isCompanionInWater(self), FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target), target.onGround(), target.getAbilities().flying, board.aiShoreExitActive);
     }
-    static void lockSurfaceSwimming(CompanionPlayer self) { CompanionBlackboard board = self.getBlackboard(); if (board.aiShoreExitActive) return; board.aiSwimming = true; board.aiStandingUnderwater = false; self.setSwimming(true); self.setPose(Pose.SWIMMING); }
+    static void lockSurfaceSwimming(CompanionPlayer self) { CompanionBlackboard board = self.getBlackboard(); if (board.aiShoreExitActive) return; board.aiSwimming = true; board.aiStandingUnderwater = false; self.setSwimming(true); self.setPose(Pose.SWIMMING); self.setJumping(false); }
     static boolean shouldSurfaceSprint(double horizontalDistance) { return horizontalDistance > SURFACE_SWIM_DISTANCE; }
     static boolean shouldSurfaceSprint(boolean deepTarget, boolean directTarget, double horizontalDistance) { return (deepTarget || directTarget) && shouldSurfaceSprint(horizontalDistance); }
-    static boolean shouldShoreExit(boolean companionInWater, BlockPos next, double selfY, Predicate<BlockPos> water, Predicate<BlockPos> solid) { return shouldShoreExit(companionInWater, false, next, selfY, water, solid); }
-    static boolean shouldShoreExit(boolean companionInWater, boolean waterExit, BlockPos next, double selfY, Predicate<BlockPos> water, Predicate<BlockPos> solid) { return !companionInWater || waterExit || next != null && !water.test(next) && solid.test(next.below()); }
-    static boolean shouldGroundedShoreExit(boolean targetDryGrounded, boolean waterExit, double horizontalDistance, boolean routeEmpty, BlockPos next, boolean groundTowardTarget) {
-        return FollowShoreExitPolicy.shouldArm(true, targetDryGrounded, waterExit, horizontalDistance, groundTowardTarget);
-    }
-    static boolean hasGroundTowardTarget(BlockPos origin, Vec3 selfPos, Vec3 targetPos, Predicate<BlockPos> solid) {
-        return FollowShoreExitPolicy.hasGroundTowardTarget(origin, selfPos, targetPos, solid);
+    static boolean shouldShoreExit(boolean companionInWater, boolean targetInWater, BlockPos next,
+                                   Predicate<BlockPos> water, Predicate<BlockPos> solid) {
+        return !companionInWater || targetInWater && next != null && !water.test(next) && solid.test(next.below());
     }
     static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
         if (self.getBlackboard().aiShoreExitActive) return;
-        if (shouldLockSurfaceSwimming(self.isInWater(), target.isInWater(), target.onGround(), target.getAbilities().flying)) { lockSurfaceSwimming(self); return; }
-        if (!shouldMirrorUnderwaterPose(self.isInWater(), target.isInWater())) { self.getBlackboard().aiStandingUnderwater = false; return; }
+        if (shouldLockSurfaceSwimming(isCompanionInWater(self), FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target), target.onGround(), target.getAbilities().flying)) { lockSurfaceSwimming(self); return; }
+        if (!shouldMirrorUnderwaterPose(isCompanionInWater(self), FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target))) { self.getBlackboard().aiStandingUnderwater = false; return; }
         boolean standing = shouldStandUnderwater(target.hasPose(Pose.SWIMMING), self.position().distanceTo(target.position()));
         boolean swimming = !standing;
         self.getBlackboard().aiSwimming = swimming; self.getBlackboard().aiStandingUnderwater = standing;
-        self.setSwimming(swimming); self.setPose(underwaterPose(swimming));
+        self.setSwimming(swimming); self.setPose(underwaterPose(swimming)); if (swimming) self.setJumping(false);
         if (!self.hasPose(Pose.SWIMMING)) self.setSprinting(false);
     }
     static boolean shouldStandUnderwater(boolean targetSwimming, double distance) { return !targetSwimming && distance <= UNDERWATER_WALK_DISTANCE; }
@@ -179,11 +191,9 @@ final class FollowWaterController {
         FollowWaterCentering.apply(self, next, directTarget, shoreExit);
         if (!shoreExit) self.setDeltaMovement(FollowWaterCentering.ascentCorridorVelocity(self, next, self.getDeltaMovement()));
     }
-    private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint) {
+    private static void deepDiveInput(CompanionPlayer self, Vec3 direction, boolean sprint, double distance) {
         if (self.getBlackboard().aiShoreExitActive) return;
-        if (FollowWaterInput.verticalSprintInput(self, direction)) {
-            self.setSprinting(FollowAscentPolicy.sprinting(direction, FollowWaterInput.allowSprint(self, sprint))); return;
-        }
+        if (FollowWaterInput.verticalSprintInput(self, direction, self.getXRot(), distance)) return;
         boolean horizontal = direction.horizontalDistanceSqr() > 1.0E-6;
         FollowModule.clearInputs(self);
         FollowAscentPolicy.mark(self, direction);
@@ -203,20 +213,21 @@ final class FollowWaterController {
         if (shouldLockSurfaceSwimming(self)) { lockSurfaceSwimming(self); return; }
         self.getBlackboard().aiStandingUnderwater = false;
         self.getBlackboard().aiTunnelSwimming = false;
-        boolean active = swimming && self.isInWater() && !self.isPassenger() && !self.getAbilities().flying;
+        boolean active = swimming && isCompanionInWater(self) && !self.isPassenger() && !self.getAbilities().flying;
         if (!active) { resetSwimming(self); return; }
         self.getBlackboard().aiSwimming = true;
         self.setSwimming(true);
-        self.setPose(Pose.SWIMMING);
+        self.setPose(Pose.SWIMMING); self.setJumping(false);
     }
     static void resetSwimming(CompanionPlayer self) {
         if (self.getBlackboard().aiShoreExitActive) return;
+        if (self.hasPose(Pose.SWIMMING)) self.setJumping(false);
         self.getBlackboard().aiSwimming = false;
         self.getBlackboard().aiStandingUnderwater = false;
         self.getBlackboard().aiTunnelSwimming = false;
         if (CompanionSwimmingPose.shouldRetainSwimming(self)) {
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
             return;
         }
         self.setSwimming(false);

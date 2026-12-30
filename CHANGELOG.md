@@ -1,5 +1,93 @@
 # CHANGELOG
 
+## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy.isTargetOnDryLand(ServerLevel, ServerPlayer)` and effective target in-water/underwater helpers, including feet/below `FluidTags.WATER` detection for ceiling-contact targets.
+- Added focused regression coverage for SWIMMING jump suppression, submerged-target classification and latch-independent shore-water routing.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterInput.allowWaterJump` and all swimming pose writers now forbid `SWIMMING + Jump`; open/deep-water dry-target movement keeps `Pose.SWIMMING`, `setSwimming(true)`, `jumping=false` and moving `zza=1.0F` without bobbing.
+- `FollowModule` keeps water routing while feet/below shore water exists, independently of the shore-exit latch. Standing shore exit remains shallow-water armed, with jumping and the `0.42` hop only on actual `horizontalCollision`.
+- Water goals, A*, route refresh and water-exit/airborne decisions now use effective target water state, so an overhead block cannot make a submerged player dry and trigger surface/shore acceleration.
+- Updated `ARCHITECTURE.md`, `TASKS.md` and this changelog; the earlier shore-contact/ceiling record is retained as superseded history.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is required after commit; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shore-contact jumping and near-target ceiling corrections (MC 1.21.1) - 2026-12-27 (superseded by the current swimming/submerged-target record above)
+
+### Eklenenler (Added)
+- Added focused regression coverage for active shore-climb water routing, the ceiling-ascent distance gate, unknown follow distance and near-target ceiling velocity clamping.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterInput.lockedShoreExitInput` now requests jumping only on `horizontalCollision`, instead of continuously hopping through one-block shallow water; standing, non-swimming, level pitch, `zza=1.0F` and the `0.42` contact hop are preserved.
+- `FollowModule` treats feet/below shore water as water only while `aiShoreExitActive` is true, keeping `VanillaPathfinder` out of active shore climbs during the step hop.
+- Near the bound target (`distance <= followDistance + 2.5`), `FollowWaterCentering` no longer adds the `0.28` ceiling slide or `0.24` corridor speed boosts. Blocked ceilings only clamp positive upward `vy` to `0.0`; horizontal velocity and far-target behavior remain unchanged. Unknown/non-finite follow distance retains ceiling ascent.
+- Updated `ARCHITECTURE.md`, `TASKS.md` and this changelog; superseded the earlier shallow-shore record without changing client isolation or Java class limits.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shallow shore, dry-target rise and pitch/3D motion corrections (MC 1.21.1) - 2026-12-27 (superseded by the current shore-contact/ceiling record above)
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy.isShallowShoreWater` with feet/below water, clear-above and solid-collision checks; shallow in-water dry targets now arm the persistent shore latch immediately.
+- Added dry-target deep-water surface swimming with `Pose.SWIMMING`, `setSwimming(true)` and a minimum underwater rise of `vy=0.08` when the requested `followDistance` is at least `2.0` blocks.
+- Added focused regression coverage for shallow arming, level locked-shore pose, the `0.42` hop, pitch/distance gating and full-3D near-underwater speed limits.
+
+### Düzeltilenler (Fixed)
+- Locked shallow-shore input now writes `STANDING`, `setSwimming(false)`, `aiSwimming=false`, `aiStandingUnderwater=true`, `self.setXRot(0.0F)`, `zza=1.0F` and jumping; horizontal collision applies the `0.42` hop until dry grounded land clears the latch.
+- Vertical sprint requires both `abs(pitch)>60.0F` and `distance>followDistance+2.5`; the normal horizontal-speed cone remains `-60..+60`. The old direction-`0.65` policy and obsolete tests/helpers are removed.
+- Near underwater non-sprinting motion (`distance<=followDistance+1.5`) clamps the complete 3D velocity magnitude to the target player's current 3D movement magnitude clamped to `0.05..0.09`, preserving knockback, sprint and shore-latch guards.
+- Removed superseded forward-ground shore arming helpers and their obsolete test class; updated `ARCHITECTURE.md`, `TASKS.md` and this changelog.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation, common/server separation and Java class limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shore and underwater movement corrections (MC 1.21.1) - 2026-12-27 (superseded by the current shallow-shore/pitch/3D record above)
+
+### Eklenenler (Added)
+- Added focused regression coverage for dry non-grounded target arming, raised shore-step detection, shallow-water feet/below probes, the shore-hop vertical floor, underwater target routing, and horizontal/vertical speed caps.
+
+### Düzeltilenler (Fixed)
+- Removed the `target.onGround()` arming requirement, included `ahead.above()` in forward ground detection, and added the `0.42` in-water horizontal-collision hop floor while preserving locked shore-exit inputs.
+- Kept the shore-exit latch active through shallow-water `isInWater()` flicker: clearing now requires `targetNull`, `targetInWater`, or `(!inWater && grounded && !inShoreWater)`, with water checked at the companion's feet and the block below.
+- Routed `target.isUnderWater()` through controlled underwater movement instead of `surfaceWalkInput`, and capped non-sprinting underwater upward velocity at `0.10` blocks/tick unless the shore latch is active.
+- Reduced non-sprinting horizontal water speed to `0.09` blocks/tick and to `0.06` when `distance <= followDistance + 1.5`; the water controller now passes target distance to the final cap.
+- Removed the temporary `SHORE` and `SPEED` diagnostics and their blackboard rate-limit state so the console remains clean.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Historical dead-code audit and temporary trace diagnostics (MC 1.21.1) - 2026-12-27 (superseded)
+
+### Eklenenler (Added)
+- Added temporary `SHORE` and `SPEED` diagnostics through `CompanionDebugEvents.log("TRACE", ...)`, using the existing client F9 log listener path without common-to-client imports. Each companion has independent five-server-tick rate limits for the two channels, cleared by blackboard reset.
+- Added focused blackboard test source for per-companion/channel rate limiting and reset behavior.
+
+### Düzeltilenler (Fixed)
+- Removed only proven unreferenced registry, model-cache and pose helpers, the confirmed-disabled `FollowLadderController`/`FollowLadderProgress` flow and obsolete tests, plus superseded water/traversal/module wrappers. Active route-owned ladder graph/search/descent behavior and movement thresholds are preserved.
+- Kept movement, pose and velocity writes unchanged: `SHORE` is a read-only observation before the existing active-latch early return, and `SPEED` is emitted only on the normal post-`travelVanilla` underwater/following path; knockback behavior is unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged (`CompanionPlayer` remains ≤150 lines). Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Java parser/reference, line-limit and client-isolation static checks were run. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased single-authority water movement corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

@@ -41,6 +41,15 @@ public class FollowAscentPolicyTest {
     }
 
     @Test
+    public void ceilingAscentRequiresDistanceBeyondFollowThreshold() {
+        assertFalse(FollowAscentPolicy.shouldApplyCeilingAscent(5.5, 3.0));
+        assertFalse(FollowAscentPolicy.shouldApplyCeilingAscent(4.0, 3.0));
+        assertTrue(FollowAscentPolicy.shouldApplyCeilingAscent(5.51, 3.0));
+        assertTrue(FollowAscentPolicy.shouldApplyCeilingAscent(1.0, Double.NaN));
+        assertTrue(FollowAscentPolicy.shouldApplyCeilingAscent(1.0, Double.POSITIVE_INFINITY));
+    }
+
+    @Test
     public void downwardAndHorizontalFallbacksRemainUnchanged() {
         Vec3 down = new Vec3(0.0, -1.0, 0.0);
         assertFalse(FollowAscentPolicy.isUpward(down));

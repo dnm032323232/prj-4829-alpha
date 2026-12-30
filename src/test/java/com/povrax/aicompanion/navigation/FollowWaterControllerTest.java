@@ -52,6 +52,14 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void underwaterTargetAlwaysUsesControlledUnderwaterMovement() {
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(false, true, false));
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(true, false, false));
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(false, false, true));
+        assertFalse(FollowWaterController.shouldUseUnderwaterMovement(false, false, false));
+    }
+
+    @Test
     public void diveVerticalSpeedMultipliesDyAndClampsBothDirections() {
         assertEquals(0.12, FollowWaterController.divingVerticalSpeed(1.0), 0.000001);
         assertEquals(-0.12, FollowWaterController.divingVerticalSpeed(-1.0), 0.000001);
@@ -132,15 +140,16 @@ public class FollowWaterControllerTest {
     public void shoreExitRequiresSupportedLandOrCompanionLeavingWater() {
         BlockPos water = new BlockPos(0, 64, 0);
         BlockPos land = water.east();
-        assertTrue(FollowWaterController.shouldShoreExit(true, land, 64.0, pos -> false,
+        assertTrue(FollowWaterController.shouldShoreExit(true, true, land, pos -> false,
                 pos -> pos.equals(land.below())));
-        assertFalse(FollowWaterController.shouldShoreExit(true, land, 64.0, pos -> false, pos -> false));
-        assertFalse(FollowWaterController.shouldShoreExit(true, water, 64.0, pos -> true, pos -> true));
-        assertFalse(FollowWaterController.shouldShoreExit(true, null, 64.0, pos -> true, pos -> true));
-        assertTrue(FollowWaterController.shouldShoreExit(false, null, 64.0, pos -> true, pos -> false));
-        assertTrue(FollowWaterController.shouldShoreExit(false, water, 64.0, pos -> true, pos -> true));
-        assertTrue(FollowWaterController.shouldShoreExit(true, true, null, 64.0, pos -> true, pos -> false));
-        assertFalse(FollowWaterController.shouldShoreExit(true, false, null, 64.0, pos -> true, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(true, true, land, pos -> false, pos -> false));
+        assertFalse(FollowWaterController.shouldShoreExit(true, true, water, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(true, true, null, pos -> true, pos -> true));
+        assertTrue(FollowWaterController.shouldShoreExit(false, false, null, pos -> true, pos -> false));
+        assertTrue(FollowWaterController.shouldShoreExit(false, true, water, pos -> true, pos -> true));
+        assertFalse(FollowWaterController.shouldShoreExit(true, false, land, pos -> false,
+                pos -> pos.equals(land.below())));
+        assertFalse(FollowWaterController.shouldShoreExit(true, false, null, pos -> true, pos -> false));
     }
 
     @Test
@@ -160,6 +169,18 @@ public class FollowWaterControllerTest {
         assertEquals(0.06, FollowWaterController.surfaceVerticalSpeed(63.0, 64.0, -0.2), 0.0);
         assertEquals(-0.2, FollowWaterController.surfaceVerticalSpeed(63.7, 64.0, -0.2), 0.0);
         assertEquals(0.3, FollowWaterController.surfaceVerticalSpeed(64.1, 64.0, 0.3), 0.0);
+    }
+
+    @Test
+    public void dryTargetSurfacePolicyRequiresDeepWaterAndRequestedFollowDistance() {
+        assertTrue(FollowWaterController.shouldSurfaceDryTarget(true, true, false, 2.0));
+        assertFalse(FollowWaterController.shouldSurfaceDryTarget(true, true, false, 1.99));
+        assertFalse(FollowWaterController.shouldSurfaceDryTarget(true, true, true, 3.0));
+        assertFalse(FollowWaterController.shouldSurfaceDryTarget(true, false, false, 3.0));
+        assertFalse(FollowWaterController.shouldSurfaceDryTarget(false, true, false, 3.0));
+        assertEquals(0.08, FollowWaterController.dryTargetVerticalSpeed(true, -0.2), 0.0);
+        assertEquals(0.12, FollowWaterController.dryTargetVerticalSpeed(true, 0.12), 0.0);
+        assertEquals(-0.2, FollowWaterController.dryTargetVerticalSpeed(false, -0.2), 0.0);
     }
 
     @Test

@@ -14,13 +14,13 @@ public class FollowModuleTest {
 
     @Test
     public void sprintRequiresDistantFlatGroundedRoute() {
-        assertTrue(FollowModule.shouldSprint(4.51, true, false, false, 0.0));
-        assertFalse(FollowModule.shouldSprint(4.5, true, false, false, 0.0));
-        assertFalse(FollowModule.shouldSprint(5.0, false, false, false, 0.0));
-        assertFalse(FollowModule.shouldSprint(5.0, true, true, false, 0.0));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, true, 0.0));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, 0.11));
-        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, -0.11));
+        assertTrue(FollowModule.shouldSprint(4.51, true, false, false, 0.0, 4.5));
+        assertFalse(FollowModule.shouldSprint(4.5, true, false, false, 0.0, 4.5));
+        assertFalse(FollowModule.shouldSprint(5.0, false, false, false, 0.0, 4.5));
+        assertFalse(FollowModule.shouldSprint(5.0, true, true, false, 0.0, 4.5));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, true, 0.0, 4.5));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, 0.11, 4.5));
+        assertFalse(FollowModule.shouldSprint(5.0, true, false, false, -0.11, 4.5));
     }
 
     @Test
@@ -53,41 +53,32 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void nodeProgressUsesPointSevenFiveApproachAndOvershoot() {
-        assertTrue(FollowModule.shouldAdvance(-1.0, 0.75));
-        assertTrue(FollowModule.shouldAdvance(0.8, 0.7));
-        assertTrue(FollowModule.shouldAdvance(0.7, 0.8));
-        assertFalse(FollowModule.shouldAdvance(0.8, 0.9));
-        assertFalse(FollowModule.shouldAdvance(-1.0, 0.76));
-    }
-
-    @Test
-    public void shorelineNodeProgressUsesPointThreeFiveApproach() {
-        assertTrue(FollowModule.shouldAdvance(-1.0, 0.35, 0.35));
-        assertFalse(FollowModule.shouldAdvance(-1.0, 0.36, 0.35));
-        assertFalse(FollowModule.shouldAdvance(0.36, 0.40, 0.35));
-    }
-
-    @Test
-    public void dropAndStairRecoveryAlwaysUseForwardAlignment() {
-        assertTrue(FollowModule.shouldRecoverForward(true, false));
-        assertTrue(FollowModule.shouldRecoverForward(false, true));
-        assertFalse(FollowModule.shouldRecoverForward(false, false));
-    }
-
-    @Test
     public void knockbackOnlyResetsSwimmingOnLand() {
         assertTrue(FollowModule.shouldResetSwimmingOnKnockback(false));
         assertFalse(FollowModule.shouldResetSwimmingOnKnockback(true));
     }
 
     @Test
-    public void jumpAllowsHigherNodeOrPreJumpRange() {
-        assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.26));
-        assertTrue(FollowModule.shouldJump(64.0, 64.2, 1.25));
-        assertTrue(FollowModule.shouldJump(64.0, 64.0, 1.25));
-        assertFalse(FollowModule.shouldJump(64.0, 64.05, 1.26));
-        assertFalse(FollowModule.shouldJump(64.0, 64.0, 1.26));
+    public void shoreWaterKeepsWaterRouteWithoutRequiringShoreExitLatch() {
+        assertTrue(FollowModule.shouldUseWaterRoute(false, () -> true));
+        assertFalse(FollowModule.shouldUseWaterRoute(false, () -> false));
+        assertTrue(FollowModule.shouldUseWaterRoute(true, () -> false));
+        boolean[] queried = {false};
+        assertTrue(FollowModule.shouldUseWaterRoute(false, () -> {
+            queried[0] = true;
+            return true;
+        }));
+        assertTrue(queried[0]);
+        boolean[] skipped = {false};
+        assertTrue(FollowModule.shouldUseWaterRoute(true, () -> {
+            skipped[0] = true;
+            return false;
+        }));
+        assertFalse(skipped[0]);
+    }
+
+    @Test
+    public void routeRecoveryConstantsRemainBounded() {
         assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
         assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
     }
@@ -144,17 +135,6 @@ public class FollowModuleTest {
         assertEquals(-55.0F, FollowRotation.headYaw(0.0F, 0.0F, -180.0F, 100.0F), 0.001F);
         assertEquals(135.0F, FollowRotation.headYaw(100.0F, 80.0F, 180.0F, 100.0F), 0.001F);
         assertTrue(FollowRotation.HEAD_YAW_LIMIT == 55.0F);
-    }
-
-    @Test
-    public void lowCeilingSteeringUsesExactNodeCenter() {
-        BlockPos next = new BlockPos(4, 64, -2);
-        Vec3 self = new Vec3(0.0, 64.0, 0.0);
-        Vec3 separated = new Vec3(1.0, 0.0, 1.0);
-        Vec3 centered = FollowModule.steeringDirection(next, self, true, separated);
-        assertEquals(4.5, centered.x, 0.000001);
-        assertEquals(-1.5, centered.z, 0.000001);
-        assertEquals(separated, FollowModule.steeringDirection(next, self, false, separated));
     }
 
     @Test

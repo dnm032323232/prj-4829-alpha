@@ -78,7 +78,7 @@ public final class VanillaPathfinder {
     /** Resolve an airborne player to the standing position above the first collidable support below. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
-        boolean airborne = !target.onGround() && !target.isInWater();
+        boolean airborne = !target.onGround() && !FollowShoreExitPolicy.isTargetInWater(level, target);
         return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
                 pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
     }
@@ -167,10 +167,6 @@ public final class VanillaPathfinder {
     }
 
     static float waterMalus(boolean waterPathfinding, float fallback) { return waterPathfinding ? 0.0F : fallback; }
-    public List<BlockPos> currentPath() {
-        return route;
-    }
-
     public boolean isRouteReachable() {
         return routeReachable;
     }

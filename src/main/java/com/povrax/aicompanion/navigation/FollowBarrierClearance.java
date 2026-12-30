@@ -14,7 +14,6 @@ import java.util.function.Predicate;
 
 /** Collision-free space required on the far side of a hand-operated barrier. */
 final class FollowBarrierClearance {
-    static final double BOTTOM_TRAPDOOR_RANGE = FollowTrapdoorPolicy.RANGE;
 
     private FollowBarrierClearance() {
     }
@@ -43,12 +42,6 @@ final class FollowBarrierClearance {
     static boolean isPassable(ServerLevel level, BlockPos pos) {
         return level.isLoaded(pos) && (level.getBlockState(pos).is(BlockTags.CLIMBABLE)
                 || level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
-    }
-
-    /** Bottom trapdoors may be operated from inside their hitbox, but never beyond 2.5 blocks. */
-    static boolean bottomTrapdoorInRange(Vec3 playerPos, AABB playerBox, BlockPos pos) {
-        // The intersecting player box is intentionally ignored for closed bottom trapdoors.
-        return FollowTrapdoorPolicy.inRange(playerPos, pos);
     }
 
     /** The hit face points from the block toward the player and is always horizontal. */

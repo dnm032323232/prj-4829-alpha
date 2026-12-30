@@ -56,22 +56,6 @@ final class FollowAirEscape {
         return null;
     }
 
-    static BlockPos selectAlternative(Vec3 origin, List<BlockPos> valid, BlockPos excluded,
-                                      Predicate<BlockPos> open, Predicate<BlockPos> reachable) {
-        return select(origin, valid, pos -> !pos.equals(excluded) && open.test(pos), reachable);
-    }
-
-    static BlockPos select(Vec3 origin, List<BlockPos> valid, Predicate<BlockPos> open,
-                           Predicate<BlockPos> reachable) {
-        BlockPos direct = nearest(origin, valid, pos -> open.test(pos) && reachable.test(pos));
-        return direct != null ? direct : nearest(origin, valid, open);
-    }
-
-    /** Kept for callers of the old helper; open sky alone is not a surface. */
-    static boolean hasOpenExit(boolean openSurface, boolean openSky) {
-        return openSurface;
-    }
-
     static BlockPos nearest(Vec3 origin, Iterable<BlockPos> candidates, Predicate<BlockPos> valid) {
         BlockPos nearest = null;
         double best = Double.MAX_VALUE;

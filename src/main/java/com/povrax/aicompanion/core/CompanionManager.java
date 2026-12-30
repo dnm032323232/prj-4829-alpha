@@ -5,7 +5,6 @@ import net.minecraft.server.MinecraftServer;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,20 +36,6 @@ public final class CompanionManager {
         // Do not remove a newer registration if a stale cleanup runs after a respawn.
         byName.remove(key, companion);
         byUuid.remove(companion.getUUID(), companion);
-    }
-
-    public Optional<CompanionPlayer> getByName(String name) {
-        return Optional.ofNullable(byName.get(name.toLowerCase(Locale.ROOT)));
-    }
-
-    public Optional<CompanionPlayer> getByUuid(UUID uuid) {
-        return Optional.ofNullable(byUuid.get(uuid));
-    }
-
-    public Optional<CompanionPlayer> getByOwner(UUID owner) {
-        return all().stream()
-                .filter(companion -> companion.getOwner() != null && companion.getOwner().equals(owner))
-                .findFirst();
     }
 
     public boolean hasName(String name) {
