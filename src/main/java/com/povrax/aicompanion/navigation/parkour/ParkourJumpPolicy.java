@@ -75,7 +75,7 @@ public final class ParkourJumpPolicy {
         return new Rule(true, 3, 3, false, false, HARD_MALUS);
     }
 
-    /** Diagonal offsets are restricted to the two requested jump families. */
+    /** Diagonal offsets are restricted to the supported jump families. */
     public static Rule evaluateDiagonal(int dx, int dz, double dy, boolean shoulderClear,
                                         boolean simulatorSafe) {
         if (!isDiagonal(dx, dz) || !shoulderClear || !simulatorSafe) return Rule.reject();
@@ -118,11 +118,13 @@ public final class ParkourJumpPolicy {
 
     public static boolean isDiagonal(int dx, int dz) {
         int x = Math.abs(dx), z = Math.abs(dz);
-        return x == 2 && z == 2 || x == 3 && z == 2 || x == 2 && z == 3;
+        return x == 1 && z == 1 || x == 2 && z == 1 || x == 1 && z == 2
+                || x == 2 && z == 2 || x == 3 && z == 2 || x == 2 && z == 3;
     }
 
     public static boolean isParkourDistance(BlockPos from, BlockPos to) {
-        return centerDistance(from, to) >= 1.8;
+        int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        return isDiagonal(dx, dz) || centerDistance(from, to) >= 1.8;
     }
 
     public static double centerDistance(BlockPos from, BlockPos to) {

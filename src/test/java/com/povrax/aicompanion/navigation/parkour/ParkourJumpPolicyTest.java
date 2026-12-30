@@ -17,12 +17,16 @@ public class ParkourJumpPolicyTest {
         assertEquals(2, ParkourJumpPolicy.gapFor(from, new BlockPos(3, 64, 0)));
         assertEquals(3, ParkourJumpPolicy.gapFor(from, new BlockPos(4, 64, 0)));
         assertEquals(4, ParkourJumpPolicy.gapFor(from, new BlockPos(5, 64, 0)));
-        assertEquals(-1, ParkourJumpPolicy.gapFor(from, new BlockPos(1, 64, 1)));
+        assertEquals(1, ParkourJumpPolicy.gapFor(from, new BlockPos(1, 64, 1)));
+        assertTrue(ParkourJumpPolicy.isDiagonal(1, 1));
+        assertTrue(ParkourJumpPolicy.isDiagonal(2, 1));
+        assertTrue(ParkourJumpPolicy.isDiagonal(1, 2));
         assertTrue(ParkourJumpPolicy.isDiagonal(2, 2));
         assertTrue(ParkourJumpPolicy.isDiagonal(-3, 2));
         assertTrue(ParkourJumpPolicy.isDiagonal(2, -3));
         assertFalse(ParkourJumpPolicy.isDiagonal(3, 3));
         assertTrue(ParkourJumpPolicy.isParkourDistance(from, new BlockPos(2, 64, 0)));
+        assertTrue(ParkourJumpPolicy.isParkourDistance(from, new BlockPos(1, 64, 1)));
         assertFalse(ParkourJumpPolicy.isParkourDistance(from, from.east()));
     }
 
@@ -121,7 +125,8 @@ public class ParkourJumpPolicyTest {
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, -3, true, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, 0, false, true).allowed());
         assertFalse(ParkourJumpPolicy.evaluateDiagonal(2, 2, 0, true, false).allowed());
-        assertFalse(ParkourJumpPolicy.evaluateDiagonal(1, 1, 0, true, true).allowed());
+        assertTrue(ParkourJumpPolicy.evaluateDiagonal(1, 1, 0, true, true).allowed());
+        assertFalse(ParkourJumpPolicy.evaluateDiagonal(3, 3, 0, true, true).allowed());
         assertEquals(0.0F, ParkourJumpPolicy.malus(0, 0, false), 0.0F);
         assertEquals(ParkourJumpPolicy.HARD_MALUS, ParkourJumpPolicy.malus(1, 1, false), 0.0F);
     }
