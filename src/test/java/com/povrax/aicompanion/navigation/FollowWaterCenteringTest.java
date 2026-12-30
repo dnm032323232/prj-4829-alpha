@@ -189,6 +189,8 @@ public class FollowWaterCenteringTest {
                 velocity, new Vec3(0.8, 65.0, 0.5), current, above, true, true, false));
         assertVector(velocity, FollowWaterCentering.ascentCorridorVelocity(velocity, nearCenter,
                 current, null, true, true, false));
+        assertVector(new Vec3(0.1, -0.03, -0.1), FollowWaterCentering.ascentCorridorVelocity(
+                new Vec3(0.1, 0.16, -0.1), nearCenter, current, null, true, true, false));
         assertVector(velocity, FollowWaterCentering.ascentCorridorVelocity(velocity, nearCenter,
                 current, null, false, true, true));
     }

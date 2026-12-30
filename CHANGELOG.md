@@ -11,7 +11,7 @@
 ### Düzeltilenler (Fixed)
 - Rising underwater routes no longer look ahead through the active climb column. Root ascent intent recognizes
   rising next nodes and `direction.y>0.05`; corridor activation is limited to rising underwater next nodes or
-  ascending air surfacing, while the prior ceiling slide-out remains intact.
+  ascending air surfacing, while the prior ceiling slide-out and blocked `-0.03` vertical clamp remain intact.
 - Downhill travel unconditionally suppresses normal and recovery jumps, uses horizontal approach/passed-node
   progression, and aligns head yaw smoothly with forward body yaw instead of the player's eyes.
 - Shore exit preserves `STANDING` (unless swimming must be retained), jumping and forward input for the lock;

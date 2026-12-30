@@ -142,7 +142,7 @@ final class FollowWaterCentering {
             return corridorVelocity(selfPos, column, Math.min(ASCENT_CORRIDOR_SPEED, offset),
                     ASCENT_RESUME_Y_SPEED);
         }
-        return velocity;
+        return collisionFree ? velocity : new Vec3(velocity.x, Math.min(velocity.y, ASCENT_CEILING_Y_SPEED), velocity.z);
     }
 
     private static Vec3 corridorVelocity(Vec3 selfPos, BlockPos column, double speed, double verticalSpeed) {
