@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation.parkour;
 
+import com.povrax.aicompanion.navigation.FollowPathEvaluator;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
@@ -67,14 +68,14 @@ public class ParkourGraphEdgesTest {
     }
 
     @Test
-    public void safeWalkPathWinsOverParkourEdge() {
-        Map<BlockPos, BlockState> states = platforms(2, 0);
-        BlockPos middleSupport = new BlockPos(1, 63, 0);
-        states.put(middleSupport, Blocks.STONE.defaultBlockState());
-        BlockPos to = new BlockPos(2, 64, 0);
-        assertNull(find(states, FROM, to, true, false));
-        states.remove(middleSupport);
-        assertNotNull(find(states, FROM, to, true, false));
+    public void parkourEvaluationBudgetIsBoundedAndResettable() {
+        FollowPathEvaluator evaluator = new FollowPathEvaluator();
+        for (int i = 0; i < FollowPathEvaluator.PARKOUR_EVALUATION_LIMIT; i++) {
+            assertTrue(evaluator.tryConsumeParkourEvaluation());
+        }
+        assertFalse(evaluator.tryConsumeParkourEvaluation());
+        evaluator.resetParkourEvaluationBudget();
+        assertTrue(evaluator.tryConsumeParkourEvaluation());
     }
 
     @Test

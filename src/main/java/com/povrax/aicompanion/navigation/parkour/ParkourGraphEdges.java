@@ -40,6 +40,7 @@ public final class ParkourGraphEdges {
                                   Node current, BlockPos from, int[][] offsets) {
         for (int[] offset : offsets) {
             for (int dy = -3; dy <= 1; dy++) {
+                if (!evaluator.tryConsumeParkourEvaluation()) return count;
                 BlockPos to = from.offset(offset[0], dy, offset[1]);
                 ParkourEdge edge = findEdge(evaluator.level(), from, to, true, false);
                 if (edge != null) count = add(evaluator, neighbors, count, current, edge);
@@ -48,7 +49,7 @@ public final class ParkourGraphEdges {
         return count;
     }
 
-    /** Returns null for unsupported geometry, unsafe terrain, or a preferable walk path. */
+    /** Returns null for unsupported geometry or unsafe terrain. */
     public static ParkourEdge findEdge(CollisionGetter level, BlockPos from, BlockPos to,
                                        boolean grounded, boolean floatAllowed) {
         if (!canEvaluate(grounded, floatAllowed) || from.equals(to)) return null;
@@ -89,7 +90,7 @@ public final class ParkourGraphEdges {
         ParkourJumpPolicy.Rule structural = diagonal
                 ? ParkourJumpPolicy.evaluateDiagonal(dx, dz, dy, shoulders, true)
                 : ParkourJumpPolicy.evaluate(gap, dy, false, shoulders, runway, backstep, wide, true);
-        if (!structural.allowed() || ParkourSafetyCheck.hasWalkPath(level, from, to)) return null;
+        if (!structural.allowed()) return null;
         SprintJumpSimulator.SimulationResult simulation = SprintJumpSimulator.simulate(
                 collision, from, to, takeOffTopY, landingTopY, structural);
         if (!simulation.safe()) return null;
