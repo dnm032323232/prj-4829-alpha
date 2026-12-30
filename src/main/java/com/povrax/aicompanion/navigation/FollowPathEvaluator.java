@@ -24,7 +24,19 @@ import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
 public final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
+    public static final int PARKOUR_EVALUATION_LIMIT = 256;
     private boolean parkourGrounded;
+    private int parkourEvaluations;
+
+    public void resetParkourEvaluationBudget() {
+        parkourEvaluations = 0;
+    }
+
+    public boolean tryConsumeParkourEvaluation() {
+        if (parkourEvaluations >= PARKOUR_EVALUATION_LIMIT) return false;
+        parkourEvaluations++;
+        return true;
+    }
 
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {

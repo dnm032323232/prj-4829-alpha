@@ -140,6 +140,7 @@ public final class VanillaPathfinder {
     }
 
     private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
+        evaluator.resetParkourEvaluationBudget();
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
         if (path == null) {
