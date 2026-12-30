@@ -210,7 +210,8 @@ public final class FollowTraversal {
     static boolean edgeJumpLip(BlockPos current, Vec3 position, BlockPos prev, BlockPos next, int dist) {
         double distance = position.subtract(prev.getBottomCenter()).horizontalDistance();
         boolean flatThree = dist == 3 && next.getY() == prev.getY();
-        return flatThree ? distance >= 0.70 : !current.equals(prev) || distance >= 0.45;
+        return flatThree ? distance >= 0.70 - 1.0E-9
+                : !current.equals(prev) || distance >= 0.45 - 1.0E-9;
     }
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
     public static boolean tryStartElytra(CompanionPlayer self, ServerPlayer target, double distance) {
