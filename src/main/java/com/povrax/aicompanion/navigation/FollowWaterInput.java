@@ -225,7 +225,7 @@ final class FollowWaterInput {
         FollowModule.face(self, targetPos.subtract(self.position()));
         CompanionBlackboard board = self.getBlackboard();
         board.aiSwimming = false;
-        board.aiStandingUnderwater = self.isInWater() || board.aiShoreExitActive;
+        board.aiStandingUnderwater = board.aiShoreExitActive;
         board.aiTunnelSwimming = false;
         self.setSwimming(false);
         self.setPose(Pose.STANDING);

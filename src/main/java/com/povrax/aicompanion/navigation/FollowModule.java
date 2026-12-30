@@ -54,10 +54,12 @@ public class FollowModule implements CompanionModule {
             cancel(self);
             return;
         }
+        boolean waterChanged = inWater != wasInWater;
+        if (waterChanged) { resetRoute(); waterController.resetRoute(); wasInWater = inWater; }
         board.lastKnownTargetPos = targetPos;
-        waterController.prepareShoreExit(self, target, targetPos);
+        boolean shoreExitWasActive = board.aiShoreExitActive; waterController.prepareShoreExit(self, target, targetPos);
         if (board.aiShoreExitActive) { waterController.tick(board, self, target, targetPos); return; }
-        if (inWater != wasInWater) { resetRoute(); waterController.resetRoute(); FollowWaterInput.resetSurfacePose(self); if (!inWater) FollowWaterController.resetSwimming(self); wasInWater = inWater; }
+        if (waterChanged || shoreExitWasActive && !board.aiShoreExitActive) { FollowWaterInput.resetSurfacePose(self); if (!inWater) FollowWaterController.resetSwimming(self); }
         if (proximity.tick(self, targetPos, board.followDistance)) {
             FollowTunnelController.reset(self);
             if (inWater) { waterController.syncPose(self, target, targetPos); FollowMagmaProtection.protectWater(self); }
