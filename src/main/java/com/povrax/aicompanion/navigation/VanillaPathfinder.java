@@ -170,6 +170,7 @@ public final class VanillaPathfinder {
     public boolean isRouteReachable() {
         return routeReachable;
     }
+    public boolean isFloatAllowed() { return evaluator.isFloatAllowed(); }
 
     public void cancel() {
         route = List.of();
@@ -224,6 +225,7 @@ public final class VanillaPathfinder {
             proxyLevel = level;
             proxy = swimProxy ? new FollowPathfindingProxy(level) : new Zombie(EntityType.ZOMBIE, level);
         }
+        evaluator.setParkourGrounded(self.onGround());
         proxy.setPos(self.getX(), self.getY(), self.getZ());
         proxy.setOnGround(true);
         FollowPathfindingProxy.prepare(proxy, swimProxy);

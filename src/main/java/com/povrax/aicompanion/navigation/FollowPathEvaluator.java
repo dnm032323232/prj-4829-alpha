@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.navigation.parkour.ParkourGraphEdges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -22,7 +23,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
+public final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
+    private boolean parkourGrounded;
+
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
@@ -72,7 +75,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         }
         count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
         count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
-        return addDryTunnelNeighbors(neighbors, count, node);
+        count = addDryTunnelNeighbors(neighbors, count, node);
+        return ParkourGraphEdges.addNeighbors(this, neighbors, count, node);
     }
 
     private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
@@ -112,6 +116,14 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
     @Override
     public boolean isFloatAllowed() {
         return canFloat();
+    }
+
+    public boolean isGrounded() {
+        return parkourGrounded;
+    }
+
+    public void setParkourGrounded(boolean grounded) {
+        parkourGrounded = grounded;
     }
 
     public boolean waterAt(BlockPos pos) {
@@ -169,7 +181,7 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return currentContext.getBlockState(pos);
     }
 
-    CollisionGetter level() {
+    public CollisionGetter level() {
         return currentContext.level();
     }
 

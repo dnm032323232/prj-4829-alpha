@@ -54,6 +54,7 @@ public final class HazardEvaluator {
 
     /** Checks the forward column and its left/right neighbours for a drop greater than two blocks. */
     public static boolean isNearDropEdge(CompanionPlayer self) {
+        if (self.getBlackboard().aiParkourActive) return false;
         ServerLevel level = self.serverLevel();
         double yaw = Math.toRadians(self.getYRot());
         BlockPos front = self.blockPosition().offset((int) Math.round(-Math.sin(yaw)), 0,
@@ -68,6 +69,7 @@ public final class HazardEvaluator {
 
     /** Checks the forward and side columns for water or a drop greater than one block. */
     public static boolean isNearWaterOrDrop(CompanionPlayer self) {
+        if (self.getBlackboard().aiParkourActive) return false;
         ServerLevel level = self.serverLevel();
         double yaw = Math.toRadians(self.getYRot());
         BlockPos origin = self.blockPosition();

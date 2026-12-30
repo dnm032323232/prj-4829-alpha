@@ -50,6 +50,8 @@ public final class CompanionBlackboard {
     public Vec3 aiAscentDirection = Vec3.ZERO;
     /** Next open water node used for ceiling slide-out steering. */
     public BlockPos aiAscentTarget = null;
+    /** True while the parkour controller owns jump, sprint and air-control inputs. */
+    public boolean aiParkourActive = false;
 
     // ---- Knockback physics ----
     /** Delta vector captured when vanilla knockback was applied; never reapplied every tick. */
@@ -77,6 +79,7 @@ public final class CompanionBlackboard {
     public void recordKnockback(Vec3 velocity) {
         knockbackVelocity = velocity == null ? Vec3.ZERO : velocity;
         knockbackTicks = KNOCKBACK_DURATION;
+        aiParkourActive = false;
     }
 
     public void tickKnockback() {
@@ -113,6 +116,7 @@ public final class CompanionBlackboard {
         aiControlledAscent = false;
         aiAscentDirection = Vec3.ZERO;
         aiAscentTarget = null;
+        aiParkourActive = false;
         knockbackVelocity = Vec3.ZERO;
         knockbackTicks = 0;
         airLocked = false;

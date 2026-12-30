@@ -104,6 +104,17 @@ final class FollowRouteState {
 
     static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                          double previousDistance, double approach, double selfY, double nextY) {
+        return shouldAdvanceLandNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach,
+                selfY, nextY, false);
+    }
+
+    static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                         double previousDistance, double approach, double selfY, double nextY,
+                                         boolean parkourActive) {
+        if (parkourActive) {
+            double distance = isDownhillNode(selfY, nextY) ? toCurrent.horizontalDistance() : nodeDistance(toCurrent);
+            return distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
+        }
         if (isDownhillNode(selfY, nextY)) {
             return shouldAdvanceDownhillNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
         }
@@ -142,6 +153,11 @@ final class FollowRouteState {
                                            double maxDistance) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
                 && toCurrent.dot(toNext) < 0.0 && toCurrent.length() < maxDistance;
+    }
+
+    static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                           double maxDistance, boolean parkourActive) {
+        return !parkourActive && shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext, maxDistance);
     }
 
     static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) {
