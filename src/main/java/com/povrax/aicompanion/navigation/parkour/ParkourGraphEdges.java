@@ -72,6 +72,7 @@ public final class ParkourGraphEdges {
         BlockState takeOffState = level.getBlockState(fromSupport);
         if (ParkourSafetyCheck.isTakeOffRestricted(takeOffState)
                 || ParkourSafetyCheck.isTakeOffRestricted(level.getBlockState(from))
+                || ParkourSafetyCheck.isTakeOffRestricted(level.getBlockState(from.below()))
                 || level.getFluidState(from).is(FluidTags.WATER)
                 || level.getFluidState(from.below()).is(FluidTags.WATER)) return null;
         if (ParkourSafetyCheck.hazardNear(level, to) || !ParkourSafetyCheck.isDropAllowed(
@@ -80,7 +81,7 @@ public final class ParkourGraphEdges {
                 && !ParkourSafetyCheck.hasLandingDepth(level, to, dx, dz, landingTopY)) return null;
         if (dy >= 0 && !ParkourSafetyCheck.hasHeadroom(level, from, to, dy)) return null;
         boolean shoulders = ParkourSafetyCheck.hasShoulderClearance(level, from, dx, dz);
-        if (!shoulders || ParkourSafetyCheck.hasWalkPath(level, from, to)) return null;
+        if (!shoulders) return null;
         boolean wide = ParkourSafetyCheck.isWideLanding(level, to);
         SprintJumpSimulator.Collision collision = ParkourWorld.collision(level);
         int runway = SprintJumpSimulator.runwayTicks(collision, from, to, takeOffTopY);
@@ -88,7 +89,7 @@ public final class ParkourGraphEdges {
         ParkourJumpPolicy.Rule structural = diagonal
                 ? ParkourJumpPolicy.evaluateDiagonal(dx, dz, dy, shoulders, true)
                 : ParkourJumpPolicy.evaluate(gap, dy, false, shoulders, runway, backstep, wide, true);
-        if (!structural.allowed()) return null;
+        if (!structural.allowed() || ParkourSafetyCheck.hasWalkPath(level, from, to)) return null;
         SprintJumpSimulator.SimulationResult simulation = SprintJumpSimulator.simulate(
                 collision, from, to, takeOffTopY, landingTopY, structural);
         if (!simulation.safe()) return null;

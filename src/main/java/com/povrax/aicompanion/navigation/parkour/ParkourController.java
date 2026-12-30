@@ -43,7 +43,10 @@ public final class ParkourController {
         }
         if (edge == null) {
             edge = findCandidate(self, route, nodeIndex, floatAllowed);
-            if (edge == null) return false;
+            if (edge == null) {
+                if (board.aiParkourActive) cancel(board);
+                return false;
+            }
             board.aiParkourActive = true;
             phase = 1;
             runUpRemaining = edge.runUpTicks();

@@ -93,7 +93,8 @@ public final class SprintJumpSimulator {
                 fraction = Math.max(0.0, Math.min(1.0, fraction));
                 Vec3 landed = position.add(next.subtract(position).scale(fraction));
                 landed = new Vec3(landed.x, landingTopY, landed.z);
-                if (overlapsTarget(landed, to) && !world.collides(box(landed)) && !world.hazard(to)) {
+                if (overlapsTarget(landed, to) && !collidesPath(world, position, landed)
+                        && !world.collides(box(landed)) && !world.hazard(to)) {
                     return new SimulationResult(true, runUpTicks, runUpTicks > runway && backstep,
                             narrow, yaw, landingCenter);
                 }
