@@ -31,6 +31,18 @@ public class ParkourJumpPolicyTest {
     }
 
     @Test
+    public void everyApprovedDiagonalFamilySupportsEverySign() {
+        int[][] families = {{1, 1}, {2, 1}, {1, 2}, {2, 2}, {3, 2}, {2, 3}};
+        for (int[] family : families) {
+            for (int signX : new int[]{-1, 1}) {
+                for (int signZ : new int[]{-1, 1}) {
+                    assertTrue(ParkourJumpPolicy.isDiagonal(signX * family[0], signZ * family[1]));
+                }
+            }
+        }
+    }
+
+    @Test
     public void gapZeroUsesWalkStepAndRejectsExcessRise() {
         ParkourJumpPolicy.Rule rule = ParkourJumpPolicy.evaluate(0, 1.25, false, true, 0, false, true, true);
         assertTrue(rule.allowed());

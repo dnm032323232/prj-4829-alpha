@@ -104,6 +104,25 @@ public class ParkourSafetyCheckTest {
     }
 
     @Test
+    public void diagonalShouldersUseFullStepsInSignedDirections() {
+        Map<BlockPos, BlockState> states = new HashMap<>();
+        BlockPos from = new BlockPos(0, 64, 0);
+        CollisionGetter level = level(states);
+        states.put(from.offset(3, 0, 0), Blocks.STONE.defaultBlockState());
+        assertTrue(ParkourSafetyCheck.hasShoulderClearance(level, from, 3, 2));
+        states.put(from.east(), Blocks.STONE.defaultBlockState());
+        assertFalse(ParkourSafetyCheck.hasShoulderClearance(level, from, 3, 2));
+        states.clear();
+        states.put(from.south().above(), Blocks.STONE.defaultBlockState());
+        assertFalse(ParkourSafetyCheck.hasShoulderClearance(level, from, -3, 2));
+        states.clear();
+        states.put(from.north(), Blocks.STONE.defaultBlockState());
+        assertFalse(ParkourSafetyCheck.hasShoulderClearance(level, from, 2, -3));
+        states.clear();
+        assertTrue(ParkourSafetyCheck.hasShoulderClearance(level, from, -2, -1));
+    }
+
+    @Test
     public void intermediateColumnsAreComplete() {
         BlockPos from = new BlockPos(0, 64, 0);
         assertEquals(List.of(new BlockPos(1, 64, 0)),
