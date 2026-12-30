@@ -151,11 +151,16 @@ public final class ParkourSafetyCheck {
     }
 
     public static boolean hasShoulderClearance(CollisionGetter level, BlockPos from, int dx, int dz) {
+        return hasShoulderClearance(level, from, dx, dz, false);
+    }
+
+    public static boolean hasShoulderClearance(CollisionGetter level, BlockPos from, int dx, int dz, boolean upper) {
         if (!ParkourJumpPolicy.isDiagonal(dx, dz)) return true;
         int stepX = Integer.signum(dx), stepZ = Integer.signum(dz);
         BlockPos xShoulder = from.offset(stepX, 0, 0), zShoulder = from.offset(0, 0, stepZ);
-        return clearAt(level, xShoulder) && clearAt(level, xShoulder.above())
+        boolean clear = clearAt(level, xShoulder) && clearAt(level, xShoulder.above())
                 && clearAt(level, zShoulder) && clearAt(level, zShoulder.above());
+        return clear && (!upper || clearAt(level, xShoulder.above(2)) && clearAt(level, zShoulder.above(2)));
     }
 
     /** Ice take-off needs two supported, body-clear landing columns along the jump vector. */

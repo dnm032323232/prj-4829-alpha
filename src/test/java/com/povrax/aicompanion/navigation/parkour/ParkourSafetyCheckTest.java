@@ -123,6 +123,21 @@ public class ParkourSafetyCheckTest {
     }
 
     @Test
+    public void diagonalAscentCanRequireUpperShoulderClearance() {
+        Map<BlockPos, BlockState> states = new HashMap<>();
+        BlockPos from = new BlockPos(0, 64, 0);
+        CollisionGetter level = level(states);
+        states.put(from.east().above(2), Blocks.STONE.defaultBlockState());
+        assertTrue(ParkourSafetyCheck.hasShoulderClearance(level, from, 2, 2));
+        assertFalse(ParkourSafetyCheck.hasShoulderClearance(level, from, 2, 2, true));
+        states.clear();
+        states.put(from.north().above(2), Blocks.STONE.defaultBlockState());
+        assertFalse(ParkourSafetyCheck.hasShoulderClearance(level, from, 2, -1, true));
+        states.clear();
+        assertTrue(ParkourSafetyCheck.hasShoulderClearance(level, from, -2, -1, true));
+    }
+
+    @Test
     public void intermediateColumnsAreComplete() {
         BlockPos from = new BlockPos(0, 64, 0);
         assertEquals(List.of(new BlockPos(1, 64, 0)),
