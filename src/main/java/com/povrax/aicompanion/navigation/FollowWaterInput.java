@@ -12,6 +12,7 @@ final class FollowWaterInput {
     static final double ASCENT_VERTICAL_LIMIT = FollowAscentPolicy.NATURAL_SWIM_SPEED;
     static final double VERTICAL_SPRINT_THRESHOLD = 0.65;
     static final double SURFACE_BOB_FLUID_HEIGHT = 0.22;
+    static final int SHORE_EXIT_LOCK_TICKS = 12;
     private FollowWaterInput() {
     }
     static void waterInput(CompanionPlayer self, Vec3 direction, boolean waterExit, boolean surface,
@@ -47,7 +48,7 @@ final class FollowWaterInput {
     static void surfaceWalkInput(CompanionPlayer self, Vec3 direction, boolean waterExit) {
         if (FollowWaterController.shouldLockSurfaceSwimming(self)) { lockedSurfaceWalkInput(self, direction); return; }
         waterInput(self, direction, waterExit, true, false);
-        if (waterExit) applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+        if (waterExit) applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self), false);
         applySurfaceBobbing(self);
     }
 
@@ -67,6 +68,8 @@ final class FollowWaterInput {
     /** Applies the selected surface pose without letting a route reset clear its lock. */
     static void updateSurfacePose(CompanionPlayer self, double horizontalDistance) {
         CompanionBlackboard board = self.getBlackboard();
+        if (!self.isInWater()) board.aiShoreExitLockTicks = 0;
+        if (board.aiShoreExitLockTicks > 0) return;
         if (!board.aiSurfacePoseInitialized) {
             board.aiSurfaceSwimming = self.hasPose(Pose.SWIMMING);
             board.aiSurfacePoseInitialized = true;
@@ -96,6 +99,7 @@ final class FollowWaterInput {
     }
     static void resetSurfacePose(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
+        if (!self.isInWater()) board.aiShoreExitLockTicks = 0;
         board.aiSurfaceSwimming = false;
         board.aiSurfacePoseLockTicks = 0;
         board.aiSurfacePoseInitialized = false;
@@ -210,12 +214,16 @@ final class FollowWaterInput {
     record VerticalSprintInput(Pose pose, float pitch, boolean sprinting, boolean jumping, float forward,
                                boolean shift) {
     }
-    static void shoreExitInput(CompanionPlayer self) {
+    static void shoreExitInput(CompanionPlayer self) { shoreExitInput(self, true); }
+    static void shoreExitInput(CompanionPlayer self, boolean startLock) {
         FollowModule.clearInputs(self);
-        applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self));
+        CompanionBlackboard board = self.getBlackboard();
+        if (startLock) board.aiShoreExitLockTicks = shoreExitLockTicks(self.isInWater());
+        applyExitInputs(self, CompanionSwimmingPose.shouldRetainSwimming(self), true);
     }
-    private static void applyExitInputs(CompanionPlayer self, boolean retainSwimming) {
-        if (FollowWaterController.shouldLockSurfaceSwimming(self)) { FollowWaterController.lockSurfaceSwimming(self); self.zza = 1.0F; self.setJumping(true); return; }
+    static int shoreExitLockTicks(boolean inWater) { return inWater ? SHORE_EXIT_LOCK_TICKS : 0; }
+    private static void applyExitInputs(CompanionPlayer self, boolean retainSwimming, boolean bypassSurfaceLock) {
+        if (!bypassSurfaceLock && FollowWaterController.shouldLockSurfaceSwimming(self)) { FollowWaterController.lockSurfaceSwimming(self); self.zza = 1.0F; self.setJumping(true); return; }
         FollowWaterController.resetSwimming(self);
         ShoreExitInputs inputs = shoreExitInputs(retainSwimming);
         self.setSwimming(inputs.swimming());

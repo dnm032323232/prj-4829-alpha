@@ -40,6 +40,7 @@ public class CompanionBlackboardTest {
         board.aiSurfaceSwimming = true;
         board.aiSurfacePoseLockTicks = 10;
         board.aiSurfacePoseInitialized = true;
+        board.aiShoreExitLockTicks = 12;
         board.aiControlledAscent = true;
         board.aiAscentDirection = new Vec3(0.2, 1.0, -0.1);
         board.aiAscentTarget = new BlockPos(1, 65, -1);
@@ -51,6 +52,7 @@ public class CompanionBlackboardTest {
         assertFalse(board.aiSurfaceSwimming);
         assertEquals(0, board.aiSurfacePoseLockTicks);
         assertFalse(board.aiSurfacePoseInitialized);
+        assertEquals(0, board.aiShoreExitLockTicks);
         assertFalse(board.aiControlledAscent);
         assertEquals(Vec3.ZERO, board.aiAscentDirection);
         assertNull(board.aiAscentTarget);

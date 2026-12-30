@@ -104,10 +104,30 @@ final class FollowRouteState {
 
     static boolean shouldAdvanceLandNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                          double previousDistance, double approach, double selfY, double nextY) {
+        if (isDownhillNode(selfY, nextY)) {
+            return shouldAdvanceDownhillNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
+        }
         boolean passedUpper = nextY > selfY + 0.25
                 && shouldAdvancePassedNode(nodeIndex, routeSize, toCurrent, toNext);
         return (passedUpper || !shouldHoldRisingNode(selfY, nextY))
                 && shouldAdvanceNode(nodeIndex, routeSize, toCurrent, toNext, previousDistance, approach);
+    }
+
+    static boolean isDownhillNode(double selfY, double currentY) {
+        return currentY < selfY - HEIGHT_DIFFERENCE;
+    }
+
+    static boolean shouldAdvanceDownhillNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
+                                             double previousDistance, double approach) {
+        double distance = toCurrent.horizontalDistance();
+        boolean approached = distance <= approach && (previousDistance < 0.0 || distance <= previousDistance);
+        return approached || shouldAdvancePassedDownhillNode(nodeIndex, routeSize, toCurrent, toNext);
+    }
+
+    static boolean shouldAdvancePassedDownhillNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
+        return nodeIndex >= 0 && nodeIndex + 1 < routeSize
+                && new Vec3(toCurrent.x, 0.0, toCurrent.z)
+                .dot(new Vec3(toNext.x, 0.0, toNext.z)) < 0.0;
     }
 
     static double nodeDistance(Vec3 toCurrent) {

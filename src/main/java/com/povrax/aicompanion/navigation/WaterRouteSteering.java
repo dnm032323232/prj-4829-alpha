@@ -37,6 +37,7 @@ final class WaterRouteSteering {
                           boolean centerNext, Predicate<Vec3> clearLine,
                           Predicate<BlockPos> ceilingBlocked) {
         if (nodeIndex < 0 || nodeIndex >= route.size()) return Vec3.ZERO;
+        centerNext = centerNext || shouldCenterAscendingUnderwater(route, nodeIndex, selfPos, underwater);
         if (centerNext) {
             BlockPos selected = route.get(nodeIndex);
             Vec3 center = underwater
@@ -51,6 +52,18 @@ final class WaterRouteSteering {
             if (clearLine.test(nodeCenter(candidate, underwater, ceilingBlocked))) selected = candidate;
         }
         return nodeCenter(selected, underwater, ceilingBlocked).subtract(selfPos);
+    }
+
+    static boolean shouldCenterAscendingUnderwater(List<BlockPos> route, int nodeIndex,
+                                                   Vec3 selfPos, boolean underwater) {
+        if (!underwater || nodeIndex < 0 || nodeIndex >= route.size()) return false;
+        BlockPos active = route.get(nodeIndex);
+        if (active.getY() > BlockPos.containing(selfPos).getY()) return true;
+        int last = Math.min(route.size() - 1, nodeIndex + LOOK_AHEAD_NODES);
+        for (int index = nodeIndex; index <= last; index++) {
+            if (route.get(index).getY() > active.getY()) return true;
+        }
+        return false;
     }
 
     static Vec3 nodeCenter(BlockPos pos, boolean underwater) {

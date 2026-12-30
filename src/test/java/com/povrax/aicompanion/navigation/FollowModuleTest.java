@@ -33,6 +33,26 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void downhillSuppressesEveryJumpRequest() {
+        assertFalse(FollowModule.allowJump(true, true));
+        assertFalse(FollowModule.allowJump(true, false));
+        assertFalse(FollowModule.allowJump(true, FollowModule.shouldForceRisingStep(true, 64.0, 65.0, 0.5)));
+        assertTrue(FollowModule.allowJump(false, true));
+        assertFalse(FollowModule.allowJump(false, false));
+    }
+
+    @Test
+    public void downhillHeadYawSmoothlyFollowsBodyInsteadOfEyeTarget() {
+        float aligned = FollowRotation.downhillHeadYaw(0.0F, 90.0F);
+        assertTrue(aligned > 0.0F && aligned < 90.0F);
+        assertEquals(90.0F, FollowRotation.downhillHeadYaw(90.0F, 90.0F), 0.001F);
+        assertEquals(162.0F, FollowRotation.downhillHeadYaw(180.0F, 0.0F), 0.001F);
+        float head = 0.0F;
+        for (int tick = 0; tick < 8; tick++) head = FollowRotation.downhillHeadYaw(head, 90.0F);
+        assertEquals(90.0F, head, 0.001F);
+    }
+
+    @Test
     public void nodeProgressUsesPointSevenFiveApproachAndOvershoot() {
         assertTrue(FollowModule.shouldAdvance(-1.0, 0.75));
         assertTrue(FollowModule.shouldAdvance(0.8, 0.7));

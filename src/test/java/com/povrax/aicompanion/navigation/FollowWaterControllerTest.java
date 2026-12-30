@@ -115,6 +115,20 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void shoreExitLockSuppressesSurfaceLockAndCountsDownOncePerWaterTick() {
+        assertEquals(12, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
+        int remaining = 12;
+        for (int tick = 0; tick < 12; tick++) {
+            assertFalse(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, remaining));
+            remaining = FollowWaterController.nextShoreExitLock(remaining, true);
+        }
+        assertEquals(0, remaining);
+        assertEquals(0, FollowWaterController.nextShoreExitLock(0, true));
+        assertEquals(0, FollowWaterController.nextShoreExitLock(12, false));
+        assertTrue(FollowWaterController.shouldLockSurfaceSwimming(true, false, true, false, 0));
+    }
+
+    @Test
     public void standingWalkModeCannotSprintInWater() {
         assertFalse(FollowWaterController.allowSprint(true, false, true));
         assertFalse(FollowWaterController.allowSprint(true, false, false));

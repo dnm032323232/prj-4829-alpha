@@ -35,6 +35,13 @@ public class FollowWaterInputTest {
     }
 
     @Test
+    public void shoreExitLockStartsAtTwelveAndClearsOnLand() {
+        assertEquals(12, FollowWaterInput.shoreExitLockTicks(true));
+        assertEquals(0, FollowWaterInput.shoreExitLockTicks(false));
+        assertEquals(12, FollowWaterInput.SHORE_EXIT_LOCK_TICKS);
+    }
+
+    @Test
     public void surfacePoseLockLastsTwentyTicksAndHysteresisKeepsMiddleBand() {
         assertEquals(20, FollowWaterInput.nextPoseLock(0, true));
         assertEquals(19, FollowWaterInput.nextPoseLock(20, false));

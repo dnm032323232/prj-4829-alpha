@@ -38,6 +38,8 @@ public final class CompanionBlackboard {
     public int aiSurfacePoseLockTicks = 0;
     /** Whether the surface pose state has been initialized for this water session. */
     public boolean aiSurfacePoseInitialized = false;
+    /** Remaining ticks that preserve the standing shore-exit pose while the companion is in water. */
+    public int aiShoreExitLockTicks = 0;
     /** Low-air or Water Breathing surfacing suspends target following. */
     public boolean airSurfacing = false;
     /** Distinguishes Water Breathing interruption from low-air recovery hysteresis. */
@@ -105,6 +107,7 @@ public final class CompanionBlackboard {
         aiSurfaceSwimming = false;
         aiSurfacePoseLockTicks = 0;
         aiSurfacePoseInitialized = false;
+        aiShoreExitLockTicks = 0;
         airSurfacing = false;
         waterBreathingSurfacing = false;
         aiControlledAscent = false;

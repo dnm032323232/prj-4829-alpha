@@ -112,6 +112,23 @@ public class FollowWaterCenteringTest {
     }
 
     @Test
+    public void rootAndCorridorIntentUseDistinctRisingRules() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        BlockPos above = current.above();
+        assertTrue(FollowWaterCentering.hasRootAscentIntent(Vec3.ZERO, Vec3.ZERO,
+                current, above, false, false));
+        assertTrue(FollowWaterCentering.hasRootAscentIntent(Vec3.ZERO, new Vec3(0.0, 0.06, 0.0),
+                current, null, false, false));
+        assertFalse(FollowWaterCentering.hasRootAscentIntent(Vec3.ZERO, new Vec3(0.0, 0.05, 0.0),
+                current, null, false, false));
+        assertTrue(FollowWaterCentering.isAscendingCorridor(current, above, Vec3.ZERO, false));
+        assertTrue(FollowWaterCentering.isAscendingCorridor(current, null, new Vec3(0.0, 0.06, 0.0), true));
+        assertFalse(FollowWaterCentering.isAscendingCorridor(current, null, new Vec3(0.0, 0.05, 0.0), true));
+        assertFalse(FollowWaterCentering.isAscendingCorridor(current, null, Vec3.ZERO, true));
+        assertFalse(FollowWaterCentering.isAscendingCorridor(current, null, new Vec3(0.0, 0.06, 0.0), false));
+    }
+
+    @Test
     public void nullTargetFallbackUsesDirectionThenVelocityAndReleasesDownward() {
         Vec3 velocity = new Vec3(0.0, 0.16, -1.0);
         assertVector(Vec3.ZERO, FollowWaterCentering.horizontal(null, Vec3.ZERO, Vec3.ZERO));
@@ -134,6 +151,46 @@ public class FollowWaterCenteringTest {
                 Set.of(east, diagonal)::contains, pos -> !pos.equals(east)));
         assertNull(FollowWaterCentering.nearestWaterNeighbor(current.getCenter(), current,
                 Set.of(east)::contains, pos -> false));
+    }
+
+    @Test
+    public void ascentCorridorHoldsOffCenterOnlyWhenBlockedOrTight() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        Vec3 columnCenter = new Vec3(0.5, 64.0, 0.5);
+        assertEquals(0.15, FollowWaterCentering.ASCENT_CORRIDOR_TOLERANCE, 0.0);
+        assertEquals(0.24, FollowWaterCentering.ASCENT_CORRIDOR_SPEED, 0.0);
+        assertFalse(FollowWaterCentering.shouldHoldAscentCorridor(0.15, true));
+        assertTrue(FollowWaterCentering.shouldHoldAscentCorridor(0.1501, true));
+        assertFalse(FollowWaterCentering.shouldHoldAscentCorridor(0.5, false));
+
+        Vec3 velocity = new Vec3(0.1, 0.16, -0.1);
+        Vec3 offCenter = columnCenter.add(0.5, 0.0, 0.0);
+        assertVector(velocity, FollowWaterCentering.ascentCorridorVelocity(velocity, offCenter,
+                current, null, true, false, true));
+        assertVector(new Vec3(-0.24, 0.0, 0.0), FollowWaterCentering.ascentCorridorVelocity(
+                velocity, offCenter, current, null, true, true, false));
+    }
+
+    @Test
+    public void centeredAscentLocksToColumnAndDirectlyAboveUsesClimbColumn() {
+        BlockPos current = new BlockPos(0, 64, 0);
+        BlockPos above = current.above();
+        BlockPos diagonal = current.east().above();
+        assertEquals(above, FollowWaterCentering.ascentColumn(current, above));
+        assertEquals(current, FollowWaterCentering.ascentColumn(current, diagonal));
+
+        Vec3 velocity = new Vec3(0.4, -0.2, 0.3);
+        Vec3 nearCenter = new Vec3(0.6, 64.0, 0.5);
+        assertVector(new Vec3(-0.1, 0.16, 0.0), FollowWaterCentering.ascentCorridorVelocity(
+                velocity, nearCenter, current, null, true, false, true));
+        assertVector(new Vec3(0.0, 0.16, 0.0), FollowWaterCentering.ascentCorridorVelocity(
+                velocity, new Vec3(0.5, 64.0, 0.5), current, null, true, false, true));
+        assertVector(new Vec3(-0.24, 0.0, 0.0), FollowWaterCentering.ascentCorridorVelocity(
+                velocity, new Vec3(0.8, 65.0, 0.5), current, above, true, true, false));
+        assertVector(velocity, FollowWaterCentering.ascentCorridorVelocity(velocity, nearCenter,
+                current, null, true, true, false));
+        assertVector(velocity, FollowWaterCentering.ascentCorridorVelocity(velocity, nearCenter,
+                current, null, false, true, true));
     }
 
     @Test

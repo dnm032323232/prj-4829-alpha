@@ -45,6 +45,29 @@ public class FollowRouteStateTest {
     }
 
     @Test
+    public void downhillApproachAndPassedNodeUseHorizontalGeometry() {
+        Vec3 approach = new Vec3(0.5, 2.0, 0.0);
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, approach, Vec3.ZERO,
+                -1.0, 0.75, 65.0, 64.0));
+
+        Vec3 passed = new Vec3(-2.0, 4.0, 0.0);
+        Vec3 next = new Vec3(1.0, -4.0, 0.0);
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, passed, next,
+                -1.0, 0.75, 65.0, 64.0));
+        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, new Vec3(2.0, 4.0, 0.0), next,
+                -1.0, 0.75, 65.0, 64.0));
+        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 1, passed, Vec3.ZERO,
+                -1.0, 0.75, 65.0, 64.0));
+    }
+
+    @Test
+    public void downhillNodeBoundaryIsStrictlyBelowPointOne() {
+        assertTrue(FollowRouteState.isDownhillNode(65.0, 64.89));
+        assertFalse(FollowRouteState.isDownhillNode(65.0, 64.9));
+        assertFalse(FollowRouteState.isDownhillNode(65.0, 65.0));
+    }
+
+    @Test
     public void risingNodeWaitsUntilPointOneFiveBelowTop() {
         Vec3 toCurrent = new Vec3(0.5, 0.0, 0.0);
         assertTrue(FollowRouteState.shouldHoldRisingNode(64.0, 65.0));

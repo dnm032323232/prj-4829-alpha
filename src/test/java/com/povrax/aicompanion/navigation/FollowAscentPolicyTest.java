@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -32,8 +33,11 @@ public class FollowAscentPolicyTest {
         assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, Vec3.ZERO));
         board.airSurfacing = false;
         assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, new Vec3(0.0, 0.02, 0.0), Vec3.ZERO));
-        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, new Vec3(0.0, 0.02, 0.0)));
+        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, new Vec3(0.0, 0.06, 0.0)));
+        assertFalse(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, new Vec3(0.0, 0.05, 0.0)));
         assertFalse(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, Vec3.ZERO));
+        board.aiAscentTarget = new BlockPos(0, 65, 0);
+        assertTrue(FollowAscentPolicy.shouldRetainAscentTarget(board, Vec3.ZERO, Vec3.ZERO, new BlockPos(0, 64, 0)));
     }
 
     @Test

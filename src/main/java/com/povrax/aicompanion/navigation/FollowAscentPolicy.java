@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /** Controls upward swimming without vanilla's jump and look-angle impulse pair. */
@@ -19,12 +20,12 @@ public final class FollowAscentPolicy {
         if (self.isInWater() && !board.isKnockbackActive()) {
             Vec3 centered = FollowWaterCentering.ascentCenterVelocity(
                     velocity, self.position(), self.blockPosition(), direction);
-            self.setDeltaMovement(FollowWaterCentering.ascentCeilingVelocity(
-                    self, board.aiAscentTarget, centered, direction));
+            Vec3 ceiling = FollowWaterCentering.ascentCeilingVelocity(self, board.aiAscentTarget, centered, direction);
+            self.setDeltaMovement(FollowWaterCentering.ascentCorridorVelocity(self, board.aiAscentTarget, ceiling));
         }
         if (!controlled) {
             if (!self.isInWater() || board.isKnockbackActive()
-                    || !shouldRetainAscentTarget(board, velocity, direction)) board.aiAscentTarget = null;
+                    || !shouldRetainAscentTarget(board, velocity, direction, self.blockPosition())) board.aiAscentTarget = null;
             return;
         }
         nodePitch = self.getXRot();
@@ -45,7 +46,11 @@ public final class FollowAscentPolicy {
     }
 
     static boolean shouldRetainAscentTarget(CompanionBlackboard board, Vec3 velocity, Vec3 direction) {
-        return board.airSurfacing || velocity.y > 0.01 || direction != null && direction.y > 0.01;
+        return shouldRetainAscentTarget(board, velocity, direction, null);
+    }
+    static boolean shouldRetainAscentTarget(CompanionBlackboard board, Vec3 velocity, Vec3 direction, BlockPos current) {
+        return FollowWaterCentering.hasRootAscentIntent(velocity, direction, current, board.aiAscentTarget,
+                false, board.airSurfacing);
     }
 
     static boolean isUpward(Vec3 direction) {

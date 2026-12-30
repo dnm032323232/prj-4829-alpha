@@ -18,7 +18,8 @@ final class FollowWaterCentering {
     static final double ASCENT_CENTER_PULL = 0.35;
     static final double ASCENT_SLIDE_SPEED = 0.28, ASCENT_CEILING_Y_SPEED = -0.03;
     static final double ASCENT_CEILING_LIFT = 0.2, ASCENT_RESUME_Y_SPEED = 0.16;
-    static final double ASCENT_UPWARD_INTENT = 0.01, ASCENT_HORIZONTAL_EPSILON = 1.0E-6;
+    static final double ASCENT_UPWARD_INTENT = 0.01, ASCENT_DIRECTION_INTENT = 0.05, ASCENT_HORIZONTAL_EPSILON = 1.0E-6;
+    static final double ASCENT_CORRIDOR_TOLERANCE = 0.15, ASCENT_CORRIDOR_SPEED = 0.24;
 
     private FollowWaterCentering() {
     }
@@ -107,6 +108,67 @@ final class FollowWaterCentering {
                 velocity.z + (centerZ - selfPos.z - velocity.z) * ASCENT_CENTER_PULL);
     }
 
+    static boolean isRisingNext(BlockPos current, BlockPos next) { return current != null && next != null && next.getY() > current.getY(); }
+    static boolean isDirectlyAbove(BlockPos current, BlockPos next) { return isRisingNext(current, next) && next.getX() == current.getX() && next.getZ() == current.getZ(); }
+    static boolean isAscendingCorridor(BlockPos current, BlockPos next, Vec3 direction, boolean airSurfacing) {
+        return isRisingNext(current, next) || airSurfacing && direction != null && direction.y > ASCENT_DIRECTION_INTENT;
+    }
+    static boolean hasRootAscentIntent(Vec3 velocity, Vec3 direction, BlockPos current, BlockPos next,
+                                       boolean controlled, boolean airSurfacing) {
+        return isRisingNext(current, next) || hasUpwardIntent(velocity, direction, controlled, airSurfacing);
+    }
+
+    static BlockPos ascentColumn(BlockPos current, BlockPos next) {
+        return isDirectlyAbove(current, next) ? next : current;
+    }
+
+    static double ascentOffset(Vec3 selfPos, BlockPos column) {
+        return Math.hypot(column.getX() + 0.5 - selfPos.x, column.getZ() + 0.5 - selfPos.z);
+    }
+
+    static boolean shouldHoldAscentCorridor(double offset, boolean blockedOrTight) {
+        return offset > ASCENT_CORRIDOR_TOLERANCE && blockedOrTight;
+    }
+
+    static Vec3 ascentCorridorVelocity(Vec3 velocity, Vec3 selfPos, BlockPos current, BlockPos next,
+                                       boolean ascending, boolean blockedOrTight, boolean collisionFree) {
+        if (!ascending) return velocity;
+        BlockPos column = ascentColumn(current, next);
+        double offset = ascentOffset(selfPos, column);
+        if (shouldHoldAscentCorridor(offset, blockedOrTight)) {
+            return corridorVelocity(selfPos, column, ASCENT_CORRIDOR_SPEED, 0.0);
+        }
+        if (offset <= ASCENT_CORRIDOR_TOLERANCE && collisionFree) {
+            return corridorVelocity(selfPos, column, Math.min(ASCENT_CORRIDOR_SPEED, offset),
+                    ASCENT_RESUME_Y_SPEED);
+        }
+        return velocity;
+    }
+
+    private static Vec3 corridorVelocity(Vec3 selfPos, BlockPos column, double speed, double verticalSpeed) {
+        double dx = column.getX() + 0.5 - selfPos.x, dz = column.getZ() + 0.5 - selfPos.z;
+        double distance = Math.hypot(dx, dz);
+        if (distance <= ASCENT_HORIZONTAL_EPSILON) return new Vec3(0.0, verticalSpeed, 0.0);
+        return new Vec3(dx / distance * speed, verticalSpeed, dz / distance * speed);
+    }
+
+    static Vec3 ascentCorridorVelocity(CompanionPlayer self, BlockPos next, Vec3 velocity) {
+        if (!self.isInWater()) return velocity;
+        ServerLevel level = self.serverLevel();
+        BlockPos current = self.blockPosition();
+        if (!FollowWaterRoute.isUnderwater(level, current)) return velocity;
+        Vec3 direction = self.getBlackboard().aiAscentDirection;
+        BlockPos corridorNext = next != null && FollowWaterRoute.isUnderwater(level, next) ? next : null;
+        boolean ascending = isAscendingCorridor(current, corridorNext, direction, self.getBlackboard().airSurfacing);
+        if (!ascending) return velocity;
+        AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);
+        boolean blocked = !level.noCollision(self, lifted);
+        boolean tight = self.horizontalCollision || isNarrowPassage(self, current)
+                || corridorNext != null && isNarrowPassage(self, corridorNext);
+        return ascentCorridorVelocity(velocity, self.position(), current, corridorNext, ascending,
+                blocked || tight, !blocked);
+    }
+
     static boolean shouldAscentSlide(Vec3 velocity, double selfY, BlockPos target) {
         return target != null && velocity.y > 0.0 && target.getY() > selfY;
     }
@@ -136,7 +198,7 @@ final class FollowWaterCentering {
     }
 
     static boolean hasUpwardIntent(Vec3 velocity, Vec3 direction, boolean controlled, boolean airSurfacing) {
-        return (direction != null && direction.y > ASCENT_UPWARD_INTENT) || velocity.y > ASCENT_UPWARD_INTENT
+        return (direction != null && direction.y > ASCENT_DIRECTION_INTENT) || velocity.y > ASCENT_UPWARD_INTENT
                 || controlled || airSurfacing;
     }
 
@@ -151,8 +213,8 @@ final class FollowWaterCentering {
     }
 
     static Vec3 ascentCeilingVelocity(CompanionPlayer self, BlockPos target, Vec3 velocity, Vec3 direction) {
-        boolean upward = hasUpwardIntent(velocity, direction, self.getBlackboard().aiControlledAscent,
-                self.getBlackboard().airSurfacing);
+        boolean upward = hasRootAscentIntent(velocity, direction, self.blockPosition(), target,
+                self.getBlackboard().aiControlledAscent, self.getBlackboard().airSurfacing);
         if (!self.isInWater() || !upward) return velocity;
         ServerLevel level = self.serverLevel();
         AABB lifted = self.getBoundingBox().move(0.0, ASCENT_CEILING_LIFT, 0.0);

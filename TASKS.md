@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Underwater corridor, downhill and shore-exit corrections — 2026-12-27
+- [x] **1 — Underwater ascent corridor:** three-node look-ahead is disabled for an active node above the companion or a rising node in the inclusive three-node window. Root intent uses rising next/direction `>0.05`/air surfacing (velocity remains `>0.01`, with controlled intent; this supersedes the earlier direction `>0.01` summary); corridor activation requires a rising underwater next or ascending air surfacing. The `0.15` tolerance, lifted-`0.2` full-AABB blocked/tight probe, `0.24` centering speed with `vy=0`, and centered `0.16` ascent/horizontal column lock are implemented without removing the prior ceiling slide-out.
+- [x] **2 — Smooth straight descent:** downhill suppresses every jump source, including recovery; current-node approach and passed-node advancement use horizontal geometry with a following node and negative horizontal dot product. `faceDownhill` aligns head yaw to forward body yaw with bounded shortest-arc steps instead of tracking the player's eyes.
+- [x] **3 — Shallow-water shore-exit pose loop:** `aiShoreExitLockTicks` is public, reset on board reset/land, and set to `12` by shore-exit input while in water. The input writes standing unless swimming is retained, with jumping and forward input; once-per-water-tick countdown and controller/input/vanilla-pose guards prevent swimming overwrite.
+- [x] **4 — Focused tests:** Added ascending look-ahead suppression/window boundaries, corridor hold/center/climb-column and intent tests, downhill no-jump/horizontal progression/wrap-safe head-yaw tests, and shore-exit countdown/pose-lock/reset coverage. Existing ceiling, `>3.0` drop, and supported-ground/creative-flying tests remain.
+- [x] **5 — Records and static checks:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/` isolation is unchanged. Parser/static checks pass. Exact-head PR #9 CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation remain separate and are not claimed.
+
 ## Problems 5–7 navigation corrections — 2026-12-27
 - [x] **1 — Underwater ceiling slide-out:** upward intent includes direction/velocity above `0.01`, controlled ascent and
   `airSurfacing`, even with a null ascent target. The lifted `0.2` AABB probe releases blocked `vy` to `-0.03`; horizontal

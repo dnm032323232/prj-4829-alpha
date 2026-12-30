@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## Unreleased underwater corridor, downhill and shore-exit corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added underwater ascent look-ahead suppression and a centered water-column corridor with `0.15` tolerance,
+  lifted-`0.2` blocked/tight detection, `0.24` horizontal centering/`vy=0` hold, and centered `0.16` ascent.
+- Added the `12`-tick `aiShoreExitLockTicks` shore-exit pose lock, plus focused ascent, downhill and shore-exit
+  regression test sources.
+
+### Düzeltilenler (Fixed)
+- Rising underwater routes no longer look ahead through the active climb column. Root ascent intent recognizes
+  rising next nodes and `direction.y>0.05`; corridor activation is limited to rising underwater next nodes or
+  ascending air surfacing, while the prior ceiling slide-out remains intact.
+- Downhill travel unconditionally suppresses normal and recovery jumps, uses horizontal approach/passed-node
+  progression, and aligns head yaw smoothly with forward body yaw instead of the player's eyes.
+- Shore exit preserves `STANDING` (unless swimming must be retained), jumping and forward input for the lock;
+  surface, underwater, swimming-state and vanilla pose writers cannot overwrite it while the counter is positive.
+  Land/board resets clear it.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, client/server separation and class-size limits are unchanged.
+  The strict `>3.0` safe-drop threshold and supported-ground/creative-flying surface-lock fixes are preserved.
+  Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused unit-test sources and parser/static checks are included. Exact-head CI is the compile/unit-test gate;
+  GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased ceiling, step-down and surface-pose corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

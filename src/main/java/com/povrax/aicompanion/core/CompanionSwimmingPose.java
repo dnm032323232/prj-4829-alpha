@@ -15,6 +15,13 @@ public final class CompanionSwimmingPose {
             standOnClimbable(self);
             return true;
         }
+        if (shouldHoldShoreExitStanding(self.getBlackboard().aiShoreExitLockTicks,
+                self.getBlackboard().aiStandingUnderwater)) {
+            self.setSwimming(false);
+            self.setPose(Pose.STANDING);
+            self.getBlackboard().aiSwimming = false;
+            return true;
+        }
         if (self.isPassenger() || self.getAbilities().flying) return false;
         if (shouldRetainCrouching(inWater(self), self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
         if (self.getBlackboard().aiTunnelSwimming) {
@@ -50,6 +57,10 @@ public final class CompanionSwimmingPose {
         board.aiSwimming = false;
         self.setSwimming(false);
         self.setPose(Pose.STANDING);
+    }
+
+    static boolean shouldHoldShoreExitStanding(int lockTicks, boolean standingUnderwater) {
+        return lockTicks > 0 && standingUnderwater;
     }
 
     static boolean shouldStandUnderwater(boolean standingUnderwater, boolean inWater) {

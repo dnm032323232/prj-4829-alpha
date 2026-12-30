@@ -28,6 +28,21 @@ final class FollowRotation {
         self.setXRot(headPitch(self.getXRot(), look.y, lookHorizontal));
     }
 
+    /** Descent keeps the head on the forward body yaw instead of chasing the player's eyes. */
+    static void faceDownhill(CompanionPlayer self, Vec3 delta) {
+        double horizontal = Math.hypot(delta.x, delta.z);
+        if (horizontal <= 0.1) return;
+        float bodyYaw = turn(self.getYRot(), yaw(delta.x, delta.z), TURN_LIMIT);
+        self.setYRot(bodyYaw);
+        self.yBodyRot = bodyYaw;
+        self.yHeadRot = downhillHeadYaw(self.yHeadRot, bodyYaw);
+        self.setXRot(headPitch(self.getXRot(), delta.y, horizontal));
+    }
+
+    static float downhillHeadYaw(float currentHeadYaw, float bodyYaw) {
+        return turn(currentHeadYaw, bodyYaw, HEAD_TURN_STEP);
+    }
+
     /** Close-range facing uses bounded yaw and pitch steps. */
     static void faceTargetSoft(CompanionPlayer self, double dx, double dy, double dz, double horizontal) {
         float desiredYaw = yaw(dx, dz);

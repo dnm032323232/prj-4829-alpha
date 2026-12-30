@@ -16,6 +16,13 @@ public class CompanionSwimmingPoseTest {
     }
 
     @Test
+    public void shoreExitLockHoldsOnlyTheRequestedStandingPose() {
+        assertTrue(CompanionSwimmingPose.shouldHoldShoreExitStanding(12, true));
+        assertFalse(CompanionSwimmingPose.shouldHoldShoreExitStanding(0, true));
+        assertFalse(CompanionSwimmingPose.shouldHoldShoreExitStanding(12, false));
+    }
+
+    @Test
     public void climbableOverridesSwimmingRetention() {
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(true, false, true));
         assertFalse(CompanionSwimmingPose.shouldRetainSwimming(false, false, true));
