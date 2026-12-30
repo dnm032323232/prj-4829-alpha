@@ -1,21 +1,22 @@
 # CHANGELOG
 
-## Unreleased validated parkour navigation (MC 1.21.1) - 2026-12-27
+## Unreleased validated parkour navigation and live-test corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- Added grounded/non-float parkour graph edges, cardinal gap and supported diagonal policies, bounded run-up selection and safe walk-path preference.
-- Added collision-height, headroom, restricted-takeoff, hazard, shoulder and contiguous safe-water checks, plus deterministic sprint-jump simulation and a bounded parkour controller.
+- Added grounded/non-float parkour graph edges, cardinal gaps and all signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)`, `(±2,±2)`, `(±3,±2)`, `(±2,±3)` diagonal policies, with a `256`-evaluation cap per A* search and no nested walk-path search.
+- Added collision-height, cheap pre-simulation headroom/hazard checks, restricted-takeoff, signum full-step shoulder/head clearance and contiguous safe-water checks, plus deterministic sprint-jump simulation and a bounded parkour controller.
 - Added focused policy, simulator, safety, graph, controller and blackboard regression coverage.
 
 ### Düzeltilenler (Fixed)
-- Enforced strict effective-rise/drop boundaries, center-based take-off geometry and destination hazard checks without changing the original physics speed table.
-- Parkour ownership now releases on water, knockback, reset, cancellation or route loss; ordinary safe walk/stair routes remain preferred.
+- Enforced strict effective-rise/drop boundaries and destination hazard checks without changing the original physics speed table.
+- Take-off now requires forward dot `>=0.30` and distance `<=0.18` from `frontEdge = fromCenter + dir*0.38`; run-up reaches the rear runway first, zero-run-up aligns to `from.getBottomCenter()` and immediately requests Sprint+Jump, and air velocity is damped perpendicular to the landing direction while narrow-landing braking/damping remains.
+- Parkour ownership now releases on water, knockback, reset, cancellation or route loss; ordinary vanilla graph neighbors remain integrated without a nested walk-path search.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java sources remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
 
 ### Doğrulama (Verification)
-- Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+- Local build command: `gradlew.bat build`. Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
 
 ## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
 
