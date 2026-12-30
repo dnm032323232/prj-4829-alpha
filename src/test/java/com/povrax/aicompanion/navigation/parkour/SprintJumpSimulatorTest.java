@@ -46,6 +46,7 @@ public class SprintJumpSimulatorTest {
             ParkourJumpPolicy.Rule rule = ParkourJumpPolicy.evaluate(1, dy, false, true, 0, false, true, true);
             SprintJumpSimulator.SimulationResult descendingResult = SprintJumpSimulator.simulate(
                     descending, descending.from, descending.to, 64.0, 64.0 + dy, rule);
+            System.err.println("PARKOUR_DEBUG descending dy=" + dy + " safe=" + descendingResult.safe() + " ticks=" + descendingResult.runUpTicks());
             assertTrue("dy=" + dy + ", ticks=" + descendingResult.runUpTicks(), descendingResult.safe());
         }
         World ascending = new World(2, 1);
@@ -64,6 +65,7 @@ public class SprintJumpSimulatorTest {
         ParkourJumpPolicy.Rule twoRule = ParkourJumpPolicy.evaluate(2, 0, false, true, 1, false, true, true);
         SprintJumpSimulator.SimulationResult twoResult = SprintJumpSimulator.simulate(two,
                 two.from, two.to, 64.0, 64.0, twoRule);
+        System.err.println("PARKOUR_DEBUG two safe=" + twoResult.safe() + " ticks=" + twoResult.runUpTicks());
         assertTrue(twoResult.safe());
         assertEquals("safe=" + twoResult.safe() + ", ticks=" + twoResult.runUpTicks(),
                 1, twoResult.runUpTicks());
