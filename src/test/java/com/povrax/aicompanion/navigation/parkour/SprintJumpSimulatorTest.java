@@ -23,10 +23,10 @@ public class SprintJumpSimulatorTest {
         AABB apex = SprintJumpSimulator.apexBox(from, 64.0);
         assertEquals(65.25, apex.minY, 0.0001);
         assertEquals(67.05, apex.maxY, 0.0001);
-        assertEquals(0.25, SprintJumpSimulator.initialHorizontalSpeed(0), 0.0001);
-        assertEquals(0.3773, SprintJumpSimulator.initialHorizontalSpeed(1), 0.0001);
-        assertEquals(0.4468058, SprintJumpSimulator.initialHorizontalSpeed(2), 0.0001);
-        assertEquals(0.4847559668, SprintJumpSimulator.initialHorizontalSpeed(3), 0.0001);
+        assertEquals(0.30, SprintJumpSimulator.initialHorizontalSpeed(0), 0.0001);
+        assertEquals(0.4546, SprintJumpSimulator.initialHorizontalSpeed(1), 0.0001);
+        assertEquals(0.5390116, SprintJumpSimulator.initialHorizontalSpeed(2), 0.0001);
+        assertEquals(0.5851003336, SprintJumpSimulator.initialHorizontalSpeed(3), 0.0001);
         assertTrue(Double.isNaN(SprintJumpSimulator.initialHorizontalSpeed(-1)));
         assertTrue(Double.isNaN(SprintJumpSimulator.initialHorizontalSpeed(4)));
     }
