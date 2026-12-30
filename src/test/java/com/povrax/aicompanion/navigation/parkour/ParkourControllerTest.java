@@ -16,6 +16,19 @@ public class ParkourControllerTest {
     }
 
     @Test
+    public void diagonalAndNarrowLandingsCenterWithinOneBlock() {
+        assertTrue(ParkourController.shouldCenter(true, false, 1.0));
+        assertFalse(ParkourController.shouldCenter(true, false, 1.000001));
+        assertTrue(ParkourController.shouldCenter(false, true, 0.5));
+        assertFalse(ParkourController.shouldCenter(false, false, 0.0));
+        Vec3 center = new Vec3(2.5, 64.0, 0.5), edge = center.add(1.0, 0.0, 0.0);
+        assertTrue(ParkourController.nearLanding(edge, center, 64.0, true));
+        assertFalse(ParkourController.nearLanding(edge.add(0.000001, 0.0, 0.0), center, 64.0, true));
+        assertFalse(ParkourController.nearLanding(edge, center, 64.0, false));
+        assertEquals(1.0, ParkourController.CENTERING_RADIUS, 0.0);
+    }
+
+    @Test
     public void landingAndTakeoffBoundariesAreExplicit() {
         Vec3 center = new Vec3(2.5, 64.0, 0.5);
         assertTrue(ParkourController.nearLanding(new Vec3(3.25, 64.0, 0.5), center, 64.0));
@@ -54,8 +67,12 @@ public class ParkourControllerTest {
         assertEquals(new Vec3(0.4, 64.0, 2.0), ParkourController.backstepTarget(position, direction));
         Vec3 damped = ParkourController.dampHorizontal(new Vec3(2.0, -0.3, -4.0), 0.25);
         assertEquals(new Vec3(0.5, -0.3, -1.0), damped);
+        Vec3 landingDamped = ParkourController.dampHorizontal(new Vec3(2.0, -0.3, -4.0),
+                ParkourController.LANDING_DAMPING);
+        assertEquals(new Vec3(0.4, -0.3, -0.8), landingDamped);
         assertEquals(0.6, ParkourController.BACKSTEP_DISTANCE, 0.0);
         assertEquals(0.35, ParkourController.NARROW_RADIUS, 0.0);
+        assertEquals(0.20, ParkourController.LANDING_DAMPING, 0.0);
     }
 
     @Test

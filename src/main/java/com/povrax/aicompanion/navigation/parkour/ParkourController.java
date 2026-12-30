@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.navigation.parkour;
-
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.AirControlController;
@@ -7,14 +6,14 @@ import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.List;
-
 /** Executes one validated route edge without letting periodic path refreshes interrupt it. */
 public final class ParkourController {
     public static final int TIMEOUT_TICKS = 25;
     public static final double BACKSTEP_DISTANCE = 0.6;
     public static final double NARROW_RADIUS = 0.35;
+    public static final double CENTERING_RADIUS = 1.0;
+    public static final double LANDING_DAMPING = 0.20;
     private static final double LANDING_RADIUS = 0.75;
     private final AirControlController airControl = new AirControlController();
     private ParkourEdge edge;
@@ -25,11 +24,9 @@ public final class ParkourController {
     private boolean backstepPending;
     private boolean jumpSent;
     private int rearmDelay;
-
     public boolean tick(CompanionBlackboard board, CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
         return tick(board, self, route, nodeIndex, false);
     }
-
     /** Returns true while this controller owns the companion inputs for the tick. */
     public boolean tick(CompanionBlackboard board, CompanionPlayer self, List<BlockPos> route,
                         int nodeIndex, boolean floatAllowed) {
@@ -69,7 +66,8 @@ public final class ParkourController {
             return true;
         }
         if (phase >= 2 && self.onGround() && airTicks > 0) {
-            if (nearLanding(self.position(), edge.landingCenter(), edge.landingTopY())) {
+            if (nearLanding(self.position(), edge.landingCenter(), edge.landingTopY(),
+                    edge.diagonal() || edge.narrowLanding())) {
                 land(board, self);
                 return true;
             }
@@ -82,7 +80,6 @@ public final class ParkourController {
         else tickAir(board, self);
         return true;
     }
-
     /** Water entry always releases parkour ownership before the normal water controller runs. */
     public boolean tickWater(CompanionBlackboard board, CompanionPlayer self) {
         if ((!board.aiParkourActive && edge == null) || !inWater(self)) return false;
@@ -90,17 +87,14 @@ public final class ParkourController {
         FollowModule.clearInputs(self);
         return true;
     }
-
     public void cancel(CompanionBlackboard board) {
         airControl.cancel(board);
         rearmDelay = 0;
         clearState(board);
     }
-
     public boolean isActive() {
         return edge != null;
     }
-
     private ParkourEdge findCandidate(CompanionPlayer self, List<BlockPos> route, int nodeIndex,
                                       boolean floatAllowed) {
         if (route == null || route.isEmpty()) return null;
@@ -115,13 +109,11 @@ public final class ParkourController {
         }
         return edge(self, self.blockPosition(), next, floatAllowed);
     }
-
     private ParkourEdge edge(CompanionPlayer self, BlockPos from, BlockPos to, boolean floatAllowed) {
         if (from == null || to == null || !ParkourJumpPolicy.isParkourDistance(from, to)) return null;
         ParkourEdge result = ParkourGraphEdges.findEdge(self.serverLevel(), from, to, self.onGround(), floatAllowed);
         return result != null && (result.gap() >= 1 || result.diagonal()) ? result : null;
     }
-
     private void tickRunUp(CompanionBlackboard board, CompanionPlayer self) {
         face(self, edge.landingCenter());
         if (backstepPending) {
@@ -151,19 +143,20 @@ public final class ParkourController {
         }
         moveToward(self, ParkourMovementGeometry.frontEdge(center, direction), true);
     }
-
     private static void moveToward(CompanionPlayer self, Vec3 target, boolean sprint) { face(self, target); inputs(self, 1.0F, sprint, false); }
-
     private void tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean first = airTicks++ == 0;
         if (!airControl.isLocked(board)) airControl.lock(board, edge.landingCenter().subtract(self.position()));
         face(self, edge.landingCenter());
-        self.setDeltaMovement(ParkourMovementGeometry.dampLateral(self.getDeltaMovement(), edge.direction(), ParkourMovementGeometry.LATERAL_DAMPING));
-        double distance = self.position().subtract(edge.landingCenter()).horizontalDistance();
-        inputs(self, shouldBrake(edge.narrowLanding(), distance) ? 0.0F : 1.0F, true, first && !jumpSent);
+        Vec3 landingDelta = edge.landingCenter().subtract(self.position());
+        self.setDeltaMovement(ParkourMovementGeometry.dampLateral(self.getDeltaMovement(), landingDelta,
+                ParkourMovementGeometry.LATERAL_DAMPING));
+        double distance = landingDelta.horizontalDistance();
+        boolean centered = shouldCenter(edge.diagonal(), edge.narrowLanding(), distance);
+        inputs(self, centered || shouldBrake(edge.narrowLanding(), distance) ? 0.0F : 1.0F,
+                !centered, first && !jumpSent);
         jumpSent = true;
     }
-
     private boolean backstep(CompanionPlayer self) {
         Vec3 target = backstepTarget(self.position(), edge.direction());
         BlockPos pos = BlockPos.containing(target.x, self.getY(), target.z);
@@ -177,21 +170,20 @@ public final class ParkourController {
         inputs(self, -1.0F, false, false);
         return true;
     }
-
     private void land(CompanionBlackboard board, CompanionPlayer self) {
-        if (edge.narrowLanding()) self.setDeltaMovement(dampHorizontal(self.getDeltaMovement(), 0.25));
+        if (edge.diagonal() || edge.narrowLanding()) {
+            self.setDeltaMovement(dampHorizontal(self.getDeltaMovement(), LANDING_DAMPING));
+        }
         airControl.cancel(board);
         inputs(self, 0.0F, false, false);
         clearState(board);
         rearmDelay = 2;
     }
-
     private void abort(CompanionBlackboard board, CompanionPlayer self) {
         cancel(board);
         rearmDelay = 1;
         FollowModule.clearInputs(self);
     }
-
     private void clearState(CompanionBlackboard board) {
         edge = null;
         phase = 0;
@@ -202,7 +194,6 @@ public final class ParkourController {
         jumpSent = false;
         board.aiParkourActive = false;
     }
-
     private static void face(CompanionPlayer self, Vec3 center) {
         Vec3 delta = center.subtract(self.position());
         if (delta.horizontalDistanceSqr() <= 1.0E-6) return;
@@ -212,7 +203,6 @@ public final class ParkourController {
         self.yHeadRot = yaw;
         self.setXRot(0.0F);
     }
-
     private static void inputs(CompanionPlayer self, float forward, boolean sprint, boolean jump) {
         self.zza = forward;
         self.xxa = 0.0F;
@@ -220,29 +210,30 @@ public final class ParkourController {
         self.setSprinting(sprint);
         self.setJumping(jump);
     }
-
     private static boolean inWater(CompanionPlayer self) {
         return self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
     }
-
     public static boolean shouldBrake(boolean narrowLanding, double horizontalDistance) {
         return narrowLanding && horizontalDistance <= NARROW_RADIUS;
     }
-
+    public static boolean shouldCenter(boolean diagonal, boolean narrowLanding, double horizontalDistance) {
+        return (diagonal || narrowLanding) && horizontalDistance <= CENTERING_RADIUS;
+    }
     public static boolean nearLanding(Vec3 position, Vec3 center, double landingTopY) {
-        return position.subtract(center).horizontalDistance() <= LANDING_RADIUS
+        return nearLanding(position, center, landingTopY, false);
+    }
+    public static boolean nearLanding(Vec3 position, Vec3 center, double landingTopY, boolean diagonalOrNarrow) {
+        double radius = diagonalOrNarrow ? CENTERING_RADIUS : LANDING_RADIUS;
+        return position.subtract(center).horizontalDistance() <= radius
                 && Math.abs(position.y - landingTopY) <= 0.65;
     }
-
     public static boolean atTakeOffEdge(Vec3 position, Vec3 edge, Vec3 fromCenter, boolean collision) {
         Vec3 delta = edge.subtract(fromCenter);
         return ParkourMovementGeometry.atTakeOffEdge(position, fromCenter, new Vec3(delta.x, 0.0, delta.z));
     }
-
     public static Vec3 backstepTarget(Vec3 position, Vec3 direction) {
         return position.subtract(direction.scale(BACKSTEP_DISTANCE));
     }
-
     public static Vec3 dampHorizontal(Vec3 velocity, double factor) {
         return new Vec3(velocity.x * factor, velocity.y, velocity.z * factor);
     }
