@@ -118,7 +118,7 @@ public class FollowWaterCenteringTest {
                 FollowWaterCentering.ascentCeilingVelocity(velocity, direction, true));
         assertVector(new Vec3(0.268, 0.0, 0.124),
                 FollowWaterCentering.ascentCeilingVelocity(velocity, direction, false));
-        assertVector(new Vec3(0.0, 0.0, 0.0), FollowWaterCentering.ascentCeilingVelocity(
+        assertVector(new Vec3(0.1, 0.0, -0.1), FollowWaterCentering.ascentCeilingVelocity(
                 velocity, Vec3.ZERO, false));
         assertVector(new Vec3(0.168, 0.16, 0.224), FollowWaterCentering.ascentCeilingVelocity(
                 new Vec3(0.0, 0.0, 0.0), direction, true, true));

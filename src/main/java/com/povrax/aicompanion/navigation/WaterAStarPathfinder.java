@@ -45,7 +45,16 @@ final class WaterAStarPathfinder {
             lastRefreshTick = Long.MIN_VALUE;
         }
         boolean flyingTarget = target.getAbilities().flying && !target.isInWater();
-        if (flyingTarget && goal == null) { directLine = false; directTarget = null; return route; }
+        if (flyingTarget && goal == null) {
+            route = EMPTY;
+            routeReachable = false;
+            directLine = false;
+            directTarget = null;
+            lastGoal = null;
+            lastTargetPosition = null;
+            lastRefreshTick = Long.MIN_VALUE;
+            return route;
+        }
         Vec3 targetPosition = flyingTarget ? goal.getCenter() : target.isUnderWater() ? target.getEyePosition() : target.position();
         BlockPos requestedGoal = goal != null ? goal : BlockPos.containing(targetPosition);
         long tick = level.getServer().getTickCount();

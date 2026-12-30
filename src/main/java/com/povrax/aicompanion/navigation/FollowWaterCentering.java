@@ -118,11 +118,14 @@ final class FollowWaterCentering {
 
     static Vec3 ascentCeilingVelocity(Vec3 velocity, Vec3 horizontalDirection, boolean horizontalClear, boolean upward) {
         double length = Math.sqrt(horizontalDirection.horizontalDistanceSqr());
-        Vec3 slide = length <= 1.0E-6 ? Vec3.ZERO : new Vec3(horizontalDirection.x / length * ASCENT_SLIDE_SPEED, 0.0,
-                horizontalDirection.z / length * ASCENT_SLIDE_SPEED);
+        double slideX = velocity.x, slideZ = velocity.z;
+        if (length > 1.0E-6) {
+            slideX += horizontalDirection.x / length * ASCENT_SLIDE_SPEED;
+            slideZ += horizontalDirection.z / length * ASCENT_SLIDE_SPEED;
+        }
         double y = horizontalClear ? upward ? Math.max(velocity.y, ASCENT_RESUME_Y_SPEED) : velocity.y
                 : Math.min(velocity.y, ASCENT_CEILING_Y_SPEED);
-        return new Vec3(slide.x, y, slide.z);
+        return new Vec3(slideX, y, slideZ);
     }
 
     static Vec3 resumeRisingVelocity(Vec3 velocity, boolean upward) {
@@ -143,7 +146,8 @@ final class FollowWaterCentering {
             return new Vec3(0.0, Math.min(velocity.y, ASCENT_CEILING_Y_SPEED), 0.0);
         }
         Vec3 slide = horizontal.normalize().scale(ASCENT_SLIDE_SPEED);
-        boolean clear = level.noCollision(self, box.move(slide.x, ASCENT_CEILING_LIFT, slide.z));
+        double nextX = velocity.x + slide.x, nextZ = velocity.z + slide.z;
+        boolean clear = level.noCollision(self, box.move(nextX, ASCENT_CEILING_LIFT, nextZ));
         return ascentCeilingVelocity(velocity, horizontal, clear, upward);
     }
 
