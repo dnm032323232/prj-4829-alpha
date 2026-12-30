@@ -4,7 +4,15 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Validated parkour navigation — 2026-12-27
+## Live-test parkour corrections — 2026-12-27
+- [x] **1 — Airborne/elevated goals:** `VanillaPathfinder` checks immediate support within three blocks below, then searches ±6 horizontal/±4 vertical for the nearest valid collision `supportTop` with two clear body blocks; the 32-block downward scan is fallback only and bounding-box columns/immutable candidates are retained.
+- [x] **2 — Budget and destination safety:** Raised `PARKOUR_EVALUATION_LIMIT` to `1500`; unsupported or obstructed destination air is rejected before budget consumption, while per-route reset and grounded/non-float gating remain intact.
+- [x] **3 — Diagonal ascent and backsteps:** Allowed `dy=+1` only for signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)` and `(±2,±2)` with `HARD_MALUS` and upper-shoulder clearance; diagonal zero-runway narrow-pillar backsteps are blocked in policy, graph and simulation.
+- [x] **4 — Landing execution:** Added actual landing-center steering/damping, `0.45` lateral damping, `1.0`-block diagonal/narrow centering and `0.20` horizontal landing damping with vertical velocity preserved. Existing simulator safety and controller ownership/reset behavior are unchanged.
+- [x] **5 — Focused coverage and records:** Added goal, destination-preflight, diagonal-policy/shoulder, simulator, graph and controller regressions; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. All Java classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation unchanged.
+- [x] **6 — Validation status:** Local command is `gradlew.bat build`; exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this edit.
+
+## Validated parkour navigation — 2026-12-27 (superseded by the live-test parkour corrections above)
 - [x] **1 — Graph and policy:** Added grounded/non-float gated cardinal edges and every signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)`, `(±2,±2)`, `(±3,±2)`, `(±2,±3)` diagonal family. Effective rise `<=1.25` and ordinary drop `<=3.0` use strict tested boundaries; the nested walk-path search is removed.
 - [x] **2 — Safety and budget:** Added collision-height support, cheap block/headroom/hazard checks before simulation, signum-selected full-step diagonal shoulder/head clearance, and contiguous safe-water/magma checks. `FollowPathEvaluator` caps candidate evaluations at `256` per A* search; the simulator retains its original physics constants and take-off-center trajectory.
 - [x] **3 — Execution and ownership:** Added bounded run-up/air control, rear-runway alignment, exact front-edge (`0.38` offset, `0.18` tolerance, forward dot `>=0.30`) Sprint+Jump gating, zero-run-up `from.getBottomCenter()` pillar alignment, perpendicular air damping, narrow-landing braking/damping and `aiParkourActive` ownership. Water, knockback, reset, cancellation and route loss release the controller and clear inputs.
