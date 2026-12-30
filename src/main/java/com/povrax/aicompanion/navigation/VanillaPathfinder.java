@@ -105,7 +105,7 @@ public final class VanillaPathfinder {
             double top = supportTop.applyAsDouble(support), dy = top - target.getY();
             double dx = support.getX() - target.getX(), dz = support.getZ() - target.getZ();
             double distance = dx * dx + dz * dz + dy * dy;
-            if (distance < bestDistance) { best = support; bestDistance = distance; }
+            if (distance < bestDistance) { best = support.immutable(); bestDistance = distance; }
         }
         if (best != null) return best.above();
         for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : columns) {
