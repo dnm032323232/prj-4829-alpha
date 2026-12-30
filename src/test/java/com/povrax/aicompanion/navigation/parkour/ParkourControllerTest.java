@@ -20,13 +20,26 @@ public class ParkourControllerTest {
         assertTrue(ParkourController.nearLanding(new Vec3(3.25, 64.0, 0.5), center, 64.0));
         assertFalse(ParkourController.nearLanding(new Vec3(3.250001, 64.0, 0.5), center, 64.0));
         assertFalse(ParkourController.nearLanding(new Vec3(2.5, 64.66, 0.5), center, 64.0));
-        Vec3 from = new Vec3(0.5, 64.0, 0.5), edge = new Vec3(1.0, 64.0, 0.5);
-        assertFalse(ParkourController.atTakeOffEdge(from, edge, from, false));
-        assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.8, 64.0, 0.5), edge, from, false));
-        assertTrue(ParkourController.atTakeOffEdge(from, edge, from, true));
-        Vec3 centerEdge = new Vec3(0.5, 64.0, 0.5);
-        assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.7, 64.0, 0.5), centerEdge, from, false));
-        assertFalse(ParkourController.atTakeOffEdge(new Vec3(0.9, 64.0, 0.5), centerEdge, from, false));
+
+        Vec3 fromCenter = new Vec3(0.5, 64.0, 0.5), direction = new Vec3(1.0, 0.0, 0.0);
+        Vec3 front = ParkourMovementGeometry.frontEdge(fromCenter, direction);
+        assertEquals(0.88, front.x, 0.0001);
+        assertTrue(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.8, 64.0, 0.5), fromCenter, direction));
+        assertTrue(ParkourMovementGeometry.atTakeOffEdge(front, fromCenter, direction));
+        assertFalse(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.7, 64.0, 0.5), fromCenter, direction));
+        assertFalse(ParkourMovementGeometry.atTakeOffEdge(new Vec3(0.2, 64.0, 0.5), fromCenter, direction));
+        assertFalse(ParkourController.atTakeOffEdge(fromCenter, front, fromCenter, true));
+        assertTrue(ParkourController.atTakeOffEdge(new Vec3(0.8, 64.0, 0.5), front, fromCenter, false));
+    }
+
+    @Test
+    public void rearRunwayIsCappedAtTwoSteps() {
+        Vec3 center = new Vec3(0.5, 64.0, 0.5), direction = new Vec3(1.0, 0.0, 0.0);
+        Vec3 one = ParkourMovementGeometry.rearRunway(center, direction, 1);
+        Vec3 three = ParkourMovementGeometry.rearRunway(center, direction, 3);
+        assertEquals(-0.35, one.x, 0.0001);
+        assertEquals(-1.20, three.x, 0.0001);
+        assertEquals(center.y, three.y, 0.0);
     }
 
     @Test
@@ -38,5 +51,12 @@ public class ParkourControllerTest {
         assertEquals(new Vec3(0.5, -0.3, -1.0), damped);
         assertEquals(0.6, ParkourController.BACKSTEP_DISTANCE, 0.0);
         assertEquals(0.35, ParkourController.NARROW_RADIUS, 0.0);
+    }
+
+    @Test
+    public void airDampingRemovesOnlyLateralVelocity() {
+        Vec3 damped = ParkourMovementGeometry.dampLateral(new Vec3(2.0, -0.3, 1.0),
+                new Vec3(1.0, 0.0, 0.0), ParkourMovementGeometry.LATERAL_DAMPING);
+        assertEquals(new Vec3(2.0, -0.3, 0.8), damped);
     }
 }

@@ -19,7 +19,7 @@ public final class ParkourController {
     private final AirControlController airControl = new AirControlController();
     private ParkourEdge edge;
     private int phase;
-    private int runUpRemaining;
+    private boolean runUpPrepared;
     private int airTicks;
     private int timeoutTicks;
     private boolean backstepPending;
@@ -49,7 +49,7 @@ public final class ParkourController {
             }
             board.aiParkourActive = true;
             phase = 1;
-            runUpRemaining = edge.runUpTicks();
+            runUpPrepared = false;
             backstepPending = edge.needsBackstep();
             airTicks = 0;
             timeoutTicks = 0;
@@ -129,30 +129,36 @@ public final class ParkourController {
                 abort(board, self);
                 return;
             }
-            backstepPending = false;
+            backstepPending = false; return;
+        }
+        Vec3 center = edge.takeOffCenter(), direction = edge.direction();
+        if (!runUpPrepared) {
+            Vec3 target = edge.runUpTicks() > 0
+                    ? ParkourMovementGeometry.rearRunway(center, direction, edge.runUpTicks()) : center;
+            if (!ParkourMovementGeometry.near(self.position(), target,
+                    ParkourMovementGeometry.POSITION_TOLERANCE)) {
+                moveToward(self, target, false);
+                return;
+            }
+            runUpPrepared = true;
+        }
+        if (edge.runUpTicks() == 0 || ParkourMovementGeometry.atTakeOffEdge(
+                self.position(), center, direction)) {
+            phase = 2; airTicks = 0; jumpSent = false;
+            airControl.lock(board, edge.landingCenter().subtract(self.position()));
+            tickAir(board, self);
             return;
         }
-        if (runUpRemaining > 0) {
-            inputs(self, 1.0F, true, false);
-            runUpRemaining--;
-            return;
-        }
-        Vec3 edgePosition = SprintJumpSimulator.takeOffEdge(edge.from(), edge.takeOffTopY(), edge.direction());
-        if (!atTakeOffEdge(self.position(), edgePosition, edge.from().getBottomCenter(), self.horizontalCollision)) {
-            inputs(self, 1.0F, false, false);
-            return;
-        }
-        phase = 2;
-        airTicks = 0;
-        jumpSent = false;
-        airControl.lock(board, edge.landingCenter().subtract(self.position()));
-        tickAir(board, self);
+        moveToward(self, ParkourMovementGeometry.frontEdge(center, direction), true);
     }
+
+    private static void moveToward(CompanionPlayer self, Vec3 target, boolean sprint) { face(self, target); inputs(self, 1.0F, sprint, false); }
 
     private void tickAir(CompanionBlackboard board, CompanionPlayer self) {
         boolean first = airTicks++ == 0;
         if (!airControl.isLocked(board)) airControl.lock(board, edge.landingCenter().subtract(self.position()));
         face(self, edge.landingCenter());
+        self.setDeltaMovement(ParkourMovementGeometry.dampLateral(self.getDeltaMovement(), edge.direction(), ParkourMovementGeometry.LATERAL_DAMPING));
         double distance = self.position().subtract(edge.landingCenter()).horizontalDistance();
         inputs(self, shouldBrake(edge.narrowLanding(), distance) ? 0.0F : 1.0F, true, first && !jumpSent);
         jumpSent = true;
@@ -189,7 +195,7 @@ public final class ParkourController {
     private void clearState(CompanionBlackboard board) {
         edge = null;
         phase = 0;
-        runUpRemaining = 0;
+        runUpPrepared = false;
         airTicks = 0;
         timeoutTicks = 0;
         backstepPending = false;
@@ -229,9 +235,8 @@ public final class ParkourController {
     }
 
     public static boolean atTakeOffEdge(Vec3 position, Vec3 edge, Vec3 fromCenter, boolean collision) {
-        return collision || position.subtract(edge).horizontalDistance() <= NARROW_RADIUS
-                || edge.subtract(fromCenter).horizontalDistance() > 1.0E-6
-                && position.subtract(fromCenter).horizontalDistance() >= 0.30;
+        return edge.subtract(fromCenter).horizontalDistanceSqr() > 1.0E-6
+                && ParkourMovementGeometry.atTakeOffEdge(position, fromCenter, edge.subtract(fromCenter).normalize());
     }
 
     public static Vec3 backstepTarget(Vec3 position, Vec3 direction) {
