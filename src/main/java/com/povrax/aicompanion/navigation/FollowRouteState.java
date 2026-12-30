@@ -16,6 +16,18 @@ final class FollowRouteState {
     static final double UNDERWATER_CENTERED_APPROACH_DISTANCE = 0.28;
     static final double HEIGHT_DIFFERENCE = 0.1;
     private static final double STUCK_DISTANCE_SQR = 0.04;
+
+    /** Start after an already-passed first node when a refreshed route is published. */
+    static int initialNodeIndex(List<BlockPos> route, Vec3 position) {
+        if (route == null || route.size() < 2) return 0;
+        Vec3 first = route.get(0).getBottomCenter(), second = route.get(1).getBottomCenter();
+        Vec3 toFirst = first.subtract(position), toSecond = second.subtract(position);
+        Vec3 firstHorizontal = new Vec3(toFirst.x, 0.0, toFirst.z);
+        Vec3 secondHorizontal = new Vec3(toSecond.x, 0.0, toSecond.z);
+        boolean passed = firstHorizontal.dot(secondHorizontal) < 0.0
+                || position.distanceTo(second) < first.distanceTo(second);
+        return passed ? 1 : 0;
+    }
     private Vec3 stuckAnchor;
     private int stuckTicks;
     private int recoveryTicks;

@@ -93,7 +93,7 @@ public class FollowModule implements CompanionModule {
         List<BlockPos> updated = pathfinder.update(self, target);
         if (!updated.equals(route)) {
             route = updated;
-            nodeIndex = 0; previousNodeDistance = -1.0; resetStuck();
+            nodeIndex = FollowRouteState.initialNodeIndex(updated, self.position()); previousNodeDistance = -1.0; resetStuck();
         }
         if (ladderStep(self, route, nodeIndex)) return;
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
