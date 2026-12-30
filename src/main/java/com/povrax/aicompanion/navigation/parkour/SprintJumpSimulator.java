@@ -193,7 +193,7 @@ public final class SprintJumpSimulator {
     }
 
     public static Vec3 takeOffEdge(BlockPos from, double topY, Vec3 direction) {
-        return new Vec3(from.getX() + 0.5, topY, from.getZ() + 0.5).add(direction.scale(0.5));
+        return new Vec3(from.getX() + 0.5, topY, from.getZ() + 0.5);
     }
 
     private static boolean overlapsTarget(Vec3 feet, BlockPos target) {
