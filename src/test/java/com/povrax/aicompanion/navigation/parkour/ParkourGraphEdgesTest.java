@@ -79,6 +79,16 @@ public class ParkourGraphEdgesTest {
     }
 
     @Test
+    public void shortAndSkewDiagonalFamiliesAreIntegrated() {
+        for (int[] offset : new int[][]{{1, 1}, {2, 1}, {1, 2}}) {
+            Map<BlockPos, BlockState> states = diagonalPlatforms(offset[0], offset[1], 0);
+            BlockPos to = new BlockPos(offset[0], 64, offset[1]);
+            assertNotNull("missing diagonal " + offset[0] + "," + offset[1],
+                    find(states, FROM, to, true, false));
+        }
+    }
+
+    @Test
     public void diagonalSimulationAndBothShoulderColumnsAreRequired() {
         Map<BlockPos, BlockState> shortDiagonal = diagonalPlatforms(2, 2, 0);
         BlockPos shortTo = new BlockPos(2, 64, 2);
