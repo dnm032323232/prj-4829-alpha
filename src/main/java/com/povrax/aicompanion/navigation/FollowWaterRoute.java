@@ -124,8 +124,9 @@ final class FollowWaterRoute {
     }
 
     boolean shouldRefresh(CompanionPlayer self, ServerPlayer target) {
+        boolean dryTarget = FollowShoreExitPolicy.isTargetOnDryLand(self.serverLevel(), target);
         return !self.getBlackboard().aiShoreExitActive
-                && progress.shouldRefresh(self.position(), !target.isInWater(), target.getAbilities().flying,
+                && progress.shouldRefresh(self.position(), dryTarget, target.getAbilities().flying && dryTarget,
                 self.serverLevel().getServer().getTickCount());
     }
 

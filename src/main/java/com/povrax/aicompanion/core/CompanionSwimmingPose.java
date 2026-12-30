@@ -26,12 +26,12 @@ public final class CompanionSwimmingPose {
         if (shouldRetainCrouching(inWater(self), self.isShiftKeyDown(), self.hasPose(Pose.CROUCHING))) return true;
         if (self.getBlackboard().aiTunnelSwimming) {
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
             return true;
         }
         if (shouldRetainSwimming(self)) {
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
             return true;
         }
         if (shouldStandUnderwater(self.getBlackboard().aiStandingUnderwater, self.isInWater())) {

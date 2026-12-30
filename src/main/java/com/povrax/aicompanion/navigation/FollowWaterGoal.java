@@ -17,8 +17,10 @@ final class FollowWaterGoal {
 
     static BlockPos resolve(ServerLevel level, ServerPlayer target) {
         BlockPos pos = target.blockPosition();
-        if (target.getAbilities().flying && !target.isInWater()) return flyingGoal(level, target, pos);
-        return selectGoal(target.isUnderWater(), target.isInWater(), pos, () -> surfaceGoal(level, target));
+        boolean dryTarget = FollowShoreExitPolicy.isTargetOnDryLand(level, target);
+        if (target.getAbilities().flying && dryTarget) return flyingGoal(level, target, pos);
+        return selectGoal(FollowShoreExitPolicy.isTargetUnderwater(level, target),
+                FollowShoreExitPolicy.isTargetInWater(level, target), pos, () -> surfaceGoal(level, target));
     }
 
     static BlockPos flyingGoal(ServerLevel level, ServerPlayer target, BlockPos pos) {
@@ -50,7 +52,7 @@ final class FollowWaterGoal {
         BlockPos pos = target.blockPosition();
         boolean currentWater = isWater(level, pos);
         boolean belowWater = isWater(level, pos.below());
-        if (!shouldLock(target.isInWater(), currentWater, belowWater)) return null;
+        if (!shouldLock(FollowShoreExitPolicy.isTargetInWater(level, target), currentWater, belowWater)) return null;
         BlockPos start = currentWater ? pos : pos.below();
         return topWater(start, column -> isWater(level, column), level.getMaxBuildHeight());
     }

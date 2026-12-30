@@ -44,6 +44,20 @@ public class FollowShoreExitPolicyTest {
     }
 
     @Test
+    public void ceilingContactWithSubmergedFeetIsNeverDryLand() {
+        assertFalse(FollowShoreExitPolicy.isTargetOnDryLand(null, null));
+        assertTrue(FollowShoreExitPolicy.isTargetOnDryLand(false, false, false));
+        assertFalse(FollowShoreExitPolicy.isTargetOnDryLand(true, false, false));
+        assertFalse(FollowShoreExitPolicy.isTargetOnDryLand(false, true, false));
+        assertFalse(FollowShoreExitPolicy.isTargetOnDryLand(false, false, true));
+        assertTrue(FollowShoreExitPolicy.isTargetInWater(false, false, true));
+        assertTrue(FollowShoreExitPolicy.isTargetUnderwater(false, false, true));
+        assertFalse(FollowShoreExitPolicy.isTargetUnderwater(true, false, true));
+        assertFalse(FollowShoreExitPolicy.isTargetUnderwater(false, false, false));
+        assertTrue(FollowShoreExitPolicy.isTargetUnderwater(false, true, false));
+    }
+
+    @Test
     public void latchPersistsUntilAnExplicitClearAndCanBeArmed() {
         assertTrue(FollowShoreExitPolicy.nextActive(true, false, false));
         assertFalse(FollowShoreExitPolicy.nextActive(true, true, false));

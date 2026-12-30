@@ -29,13 +29,40 @@ final class FollowShoreExitPolicy {
         boolean inShoreWater = hasShoreWater(self.blockPosition(),
                 pos -> level.getFluidState(pos).is(FluidTags.WATER));
         boolean clear = shouldClear(self.isInWater(), self.onGround(),
-                target != null && target.isInWater(), target == null, inShoreWater);
+                isTargetInWater(level, target), target == null, inShoreWater);
         if (clear) self.getBlackboard().aiShoreExitActive = false;
         return clear;
     }
 
     static boolean hasShoreWater(BlockPos feet, Predicate<BlockPos> water) {
         return water.test(feet) || water.test(feet.below());
+    }
+
+    static boolean isTargetOnDryLand(boolean inWater, boolean underWater, boolean shoreWater) {
+        return !inWater && !underWater && !shoreWater;
+    }
+
+    static boolean isTargetOnDryLand(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetOnDryLand(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+    }
+
+    static boolean isTargetInWater(boolean inWater, boolean underWater, boolean shoreWater) {
+        return !isTargetOnDryLand(inWater, underWater, shoreWater);
+    }
+
+    static boolean isTargetInWater(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetInWater(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+    }
+
+    static boolean isTargetUnderwater(boolean inWater, boolean underWater, boolean shoreWater) {
+        return underWater || !inWater && shoreWater;
+    }
+
+    static boolean isTargetUnderwater(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetUnderwater(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
     }
 
     static boolean isShallowShoreWater(ServerLevel level, BlockPos feet) {
@@ -58,7 +85,8 @@ final class FollowShoreExitPolicy {
     static void prepare(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         CompanionBlackboard board = self.getBlackboard();
         boolean clear = clearIfNeeded(self, target);
-        boolean shallow = shouldArmShallowShore(self.isInWater(), target != null && !target.isInWater(),
+        boolean dryTarget = isTargetOnDryLand(self.serverLevel(), target);
+        boolean shallow = shouldArmShallowShore(self.isInWater(), dryTarget,
                 isShallowShoreWater(self.serverLevel(), self.blockPosition()));
         board.aiShoreExitActive = nextActive(board.aiShoreExitActive, clear, shallow);
     }

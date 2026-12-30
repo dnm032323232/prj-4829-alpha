@@ -31,7 +31,7 @@ final class FollowTunnelController {
             board.aiSwimming = true;
             board.aiStandingUnderwater = false;
             self.setSwimming(true);
-            self.setPose(Pose.SWIMMING);
+            self.setPose(Pose.SWIMMING); self.setJumping(false);
         } else if (wasActive) {
             FollowWaterController.resetSwimming(self);
         }

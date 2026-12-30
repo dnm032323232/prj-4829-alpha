@@ -44,7 +44,8 @@ final class WaterAStarPathfinder {
             lastTargetPosition = null;
             lastRefreshTick = Long.MIN_VALUE;
         }
-        boolean flyingTarget = target.getAbilities().flying && !target.isInWater();
+        boolean flyingTarget = target.getAbilities().flying && FollowShoreExitPolicy.isTargetOnDryLand(level, target);
+        boolean targetUnderwater = FollowShoreExitPolicy.isTargetUnderwater(level, target);
         if (flyingTarget && goal == null) {
             route = EMPTY;
             routeReachable = false;
@@ -55,13 +56,13 @@ final class WaterAStarPathfinder {
             lastRefreshTick = Long.MIN_VALUE;
             return route;
         }
-        Vec3 targetPosition = flyingTarget ? goal.getCenter() : target.isUnderWater() ? target.getEyePosition() : target.position();
+        Vec3 targetPosition = flyingTarget ? goal.getCenter() : targetUnderwater ? target.getEyePosition() : target.position();
         BlockPos requestedGoal = goal != null ? goal : BlockPos.containing(targetPosition);
         long tick = level.getServer().getTickCount();
         boolean recalculate = shouldRecalculate(directLine, flyingTarget,
                 shouldRefresh(lastTargetPosition, targetPosition, lastRefreshTick, tick), !requestedGoal.equals(lastGoal));
         if (shouldRefresh(self.getBlackboard().aiShoreExitActive, recalculate)) {
-            route = calculate(self, requestedGoal, targetPosition, !target.isUnderWater() && !flyingTarget);
+            route = calculate(self, requestedGoal, targetPosition, !targetUnderwater && !flyingTarget);
             lastGoal = requestedGoal.immutable();
             lastTargetPosition = targetPosition;
             lastRefreshTick = tick;

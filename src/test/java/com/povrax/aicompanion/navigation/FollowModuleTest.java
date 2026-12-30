@@ -59,17 +59,22 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void activeShoreClimbKeepsWaterRouteOnlyWithShoreWater() {
-        assertTrue(FollowModule.shouldUseWaterRoute(false, true, () -> true));
-        assertFalse(FollowModule.shouldUseWaterRoute(false, true, () -> false));
-        assertTrue(FollowModule.shouldUseWaterRoute(true, true, () -> false));
-        assertFalse(FollowModule.shouldUseWaterRoute(false, false, () -> true));
+    public void shoreWaterKeepsWaterRouteWithoutRequiringShoreExitLatch() {
+        assertTrue(FollowModule.shouldUseWaterRoute(false, () -> true));
+        assertFalse(FollowModule.shouldUseWaterRoute(false, () -> false));
+        assertTrue(FollowModule.shouldUseWaterRoute(true, () -> false));
         boolean[] queried = {false};
-        assertFalse(FollowModule.shouldUseWaterRoute(false, false, () -> {
+        assertTrue(FollowModule.shouldUseWaterRoute(false, () -> {
             queried[0] = true;
             return true;
         }));
-        assertFalse(queried[0]);
+        assertTrue(queried[0]);
+        boolean[] skipped = {false};
+        assertTrue(FollowModule.shouldUseWaterRoute(true, () -> {
+            skipped[0] = true;
+            return false;
+        }));
+        assertFalse(skipped[0]);
     }
 
     @Test

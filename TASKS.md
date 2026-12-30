@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Shore-contact jumping and near-target ceiling corrections — 2026-12-27
+## Swimming jump and submerged-target corrections — 2026-12-27
+- [x] **1 — No SWIMMING + Jump:** `FollowWaterInput.allowWaterJump` and the swimming pose writers suppress jump across water, dry-target surface, proximity, air-surface, tunnel and mirrored/retained pose paths. Moving dry-target surface swimming retains `Pose.SWIMMING`, `setSwimming(true)`, `jumping=false` and `zza=1.0F`.
+- [x] **2 — Submerged targets are never dry:** Added `FollowShoreExitPolicy.isTargetOnDryLand(ServerLevel, ServerPlayer)` with the exact non-null, `!isInWater`, `!isUnderWater`, and no feet/below-water conditions. Effective in-water/underwater state is used by shore preparation, the water controller, water goals, A*, route refresh and water-exit/airborne decisions.
+- [x] **3 — Shore water stays on the water route:** `FollowModule.shouldUseWaterRoute` now uses `inWater || hasShoreWater` without requiring `aiShoreExitActive`; `FollowWaterController.isCompanionInWater` shares feet/below water context. Standing shore exit remains shallow-water armed, with jumping and the `0.42` hop only on `horizontalCollision`.
+- [x] **4 — Focused regression coverage:** Added pure tests for SWIMMING jump suppression, ceiling-contact/feet-water target classification and latch-independent shore-water routing; obsolete three-argument route helper calls were removed. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150, with `client/` isolation unchanged.
+- [x] **5 — Records and validation:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Local build command: `gradlew.bat build`; exact-head CI is required after commit. GameTest, dedicated-server runtime and live-game validation are not claimed by this edit.
+
+## Shore-contact jumping and near-target ceiling corrections — 2026-12-27 (superseded by the current swimming/submerged-target record above)
 - [x] **1 — Contact-only shore jump:** `FollowWaterInput.lockedShoreExitInput` now uses `self.setJumping(self.horizontalCollision)` while preserving standing/non-swimming/level-pitch/`zza=1.0F` and the `0.42` hop floor on contact.
 - [x] **2 — Active shore climb stays on water route:** `FollowModule.shouldUseWaterRoute` includes feet/below `FluidTags.WATER` only while `aiShoreExitActive` is true, preventing `VanillaPathfinder` from interrupting the step hop. Its lazy probe and truth table have focused tests.
 - [x] **3 — Ceiling ascent distance gate:** `FollowAscentPolicy.shouldApplyCeilingAscent(distance, followDistance)` returns `distance > followDistance + 2.5`, or `true` for unknown/non-finite follow distance; the bound-target overload uses current 3D distance.

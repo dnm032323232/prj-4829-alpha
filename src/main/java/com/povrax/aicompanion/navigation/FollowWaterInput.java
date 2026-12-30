@@ -24,7 +24,7 @@ final class FollowWaterInput {
             FollowModule.clearInputs(self);
             self.setXRot(direction.y > 0.0 ? -90.0F : 90.0F);
             self.setDeltaMovement(new Vec3(0.0, Math.signum(direction.y) * VERTICAL_SPEED, 0.0));
-            self.setJumping(direction.y > 0.0);
+            self.setJumping(allowWaterJump(self, direction.y > 0.0));
             FollowWaterController.setSwimmingState(self, true);
             return;
         }
@@ -39,7 +39,7 @@ final class FollowWaterInput {
         } else {
             FollowModule.clearInputs(self);
         }
-        self.setJumping(surface && shouldSurfaceJump(self));
+        self.setJumping(allowWaterJump(self, surface && shouldSurfaceJump(self)));
         if (surface || forceSwim) {
             self.zza = FollowWaterMotion.forwardThrottle(self.isSprinting());
         }
@@ -131,9 +131,15 @@ final class FollowWaterInput {
     static void dryTargetSurfaceInput(CompanionPlayer self, Vec3 direction) {
         if (self.getBlackboard().aiShoreExitActive) return;
         surfaceSwimInput(self, direction, false, false);
+        self.zza = direction.horizontalDistanceSqr() > 1.0E-6 ? 1.0F : 0.0F;
+        self.setJumping(false);
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x,
                 FollowWaterController.dryTargetVerticalSpeed(self.isUnderWater(), velocity.y), velocity.z));
+    }
+    static boolean allowWaterJump(boolean swimming, boolean requested) { return requested && !swimming; }
+    static boolean allowWaterJump(CompanionPlayer self, boolean requested) {
+        return allowWaterJump(self.hasPose(Pose.SWIMMING), requested);
     }
     static boolean shouldSurfaceJump(CompanionPlayer self) {
         return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER));
@@ -143,7 +149,7 @@ final class FollowWaterInput {
     }
     static void applySurfaceBobbing(CompanionPlayer self) {
         if (self.getBlackboard().aiShoreExitActive) return;
-        self.setJumping(shouldSurfaceJump(self));
+        self.setJumping(allowWaterJump(self, shouldSurfaceJump(self)));
     }
     static boolean allowSprint(CompanionPlayer self, boolean requested) {
         boolean inWaterOrSurface = self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
@@ -158,7 +164,7 @@ final class FollowWaterInput {
         self.setXRot(input.pitch());
         self.setSprinting(input.sprinting());
         self.zza = input.forward() == 0.0F ? 0.0F : FollowWaterMotion.forwardThrottle(self.isSprinting());
-        self.setJumping(input.jumping());
+        self.setJumping(allowWaterJump(self, input.jumping()));
         FollowAscentPolicy.mark(self, new Vec3(0.0, 1.0, 0.0));
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x, FollowAscentPolicy.NATURAL_SWIM_SPEED, velocity.z));
@@ -185,7 +191,7 @@ final class FollowWaterInput {
             FollowModule.face(self, horizontal);
             self.zza = inputs.forward() == 0.0F ? 0.0F : FollowWaterMotion.forwardThrottle(self.isSprinting());
         }
-        self.setJumping(inputs.jumping());
+        self.setJumping(allowWaterJump(self, inputs.jumping()));
     }
     static SurfaceAirInput surfaceAirInputs(boolean hasTarget, Vec3 selfPos, Vec3 targetPos, double followDistance,
                                             double fluidHeight, FollowAirController.SurfaceBreathingInput input) {
@@ -227,7 +233,7 @@ final class FollowWaterInput {
         board.aiTunnelSwimming = false;
         self.setSwimming(false);
         self.setPose(Pose.STANDING);
-        self.setJumping(self.horizontalCollision);
+        self.setJumping(allowWaterJump(self, self.horizontalCollision));
         self.zza = 1.0F;
         if (self.horizontalCollision) {
             self.setDeltaMovement(shoreHopVelocity(self.getDeltaMovement()));

@@ -94,6 +94,14 @@ public class FollowWaterInputTest {
     }
 
     @Test
+    public void swimmingPoseAlwaysSuppressesJumpRequests() {
+        assertFalse(FollowWaterInput.allowWaterJump(true, true));
+        assertFalse(FollowWaterInput.allowWaterJump(true, false));
+        assertTrue(FollowWaterInput.allowWaterJump(false, true));
+        assertFalse(FollowWaterInput.allowWaterJump(false, false));
+    }
+
+    @Test
     public void shoreHopPreservesHorizontalVelocityAndRaisesLowVerticalSpeed() {
         Vec3 low = new Vec3(0.2, -0.1, -0.3);
         Vec3 hopped = FollowWaterInput.shoreHopVelocity(low);

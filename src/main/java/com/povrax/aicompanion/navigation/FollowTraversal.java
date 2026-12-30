@@ -56,7 +56,7 @@ public final class FollowTraversal {
     }
     /** Detect a low, collision-backed shoreline in the dominant forward column. */
     public static boolean canWaterExit(CompanionPlayer self, ServerPlayer target) {
-        if (!self.isInWater() || target.isInWater()) {
+        if (!self.isInWater() || FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target)) {
             return false;
         }
         Vec3 delta = target.position().subtract(self.position());
@@ -191,7 +191,8 @@ public final class FollowTraversal {
     }
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
     public static boolean tryStartElytra(CompanionPlayer self, ServerPlayer target, double distance) {
-        if (self.onGround() || self.isFallFlying() || self.isInWater() || target.isInWater()) {
+        if (self.onGround() || self.isFallFlying() || self.isInWater()
+                || FollowShoreExitPolicy.isTargetInWater(self.serverLevel(), target)) {
             return false;
         }
         if (!shouldGlide(distance, openSky(self, target), hasUsableElytra(self))) {

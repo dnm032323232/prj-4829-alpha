@@ -1,6 +1,24 @@
 # CHANGELOG
 
-## Unreleased shore-contact jumping and near-target ceiling corrections (MC 1.21.1) - 2026-12-27
+## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `FollowShoreExitPolicy.isTargetOnDryLand(ServerLevel, ServerPlayer)` and effective target in-water/underwater helpers, including feet/below `FluidTags.WATER` detection for ceiling-contact targets.
+- Added focused regression coverage for SWIMMING jump suppression, submerged-target classification and latch-independent shore-water routing.
+
+### Düzeltilenler (Fixed)
+- `FollowWaterInput.allowWaterJump` and all swimming pose writers now forbid `SWIMMING + Jump`; open/deep-water dry-target movement keeps `Pose.SWIMMING`, `setSwimming(true)`, `jumping=false` and moving `zza=1.0F` without bobbing.
+- `FollowModule` keeps water routing while feet/below shore water exists, independently of the shore-exit latch. Standing shore exit remains shallow-water armed, with jumping and the `0.42` hop only on actual `horizontalCollision`.
+- Water goals, A*, route refresh and water-exit/airborne decisions now use effective target water state, so an overhead block cannot make a submerged player dry and trigger surface/shore acceleration.
+- Updated `ARCHITECTURE.md`, `TASKS.md` and this changelog; the earlier shore-contact/ceiling record is retained as superseded history.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150 lines. Local build command: `gradlew.bat build`.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and reference/line-limit checks are included. Exact-head CI is required after commit; GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
+## Unreleased shore-contact jumping and near-target ceiling corrections (MC 1.21.1) - 2026-12-27 (superseded by the current swimming/submerged-target record above)
 
 ### Eklenenler (Added)
 - Added focused regression coverage for active shore-climb water routing, the ceiling-ascent distance gate, unknown follow distance and near-target ceiling velocity clamping.

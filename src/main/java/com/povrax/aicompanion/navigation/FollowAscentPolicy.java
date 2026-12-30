@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 /** Controls upward swimming without vanilla's jump and look-angle impulse pair. */
@@ -106,7 +107,7 @@ public final class FollowAscentPolicy {
         self.setSprinting(sprinting(direction, sprintInput));
         float requested = forward(direction, forwardInput);
         self.zza = requested == 0.0F ? 0.0F : FollowWaterMotion.forwardThrottle(self.isSprinting());
-        self.setJumping(!ascending && jumpInput);
+        self.setJumping(!ascending && jumpInput && !self.hasPose(Pose.SWIMMING));
         self.setShiftKeyDown(shift);
         mark(self, direction);
         Vec3 velocity = self.getDeltaMovement();
