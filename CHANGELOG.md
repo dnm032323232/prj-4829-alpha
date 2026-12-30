@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## Unreleased validated parkour navigation (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added grounded/non-float parkour graph edges, cardinal gap and supported diagonal policies, bounded run-up selection and safe walk-path preference.
+- Added collision-height, headroom, restricted-takeoff, hazard, shoulder and contiguous safe-water checks, plus deterministic sprint-jump simulation and a bounded parkour controller.
+- Added focused policy, simulator, safety, graph, controller and blackboard regression coverage.
+
+### Düzeltilenler (Fixed)
+- Enforced strict effective-rise/drop boundaries, center-based take-off geometry and destination hazard checks without changing the original physics speed table.
+- Parkour ownership now releases on water, knockback, reset, cancellation or route loss; ordinary safe walk/stair routes remain preferred.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, common/server separation and `client/` isolation are unchanged. All Java sources remain ≤250 lines and `CompanionPlayer` remains ≤150 lines.
+
+### Doğrulama (Verification)
+- Exact-head PR #11 `build` is the compile/unit-test gate. GameTest, dedicated-server runtime and live-game validation are not claimed by this record.
+
 ## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

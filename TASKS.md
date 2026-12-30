@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Validated parkour navigation — 2026-12-27
+- [x] **1 — Graph and policy:** Added grounded/non-float gated cardinal and supported diagonal edges, bounded gap/run-up rules and safe walk-path preference. Effective rise `<=1.25` and ordinary drop `<=3.0` use strict tested boundaries.
+- [x] **2 — Safety checks:** Added collision-height support, headroom, restricted take-off, hazard, diagonal shoulder and contiguous safe-water/magma checks. The simulator retains the original physics constants and starts at the take-off node center/support height.
+- [x] **3 — Execution and ownership:** Added bounded run-up/air control, narrow-landing braking, backstep handling and `aiParkourActive` ownership. Water, knockback, reset, cancellation and route loss release the controller and clear inputs.
+- [x] **4 — Focused coverage:** Added policy, simulator, safety, graph and controller regression tests, including ascending/descending gaps, runway limits, hazards, water depth and diagonal clearance. All Java sources remain ≤250 lines and `CompanionPlayer` ≤150; `client/` isolation is unchanged.
+- [x] **5 — Records and validation:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Exact-head PR #11 `build` is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed by this edit.
+
 ## Swimming jump and submerged-target corrections — 2026-12-27
 - [x] **1 — No SWIMMING + Jump:** `FollowWaterInput.allowWaterJump` and the swimming pose writers suppress jump across water, dry-target surface, proximity, air-surface, tunnel and mirrored/retained pose paths. Moving dry-target surface swimming retains `Pose.SWIMMING`, `setSwimming(true)`, `jumping=false` and `zza=1.0F`.
 - [x] **2 — Submerged targets are never dry:** Added `FollowShoreExitPolicy.isTargetOnDryLand(ServerLevel, ServerPlayer)` with the exact non-null, `!isInWater`, `!isUnderWater`, and no feet/below-water conditions. Effective in-water/underwater state is used by shore preparation, the water controller, water goals, A*, route refresh and water-exit/airborne decisions.
