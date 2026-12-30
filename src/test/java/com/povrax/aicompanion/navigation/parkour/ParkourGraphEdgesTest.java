@@ -96,10 +96,10 @@ public class ParkourGraphEdgesTest {
         Map<BlockPos, BlockState> longDiagonal = diagonalPlatforms(3, 2, 0);
         runway(longDiagonal, 1, 1, 1);
         assertNotNull(find(longDiagonal, FROM, new BlockPos(3, 64, 2), true, false));
-        shortDiagonal.put(FROM.offset(2, 0, 0), Blocks.STONE.defaultBlockState());
+        shortDiagonal.put(FROM.offset(1, 0, 0), Blocks.STONE.defaultBlockState());
         assertNull(find(shortDiagonal, FROM, shortTo, true, false));
         Map<BlockPos, BlockState> blockedZ = diagonalPlatforms(2, 2, 0);
-        blockedZ.put(FROM.offset(0, 0, 2), Blocks.STONE.defaultBlockState());
+        blockedZ.put(FROM.offset(0, 0, 1), Blocks.STONE.defaultBlockState());
         assertNull(find(blockedZ, FROM, shortTo, true, false));
     }
 

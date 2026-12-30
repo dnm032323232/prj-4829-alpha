@@ -152,7 +152,8 @@ public final class ParkourSafetyCheck {
 
     public static boolean hasShoulderClearance(CollisionGetter level, BlockPos from, int dx, int dz) {
         if (!ParkourJumpPolicy.isDiagonal(dx, dz)) return true;
-        BlockPos xShoulder = from.offset(dx, 0, 0), zShoulder = from.offset(0, 0, dz);
+        int stepX = Integer.signum(dx), stepZ = Integer.signum(dz);
+        BlockPos xShoulder = from.offset(stepX, 0, 0), zShoulder = from.offset(0, 0, stepZ);
         return clearAt(level, xShoulder) && clearAt(level, xShoulder.above())
                 && clearAt(level, zShoulder) && clearAt(level, zShoulder.above());
     }
