@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access {
+final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access, FollowParkour.Access {
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
@@ -72,7 +72,14 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         }
         count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
         count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
-        return addDryTunnelNeighbors(neighbors, count, node);
+        count = addDryTunnelNeighbors(neighbors, count, node);
+        BlockPos from = node.asBlockPos();
+        boolean inWater = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING)
+                || waterAt(from) || waterAt(from.below());
+        boolean floating = isFloatAllowed();
+        boolean grounded = mob.onGround() && solidAt(from.below());
+        return FollowParkour.addNeighbors(this, neighbors, count, node,
+                grounded && !inWater, floating);
     }
 
     private int addDryTunnelNeighbors(Node[] neighbors, int count, Node node) {
@@ -165,7 +172,8 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return mob.getPathfindingMalus(type);
     }
 
-    BlockState stateAt(BlockPos pos) {
+    @Override
+    public BlockState stateAt(BlockPos pos) {
         return currentContext.getBlockState(pos);
     }
 

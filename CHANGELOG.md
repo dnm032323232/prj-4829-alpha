@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added the stateless `FollowParkour` cardinal graph policy and `FollowTraversal.tickEdgeJump` server-side `W + Sprint + Edge Jump` bridge, with focused coverage in `FollowParkourTest`.
+- Added grounded/non-floating cardinal `dist=2..4` edge checks, ascent/flat landing rules, exact maluses, and the `0.45`/`0.70` take-off-lip boundaries.
+
+### Düzeltilenler (Fixed)
+- Removed the old `navigation/parkour` source/test packages and their stateful controller, route locks, `aiParkourActive`, and reverse-throttle backsteps; restored the requested `origin/main` swimming/door/ladder/follow baseline.
+- Kept route progression, steering and ground-goal resolution on their baseline paths while the bridge runs before node advancement and retains airborne inputs until landing.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, `client/` isolation and the existing API baseline are unchanged. `FollowRouteState`, `FollowSteering` and `VanillaPathfinder.resolveGroundGoal` are unchanged; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
+
+### Doğrulama (Verification)
+- Focused JUnit sources plus batch line-limit, `CompanionPlayer`, isolation and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head PR #11 CI is the compile/unit-test gate and its result is reported on PR #11. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
 ## Unreleased swimming jump and submerged-target corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

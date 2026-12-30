@@ -189,6 +189,30 @@ public final class FollowTraversal {
         }
         return new int[]{0, direction.z >= 0.0 ? 1 : -1};
     }
+    /** Stateless W + sprint + edge-jump inputs for the active cardinal route edge. */
+    static boolean tickEdgeJump(CompanionPlayer self, List<BlockPos> route, int index) {
+        if (route == null || index < 0 || index >= route.size() || self.isInWater()) return false;
+        BlockPos prev = index > 0 ? route.get(index - 1) : self.blockPosition();
+        BlockPos next = route.get(index);
+        int dx = next.getX() - prev.getX(), dz = next.getZ() - prev.getZ();
+        int dist = Math.abs(dx) + Math.abs(dz);
+        if (dist < 2 || (dx != 0 && dz != 0) || self.onGround() && self.blockPosition().equals(next)) return false;
+        FollowModule.face(self, next.getBottomCenter().subtract(self.position()));
+        self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F;
+        self.setSprinting(edgeJumpSprint(dist, prev, next));
+        if (!self.onGround()) { self.setJumping(false); return true; }
+        self.setJumping(edgeJumpLip(self.blockPosition(), self.position(), prev, next, dist));
+        return true;
+    }
+    static boolean edgeJumpSprint(int dist, BlockPos prev, BlockPos next) {
+        return dist >= 4 || next.getY() > prev.getY();
+    }
+    static boolean edgeJumpLip(BlockPos current, Vec3 position, BlockPos prev, BlockPos next, int dist) {
+        double distance = position.subtract(prev.getBottomCenter()).horizontalDistance();
+        boolean flatThree = dist == 3 && next.getY() == prev.getY();
+        return flatThree ? distance >= 0.70 - 1.0E-9
+                : !current.equals(prev) || distance >= 0.45 - 1.0E-9;
+    }
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
     public static boolean tryStartElytra(CompanionPlayer self, ServerPlayer target, double distance) {
         if (self.onGround() || self.isFallFlying() || self.isInWater()

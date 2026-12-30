@@ -93,6 +93,10 @@ public class FollowModule implements CompanionModule {
         }
         if (ladderStep(self, route, nodeIndex)) return;
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
+        if (FollowTraversal.tickEdgeJump(self, route, nodeIndex)) {
+            airControl.cancel(board);
+            return;
+        }
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) {
