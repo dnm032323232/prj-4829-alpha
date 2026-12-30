@@ -52,6 +52,14 @@ public class FollowWaterControllerTest {
     }
 
     @Test
+    public void underwaterTargetAlwaysUsesControlledUnderwaterMovement() {
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(false, true, false));
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(true, false, false));
+        assertTrue(FollowWaterController.shouldUseUnderwaterMovement(false, false, true));
+        assertFalse(FollowWaterController.shouldUseUnderwaterMovement(false, false, false));
+    }
+
+    @Test
     public void diveVerticalSpeedMultipliesDyAndClampsBothDirections() {
         assertEquals(0.12, FollowWaterController.divingVerticalSpeed(1.0), 0.000001);
         assertEquals(-0.12, FollowWaterController.divingVerticalSpeed(-1.0), 0.000001);

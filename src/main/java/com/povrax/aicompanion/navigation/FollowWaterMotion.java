@@ -11,6 +11,7 @@ final class FollowWaterMotion {
     static final double MAX_HORIZONTAL_SPEED = 0.09;
     static final double NEAR_HORIZONTAL_SPEED = 0.06;
     static final double NEAR_DISTANCE_MARGIN = 1.5;
+    static final double MAX_UNDERWATER_UPWARD_SPEED = 0.10;
 
     private FollowWaterMotion() {
     }
@@ -36,6 +37,11 @@ final class FollowWaterMotion {
                 ? NEAR_HORIZONTAL_SPEED : MAX_HORIZONTAL_SPEED;
     }
 
+    static Vec3 capUnderwaterVertical(Vec3 velocity, boolean underwater, boolean shoreExitActive) {
+        if (!underwater || shoreExitActive) return velocity;
+        return new Vec3(velocity.x, Math.min(velocity.y, MAX_UNDERWATER_UPWARD_SPEED), velocity.z);
+    }
+
     static boolean isWater(CompanionPlayer self) {
         return self.isInWater() || self.isEyeInFluid(FluidTags.WATER);
     }
@@ -49,6 +55,8 @@ final class FollowWaterMotion {
         if (self.getBlackboard().isKnockbackActive() || self.isSprinting()
                 || !isWater(self) && !self.getBlackboard().aiShoreExitActive) return;
         double maxSpeed = horizontalSpeedLimit(distance, self.getBlackboard().followDistance);
-        self.setDeltaMovement(limitHorizontal(self.getDeltaMovement(), false, maxSpeed));
+        Vec3 velocity = limitHorizontal(self.getDeltaMovement(), false, maxSpeed);
+        self.setDeltaMovement(capUnderwaterVertical(velocity, self.isUnderWater(),
+                self.getBlackboard().aiShoreExitActive));
     }
 }

@@ -4,11 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Live-trace shore and underwater corrections — 2026-12-27
-- [x] **1 — Shore-exit arming:** `FollowShoreExitPolicy.prepare` no longer requires `target.onGround()`; a non-null dry, non-flying target can arm the latch through `waterExit` or the `<=4.5` forward-ground fallback. `hasGroundTowardTarget` checks `ahead.above()`, `ahead`, and `ahead.below()` for one-block shore steps. The earlier dead-code cleanup remains unchanged.
+## Shore and underwater movement corrections — 2026-12-27
+- [x] **1 — Fluid-aware shore latch:** `FollowShoreExitPolicy.shouldClear` now clears only for `targetNull`, `targetInWater`, or `(!inWater && grounded && !inShoreWater)`. `hasShoreWater` checks `FluidTags.WATER` at the companion's feet and the block below, so shallow-water flicker cannot cancel the latch. The earlier dry-target arming, dead-code cleanup and raised-step probe remain unchanged; no obsolete four-argument `shouldClear` overload remains.
 - [x] **2 — Shore-step hop:** `FollowWaterInput.lockedShoreExitInput` retains `STANDING`, non-swimming, jumping and `zza=1.0F`; in-water horizontal collision raises low vertical velocity to at least `0.42` without changing horizontal components.
-- [x] **3 — Underwater approach:** `FollowWaterMotion` caps non-sprinting horizontal speed at `0.09` blocks/tick, or `0.06` when `distance <= followDistance + 1.5`. `FollowWaterController` passes target distance to the final cap, and existing travel/air hooks use the bound target distance.
-- [x] **4 — Trace cleanup and focused tests:** Removed temporary `SHORE`/`SPEED` emission and blackboard trace-rate-limit state from the three production files, removed trace-only tests, and added focused shore-arm/step/hop and distance-cap coverage. Client isolation and all Java line limits, including `CompanionPlayer` ≤150, are preserved.
+- [x] **3 — Controlled underwater approach:** `FollowWaterController` routes `deepTarget || target.isUnderWater() || directTarget` through underwater movement instead of `surfaceWalkInput`. `FollowWaterMotion` retains the `0.09`/`0.06` horizontal caps and caps non-sprinting underwater upward velocity at `0.10` unless `aiShoreExitActive` is true; sprint, knockback and shore-exit behavior remain guarded.
+- [x] **4 — Trace cleanup and focused tests:** Temporary `SHORE`/`SPEED` emission and blackboard trace-rate-limit state remain removed. Added focused coverage for shallow-water clearing, feet/below water detection, underwater routing and vertical caps; the changed helpers have production/test references and the obsolete four-argument `shouldClear` overload is removed. Client isolation and all Java line limits, including `CompanionPlayer` ≤150, are preserved.
 - [x] **5 — Records and validation:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Exact-head CI is the compile/unit-test gate; GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 ## Historical single-authority water movement corrections — 2026-12-27 (superseded)

@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.core.BlockPos;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
@@ -17,12 +18,23 @@ public class FollowShoreExitPolicyTest {
     }
 
     @Test
-    public void clearingUsesGroundedDryExitTargetWaterAndMissingTarget() {
-        assertTrue(FollowShoreExitPolicy.shouldClear(false, true, false, false));
-        assertFalse(FollowShoreExitPolicy.shouldClear(false, false, false, false));
-        assertTrue(FollowShoreExitPolicy.shouldClear(true, false, true, false));
-        assertTrue(FollowShoreExitPolicy.shouldClear(true, false, false, true));
-        assertFalse(FollowShoreExitPolicy.shouldClear(true, false, false, false));
+    public void clearingRequiresDryGroundWithoutShoreWaterOrExplicitTargetClear() {
+        assertTrue(FollowShoreExitPolicy.shouldClear(false, true, false, false, false));
+        assertFalse(FollowShoreExitPolicy.shouldClear(false, false, false, false, false));
+        assertTrue(FollowShoreExitPolicy.shouldClear(true, false, true, false, false));
+        assertTrue(FollowShoreExitPolicy.shouldClear(true, false, false, true, false));
+        assertFalse(FollowShoreExitPolicy.shouldClear(true, false, false, false, false));
+        assertFalse(FollowShoreExitPolicy.shouldClear(false, true, false, false, true));
+        assertTrue(FollowShoreExitPolicy.shouldClear(false, true, true, false, true));
+        assertTrue(FollowShoreExitPolicy.shouldClear(false, true, false, true, true));
+    }
+
+    @Test
+    public void shoreWaterProbeChecksFeetAndBlockBelow() {
+        BlockPos feet = new BlockPos(0, 64, 0);
+        assertTrue(FollowShoreExitPolicy.hasShoreWater(feet, pos -> pos.equals(feet)));
+        assertTrue(FollowShoreExitPolicy.hasShoreWater(feet, pos -> pos.equals(feet.below())));
+        assertFalse(FollowShoreExitPolicy.hasShoreWater(feet, pos -> false));
     }
 
     @Test

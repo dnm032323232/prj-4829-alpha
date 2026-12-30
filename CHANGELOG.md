@@ -1,12 +1,14 @@
 # CHANGELOG
 
-## Unreleased live-trace shore and underwater corrections (MC 1.21.1) - 2026-12-27
+## Unreleased shore and underwater movement corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- Added focused regression coverage for dry non-grounded target arming, raised shore-step detection, the shore-hop vertical floor, and distance-based underwater speed caps.
+- Added focused regression coverage for dry non-grounded target arming, raised shore-step detection, shallow-water feet/below probes, the shore-hop vertical floor, underwater target routing, and horizontal/vertical speed caps.
 
 ### Düzeltilenler (Fixed)
 - Removed the `target.onGround()` arming requirement, included `ahead.above()` in forward ground detection, and added the `0.42` in-water horizontal-collision hop floor while preserving locked shore-exit inputs.
+- Kept the shore-exit latch active through shallow-water `isInWater()` flicker: clearing now requires `targetNull`, `targetInWater`, or `(!inWater && grounded && !inShoreWater)`, with water checked at the companion's feet and the block below.
+- Routed `target.isUnderWater()` through controlled underwater movement instead of `surfaceWalkInput`, and capped non-sprinting underwater upward velocity at `0.10` blocks/tick unless the shore latch is active.
 - Reduced non-sprinting horizontal water speed to `0.09` blocks/tick and to `0.06` when `distance <= followDistance + 1.5`; the water controller now passes target distance to the final cap.
 - Removed the temporary `SHORE` and `SPEED` diagnostics and their blackboard rate-limit state so the console remains clean.
 

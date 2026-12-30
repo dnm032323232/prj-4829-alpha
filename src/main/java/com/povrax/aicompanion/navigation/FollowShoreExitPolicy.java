@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
@@ -17,8 +18,9 @@ final class FollowShoreExitPolicy {
     private FollowShoreExitPolicy() {
     }
 
-    static boolean shouldClear(boolean inWater, boolean grounded, boolean targetInWater, boolean targetNull) {
-        return targetNull || targetInWater || !inWater && grounded;
+    static boolean shouldClear(boolean inWater, boolean grounded, boolean targetInWater,
+                               boolean targetNull, boolean inShoreWater) {
+        return targetNull || targetInWater || (!inWater && grounded && !inShoreWater);
     }
 
     static boolean shouldArm(boolean inWater, boolean targetDry, boolean waterExit,
@@ -32,9 +34,17 @@ final class FollowShoreExitPolicy {
     }
 
     static boolean clearIfNeeded(CompanionPlayer self, ServerPlayer target) {
-        boolean clear = shouldClear(self.isInWater(), self.onGround(), target != null && target.isInWater(), target == null);
+        ServerLevel level = self.serverLevel();
+        boolean inShoreWater = hasShoreWater(self.blockPosition(),
+                pos -> level.getFluidState(pos).is(FluidTags.WATER));
+        boolean clear = shouldClear(self.isInWater(), self.onGround(),
+                target != null && target.isInWater(), target == null, inShoreWater);
         if (clear) self.getBlackboard().aiShoreExitActive = false;
         return clear;
+    }
+
+    static boolean hasShoreWater(BlockPos feet, Predicate<BlockPos> water) {
+        return water.test(feet) || water.test(feet.below());
     }
 
     /** Update before proximity, route refresh, or A* so an active exit cannot be bypassed. */

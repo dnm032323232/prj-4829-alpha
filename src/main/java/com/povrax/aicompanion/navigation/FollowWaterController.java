@@ -74,7 +74,7 @@ final class FollowWaterController {
             FollowWaterInput.waterInput(self, direction, true, true, false);
             return;
         }
-        if (deepTarget || directTarget) {
+        if (shouldUseUnderwaterMovement(deepTarget, target.isUnderWater(), directTarget)) {
             deepDiveInput(self, route.movementDirection(self.position(), movementTarget, aStarDirection, next, deepTarget, directTarget), shouldSprintSwim(distance, board.followDistance));
             if (directTarget) setSwimmingState(self, true); else syncUnderwaterPose(self, target);
             applyCentering(self, next, directTarget, shoreExit);
@@ -127,6 +127,9 @@ final class FollowWaterController {
         BlockPos top = FollowWaterGoal.surfaceGoal(level, target);
         if (top != null) return top.getY() + level.getFluidState(top).getHeight(level, top);
         return target.blockPosition().getY() + target.getFluidHeight(FluidTags.WATER);
+    }
+    static boolean shouldUseUnderwaterMovement(boolean deepTarget, boolean targetUnderwater, boolean directTarget) {
+        return deepTarget || targetUnderwater || directTarget;
     }
     static boolean shouldDeepDive(double surfaceY, double targetY) { return surfaceY - targetY >= DEEP_DIVE_DEPTH; }
     static boolean shouldMirrorUnderwaterPose(boolean companionInWater, boolean playerInWater) { return companionInWater && playerInWater; }

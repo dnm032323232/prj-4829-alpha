@@ -43,6 +43,20 @@ public class FollowWaterMotionTest {
     }
 
     @Test
+    public void underwaterVerticalCapLimitsOnlyUpwardMotionUnlessShoreExitActive() {
+        Vec3 rising = new Vec3(0.03, 0.4, -0.02);
+        Vec3 capped = FollowWaterMotion.capUnderwaterVertical(rising, true, false);
+        assertEquals(0.03, capped.x, 0.0);
+        assertEquals(0.10, capped.y, 0.0);
+        assertEquals(-0.02, capped.z, 0.0);
+
+        Vec3 falling = new Vec3(0.03, -0.4, -0.02);
+        assertEquals(-0.4, FollowWaterMotion.capUnderwaterVertical(falling, true, false).y, 0.0);
+        assertVector(rising, FollowWaterMotion.capUnderwaterVertical(rising, false, false));
+        assertVector(rising, FollowWaterMotion.capUnderwaterVertical(rising, true, true));
+    }
+
+    @Test
     public void capIsAppliedAfterCenteringWithoutChangingVerticalComponent() {
         Vec3 centered = FollowWaterCentering.centeredVelocity(
                 new Vec3(1.0, 0.25, 0.0), new Vec3(-1.0, 0.5, 0.0));
