@@ -43,13 +43,25 @@ public final class ParkourGraphEdges {
                                   Node current, BlockPos from, int[][] offsets) {
         for (int[] offset : offsets) {
             for (int dy = -3; dy <= 1; dy++) {
-                if (!evaluator.tryConsumeParkourEvaluation()) return count;
                 BlockPos to = from.offset(offset[0], dy, offset[1]);
+                if (!hasDestinationAir(evaluator.level(), to)) continue;
+                if (!evaluator.tryConsumeParkourEvaluation()) return count;
                 ParkourEdge edge = findEdge(evaluator.level(), from, to, true, false);
                 if (edge != null) count = add(evaluator, neighbors, count, current, edge);
             }
         }
         return count;
+    }
+
+    /** Cheap destination gate used before charging the pathfinding evaluation budget. */
+    public static boolean hasDestinationAir(CollisionGetter level, BlockPos to) {
+        BlockPos support = ParkourSafetyCheck.supportPos(level, to);
+        return hasDestinationAir(level, to, support, ParkourSafetyCheck.isSafeWater(level, to));
+    }
+
+    private static boolean hasDestinationAir(CollisionGetter level, BlockPos to, BlockPos support, boolean safeWater) {
+        return ParkourSafetyCheck.clearAt(level, to) && ParkourSafetyCheck.clearAt(level, to.above())
+                && (support != null && support.equals(to.below()) || safeWater);
     }
 
     /** Returns null for unsupported geometry or unsafe terrain. */
@@ -66,7 +78,7 @@ public final class ParkourGraphEdges {
         boolean safeWater = ParkourSafetyCheck.isSafeWater(level, to);
         if (fromSupport == null || !fromSupport.equals(from.below())
                 || !ParkourSafetyCheck.clearAt(level, from) || !ParkourSafetyCheck.clearAt(level, from.above())
-                || !ParkourSafetyCheck.clearAt(level, to) || !ParkourSafetyCheck.clearAt(level, to.above())) return null;
+                || !hasDestinationAir(level, to, toSupport, safeWater)) return null;
         double takeOffTopY = ParkourSafetyCheck.topY(level, fromSupport);
         double landingTopY = toSupport != null && toSupport.equals(to.below())
                 ? ParkourSafetyCheck.topY(level, toSupport) : ParkourSafetyCheck.waterTopY(level, to);
