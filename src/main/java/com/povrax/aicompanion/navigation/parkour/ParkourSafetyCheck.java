@@ -45,8 +45,9 @@ public final class ParkourSafetyCheck {
     public static double waterTopY(CollisionGetter level, BlockPos landing) {
         for (int distance = 0; distance <= 2; distance++) {
             BlockPos pos = landing.below(distance);
-            if (level.getFluidState(pos).is(FluidTags.WATER)) {
-                return pos.getY() + level.getFluidState(pos).getHeight(level, pos);
+            if (isWater(level, pos)) {
+                float height = level.getFluidState(pos).getHeight(level, pos);
+                return pos.getY() + (height > 0.0F ? height : 1.0F);
             }
         }
         return Double.NaN;
@@ -104,17 +105,21 @@ public final class ParkourSafetyCheck {
 
     public static boolean isSafeWater(CollisionGetter level, BlockPos landing) {
         int start = 0;
-        while (start <= 2 && !level.getFluidState(landing.below(start)).is(FluidTags.WATER)) start++;
+        while (start <= 2 && !isWater(level, landing.below(start))) start++;
         if (start > 2) return false;
         int depth = 0;
         for (int distance = start; distance < start + 6; distance++) {
-            if (!level.getFluidState(landing.below(distance)).is(FluidTags.WATER)) break;
+            if (!isWater(level, landing.below(distance))) break;
             depth++;
         }
         for (int distance = 0; distance < 6; distance++) {
             if (level.getBlockState(landing.below(distance)).is(Blocks.MAGMA_BLOCK)) return false;
         }
         return depth >= 2;
+    }
+
+    private static boolean isWater(CollisionGetter level, BlockPos pos) {
+        return level.getBlockState(pos).is(Blocks.WATER) || level.getFluidState(pos).is(FluidTags.WATER);
     }
 
     public static boolean isDropAllowed(double takeOffTopY, double landingTopY, boolean safeWater) {
