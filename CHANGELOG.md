@@ -9,6 +9,7 @@
 
 ### Düzeltilenler (Fixed)
 - Prevented premature gap take-off and added controlled landing damping while retaining ordinary guarded step-up behavior.
+- Held active gap route advancement at the grounded take-off block and calibrated `dist=2/3` approach, take-off throttle and landing damping: `0.65F` approach, `0.32`/`0.38` thresholds, `0.85F`/`1.0F` take-off throttle, no sprint, and `0.55` horizontal damping within `0.65` blocks. Added focused bridge policy tests; `dist=4` and protected systems remain unchanged.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Protected water, air, magma, door and ladder systems are untouched; no external dependency or `build.gradle` change was added.
@@ -932,7 +933,7 @@
   approval; those validations remain separate.
 
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
-> executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
+> executor/legacy search/A* pipeline and old movement thresholds are historical notes, not current behavior.
 
 ## v0.2.0 follow range, pitch, terrain and water corrections (MC 1.21.1) - 2026-12-27
 
@@ -1032,7 +1033,7 @@
 
 ### Eklenenler (Added)
 - Collision Y bounds captured from `BlockState.getCollisionShape` for universal floor, wall and body-clearance decisions; no block-name wall list.
-- 3000-expansion/48-block Theta-star search, empty-route collider safety lock, close-range hysteresis and soft facing.
+- 3000-expansion/48-block legacy search, empty-route collider safety lock, close-range hysteresis and soft facing.
 - Vanilla water movement, collision-based `WATER_EXIT`, `BlockTags.CLIMBABLE` climbing and persistent F9 debug/console HUD overlays.
 - Async pending-state exposure, vertical radius `12`, segment `oy = -6..+6`, and `0.25`-block center/corner LOS with flat standable validation.
 - Clipped, width-truncated, scrollable debug/console logs with thin right scrollbars and the exact single/double-F9 focus flow.
@@ -1055,7 +1056,7 @@
   `FollowProximityController.EXIT_DISTANCE` (`3.2`) requests a replacement route, while flow fallback keeps the
   companion moving around the corner and the 2.5–3.2 hold band no longer causes route requests.
 - LOS corner clearance remains `0.48` blocks in the standalone helper, with standable center and corner checks on flat samples.
-  `ThetaStarSearch` no longer uses `smooth()` or any-angle LOS parent relaxation; completed and partial routes retain
+  `legacy search` no longer uses `smooth()` or any-angle LOS parent relaxation; completed and partial routes retain
   collision-checked graph steps instead of being spliced through walls.
 - `alignStart`/`traverse` no longer steer back to the previous node center. Close overshoot advances `pathIndex` only
   for eligible grounded `TRAVERSE` nodes; ASCEND, DESCEND and PARKOUR behavior is preserved. Traverse collision fallback
@@ -1106,7 +1107,7 @@
 
 ### Eklenenler (Added)
 - Exact 20 TPS `AStarMovementCosts` tablosu, `distanceToTicks`, water/climbable/magma cost snapshot'ları.
-- Yedi coefficient için ayrı `bestSoFar[i]`, `MIN_IMPROVEMENT` ve coefficient-scaled Theta* score'ları.
+- Yedi coefficient için ayrı `bestSoFar[i]`, `MIN_IMPROVEMENT` ve coefficient-scaled legacy search score'ları.
 - 2–3 blok parkour/ascent, landing safety, wall penalty ve jump decision kontrolleri.
 - Tick-based `SprintJumpSimulator`: exact physics constants, speed margins, bonk/fall checks, air brake
   ve 1–2 tick run-up simülasyonu.
@@ -1196,7 +1197,7 @@
 ### Eklenenler (Added)
 - Non-pausing `CompanionDebugScreen` ve çift F9 (400 ms) ile açılan translucent `CompanionConsoleScreen`;
   pencere geometrisi screen örnekleri arasında korunur, perde alt kenarından sürüklenebilir.
-- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `ThetaStarPathfinder`,
+- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `legacy pathfinder`,
   `CompanionPlayer` kaynaklı canlı log event'leri.
 - Loader-neutral `CompanionDebugEvents` ve client-only `CompanionDebugBridge`; common/navigation
   kodunda client import'u yoktur.
@@ -1240,8 +1241,8 @@
 ## v0.2.1 phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- `VoxelWorldCache` ile immutable 2-bit voxel snapshots, `KinodynamicMovementGraph` ile 3D/parkour transitions.
-- `ThetaStarSearch`/`ThetaStarPathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
+- `legacy voxel cache` ile immutable 2-bit voxel snapshots, `legacy movement graph` ile 3D/parkour transitions.
+- `legacy search`/`legacy pathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
 - `PurePursuitSteering` ile whiskers/unstuck recovery; `SwarmFlowField` ve 0.8-block `BoidsSeparation`.
 - Hybrid navigation `FollowModule` içine bağlandı; vanilla travel, knockback, owner ve water davranışı korunuyor.
 

@@ -56,8 +56,8 @@ public class TerrainRouteBridgeTest {
         assertEquals(1, TerrainRouteBridge.gapSize(2, 0));
         assertEquals(2, TerrainRouteBridge.gapSize(3, 0));
         assertEquals(3, TerrainRouteBridge.gapSize(4, 0));
-        assertEquals(0.35, TerrainRouteBridge.takeOffLip(2, 0), 0.0);
-        assertEquals(0.40, TerrainRouteBridge.takeOffLip(3, 0), 0.0);
+        assertEquals(0.32, TerrainRouteBridge.takeOffLip(2, 0), 0.0);
+        assertEquals(0.38, TerrainRouteBridge.takeOffLip(3, 0), 0.0);
         assertEquals(0.45, TerrainRouteBridge.takeOffLip(4, 0), 0.0);
         assertFalse(TerrainRouteBridge.edgeSprint(2, 0));
         assertFalse(TerrainRouteBridge.edgeSprint(3, 0));
@@ -68,10 +68,10 @@ public class TerrainRouteBridgeTest {
     public void takeOffUsesInclusiveTerrainThreshold() {
         BlockPos previous = new BlockPos(0, 64, 0);
         Vec3 center = previous.getBottomCenter();
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.349, 0.0, 0.0), previous, 2, 0));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.35, 0.0, 0.0), previous, 2, 0));
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.399, 0.0, 0.0), previous, 3, 0));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.40, 0.0, 0.0), previous, 3, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.319, 0.0, 0.0), previous, 2, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.32, 0.0, 0.0), previous, 2, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.379, 0.0, 0.0), previous, 3, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.38, 0.0, 0.0), previous, 3, 0));
         assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.449, 0.0, 0.0), previous, 4, 0));
         assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.45, 0.0, 0.0), previous, 4, 0));
     }
@@ -86,6 +86,31 @@ public class TerrainRouteBridgeTest {
         assertTrue(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 2, 0, 0));
         assertFalse(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 1, 1, 0));
         assertFalse(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 2, -1, 0));
+    }
+
+    @Test
+    public void activeGapAndThrottlePoliciesAreExplicit() {
+        TerrainRouteBridge bridge = new TerrainRouteBridge();
+        BlockPos prev = new BlockPos(0, 64, 0);
+        List<BlockPos> oneGap = List.of(prev, prev.east().east());
+        List<BlockPos> twoGap = List.of(prev, prev.east().east().east());
+        assertTrue(bridge.isActiveGapEdge(oneGap, 1));
+        assertTrue(bridge.isActiveGapEdge(twoGap, 1));
+        assertTrue(bridge.isActiveGapEdge(List.of(prev, prev.east().east().above()), 1));
+        assertFalse(bridge.isActiveGapEdge(List.of(prev, prev.east()), 1));
+        assertFalse(bridge.isActiveGapEdge(List.of(prev, prev.offset(1, 0, 1)), 1));
+        assertFalse(bridge.isActiveGapEdge(List.of(prev, prev.east().east().below()), 1));
+        assertFalse(bridge.isActiveGapEdge(oneGap, 0));
+        assertFalse(bridge.isActiveGapEdge(oneGap, 2));
+        assertEquals(0.65F, TerrainRouteBridge.gapThrottle(2, 0, false), 0.0F);
+        assertEquals(0.85F, TerrainRouteBridge.gapThrottle(2, 0, true), 0.0F);
+        assertEquals(0.65F, TerrainRouteBridge.gapThrottle(3, 0, false), 0.0F);
+        assertEquals(1.0F, TerrainRouteBridge.gapThrottle(3, 0, true), 0.0F);
+        assertEquals(1.0F, TerrainRouteBridge.gapThrottle(4, 0, false), 0.0F);
+        assertEquals(1.0F, TerrainRouteBridge.gapThrottle(4, 0, true), 0.0F);
+        assertEquals(0.65, TerrainRouteBridge.landingDistance(2, 0), 0.0);
+        assertEquals(0.65, TerrainRouteBridge.landingDistance(3, 0), 0.0);
+        assertEquals(0.75, TerrainRouteBridge.landingDistance(4, 0), 0.0);
     }
 
     @Test

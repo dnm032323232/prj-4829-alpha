@@ -24,7 +24,7 @@ import java.util.function.Predicate;
 public final class TerrainRouteBridge {
     private static final int REFRESH_TICKS = 15;
     private static final double TARGET_MOVE_THRESHOLD = 2.5;
-    private static final double LANDING_DISTANCE = 0.75;
+    private static final double LANDING_DISTANCE = 0.65;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
     private TerrainContext.Access access;
     private CompanionPlayer owner;
@@ -166,7 +166,7 @@ public final class TerrainRouteBridge {
 
     public static double takeOffLip(int dx, int dz) {
         int gap = gapSize(dx, dz);
-        return TerrainContext.edgeLip(gap <= 1 ? 0.35 : gap == 2 ? 0.40 : 0.45);
+        return gap == 1 ? 0.32 : gap == 2 ? 0.38 : TerrainContext.edgeLip(gap == 3 ? 0.45 : 0.35);
     }
 
     public static boolean edgeSprint(int dx, int dz) {
@@ -191,7 +191,22 @@ public final class TerrainRouteBridge {
         double scale = speed > 1.0E-6 ? TerrainContext.landingDamping(speed) / speed : 0.0;
         return new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
     }
-
+    public boolean isActiveGapEdge(List<BlockPos> route, int index) {
+        if (fallbackMode || route == null || index <= 0 || index >= route.size()) return false;
+        BlockPos prev = route.get(index - 1), next = route.get(index);
+        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
+        int dz = next.getZ() - prev.getZ();
+        return dy >= 0 && isGapEdge(dx, dz) && !isStepUp(dx, dy, dz);
+    }
+    public static float gapThrottle(int dx, int dz, boolean takeOff) {
+        int dist = Math.abs(dx) + Math.abs(dz);
+        if (dist != 2 && dist != 3) return 1.0F;
+        return takeOff ? dist == 2 ? 0.85F : 1.0F : 0.65F;
+    }
+    public static double landingDistance(int dx, int dz) {
+        int dist = Math.abs(dx) + Math.abs(dz);
+        return dist == 2 || dist == 3 ? LANDING_DISTANCE : 0.75;
+    }
     /** Handles terrain gap edges; ordinary ascents retain the guarded follow path. */
     public boolean tickEdge(CompanionPlayer self, List<BlockPos> route, int index) {
         if (fallbackMode || self.isInWater() || route == null || index < 0 || index >= route.size()) return false;
@@ -201,21 +216,25 @@ public final class TerrainRouteBridge {
         int dz = next.getZ() - prev.getZ();
         if (dy < 0 || !isGapEdge(dx, dz) || isStepUp(dx, dy, dz)) return false;
         if (self.onGround() && self.blockPosition().equals(next)) return false;
+        int dist = Math.abs(dx) + Math.abs(dz);
+        boolean shortGap = dist == 2 || dist == 3;
+        float approach = gapThrottle(dx, dz, false), takeoff = gapThrottle(dx, dz, true);
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         FollowModule.face(self, delta);
         boolean grounded = self.onGround();
-        if (!grounded && delta.horizontalDistance() <= LANDING_DISTANCE) return dampLanding(self);
+        if (!grounded && delta.horizontalDistance() <= landingDistance(dx, dz)) return dampLanding(self);
         if (!self.blockPosition().equals(prev)
                 && shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
-            FollowModule.walk(self, false, false);
+            FollowModule.walk(self, false, false, !grounded && shortGap ? takeoff : approach);
             return true;
         }
         if (!grounded) {
-            FollowModule.walk(self, false, edgeSprint(dx, dz));
+            FollowModule.walk(self, false, edgeSprint(dx, dz), shortGap ? takeoff : 1.0F);
             return true;
         }
         boolean jump = shouldTakeOff(self.position(), prev, dx, dz);
-        FollowModule.walk(self, jump, edgeSprint(dx, dz));
+        FollowModule.walk(self, jump, shortGap ? false : edgeSprint(dx, dz),
+                jump && shortGap ? takeoff : approach);
         return true;
     }
 

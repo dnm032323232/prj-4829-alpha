@@ -4,6 +4,7 @@
 - `TerrainRouteBridge` — immediate hitbox-corner goal resolution, bounded terrain-route selection with vanilla fallback for special blocks, debug route publication and guarded gap-edge execution.
 - `FollowModule` delegates land route updates and terrain gap execution to the bridge while retaining its existing door, ladder, narrow-passage, downhill and proximity paths. `DebugWorldRenderer` draws qualifying step/gap segments as 12-segment orange parabolic arcs and leaves flat walking segments straight.
 - Added `TerrainRouteBridgeTest` and `DebugWorldRendererTest`. Protected water/air/magma/door/ladder systems and Phase 1/2 terrain files are unchanged; all Java classes remain within their line caps. Exact-head PR #13 CI is reported separately.
+- Surgical gap calibration — `FollowModule.advanceNode` holds an active gap at `prev` while grounded before take-off and releases only for airborne gap progress or a landing on `next`. `TerrainRouteBridge` approaches `dist=2/3` at `0.65F`, takes off at `0.32`/`0.38` with `0.85F`/`1.0F` throttle and no sprint, and damps horizontal landing speed by `0.55` within `0.65` blocks; `dist=4` retains its prior landing distance and sprint policy.
 
 ## Terrain Phase 2 — 2026-12-27
 - `StepAndParkourEvaluator` — cardinal one-block traverse/ascend/descend edges, gap-validated cardinal jumps at `dist=2..4`, and signed multi-block diagonal leaps with take-off, trajectory, landing-support and shoulder checks.
@@ -254,7 +255,7 @@ yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbir
 > `FollowLadderGraph` supplies clearance-checked ladder entries, vertical edges and top-platform exits in the main graph,
 > while `FollowRouteState` and `FollowNarrowPassage` own focused progression and passage policies.
 > `FollowPathEvaluator` excludes iron doors/trapdoors and obstructed trapdoors in both routing passes.
-> The old executor/Theta*/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
+> The old executor/legacy search/A*, `>4.0` sprint / collision-jump and speed-scaled water look-ahead descriptions
 > below are historical records; use the current navigation rules for behavior.
 
 > **Live-game stability follow-up (2026-12-27):** Climbable blocks now force `STANDING` and clear tunnel/swimming

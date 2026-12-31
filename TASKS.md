@@ -8,6 +8,7 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 - [x] **1 — Route bridge:** Added `TerrainRouteBridge` with hitbox-corner support resolution at depths `0..1`, terrain A* selection, special-block fallback, debug publication and gap take-off/landing policy.
 - [x] **2 — Follow and debug wiring:** Delegated land updates and terrain gap execution from `FollowModule`; added 12-segment parabolic arcs for qualifying step/gap segments in `DebugWorldRenderer` without changing protected systems.
 - [x] **3 — Tests and records:** Added `TerrainRouteBridgeTest` and `DebugWorldRendererTest`; updated architecture/task/changelog records in bounded batches. Java line caps and `client/` isolation are preserved. Exact-head PR #13 CI is reported separately; PR #13 remains open, draft and unmerged.
+- [x] **4 — Surgical gap calibration:** Held active gap advancement at the grounded take-off block, added controlled `0.65F` approach and exact `0.32`/`0.38` take-off thresholds with `0.85F`/`1.0F` throttle for `dist=2/3`, and applied `0.55` horizontal landing damping within `0.65` blocks. Updated `TerrainRouteBridgeTest` and all three records in bounded batches; protected systems and Phase 1/2 terrain files remain untouched.
 
 ## Terrain Phase 2 — 2026-12-27
 - [x] **1 — Step and parkour edges:** Added `StepAndParkourEvaluator` with cardinal `dist=1`, `dy=-1..+1` traversal and gap-validated `dist=2..4`, `dy=0..+1` jumps; signed multi-block diagonal leaps require clear take-off, trajectory, landing support and shoulders.
@@ -629,7 +630,7 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   recovery, F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime,
   or user in-game approval.
 
-> **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
+> **Historical notice:** The sections below are historical records. The executor/legacy search/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
 > synchronous `VanillaPathfinder` pipeline and the rules above; they are not current acceptance criteria.
 
@@ -644,16 +645,16 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
   The `ownsRoute()` follow stop lock is removed, and flow fallback remains available while a finished route
   waits for its replacement.
-- [x] **N16** `ThetaStarPathfinder` targets the actual standable `goal` directly when the full 3D target
+- [x] **N16** `legacy pathfinder` targets the actual standable `goal` directly when the full 3D target
   distance is `<=40` blocks. Only farther targets select a standable `24`-block segment candidate; the
   asynchronous search still validates the route and retains `bestSoFar` behavior.
 - [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
   water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
-- [x] **N18** `ThetaStarSearch` returns only collision-checked movement-graph steps; `smooth()` and any-angle
+- [x] **N18** `legacy search` returns only collision-checked movement-graph steps; `smooth()` and any-angle
   parent relaxation are disabled. Its standalone LOS helper retains a `0.48`-block horizontal corner radius and
   flat center/corner standable checks, but is not used to splice routes.
-- [x] Focused coverage: `CompanionPathExecutorTest`, `ThetaStarSearchTest` and the updated
-  `ThetaStarPathfinderTest` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
+- [x] Focused coverage: `CompanionPathExecutorTest`, `legacy search test` and the updated
+  `legacy pathfinder test` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
   overshoot predicates, the strict `3.2` finished-route threshold, direct goals, 24-block segments and LOS helpers.
 - [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
 - [x] Corner/route correction CI for commit `9c59a6e`: run `52240177805` / job `161547606268`, build pass (41s), JAR uploaded.
@@ -665,13 +666,13 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   route re-request and long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## Historical v0.2.3 universal navigation / movement / debug HUD — superseded pipeline notes
-- [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
-- [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
+- [x] **N6** `legacy voxel cache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
+- [x] **N7** `legacy search` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
 - [x] **N8** `FollowProximityController` and `FollowRotation` implement the close-range input stop, velocity damping, `18.0F` soft yaw and strict `> 3.2` exit hysteresis.
 - [x] **N9** Water sprint is off; higher-target `WATER_EXIT` checks collision shapes on `ahead`/`ahead.below()` above or below water up to `1.25`, holds jumping during horizontal collision, and retains `BlockTags.CLIMBABLE` climbing.
 - [x] **N10** `DebugWorldRenderer` uses Minecraft's buffer source, `RenderType.lines()` and `LevelRenderer.renderLineBox`, with camera-relative geometry, `4.0F` routes and blend/depth state restoration.
 - [x] **N11** Single F9 cycles closed → focused DEBUG → unfocused live DEBUG HUD → focused DEBUG. Double F9 within 400 ms enters focused CONSOLE from closed/DEBUG, releases focused CONSOLE to a live HUD, and re-enters focused CONSOLE from playing/HUD; `[X]` and focused `ESC` fully close them.
-- [x] **N12** Theta* LOS samples every `0.25` block with center and four horizontal corner checks, requires standable flat shortcuts, uses vertical cache radius `12`, and searches segment `oy = -6..+6`.
+- [x] **N12** legacy search LOS samples every `0.25` block with center and four horizontal corner checks, requires standable flat shortcuts, uses vertical cache radius `12`, and searches segment `oy = -6..+6`.
 - [x] **N13** Debug and console logs have scissor clipping, width truncation, bottom-anchored `scrollOffset`, wheel scrolling and thin right scrollbars; offset zero follows new logs at the bottom.
 - [x] **R4** Air-lock and take-off yaw state now live in `CompanionBlackboard`, shared by the air controller, pre-jump controller and follow pipeline.
 - [x] Code CI for commit `6f5a8f2`: run `52227741631` / job `161508179416`, build pass (30s), JAR uploaded.
@@ -696,7 +697,7 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] **D1** Non-pausing debug window and curtain; static window geometry, single-F9 toggle and double-F9 within 400 ms.
 - [x] **D2** Curtain bottom-edge resizing plus Copy/Clear; vanilla menu background is suppressed so the world stays visible.
 - [x] **D3** Loader-neutral `CompanionDebugEvents` + client-only `CompanionDebugBridge`; no client imports in core/navigation/command/spawn.
-- [x] **D4** Live logs from `FollowModule`, `ThetaStarPathfinder`, and `CompanionPlayer`; bounded log buffer.
+- [x] **D4** Live logs from `FollowModule`, `legacy pathfinder`, and `CompanionPlayer`; bounded log buffer.
 - [x] **D5** `WorldRenderEvents.AFTER_TRANSLUCENT` camera-relative hitboxes, routes, trails, and view rays for companion/player modes.
 - [x] Real Gradle/CI build for commit `0400e87`: run `52212160883` / job `161458352636`, `build pass` (42s), JAR uploaded.
 - [ ] In-game F9, dragging, log, and 3D rendering validation remain separate.
@@ -741,16 +742,16 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 ## Step 5 — Clean-room navigation and movement — code CI complete; in-game pending
 - [x] **N1** `AStarMovementCosts` uses the complete supplied 20 TPS table, edge/jump costs and the exact
   decaying `distanceToTicks` formula; `LocalAStarPathfinder` carries double costs end to end.
-- [x] **N2** `ThetaStarSearch` tracks separate `bestSoFar[i]` candidates for all seven coefficients with
+- [x] **N2** `legacy search` tracks separate `bestSoFar[i]` candidates for all seven coefficients with
   `score = h + g / COEFFICIENTS[i]` and `MIN_IMPROVEMENT = 0.01`.
-- [x] **N3** `KinodynamicMovementGraph` and `PreJumpController` implement the flat/ascent distance rules,
+- [x] **N3** `legacy movement graph` and `PreJumpController` implement the flat/ascent distance rules,
   destination+dir feet/head safety, wall penalty and unsafe-route invalidation.
 - [x] **N4** `SprintJumpSimulator` implements the supplied physics constants, three speed margins,
   unsafe-bonk/fall checks, `throttle = -1` air braking and one/two-tick run-up simulation.
   `PreJumpController` consumes safe results and cancels pending run-up on route/input stop.
 - [x] **N5** `FollowModule`/`FollowTraversal` use fixed water sprint+jump inputs, `WATERLINE_DEPTH = 0.15`,
   `horizontalSpeed * 5.0` early turns and chest-slot usable elytra gliding for distant open-sky targets.
-- [x] Unit coverage: `AStarMovementCostsTest`, `ThetaStarSearchTest`, `KinodynamicMovementGraphTest`,
+- [x] Unit coverage: `AStarMovementCostsTest`, `legacy search test`, `legacy movement graph test`,
   `PreJumpControllerTest`, `SprintJumpSimulatorTest`, `FollowModuleTest` and `FollowTraversalTest`.
 - [x] Source CI for commit `88d866e`: run `52216903108` / job `161473518975`, `build pass` (48s), JAR uploaded.
 - [ ] In-game navigation, water, parkour, simulator behavior and elytra validation remains separate;
@@ -824,14 +825,14 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] Actions run `52203608715` / job `161430868392`: `build pass` (31s), selector regression testleri dahil.
 - [ ] In-game login/selector/knockback/i-frame/travel doğrulaması bekleniyor; GameTest ayrı onayda.
 
-## Phase 3 — Hibrit Terrain + Theta* 3D Voxel Pathfinding (kod ve CI)
-- [x] `VoxelWorldCache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
-- [x] `KinodynamicMovementGraph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
-- [x] `ThetaStarSearch` + `ThetaStarPathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.
+## Phase 3 — Hibrit Terrain + legacy search 3D Voxel Pathfinding (kod ve CI)
+- [x] `legacy voxel cache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
+- [x] `legacy movement graph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
+- [x] `legacy search` + `legacy pathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.
 - [x] `PurePursuitSteering`: lookahead, center/left/right whiskers ve 15-tick stuck → 20-tick recovery.
 - [x] `SwarmFlowField` + `BoidsSeparation`: voxel BFS fallback ve 0.8-block horizontal separation.
 - [x] `FollowModule`: hybrid path/steering/flow integration; vanilla travel, knockback, owner and water behavior korunuyor.
-- [x] JUnit regression tests for cache, graph, Theta*, Pure Pursuit, Boids and flow field; code CI run `52191519306` / job `161392126996` build pass (43s).
+- [x] JUnit regression tests for cache, graph, legacy search, Pure Pursuit, Boids and flow field; code CI run `52191519306` / job `161392126996` build pass (43s).
 - [ ] In-game hybrid path/parkour/swarm validation; real GameTest remains subject to separate approval.
 
 ## Milestone 2 (daha geniş sonraki kapsam)

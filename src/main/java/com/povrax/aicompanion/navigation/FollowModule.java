@@ -84,7 +84,6 @@ public class FollowModule implements CompanionModule {
     static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) {
         return inWater || shoreWater.getAsBoolean();
     }
-
     private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
         List<BlockPos> updated = terrainRoute.update(self, target);
         if (!updated.equals(route)) {
@@ -163,6 +162,8 @@ public class FollowModule implements CompanionModule {
         airControl.cancel(self.getBlackboard()); return true;
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
+        if (terrainRoute.isActiveGapEdge(route, nodeIndex) && (self.onGround() && !self.blockPosition().equals(route.get(nodeIndex))
+                || !self.onGround() && self.blockPosition().equals(route.get(nodeIndex - 1)))) return;
         double approach = shore ? 0.55 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex); Vec3 toCurrent = current.getBottomCenter().subtract(self.position());
@@ -227,7 +228,8 @@ public class FollowModule implements CompanionModule {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
     static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; } static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
-    public static void walk(CompanionPlayer self, boolean jump, boolean sprint) { boolean sprinting = FollowWaterInput.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(self.isSprinting()) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(FollowWaterInput.allowWaterJump(self, jump)); }
+    public static void walk(CompanionPlayer self, boolean jump, boolean sprint) { walk(self, jump, sprint, 1.0F); }
+    public static void walk(CompanionPlayer self, boolean jump, boolean sprint, float throttle) { boolean sprinting = FollowWaterInput.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(self.isSprinting()) : throttle; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(FollowWaterInput.allowWaterJump(self, jump)); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(false) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     public static void face(CompanionPlayer self, Vec3 delta) { face(self, delta, false); }
     static void face(CompanionPlayer self, Vec3 delta, boolean downhill) { if (downhill) { FollowRotation.faceDownhill(self, delta); return; } double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
