@@ -164,10 +164,12 @@ public class AquaticHazardAndAirTest {
     }
 
     @Test
-    public void unrelatedHazardEscapeRemainsAvailableOutsideMagmaHandling() {
+    public void magmaAndBubblesSkipSideEscapeButUnrelatedThermalHazardRemains() {
         BlockPos center = new BlockPos(0, 64, 0), active = center.east(), unrelated = center.south();
-        FakeAccess access = new FakeAccess(); access.addMagma(active); access.addMagma(unrelated);
+        FakeAccess access = new FakeAccess(); access.addMagma(active); access.addHazard(unrelated);
         assertEquals(unrelated, AquaticHazardAndAir.nearbyHazard(access, center, active));
+        FakeAccess postMagma = new FakeAccess(); postMagma.addMagma(center.below()); postMagma.bubbles.add(center); postMagma.bubbles.add(center.above());
+        assertNull(AquaticHazardAndAir.nearbyHazard(postMagma, center, null));
         FakeAccess onlyActive = new FakeAccess(); onlyActive.addMagma(active); onlyActive.bubbles.add(active.above());
         assertNull(AquaticHazardAndAir.nearbyHazard(onlyActive, center, active));
     }
@@ -235,6 +237,7 @@ public class AquaticHazardAndAirTest {
         private final Set<BlockPos> bubbles = new HashSet<>();
         private final Map<BlockPos, BlockState> states = new HashMap<>();
         private void addMagma(BlockPos pos) { states.put(pos, Blocks.MAGMA_BLOCK.defaultBlockState()); }
+        private void addHazard(BlockPos pos) { states.put(pos, Blocks.LAVA.defaultBlockState()); }
         private void addWater(BlockPos pos) { water.add(pos); clear.add(pos); fitted.add(pos); }
         @Override public BlockState stateAt(BlockPos pos) { return states.get(pos); }
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
