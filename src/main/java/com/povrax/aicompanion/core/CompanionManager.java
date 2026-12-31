@@ -48,6 +48,7 @@ public final class CompanionManager {
 
     /** Run every live companion's AI pipeline exactly once. Called from the server tick event. */
     public void serverTick(MinecraftServer server) {
+        CompanionDebugEvents.setTickSupplier(server::getTickCount);
         for (CompanionPlayer companion : byUuid.values()) {
             if (companion.getBlackboard().alive) {
                 companion.companionTick();

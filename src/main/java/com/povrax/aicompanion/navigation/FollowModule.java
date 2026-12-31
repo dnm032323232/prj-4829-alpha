@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
@@ -32,30 +33,36 @@ public class FollowModule implements CompanionModule {
     @Override public int priority() { return 10; }
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
+        CompanionDebugEvents.heartbeat("FOLLOW_MODULE", "tick");
         rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         ServerPlayer target = board.followTarget;
         Vec3 targetPos = target == null ? null : target.position();
         if (board.isKnockbackActive()) {
+            CompanionDebugEvents.transition("follow-main", "knockback", "reason=knockback");
             resetRoute(); aquaticRoute.reset(self); proximity.reset(); FollowTunnelController.reset(self);
             if (shouldResetSwimmingOnKnockback(self.isInWater())) AquaticPoseAndTravel.resetSwimming(self);
             AquaticPoseAndTravel.resetSurfacePose(self); airControl.cancel(board); clearInputs(self); return;
         }
         if (aquaticRoute.tick(board, self, target, targetPos)) {
+            CompanionDebugEvents.transition("follow-main", "aquatic", "reason=aquatic-route");
             airControl.cancel(board); resetRoute(); proximity.reset(); FollowTunnelController.reset(self);
             wasInWater = AquaticContext.isAquatic(self); return;
         }
         if (wasInWater) { aquaticRoute.reset(self); wasInWater = false; }
-        if (!canFollow(board, self, target)) { cancel(self); return; }
+        if (!canFollow(board, self, target)) { CompanionDebugEvents.transition("follow-main", "cancel", "reason=target"); cancel(self); return; }
         if (airControl.tick(board, self) && !self.onClimbable() && !board.aiShoreExitActive) {
+            CompanionDebugEvents.transition("follow-main", "air-control", "reason=air");
             aquaticRoute.resetRoute(); applyAirControl(self, board); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
         double distance = self.position().distanceTo(targetPos);
         boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
-        if (distance > board.followRange && (!inWater || distance <= board.followDistance)) { cancel(self); return; }
+        if (distance > board.followRange && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
         if (proximity.tick(self, targetPos, board.followDistance)) {
+            CompanionDebugEvents.transition("follow-main", "proximity", "reason=hold");
             FollowTunnelController.reset(self); resetRoute(); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
+            CompanionDebugEvents.transition("follow-main", "elytra", "reason=elytra");
             resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
         tickRoute(board, self, target);
@@ -69,16 +76,18 @@ public class FollowModule implements CompanionModule {
             route = updated;
             nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
         }
-        if (ladderStep(self, route, nodeIndex)) return;
+        if (ladderStep(self, route, nodeIndex)) { CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder"); return; }
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         if (terrainRoute.tickEdge(self, route, nodeIndex)
                 || terrainRoute.isFallback() && FollowTraversal.tickEdgeJump(self, route, nodeIndex)) {
+            CompanionDebugEvents.transition("follow-route", "terrain-edge", "reason=terrain");
             airControl.cancel(board);
             return;
         }
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) {
+            CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
         }
@@ -105,6 +114,7 @@ public class FollowModule implements CompanionModule {
                 && !edgeGuard && (collisionJump || preJump || forcedRisingStep
                 || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY())));
         if (routeState.isRecovering()) {
+            CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next, allowJump(downhill, true), safeDownhill);
             } else {
@@ -112,7 +122,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { clearInputs(self); resetStuck(); return; }
+        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { CompanionDebugEvents.transition("follow-route", "hold", "reason=node"); clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
