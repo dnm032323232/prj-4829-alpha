@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased aquatic phase 2 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `AquaticMotionController` as the sole aquatic entity input/pose writer, with emergency precedence, stable surface swimming, supported shoreline exit/hop, deep-dive and ascent limits, strict sprint threshold and near/far horizontal caps.
+- Added `AquaticHazardAndAir` for oxygen and Water Breathing hysteresis, bounded air escape, magma/downward-bubble protection and nearest safe horizontal water escape intents.
+- Added focused `AquaticMotionControllerTest` and `AquaticHazardAndAirTest` coverage.
+
+### Düzeltilenler (Fixed)
+- Enforced `hazard/air → shoreline latch → normal motion` precedence and kept horizontal non-sprint caps independent from vertical dive/ascent limits; hazard and air policy classes return intents rather than writing entity inputs.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Exactly two Phase 2 production files were added; FollowModule, legacy water/air/magma controllers, terrain, door/ladder, CompanionPlayer and build files were not modified, and no dependency was added.
+
+### Doğrulama (Verification)
+- Java line limits and static scope checks passed. Local build command: `gradlew.bat build`; exact-head CI for PR #14 will be reported separately. Phase 3 wiring, runtime validation and merging are not claimed.
+
 ## v0.3.0 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

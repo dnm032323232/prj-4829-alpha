@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic Phase 2 — 2026-12-27
+- `AquaticMotionController` — the sole aquatic entity input/pose writer. It gives hazard/air intents priority over the supported shoreline latch and normal motion; keeps level dry-target surface swimming at `Pose.SWIMMING`, `jumping=false` and `vy` in `[-0.02, 0.02]`; applies the standing collision-only shoreline hop; and separates horizontal non-sprint caps (`0.06` near/`0.09` far) from deep-dive and `0.16` upward-ascent limits.
+- `AquaticHazardAndAir` — returns hazard/air intents without writing entity inputs. It owns low-air (`<=45`) and full-supply recovery, depth-based Water Breathing interruption, bounded `findAirEscape` routing, and magma/downward-bubble approach/underfoot crouch/Shift protection with nearest safe horizontal water escapes.
+- Added focused `AquaticMotionControllerTest` and `AquaticHazardAndAirTest`. Phase 3 wiring remains later work; FollowModule, legacy water/air/magma controllers, terrain, door/ladder, CompanionPlayer and client files are unchanged. Exact-head CI is reported separately; no merge or runtime validation is claimed.
+
 ## Aquatic Phase 1 — 2026-12-27
 - `AquaticContext` — server-side water, surface, shoreline, bubble, hazard and swim-box queries with 20-TPS costs (`SWIM_ONE_BLOCK_COST = 20.0 / 2.20`, `SPRINT_SWIM_COST = 20.0 / 5.612`), wall/shore penalties and `0.09`/`0.06`/`0.16` speed constants.
 - `AquaticAStarPathfinder` — bounded deterministic 3D A* (`MAX_VISITED_NODES=1500`, `HORIZONTAL_RADIUS=16`, `VERTICAL_RADIUS=24`) unifying six-axis water, corner-safe diagonals and same-Y/Y+1 supported shore exits; includes clear-line direct routing, bounded open-surface air escape and horizon-exterior `bestSoFar` fallback.

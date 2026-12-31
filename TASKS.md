@@ -4,6 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic Phase 2 — 2026-12-27
+- [x] **1 — Single-authority motion:** Added `AquaticMotionController` with emergency-intent precedence, stable dry-target surface swimming, supported shoreline latch/hop, deep-dive and ascent limits, strict sprint threshold, and approved near/far horizontal caps.
+- [x] **2 — Hazard and air policy:** Added `AquaticHazardAndAir` with oxygen/Water Breathing hysteresis, bounded air escape, magma/downward-bubble protection and safe horizontal escape intents; it does not write entity inputs.
+- [x] **3 — Focused tests and records:** Added `AquaticMotionControllerTest` and `AquaticHazardAndAirTest`; updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Java classes remain ≤250 lines, `CompanionPlayer` ≤150, protected files/build files and `client/` remain unchanged. Phase 3 wiring is not included; exact-head CI is reported separately and PR #14 is not merged.
+
 ## Aquatic Phase 1 — 2026-12-27
 - [x] **1 — Server context:** Added `AquaticContext` with server-side swim/surface/shore/bubble/hazard and swim-box queries, the approved 20-TPS swim/sprint costs, wall/shore penalties and horizontal/vertical speed constants.
 - [x] **2 — Unified bounded pathfinder:** Added `AquaticAStarPathfinder` with six-axis water, corner-safe diagonals, same-Y/Y+1 supported shore exits, direct routing, bounded air escape and horizon-exterior `bestSoFar` fallback within the requested node and radius limits.
