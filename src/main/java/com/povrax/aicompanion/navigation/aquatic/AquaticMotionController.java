@@ -104,6 +104,8 @@ public final class AquaticMotionController {
         board.aiSwimming = retain; board.aiStandingUnderwater = !retain; board.aiTunnelSwimming = retain; self.setSwimming(retain); self.setPose(retain ? Pose.SWIMMING : Pose.STANDING);
         self.setXRot(0.0F); self.setSprinting(false); Vec3 destination = targetPos != null ? targetPos : target == null ? self.position() : target.position();
         Vec3 direction = destination.subtract(self.position());
+        if (isNarrow(context(self).access(), self.blockPosition())) self.setDeltaMovement(centerPull(
+                self.getDeltaMovement(), self.blockPosition().getCenter(), self.position()));
         face(self, direction, false); self.setXRot(0.0F);
         self.zza = direction.horizontalDistance() > followDistance ? 1.0F : 0.0F;
         self.setJumping(!retain && self.getFluidHeight(FluidTags.WATER) >= 0.15);
@@ -179,7 +181,8 @@ public final class AquaticMotionController {
         float delta = (target - current) % 360.0F;
         if (delta > 180.0F) delta -= 360.0F;
         if (delta < -180.0F) delta += 360.0F;
-        return current + Math.max(-maxStep, Math.min(maxStep, delta));
+        float next = current + Math.max(-maxStep, Math.min(maxStep, delta));
+        return next > 180.0F ? next - 360.0F : next < -180.0F ? next + 360.0F : next;
     }
     public static float smoothPitch(float current, float target) {
         return current + Math.max(-6.0F, Math.min(6.0F, target - current));
@@ -187,8 +190,8 @@ public final class AquaticMotionController {
     public static float clampPitch(float pitch) { return Math.max(-45.0F, Math.min(45.0F, pitch)); }
     public static boolean isNarrow(AquaticContext.Access access, BlockPos feet) {
         return access.waterAt(feet) && (!access.clearAt(feet.above())
-                || access.solidAt(feet.north()) && access.solidAt(feet.south())
-                || access.solidAt(feet.east()) && access.solidAt(feet.west()));
+                || access.solidAt(feet.north()) || access.solidAt(feet.south())
+                || access.solidAt(feet.east()) || access.solidAt(feet.west()));
     }
     public static Vec3 centerPull(Vec3 velocity, Vec3 center, Vec3 position) {
         double dx = center.x - position.x, dz = center.z - position.z;

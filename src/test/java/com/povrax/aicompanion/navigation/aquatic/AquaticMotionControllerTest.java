@@ -120,6 +120,8 @@ public class AquaticMotionControllerTest {
         FakeAccess corridor = new FakeAccess();
         corridor.water.add(feet); corridor.solid.add(feet.north()); corridor.solid.add(feet.south());
         assertTrue(AquaticMotionController.isNarrow(corridor, feet));
+        FakeAccess side = new FakeAccess(); side.water.add(feet); side.solid.add(feet.north());
+        assertTrue(AquaticMotionController.isNarrow(side, feet));
         FakeAccess open = new FakeAccess(); open.water.add(feet);
         assertFalse(AquaticMotionController.isNarrow(open, feet));
         FakeAccess ceiling = new FakeAccess(); ceiling.water.add(feet); ceiling.blocked.add(feet.above());
@@ -145,7 +147,7 @@ public class AquaticMotionControllerTest {
     public void facingHelpersUseBoundedSmoothRotation() {
         assertEquals(12.0F, AquaticMotionController.smoothYaw(0.0F, 90.0F, 12.0F), 0.0F);
         assertEquals(-12.0F, AquaticMotionController.smoothYaw(0.0F, -90.0F, 12.0F), 0.0F);
-        assertEquals(181.0F, AquaticMotionController.smoothYaw(179.0F, -179.0F, 12.0F), 0.0F);
+        assertEquals(-179.0F, AquaticMotionController.smoothYaw(179.0F, -179.0F, 12.0F), 0.0F);
         assertEquals(6.0F, AquaticMotionController.smoothPitch(0.0F, 90.0F), 0.0F);
         assertEquals(45.0F, AquaticMotionController.clampPitch(90.0F), 0.0F);
         assertEquals(-45.0F, AquaticMotionController.clampPitch(-90.0F), 0.0F);
