@@ -46,8 +46,8 @@ public final class AquaticRouteBridge {
         }
         if (mode == Mode.NORMAL && !AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access())
                 && targetPos != null && proximity.shouldHold(self, targetPos, board.followDistance)) {
-            boolean targetUnderwater = target != null && (target.isInWater() ? !surfaceTarget
-                    : AquaticContext.isTargetUnderwater(self.serverLevel(), target));
+            boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
+                    AquaticContext.isTargetUnderwater(self.serverLevel(), target));
             boolean underwaterHold = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
                     target != null && AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
             AquaticPoseAndTravel.hold(self, underwaterHold); proximity.faceTarget(self, targetPos); sync(board, self); publish(self, targetPos); return true;
@@ -83,8 +83,8 @@ public final class AquaticRouteBridge {
         BlockPos next = route.get(nodeIndex);
         self.getBlackboard().aiAscentTarget = (context.access().waterAt(next) || AquaticAStarPathfinder.isSurfaceAirNode(context.access(), next))
                 && next.getY() > self.blockPosition().getY() ? next : null;
-        boolean targetUnderwater = target != null && (target.isInWater() ? !surfaceTarget
-                : AquaticContext.isTargetUnderwater(self.serverLevel(), target));
+        boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
+                AquaticContext.isTargetUnderwater(self.serverLevel(), target));
         boolean underwater = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
                 AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
         if (underwater && !AquaticMotionController.shouldSurfaceBob(self, target, context.access())) return underwaterNodeCenter(context.access(), next);
@@ -176,6 +176,7 @@ public final class AquaticRouteBridge {
         board.airSurfacing = hazardAndAir.isAirSurfacing() || hazardAndAir.isMagmaRefill(); board.waterBreathingSurfacing = hazardAndAir.isWaterBreathingSurfacing();
     }
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
+    public static boolean isUnderwaterTarget(boolean targetInWater, boolean surfaceTarget, boolean shoreUnderwater) { return targetInWater ? !surfaceTarget : shoreUnderwater; }
     public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) { return !emergencyActive && shoreActive; }
     public enum Mode { NONE, EMERGENCY, SHORE, NORMAL }
     public static Mode mode(EmergencyIntent emergency, boolean shoreActive, boolean aquatic, boolean hasTarget) {

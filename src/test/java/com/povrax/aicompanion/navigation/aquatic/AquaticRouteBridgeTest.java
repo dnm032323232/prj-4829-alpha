@@ -45,6 +45,15 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void depthClassificationSelectsSurfaceOrUnderwaterNodes() {
+        assertFalse(AquaticRouteBridge.isUnderwaterTarget(true, true, false));
+        assertTrue(AquaticRouteBridge.isUnderwaterTarget(true, false, false));
+        assertTrue(AquaticRouteBridge.isUnderwaterTarget(true, false, true));
+        assertTrue(AquaticRouteBridge.isUnderwaterTarget(false, false, true));
+        assertFalse(AquaticRouteBridge.isUnderwaterTarget(false, true, false));
+    }
+
+    @Test
     public void emergencyPrecedesShoreLatchAndNormalMotion() {
         EmergencyIntent air = new EmergencyIntent(Kind.AIR, BlockPos.ZERO, false, false);
         assertEquals(AquaticRouteBridge.Mode.EMERGENCY,
