@@ -69,10 +69,11 @@ public class AquaticMotionControllerTest {
 
     @Test
     public void magmaLockVelocityIsAlwaysDownward() {
-        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0);
-        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0);
-        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
-        assertEquals(Vec3.ZERO.add(0.0, -0.06, 0.0), AquaticMotionController.magmaLockVelocity(0.2));
+        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
+        Vec3 locked = AquaticMotionController.magmaLockVelocity(0.2);
+        assertEquals(locked, AquaticMotionController.capHorizontal(locked, 0.06));
+        assertEquals(-0.06, AquaticMotionController.upwardAscentCap(locked.y), 0.0);
+        assertEquals(locked, AquaticMotionController.cap3D(locked, 0.18));
     }
 
     @Test
@@ -90,20 +91,21 @@ public class AquaticMotionControllerTest {
         BlockPos stand = new BlockPos(0, 65, 0);
         Vec3 position = new Vec3(0.6, 64.0, 0.3);
         Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand);
-        assertEquals(0.5, lock.x, 0.0);
-        assertEquals(64.0, lock.y, 0.0);
-        assertEquals(0.5, lock.z, 0.0);
+        assertEquals(0.5, lock.x, 0.0); assertEquals(64.0, lock.y, 0.0); assertEquals(0.5, lock.z, 0.0);
         assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand));
         assertTrue(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.55, 0.0, 0.0), stand));
         assertFalse(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.5501, 0.0, 0.0), stand));
         Vec3 velocity = AquaticMotionController.magmaLockVelocity(-0.08);
-        assertEquals(0.0, velocity.x, 0.0);
-        assertEquals(-0.06, velocity.y, 0.0);
-        assertEquals(0.0, velocity.z, 0.0);
+        assertEquals(0.0, velocity.x, 0.0); assertEquals(-0.06, velocity.y, 0.0); assertEquals(0.0, velocity.z, 0.0);
         Vec3 arrival = stand.getBottomCenter();
+        assertEquals(arrival, AquaticMotionController.magmaDestination(stand));
         assertTrue(AquaticMotionController.atMagmaDestination(arrival, stand));
+        assertTrue(AquaticMotionController.atMagmaDestination(arrival.add(0.4, 0.3, 0.0), stand));
         assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.56, 0.0, 0.0), stand));
+        assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.0, 0.5501, 0.0), stand));
         assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.0, -1.0, 0.0), stand));
+        assertTrue(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, arrival, stand));
+        assertFalse(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_COOP, arrival, stand));
     }
 
     @Test
@@ -190,9 +192,7 @@ public class AquaticMotionControllerTest {
         assertEquals(0.16, pulled.y, 0.000001);
         assertEquals(-0.065, pulled.z, 0.000001);
         Vec3 centered = AquaticMotionController.centerPull(velocity, position, position);
-        assertEquals(velocity.x, centered.x, 0.0);
-        assertEquals(velocity.y, centered.y, 0.0);
-        assertEquals(velocity.z, centered.z, 0.0);
+        assertEquals(velocity.x, centered.x, 0.0); assertEquals(velocity.y, centered.y, 0.0); assertEquals(velocity.z, centered.z, 0.0);
     }
 
     @Test
@@ -216,8 +216,7 @@ public class AquaticMotionControllerTest {
         assertEquals(6.0F, AquaticMotionController.smoothPitch(0.0F, 90.0F), 0.0F);
         assertEquals(45.0F, AquaticMotionController.clampPitch(90.0F), 0.0F);
         assertEquals(-45.0F, AquaticMotionController.clampPitch(-90.0F), 0.0F);
-        assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, null), 0.0F);
-        assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, Vec3.ZERO), 0.0F);
+        assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, null), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, Vec3.ZERO), 0.0F);
         assertEquals(49.0F, AquaticMotionController.targetYaw(37.0F, new Vec3(-1.0, 0.0, 0.0)), 0.0F);
     }
 
