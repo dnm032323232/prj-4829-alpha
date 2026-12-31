@@ -1,13 +1,15 @@
 # ARCHITECTURE.md — AI Companion Mod
 
 ## Aquatic surgical hardening follow-up — 2026-12-27
-- This section supersedes conflicting earlier aquatic routing, surface-air and underwater-pose entries below.
+- This section supersedes conflicting earlier aquatic routing, surface-air, hazard and underwater-pose entries below.
 - `AquaticRouteBridge` retains the existing route limits and cooldowns; `f943056` aligns magma stand bottom-center routing and separate line-of-sight centers without changing progression or refresh policy.
 - `AquaticMotionController` (`d228a48`, `2dbcc11`) requires position Y at or above the stand before the inclusive `0.55` horizontal lock. Direct X/Z locking retains downward `-0.06` velocity, crouching and Shift, and uses public `moveTo(...)` with the current yaw/pitch for position synchronization. The earlier protected `reapplyPosition()` call was corrected after CI. The zero/invalid/non-node horizontal-less facing guard is retained (`7a9c692`); no route, speed or cooldown limit changed.
-- `AquaticHazardAndAir` (`42b0207`) still detects unrelated adjacent hazards while suppressing only the active magma column.
+- `AquaticHazardAndAir` excludes actual magma blocks and downward bubbles from generic `Kind.HAZARD` side escape. Unrelated thermal hazards (lava, fire and cactus) retain bounded escape behavior; active magma remains handled only by `MAGMA_OXYGEN` and `MAGMA_COOP`.
+- `AquaticMotionController` tracks magma-intent release. On the first non-magma tick it clears Shift/jump and `aiMagmaLock`, releases the shore latch, sets swimming/`Pose.SWIMMING`, and forces one 3D underwater node-following tick before normal policy resumes; no magma side-step or spin escape is generated.
+- Surface bobbing uses `AquaticEmergencyPolicy.depth(target, access)`: with the companion in water, target in water, horizontal distance at most `6.0` and finite depth in `[0.0, 2.0)`, it preserves standing/no-swimming flags and jumps while submerged or at fluid height `>=0.15`. At depth `>=2.0` or no open surface, jump is released and route, hold and node selection use the same underwater classification.
 - `AquaticPoseAndTravel` (`5bb0755`) applies the horizontal bobbing cap only for a surface-bob predicate with a standing, non-swimming, non-shore-exit and non-Shift state. Magma lock remains the first velocity policy; `capBobbing` preserves vertical velocity, including jump ascent.
 - The existing `CompanionBlackboard.aiMagmaLock` shared-state field and reset are retained for cross-module lock visibility. Since `42b0207`, this follow-up has not modified `CompanionPlayer.java`, `FollowModule.java`, `client/`, or build files.
-- Static parser, line-limit and scope checks cover 118 Java sources with a maximum of 250 lines; `CompanionPlayer.java` remains 142 lines. Exact-head code `2dbcc11` passed PR #14 Actions run `53041972546` / job `164243343643` (Build mod and JAR upload). The documentation-only head is checked separately and its exact-head run is reported in the final handoff. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+- Static parser, whitespace, scope and line-limit checks cover 118 Java sources with a maximum of 250 lines; `CompanionPlayer.java` remains 142 lines. Code/test head `3c8f241` passed PR #14 Actions run `53045430382` / job `164254779596` (Build mod and JAR upload). The documentation-only head is checked separately and its exact-head run is reported in the final handoff. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
 
 ## Aquatic surgical motion and continuous routing — 2026-12-27
 - This section supersedes conflicting earlier aquatic routing, surface-air and underwater-pose entries below.
