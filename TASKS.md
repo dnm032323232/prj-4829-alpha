@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Parkour take-off/landing and stable surface swimming — 2026-12-27
+## Surgical follow navigation tuning — 2026-12-27
+- [x] **1 — Node overshoot:** Set `FollowModule.NODE_APPROACH_DISTANCE` to `1.10` and the shoreline approach to `0.55`; removed the decreasing-previous-distance rejection from normal and downhill advancement, relaxed passed-node dot checks to `<= 0.25`, and set land `PASSED_NODE_DISTANCE = 2.0` while preserving underwater `0.35`/`0.85`/`0.28` thresholds and route guards.
+- [x] **2 — Sky bridge and parkour costs:** Made `resolveGroundGoal` scan `0..3` before the `4..32` fallback without changing grounded or missing-goal returns, set `VanillaPathfinder.MAX_VISITED_NODES = 2500`, and applied flat `1.5F`/ascending `2.0F` maluses to cardinal and diagonal edges.
+- [x] **3 — Corner diagonals and ascending take-off:** Rejected unit `(±1,±1)` diagonal graph generation while retaining `(±2,±1)`, `(±1,±2)` and `(±2,±2)` with existing `dy` handling; `edgeJumpLip` now permits ascending distance `>= 0.05`, retains the flat `0.32` lip and current-block exception, without adding wall-pinch state or a helper.
+- [x] **4 — Focused tests and limits:** Updated `FollowRouteStateTest`, `FollowParkourTest`, `FollowDiagonalParkourTest` and `VanillaPathfinderTest`; changed Java classes remain within the 250-line limit, `CompanionPlayer` remains at 142 lines, and `client/` isolation is unchanged.
+- [x] **5 — Records and static verification:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; whitespace and source-policy checks are separate from compilation. Exact-head PR #13 CI is reported separately; PR #13 remains draft/open/unmerged.
+
+## Parkour take-off/landing and stable surface swimming — 2026-12-27 (superseded by the surgical follow navigation tuning record above)
 - [x] **1 — Workspace recovery:** Restored the pushed `967fdfc` head on `arena/3ae411d9-prj-4829-alpha` and verified a clean checkout before editing.
 - [x] **2 — Parkour tuning:** Lowered grounded take-off lips to `0.32 - 1.0E-9` and diagonal readiness to `0.25 - 1.0E-9`; flat sprint now starts at `dist >= 3`, rising jumps retain sprint, and airborne input within `0.55` blocks of the landing disables sprint and sets `zza=0.25F`.
 - [x] **3 — Stable surface swimming:** Pose selection now precedes guarded jump writes; dry-target and locked surface swimming use full moving `zza=1.0F`, no bobbing, and surface `vy` clamped to `[-0.02, 0.02]`. Underwater rise and standing shore-exit behavior remain unchanged.
