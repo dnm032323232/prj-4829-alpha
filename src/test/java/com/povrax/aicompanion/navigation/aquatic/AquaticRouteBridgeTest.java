@@ -193,6 +193,19 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void proximityHoldIsNotQueriedDuringSurfaceBob() {
+        boolean[] queried = {false};
+        assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, true, true, () -> {
+            queried[0] = true;
+            return true;
+        }));
+        assertFalse(queried[0]);
+        assertTrue(AquaticRouteBridge.shouldUseProximityHold(true, false, true, () -> true));
+        assertFalse(AquaticRouteBridge.shouldUseProximityHold(false, false, true, () -> true));
+        assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, false, false, () -> true));
+    }
+
+    @Test
     public void shorelineHandoffReleasesOnlyOnDryGroundOrWaterTarget() {
         assertTrue(AquaticMotionController.shouldClearShore(false, true, false, false, false));
         assertFalse(AquaticMotionController.shouldClearShore(true, true, false, false, false));

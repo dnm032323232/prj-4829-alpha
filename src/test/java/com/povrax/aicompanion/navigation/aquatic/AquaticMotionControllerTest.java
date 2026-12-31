@@ -75,17 +75,17 @@ public class AquaticMotionControllerTest {
         assertEquals(-0.06, AquaticMotionController.upwardAscentCap(locked.y), 0.0);
         assertEquals(locked, AquaticMotionController.cap3D(locked, 0.18));
     }
-
     @Test
     public void surfaceBobbingUsesDepthAndInclusiveSixBlockRange() {
         assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 0.0, 6.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 2.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, Double.NaN, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, -0.01, 1.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 1.0, 6.0001)); assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, false, 1.0, 1.0));
+        assertTrue(AquaticMotionController.shouldSurfaceBob(false, true, false, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(false, false, true, true, 0.0, 6.0));
+        assertFalse(AquaticMotionController.shouldSurfaceBob(false, false, false, true, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, false, true, 2.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, false, false, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, false, true, 1.0, 6.0001));
         assertTrue(AquaticMotionController.shouldReleaseMagma(true, null)); assertFalse(AquaticMotionController.shouldReleaseMagma(false, null));
         assertFalse(AquaticMotionController.shouldReleaseMagma(true, new AquaticHazardAndAir.EmergencyIntent(AquaticHazardAndAir.Kind.MAGMA_COOP, null, false, true, false)));
         assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_OXYGEN)); assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_COOP)); assertFalse(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.HAZARD));
     }
-
     @Test
     public void magmaLockUsesHorizontalCenterAndPreservesHeight() {
         BlockPos stand = new BlockPos(0, 65, 0);
