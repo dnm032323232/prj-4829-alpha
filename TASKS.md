@@ -4,6 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Terrain Phase 1 — 2026-12-27
+- [x] **1 — Server context:** Added `TerrainContext` with conservative support, passage, full-passability, AABB body-clearance and avoidance queries plus tick-based cost and physics helpers.
+- [x] **2 — Strict diagonal edges:** Added `DiagonalStepEvaluator` with signed unit diagonals, jump/fall costs and rejection of either shoulder failure at both endpoint heights.
+- [x] **3 — Focused tests and records:** Added `TerrainContextTest` and `DiagonalStepEvaluatorTest`; Java line caps and `client/` isolation are preserved. Local command: `gradlew.bat build`; exact-head CI is reported separately.
+
 ## Surgical follow navigation tuning — 2026-12-27
 - [x] **1 — Node overshoot:** Set `FollowModule.NODE_APPROACH_DISTANCE` to `1.10` and the shoreline approach to `0.55`; removed the decreasing-previous-distance rejection from normal and downhill advancement, relaxed passed-node dot checks to `<= 0.25`, and set land `PASSED_NODE_DISTANCE = 2.0` while preserving underwater `0.35`/`0.85`/`0.28` thresholds and route guards.
 - [x] **2 — Sky bridge and parkour costs:** Made `resolveGroundGoal` scan `0..3` before the `4..32` fallback without changing grounded or missing-goal returns, set `VanillaPathfinder.MAX_VISITED_NODES = 2500`, and applied flat `1.5F`/ascending `2.0F` maluses to cardinal and diagonal edges.
@@ -809,7 +814,7 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] Actions run `52203608715` / job `161430868392`: `build pass` (31s), selector regression testleri dahil.
 - [ ] In-game login/selector/knockback/i-frame/travel doğrulaması bekleniyor; GameTest ayrı onayda.
 
-## Phase 3 — Hibrit Baritone + Theta* 3D Voxel Pathfinding (kod ve CI)
+## Phase 3 — Hibrit Terrain + Theta* 3D Voxel Pathfinding (kod ve CI)
 - [x] `VoxelWorldCache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
 - [x] `KinodynamicMovementGraph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
 - [x] `ThetaStarSearch` + `ThetaStarPathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.

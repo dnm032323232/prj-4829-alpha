@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased terrain phase 1 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `TerrainContext` with server-side block-state/AABB queries, tick-based costs, landing damping and edge-lip helpers.
+- Added `DiagonalStepEvaluator` with strict either-shoulder clearance at both endpoint heights and signed diagonal edge generation.
+- Added focused tests for costs, collision boundaries, physics limits and diagonal shoulder rejection.
+
+### Düzeltilenler (Fixed)
+- Blocked shoulder columns now make a diagonal edge unreachable instead of allowing corner-pinch routing.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged.
+
+### Doğrulama (Verification)
+- Focused JUnit coverage is included. Local build command: `gradlew.bat build`; exact-head CI is reported separately.
+
 ## Unreleased surgical follow navigation tuning (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

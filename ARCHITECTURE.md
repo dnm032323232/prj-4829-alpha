@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Terrain Phase 1 — 2026-12-27
+- `TerrainContext` — server-side block-state and AABB queries, tick-based costs, landing damping and edge-lip helpers.
+- `DiagonalStepEvaluator` — signed diagonal edges with strict either-shoulder feet/head clearance at both endpoint heights.
+- Focused coverage: `TerrainContextTest` and `DiagonalStepEvaluatorTest`; existing follow controllers and `client/` isolation are unchanged.
+
 Tek modül Fabric modu; MC 1.21.1 kaynakları resmî **Mojang mappings** ile yazılır.
 `CompanionPlayer` bir **orkestra şefidir**: içinde iş mantığı yoktur,
 yalnızca `CompanionModule` zincirini sırayla çalıştırır. Modüller birbirini doğrudan çağırmaz;

@@ -1,0 +1,155 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Objects;
+
+/** Server-side terrain queries and tick-based movement costs. */
+public final class TerrainContext implements TerrainContext.Access {
+    public static final double WALK_ONE_BLOCK_COST = 20.0 / 4.317;
+    public static final double SPRINT_ONE_BLOCK_COST = 20.0 / 5.612;
+    public static final double FALL_1_25_BLOCKS_COST = distanceToTicks(1.25);
+    public static final double FALL_0_25_BLOCKS_COST = distanceToTicks(0.25);
+    public static final double JUMP_ONE_BLOCK_COST = FALL_1_25_BLOCKS_COST - FALL_0_25_BLOCKS_COST;
+    public static final double[] FALL_N_BLOCKS_COST = generateFallCosts();
+    public static final double COST_INF = 1000000.0;
+    public static final double LANDING_DAMPING = 0.55;
+    public static final double MIN_EDGE_LIP = 0.35;
+    public static final double MAX_EDGE_LIP = 0.45;
+    public static final double CENTER_AFTER_FALL_COST = WALK_ONE_BLOCK_COST * 0.2;
+    private static final double BODY_WIDTH = 0.6;
+    private static final double BODY_HEIGHT = 1.8;
+    private static final double FULL_SUPPORT = 0.875;
+    private final ServerPlayer player;
+    private final ServerLevel level;
+
+    public TerrainContext(CompanionPlayer player) {
+        this(Objects.requireNonNull(player, "player"), player.serverLevel());
+    }
+
+    public TerrainContext(ServerPlayer player, ServerLevel level) {
+        this.player = Objects.requireNonNull(player, "player");
+        this.level = Objects.requireNonNull(level, "level");
+    }
+
+    public ServerPlayer player() { return player; }
+    public ServerLevel world() { return level; }
+    public BlockPos playerFeet() { return player.blockPosition(); }
+    public Vec3 playerHead() { return player.getEyePosition(); }
+
+    @Override public boolean isLoaded(BlockPos pos) { return level.isLoaded(pos); }
+    @Override public BlockState stateAt(BlockPos pos) { return level.getBlockState(pos); }
+    @Override public boolean clearAt(BlockPos pos) {
+        return isLoaded(pos) && stateAt(pos).getCollisionShape(level, pos).isEmpty();
+    }
+    @Override public double supportHeight(BlockPos pos) {
+        if (!isLoaded(pos)) return Double.NaN;
+        VoxelShape shape = stateAt(pos).getCollisionShape(level, pos);
+        return shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y);
+    }
+    @Override public boolean noCollision(AABB box) { return level.noCollision(box); }
+
+    public boolean canWalkOn(BlockPos pos) { return canWalkOn(this, pos); }
+    public boolean canWalkThrough(BlockPos pos) { return canWalkThrough(this, pos); }
+    public boolean fullyPassable(BlockPos pos) { return fullyPassable(this, pos); }
+    public double avoidanceCost(BlockPos pos) { return avoidanceCost(this, pos); }
+    public boolean bodyClear(BlockPos pos) { return bodyClear(this, pos); }
+
+    public static boolean canWalkOn(Access access, BlockPos pos) {
+        if (!access.isLoaded(pos)) return false;
+        BlockState state = access.stateAt(pos);
+        if (state == null || state.isAir() || isHazard(state) || !state.getFluidState().isEmpty()) return false;
+        double top = access.supportHeight(pos);
+        return !Double.isNaN(top) && top >= FULL_SUPPORT;
+    }
+
+    public static boolean canWalkThrough(Access access, BlockPos pos) {
+        if (!access.isLoaded(pos)) return false;
+        BlockState state = access.stateAt(pos);
+        return state != null && !isHazard(state) && state.getFluidState().isEmpty() && access.clearAt(pos);
+    }
+
+    public static boolean fullyPassable(Access access, BlockPos pos) {
+        return canWalkThrough(access, pos) && access.stateAt(pos).isAir();
+    }
+
+    public static boolean bodyClear(Access access, BlockPos pos) {
+        return canWalkThrough(access, pos) && canWalkThrough(access, pos.above())
+                && access.noCollision(bodyBox(pos));
+    }
+
+    public static AABB bodyBox(BlockPos pos) {
+        double minX = pos.getX() + (1.0 - BODY_WIDTH) / 2.0;
+        double minZ = pos.getZ() + (1.0 - BODY_WIDTH) / 2.0;
+        return new AABB(minX, pos.getY(), minZ,
+                minX + BODY_WIDTH, pos.getY() + BODY_HEIGHT, minZ + BODY_WIDTH);
+    }
+
+    public static double avoidanceCost(Access access, BlockPos pos) {
+        if (!access.isLoaded(pos)) return COST_INF;
+        BlockState state = access.stateAt(pos);
+        if (state == null || isHazard(state) || !state.getFluidState().isEmpty()) return COST_INF;
+        double result = 0.0;
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos adjacent = pos.relative(direction);
+            if (!access.isLoaded(adjacent)) continue;
+            BlockState near = access.stateAt(adjacent);
+            if (near == null) return COST_INF;
+            if (isHazard(near)) result += 4.0;
+            else if (!access.clearAt(adjacent)) result += 0.25;
+        }
+        return result;
+    }
+
+    public static double landingDamping(double speed) {
+        return speed * LANDING_DAMPING;
+    }
+
+    public static double edgeLip(double requested) {
+        return Math.max(MIN_EDGE_LIP, Math.min(MAX_EDGE_LIP, requested));
+    }
+
+    public static boolean isHazard(BlockState state) {
+        return state.is(Blocks.LAVA) || state.is(Blocks.FIRE) || state.is(Blocks.MAGMA_BLOCK)
+                || state.is(Blocks.CACTUS);
+    }
+
+    private static double[] generateFallCosts() {
+        double[] costs = new double[4097];
+        for (int i = 0; i < costs.length; i++) costs[i] = distanceToTicks(i);
+        return costs;
+    }
+
+    private static double velocity(int ticks) {
+        return (Math.pow(0.98, ticks) - 1.0) * -3.92;
+    }
+
+    private static double distanceToTicks(double distance) {
+        if (distance == 0.0) return 0.0;
+        double remaining = distance;
+        int ticks = 0;
+        while (true) {
+            double fall = velocity(ticks);
+            if (remaining <= fall) return ticks + remaining / fall;
+            remaining -= fall;
+            ticks++;
+        }
+    }
+
+    public interface Access {
+        boolean isLoaded(BlockPos pos);
+        BlockState stateAt(BlockPos pos);
+        boolean clearAt(BlockPos pos);
+        double supportHeight(BlockPos pos);
+        boolean noCollision(AABB box);
+    }
+}
