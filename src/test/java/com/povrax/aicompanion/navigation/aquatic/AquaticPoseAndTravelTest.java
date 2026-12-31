@@ -55,6 +55,16 @@ public class AquaticPoseAndTravelTest {
     }
 
     @Test
+    public void bobbingCapRequiresActualStandingBobState() {
+        assertTrue(AquaticPoseAndTravel.shouldApplyBobbingCap(true, false, false, false, true));
+        assertFalse(AquaticPoseAndTravel.shouldApplyBobbingCap(false, false, false, false, true));
+        assertFalse(AquaticPoseAndTravel.shouldApplyBobbingCap(true, true, false, false, true));
+        assertFalse(AquaticPoseAndTravel.shouldApplyBobbingCap(true, false, true, false, true));
+        assertFalse(AquaticPoseAndTravel.shouldApplyBobbingCap(true, false, false, true, true));
+        assertFalse(AquaticPoseAndTravel.shouldApplyBobbingCap(true, false, false, false, false));
+    }
+
+    @Test
     public void bobbingCapPreservesVerticalJumpAscent() {
         Vec3 capped = AquaticPoseAndTravel.capBobbing(new Vec3(1.0, 0.42, -1.0), 0.06);
         assertEquals(0.06, capped.horizontalDistance(), 0.000001);

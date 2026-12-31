@@ -112,7 +112,8 @@ public final class AquaticPoseAndTravel {
             self.setDeltaMovement(AquaticMotionController.magmaLockVelocity(self.getDeltaMovement().y));
             return;
         }
-        if (AquaticMotionController.shouldSurfaceBob(self, board.followTarget)) {
+        if (shouldApplyBobbingCap(AquaticMotionController.shouldSurfaceBob(self, board.followTarget),
+                board.aiSwimming, board.aiShoreExitActive, self.isShiftKeyDown(), self.hasPose(Pose.STANDING))) {
             self.setDeltaMovement(capBobbing(self.getDeltaMovement(),
                     AquaticMotionController.horizontalSpeedLimit(distance, board.followDistance)));
             return;
@@ -136,6 +137,10 @@ public final class AquaticPoseAndTravel {
         if (!board.aiShoreExitActive && velocity.y > 0.0) velocity = new Vec3(velocity.x,
                 AquaticMotionController.upwardAscentCap(velocity.y), velocity.z);
         self.setDeltaMovement(velocity);
+    }
+
+    public static boolean shouldApplyBobbingCap(boolean surfaceBob, boolean swimming, boolean shoreExit, boolean shift, boolean standing) {
+        return surfaceBob && !swimming && !shoreExit && !shift && standing;
     }
 
     public static Vec3 capBobbing(Vec3 velocity, double maxSpeed) {
