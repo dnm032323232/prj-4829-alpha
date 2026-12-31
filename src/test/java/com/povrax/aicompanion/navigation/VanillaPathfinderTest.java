@@ -56,8 +56,8 @@ public class VanillaPathfinderTest {
         assertEquals(18, VanillaPathfinder.regionRadius(start, start.offset(18, 0, 0)));
         assertEquals(16, VanillaPathfinder.regionRadius(start, start.offset(19, 0, 0)));
         assertEquals(16, VanillaPathfinder.regionRadius(start, start.offset(64, 0, 0)));
-        assertEquals(24.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
-        assertEquals(24.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
+        assertEquals(48.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+        assertEquals(48.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
         assertEquals(3.5, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
     }
 

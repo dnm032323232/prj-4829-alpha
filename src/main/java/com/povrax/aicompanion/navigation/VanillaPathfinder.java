@@ -29,7 +29,8 @@ public final class VanillaPathfinder {
     private static final int REACH_RANGE = 1;
     private static final int GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
-    private static final float LOCAL_PATH_DISTANCE = LOCAL_HORIZONTAL_RADIUS * 1.5F;
+    /* Euclidean bound covers the local region, including its vertical corners. */
+    private static final float LOCAL_PATH_DISTANCE = 48.0F;
     private final FollowPathEvaluator evaluator = new FollowPathEvaluator();
     private final PathFinder pathFinder;
     private final MacroHorizonPlanner macroPlanner = new MacroHorizonPlanner();
