@@ -136,6 +136,42 @@ public class TerrainRouteBridgeTest {
     }
 
     @Test
+    public void farProgressingRoutesUseLongerCooldown() {
+        assertEquals(15, TerrainRouteBridge.replanCooldown(20.0));
+        assertEquals(16, TerrainRouteBridge.replanCooldown(20.001));
+        assertEquals(16, TerrainRouteBridge.replanCooldown(Double.POSITIVE_INFINITY));
+        assertFalse(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, 100, 115));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, 100, 116));
+        assertFalse(TerrainRouteBridge.shouldRefreshRoute(false, true, true, true, 30.0, 100, 101));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, false, 30.0, 100, 101));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, false, false, 30.0, 100, 101));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, true, 20.0, 100, 101));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(true, false, true, true, 30.0, 100, 101));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, Long.MIN_VALUE, 101));
+    }
+
+    @Test
+    public void parkourRoutesAndDeepDropsSuppressFallback() {
+        BlockPos prev = new BlockPos(0, 64, 0);
+        assertTrue(TerrainRouteBridge.isParkourRoute(List.of(prev, prev.east().east())));
+        assertFalse(TerrainRouteBridge.isParkourRoute(List.of(prev, prev.east())));
+        assertFalse(TerrainRouteBridge.isParkourRoute(List.of()));
+        assertTrue(TerrainRouteBridge.shouldSuppressFallback(false, true));
+        assertFalse(TerrainRouteBridge.shouldSuppressFallback(true, true));
+        assertFalse(TerrainRouteBridge.shouldSuppressFallback(false, false));
+        BlockPos feet = new BlockPos(0, 64, 0);
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess().solid(feet.below());
+        assertTrue(TerrainRouteBridge.isElevatedParkour(feet, access));
+        access.solid(feet.east().below(), feet.west().below());
+        assertTrue(TerrainRouteBridge.isElevatedParkour(feet, access));
+        access.solid(feet.north().below());
+        assertFalse(TerrainRouteBridge.isElevatedParkour(feet, access));
+        TerrainContextTest.FakeAccess shallow = new TerrainContextTest.FakeAccess().solid(feet.below(),
+                feet.north().below(2), feet.south().below(2), feet.east().below(2), feet.west().below(2));
+        assertFalse(TerrainRouteBridge.isElevatedParkour(feet, shallow));
+    }
+
+    @Test
     public void specialBlocksAndVerticalRouteScanSelectFallback() {
         assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_DOOR.defaultBlockState()));
         assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_TRAPDOOR.defaultBlockState()));
