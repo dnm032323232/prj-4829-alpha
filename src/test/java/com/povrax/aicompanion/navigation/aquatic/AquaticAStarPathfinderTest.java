@@ -1,22 +1,18 @@
 package com.povrax.aicompanion.navigation.aquatic;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.Test;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-
 public class AquaticAStarPathfinderTest {
     @Test
     public void constantsAndHorizonAreBounded() {
@@ -32,7 +28,6 @@ public class AquaticAStarPathfinderTest {
         assertFalse(AquaticAStarPathfinder.withinHorizon(start, start.offset(17, 0, 0)));
         assertFalse(AquaticAStarPathfinder.withinHorizon(start, start.offset(0, 33, 0)));
     }
-
     @Test
     public void sixAxisWaterRouteDoesNotNeedGroundSupport() {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.above(), goal = middle.east();
@@ -40,7 +35,6 @@ public class AquaticAStarPathfinderTest {
         assertEquals(List.of(start, middle, goal), AquaticAStarPathfinder.findPath(access, start, goal));
         assertEquals(List.of(start), AquaticAStarPathfinder.findPath(access, start, goal, false, 1));
     }
-
     @Test
     public void clearLineDoesNotCollapseTheStepByStepRoute() {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.east(), goal = middle.east();
@@ -48,18 +42,27 @@ public class AquaticAStarPathfinderTest {
         assertTrue(AquaticAStarPathfinder.clearLine(access, start.getCenter(), goal.getCenter()));
         assertEquals(List.of(start, middle, goal), AquaticAStarPathfinder.findPath(access, start, goal));
     }
-
     @Test
-    public void diagonalRequiresBothOrthogonalClearWaterSides() {
+    public void diagonalRequiresBothOrthogonalAndTheirAboveBlocks() {
+        BlockPos from = new BlockPos(0, 64, 0), diagonal = from.offset(1, 0, 1);
+        FakeAccess access = new FakeAccess(from, diagonal);
+        access.addWater(from.east()); access.clear.add(from.east().above());
+        assertFalse(AquaticAStarPathfinder.neighbors(access, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
+        access.addWater(from.south());
+        assertFalse(AquaticAStarPathfinder.neighbors(access, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
+        access.addWater(from.south().above());
+        assertTrue(AquaticAStarPathfinder.neighbors(access, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
+    }
+    @Test
+    public void blockedDiagonalFallsBackToOrthogonalSteps() {
         BlockPos from = new BlockPos(0, 64, 0), diagonal = from.offset(1, 0, 1);
         FakeAccess access = new FakeAccess(from, diagonal, from.east());
-        assertFalse(AquaticAStarPathfinder.neighbors(access, from).stream()
-                .anyMatch(edge -> edge.to().equals(diagonal)));
-        access.addWater(from.south());
-        assertTrue(AquaticAStarPathfinder.neighbors(access, from).stream()
-                .anyMatch(edge -> edge.to().equals(diagonal)));
+        access.addSolid(from.east().above());
+        List<BlockPos> route = AquaticAStarPathfinder.findPath(access, from, diagonal);
+        assertTrue(route.contains(from.east()));
+        for (int i = 1; i < route.size(); i++) assertEquals(1, Math.abs(route.get(i).getX() - route.get(i - 1).getX())
+                + Math.abs(route.get(i).getY() - route.get(i - 1).getY()) + Math.abs(route.get(i).getZ() - route.get(i - 1).getZ()));
     }
-
     @Test
     public void sameYAndRaisedShoreExitsShareTheGraph() {
         BlockPos start = new BlockPos(0, 64, 0), same = start.east(), raised = same.above();
@@ -70,7 +73,6 @@ public class AquaticAStarPathfinderTest {
         assertEquals(List.of(start, raised), AquaticAStarPathfinder.findPath(access, start, raised));
         assertEquals(List.of(raised, start), AquaticAStarPathfinder.findPath(access, raised, start));
     }
-
     @Test
     public void dryTunnelsJoinWaterAndDryGraph() {
         BlockPos start = new BlockPos(0, 64, 0), tunnel = start.east(), next = tunnel.east();
@@ -82,7 +84,6 @@ public class AquaticAStarPathfinderTest {
         assertEquals(List.of(start, tunnel), AquaticAStarPathfinder.findPath(access, start, tunnel));
         assertEquals(List.of(tunnel, next), AquaticAStarPathfinder.findPath(access, tunnel, next));
     }
-
     @Test
     public void clearLineAndDirectLineHaveDifferentWaterRequirements() {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.above(), goal = middle.above();
@@ -93,7 +94,6 @@ public class AquaticAStarPathfinderTest {
         assertFalse(AquaticAStarPathfinder.clearLine(access, from, to));
         assertTrue(AquaticAStarPathfinder.directLine(access, from, to));
     }
-
     @Test
     public void distantGoalIsProjectedAndRouteStaysContinuous() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(40, 0, 0);
@@ -113,7 +113,6 @@ public class AquaticAStarPathfinderTest {
         List<BlockPos> continuation = AquaticAStarPathfinder.findPath(access, nextStart, goal);
         assertEquals(start.offset(32, 0, 0), continuation.get(continuation.size() - 1));
     }
-
     @Test
     public void projectionClampsEachAxisAndPreservesDirection() {
         BlockPos start = new BlockPos(0, 64, 0);
@@ -124,7 +123,6 @@ public class AquaticAStarPathfinderTest {
         BlockPos diagonal = AquaticAStarPathfinder.projectFollowGoal(start, start.offset(129, 129, 129));
         assertTrue(start.getCenter().distanceToSqr(diagonal.getCenter()) <= 128.0 * 128.0);
     }
-
     @Test
     public void bestSoFarReturnsPartialProgressForDistantGoal() {
         BlockPos start = new BlockPos(0, 64, 0), next = start.east(), goal = start.offset(40, 0, 0);
@@ -132,7 +130,6 @@ public class AquaticAStarPathfinderTest {
         List<BlockPos> route = AquaticAStarPathfinder.findPath(access, start, goal);
         assertEquals(List.of(start, next), route);
     }
-
     @Test
     public void invalidGoalReturnsPartialProgressOnlyForValidStart() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.east();
@@ -141,7 +138,6 @@ public class AquaticAStarPathfinderTest {
         FakeAccess invalidStart = new FakeAccess();
         assertTrue(AquaticAStarPathfinder.findPath(invalidStart, start, goal).isEmpty());
     }
-
     @Test
     public void magmaOxygenRequiresMagmaAndTwoClearWaterBlocks() {
         BlockPos eye = new BlockPos(0, 64, 0), magma = eye.east();
@@ -151,7 +147,6 @@ public class AquaticAStarPathfinderTest {
         access.water.remove(magma.above(2));
         assertFalse(AquaticAStarPathfinder.isMagmaOxygen(access, magma));
     }
-
     @Test
     public void magmaOxygenRequiresAReachableWaterColumn() {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.above();
@@ -167,7 +162,6 @@ public class AquaticAStarPathfinderTest {
         blocked.addMagma(magma);
         assertNull(AquaticAStarPathfinder.findMagmaOxygen(blocked, start));
     }
-
     @Test
     public void magmaOxygenRequiresEyeLineOfSightEvenWithADetour() {
         BlockPos start = new BlockPos(0, 64, 0), side = start.east(), magma = start.offset(2, 0, 0);
@@ -189,7 +183,6 @@ public class AquaticAStarPathfinderTest {
         access.states.remove(blocker);
         assertEquals(magma, AquaticAStarPathfinder.findMagmaOxygen(access, start));
     }
-
     @Test
     public void surfaceAirPathRequiresOpenSurfaceAndClearAir() {
         BlockPos water = new BlockPos(0, 64, 0), air = water.above();
@@ -205,7 +198,6 @@ public class AquaticAStarPathfinderTest {
         FakeAccess invalid = new FakeAccess(water, water.below()); invalid.clear.add(air); invalid.clear.add(air.above()); invalid.water.remove(water);
         assertFalse(AquaticAStarPathfinder.isSurfaceAirNode(invalid, air));
     }
-
     @Test
     public void magmaRadiusIncludesTheTwelveBlockBoundary() {
         BlockPos eye = new BlockPos(0, 64, 0), magma = eye.offset(12, 0, 0);
@@ -214,12 +206,10 @@ public class AquaticAStarPathfinderTest {
         access.addMagma(magma);
         assertEquals(magma, AquaticAStarPathfinder.findMagmaOxygen(access, eye));
     }
-
     private static final class FakeAccess implements AquaticContext.Access {
         private final Set<BlockPos> water = new HashSet<>(), clear = new HashSet<>(), fitted = new HashSet<>();
         private final Set<BlockPos> solid = new HashSet<>(), bubbles = new HashSet<>();
         private final Map<BlockPos, BlockState> states = new HashMap<>();
-
         private FakeAccess(BlockPos... nodes) { for (BlockPos pos : nodes) addWater(pos); }
         private void addWater(BlockPos pos) { water.add(pos); clear.add(pos); fitted.add(pos); }
         private void addMagma(BlockPos pos) {
@@ -233,7 +223,6 @@ public class AquaticAStarPathfinderTest {
         private void addSolid(BlockPos pos) {
             water.remove(pos); clear.remove(pos); fitted.remove(pos); solid.add(pos); states.put(pos, Blocks.STONE.defaultBlockState());
         }
-
         @Override public BlockState stateAt(BlockPos pos) { return states.get(pos); }
         @Override public boolean isLoaded(BlockPos pos) { return true; }
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }

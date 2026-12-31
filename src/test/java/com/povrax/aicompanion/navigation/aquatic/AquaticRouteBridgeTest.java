@@ -35,11 +35,12 @@ public class AquaticRouteBridgeTest {
     @Test
     public void surfaceGoalRequiresSurfaceTargetOpenSurfaceAndClearAir() {
         BlockPos surface = new BlockPos(0, 64, 0);
-        assertEquals(surface.above(), AquaticRouteBridge.surfaceGoal(surface, true, true, true));
-        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, false, true, true));
-        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, true, false, true));
-        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, true, true, false));
-        assertNull(AquaticRouteBridge.surfaceGoal(null, true, true, true));
+        assertEquals(surface.above(), AquaticRouteBridge.surfaceGoal(surface, true, surface, true, true));
+        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, false, surface, true, true));
+        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, true, null, true, true));
+        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, true, surface, false, true));
+        assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, true, surface, true, false));
+        assertNull(AquaticRouteBridge.surfaceGoal(null, true, null, true, true));
     }
 
     @Test
