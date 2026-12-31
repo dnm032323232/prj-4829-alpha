@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Terrain parkour motion and route pacing — 2026-12-27
+- This section supersedes conflicting earlier terrain gap and fallback entries below.
+- `TerrainMoveControl` owns gap-edge movement. Short gaps sprint in the `<=0.9` takeoff window and every gap edge sprints while airborne. `GAP_DAMPING` requires horizontal distance `<=0.45` from the landing node center and `y >= landingNode.getY() - 0.15`; gap-interior velocity is not damped.
+- `TerrainRouteBridge` suppresses `VanillaPathfinder` fallback for valid parkour routes and elevated parkour support with at least two deep-drop sides. Other water and special-block fallback behavior remains intact. A fallback deferred by a same-tick search is reported as `fallback-deferred`, not `fallback`.
+- Replanning uses a `16`-tick cooldown for targets more than `20` blocks away and suppresses target-movement-only refreshes for valid progressing far routes. `TerrainAStarPathfinder` accepts an expansion budget; the bridge permits one search per tick and defers fallback until a tick without search.
+- Focused tests cover takeoff sprint, landing-center damping, parkour fallback suppression, distance cooldown, fallback pacing and expansion budgets. Code/test head `af406bc` passed PR #14 Actions run `53056438887` / job `164290752595`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration, TPS measurement and merging are not claimed.
+
 ## Aquatic surface-bob and breathing hardening — 2026-12-27
 - This section supersedes conflicting earlier surface-bob and Water Breathing entries below.
 - `AquaticMotionController.shouldSurfaceBob(...)` accepts water at the companion's feet or `feet.below()` as a fallback when `isInWater()` flickers false. The target must be in water with finite open-surface depth in `[0.0, 2.0)` and horizontal distance `<=6.0`; depth `>=2.0`, no open surface, excessive range, or a dry-land target releases the bob.

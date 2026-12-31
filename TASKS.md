@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## Terrain parkour motion and route pacing — 2026-12-27
+This section supersedes conflicting earlier terrain gap and fallback entries below.
+- [x] **1 — Gap movement:** Added `TerrainMoveControl` with full-sprint takeoff/air policy and landing-center-only `GAP_DAMPING` (`0.45` horizontal, `0.15` Y tolerance), preserving the existing bridge delegate.
+- [x] **2 — Parkour fallback protection:** Valid parkour routes and elevated parkour support suppress `VanillaPathfinder` fallback; unrelated water and special-block fallback remains intact, and deferred fallback is logged separately.
+- [x] **3 — Pathfinding pacing:** Added a `16`-tick far-target cooldown, valid/progressing-route refresh suppression, an A* expansion-budget overload and one-search-per-tick fallback deferral.
+- [x] **4 — Tests and records:** Added focused terrain tests in ≤2-file batches and updated only the three permitted documents.
+- [x] **5 — Verification:** Code/test head `af406bc` passed PR #14 Actions run `53056438887` / job `164290752595`. Static scope, whitespace, forbidden-name and line-limit audits pass; every Java class is ≤250 lines and `CompanionPlayer.java` remains 145 lines. Final documentation-head CI is checked separately; no local compilation/test, runtime, GameTest, TPS measurement, full entity integration or merge claim is made.
+
 ## Aquatic surface-bob and breathing hardening — 2026-12-27
 This section supersedes conflicting earlier surface-bob and Water Breathing entries below.
 - [x] **1 — Stable surface bob:** Added feet/below-water fallback for a flickering `isInWater()` result, retaining the open-surface depth `[0.0, 2.0)` and inclusive `6.0` horizontal-range guards.
