@@ -88,7 +88,7 @@ public class FollowModule implements CompanionModule {
         List<BlockPos> updated = terrainRoute.update(self, target);
         if (!updated.equals(route)) {
             route = updated;
-            nodeIndex = 0; previousNodeDistance = -1.0; resetStuck();
+            nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
         }
         if (ladderStep(self, route, nodeIndex)) return;
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
