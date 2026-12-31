@@ -195,6 +195,23 @@ public class AquaticHazardAndAirTest {
     }
 
     @Test
+    public void magmaRefillAndCooperativeTargetsSuppressHazardEscapes() {
+        assertTrue(AquaticHazardAndAir.shouldSuppressHazard(true, false));
+        assertTrue(AquaticHazardAndAir.shouldSuppressHazard(false, true));
+        assertFalse(AquaticHazardAndAir.shouldSuppressHazard(false, false));
+    }
+
+    @Test
+    public void magmaApproachIncludesBubbleColumnAndRejectsDistantTargets() {
+        BlockPos stand = new BlockPos(0, 65, 0), magma = stand.below();
+        assertTrue(AquaticHazardAndAir.nearMagma(stand.getCenter(), stand, stand));
+        assertTrue(AquaticHazardAndAir.nearMagma(stand.above().getCenter(), stand.above(), stand));
+        assertTrue(AquaticHazardAndAir.nearMagma(magma.getCenter(), magma, stand));
+        assertFalse(AquaticHazardAndAir.nearMagma(new Vec3(20, 64, 20), new BlockPos(20, 64, 20), stand));
+        assertFalse(AquaticHazardAndAir.nearMagma(stand.getCenter(), stand, null));
+    }
+
+    @Test
     public void controllerResetClearsAirState() {
         AquaticHazardAndAir controller = new AquaticHazardAndAir();
         assertFalse(controller.isAirSurfacing());
