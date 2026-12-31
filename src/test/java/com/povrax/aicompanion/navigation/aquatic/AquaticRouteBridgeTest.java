@@ -82,6 +82,21 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void routeSnapshotDoesNotShortenForLookahead() {
+        List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
+                new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
+        assertEquals(route.subList(1, 4), AquaticRouteBridge.remainingRoute(route, 1));
+        assertEquals(route, AquaticRouteBridge.remainingRoute(route, 0));
+    }
+
+    @Test
+    public void emptyRouteDoesNotBecomeADirectGoalShortcut() {
+        assertEquals(Vec3.ZERO, AquaticRouteBridge.selectSteeringTarget(new FakeAccess(), List.of(), 0,
+                Vec3.ZERO, Vec3.ZERO));
+        assertEquals(List.of(), AquaticRouteBridge.remainingRoute(List.of(), 0));
+    }
+
+    @Test
     public void lookAheadSelectsFarthestClearWaterCenterWithinTwoNodes() {
         BlockPos start = new BlockPos(0, 64, 0), next = start.east();
         BlockPos farther = next.east(), last = farther.east();

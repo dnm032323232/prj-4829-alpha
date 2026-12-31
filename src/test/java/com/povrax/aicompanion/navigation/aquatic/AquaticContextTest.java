@@ -70,7 +70,7 @@ public class AquaticContextTest {
     }
 
     @Test
-    public void shoreExitRequiresHorizontalSameOrOneUpSupportAndHeadroom() {
+    public void shoreExitAcceptsOpenAndOneBlockTunnelDestinations() {
         BlockPos water = new BlockPos(0, 64, 0), same = water.east(), raised = same.above();
         FakeAccess access = new FakeAccess(water);
         access.addShore(same);
@@ -82,7 +82,11 @@ public class AquaticContextTest {
         assertFalse(AquaticContext.isSupportedShoreExit(access, same));
         access.solid.add(same.below());
         access.clear.remove(same.above());
-        assertFalse(AquaticContext.isSupportedShoreExit(access, same));
+        assertTrue(AquaticContext.isSupportedShoreExit(access, same));
+        assertTrue(AquaticContext.isSupportedDryTunnel(access, same));
+        access.clear.add(same.above());
+        assertTrue(AquaticContext.isSupportedShoreExit(access, same));
+        assertFalse(AquaticContext.isSupportedDryTunnel(access, same));
     }
 
     @Test

@@ -1,20 +1,21 @@
 # CHANGELOG
 
-## Unreleased aquatic oxygen, surface and tunnel corrections (MC 1.21.1) - 2026-12-27
+## Unreleased aquatic bounded routing and emergency corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- Added graph-reachable magma oxygen sources within 12 blocks, requiring `MAGMA_BLOCK` and two clear water blocks above, with nearest refill-destination selection against open water.
-- Added full-`maxAir` surface/magma refill locking, exact top-water recognition, `0.15` surface bobbing, magma arrival Shift policy, blocked-head tunnel retention, narrow-voxel center pull and smooth bounded facing.
+- Added full step-by-step 3D A* aquatic routes with 24-block horizontal, 32-block vertical and 2000-node limits, clamped distant-goal projection and continuous partial progress.
+- Added complete remaining-node F9 publication through `CompanionDebugEvents`, supported one-block dry-tunnel handoff with retained swimming pose, and waypoint-wide underwater center pull.
+- Added deep-water surface restrictions and reachable, visible magma oxygen selection within 12 blocks, plus a separate cooperative-magma standing/Shift intent.
 
 ### Düzeltilenler (Fixed)
-- Surface breathing now uses `Pose.STANDING`, level pitch and remains active until full oxygen; magma remains a normal-swimming hazard outside the actual refill destination.
-- Reset and underwater pose paths no longer stand or clear tunnel swimming when the block above the feet is solid/colliding.
+- Removed the direct-route and empty-route target shortcuts; failed routes now hold instead of steering through unvalidated geometry.
+- Deep water no longer takes a distant surface trip when neither entity is near the candidate surface. Magma oxygen arrival holds standing plus Shift until full `maxAir`, and Water Breathing recovery no longer clears safely with unknown depth.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1 and Java 21 remain unchanged. No dependency, protected-path or `client/` change was added; all Java classes remain ≤250 lines and `CompanionPlayer.java` remains untouched at 142 lines.
 
 ### Doğrulama (Verification)
-- Focused aquatic regression tests and static line/scope checks were added. Local build command: `gradlew.bat build`; exact-head CI for PR #14 is the compile/unit-test gate and will be reported separately. Local compilation/tests, GameTest, runtime validation and merging are not claimed.
+- Focused aquatic regression tests and static syntax, line-limit, scope and forbidden-name scans were added. Local build command: `gradlew.bat build`; exact-head CI for PR #14 is the compile/unit-test gate and will be reported separately. Local compilation/tests, GameTest, runtime validation and merging are not claimed.
 
 ## Unreleased aquatic phase 3 node-centered steering (MC 1.21.1) - 2026-12-27
 

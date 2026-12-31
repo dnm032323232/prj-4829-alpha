@@ -4,12 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Aquatic oxygen, surface and tunnel corrections — 2026-12-27
-- [x] **1 — Oxygen source selection:** Added graph-reachable magma search within 12 blocks, two-clear-water-block validation and nearest refill-destination comparison against open surface. Surface breathing and magma refill remain locked until full `maxAir`.
-- [x] **2 — Surface and magma motion:** Added exact top-water recognition, standing level surface breathing with `fluidHeight >= 0.15` bobbing, and magma approach/arrival policy with Shift. Magma remains a normal hazard away from the refill destination.
-- [x] **3 — Tunnel and symmetric steering:** Reset paths retain swimming in blocked-head 1×1 tunnels; narrow water voxels receive smooth center pull and all three yaw values turn smoothly with pitch clamped to ±45 degrees.
-- [x] **4 — Focused tests and records:** Updated the corresponding aquatic tests and only `ARCHITECTURE.md`, this file and `CHANGELOG.md` in bounded batches. Static line/scope audits preserve every Java class ≤250 lines, `CompanionPlayer.java` at 142 lines and all protected paths.
-- [x] **5 — Verification handoff:** Local build command is `gradlew.bat build`; exact-head CI on PR #14 is the compile/unit-test gate and will be reported separately. No local compilation/test, GameTest, runtime or merge claim is made.
+## Aquatic bounded routing, deep-water refill and cooperative magma — 2026-12-27
+- [x] **1 — Full aquatic routes:** Replaced the direct shortcut with step-by-step 3D A* routes, set the 24/32/2000 limits, added clamped exterior-goal projection and continuous `bestSoFar` progress, and publish every remaining node through `CompanionDebugEvents` for F9.
+- [x] **2 — Dry exits and tunnels:** Accept supported clear-foot dry exits and one-block-tall dry tunnels using the requested water/support/clearance rule; hand off directly while retaining `Pose.SWIMMING`.
+- [x] **3 — Deep-water oxygen:** Restrict surface refill to the 3-block companion-or-target surface rule. In deep water at low air or insufficient Water Breathing, select only reachable, visible magma within 12 blocks with two clear water blocks above and eye-line validation; hold standing plus Shift until full air.
+- [x] **4 — Cooperative magma and centering:** Keep `MAGMA_COOP` separate from oxygen refill, suppress flight from the target's adjacent magma, approach a clear standing column with standing plus Shift, and apply center-pull alignment across underwater waypoints.
+- [x] **5 — Tests and records:** Updated only aquatic tests and the three permitted documents in batches of at most two files. Static syntax, line-limit and scope audits pass; every Java class is ≤250 lines, `CompanionPlayer.java` remains at 142 lines and protected paths are unchanged.
+- [ ] **6 — Verification handoff:** Local build command is `gradlew.bat build`. Exact-head CI on PR #14 remains the compile/unit-test gate and will be reported separately; no local compilation/test, GameTest, runtime or merge claim is made.
 
 ## Aquatic Phase 3 — Node-centered steering follow-up — 2026-12-27
 - [x] **1 — Deterministic route steering:** Added bounded look-ahead selection over `nodeIndex..nodeIndex+2`, with active-node center fallback, clear-line checks and shore/tight-turn guards.

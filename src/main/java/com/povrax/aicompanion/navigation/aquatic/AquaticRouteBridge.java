@@ -31,78 +31,70 @@ public final class AquaticRouteBridge {
 
     public AquaticRouteBridge() { this(null); }
     public AquaticRouteBridge(AquaticContext context) {
-        this.context = context;
-        this.hazardAndAir = new AquaticHazardAndAir(context);
-        this.motion = new AquaticMotionController(context);
+        this.context = context; this.hazardAndAir = new AquaticHazardAndAir(context); this.motion = new AquaticMotionController(context);
     }
-
     public boolean tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         AquaticContext aquaticContext = context(self);
         EmergencyIntent emergency = hazardAndAir.tick(self, target, targetPos);
         if (emergency == null) motion.prepareShoreExit(self, target);
         Mode mode = mode(emergency, motion.isShoreExitActive(), isAquatic(self), target != null);
         if (mode == Mode.NONE) {
-            proximity.reset(); resetRoute(); syncAir(board); return false;
+            proximity.reset(); resetRoute(); syncAir(board);
+            publish(self, targetPos != null ? targetPos : self.position());
+            return false;
         }
-        if (mode == Mode.NORMAL && targetPos != null
-                && proximity.shouldHold(self, targetPos, board.followDistance)) {
+        if (mode == Mode.NORMAL && targetPos != null && proximity.shouldHold(self, targetPos, board.followDistance)) {
             AquaticPoseAndTravel.hold(self, self.isUnderWater()); proximity.faceTarget(self, targetPos);
             sync(board, self); publish(self, targetPos); return true;
         }
         Vec3 movementTarget = mode == Mode.NORMAL ? updateRoute(self, target, aquaticContext) : targetPos;
         boolean handled = motion.tick(self, target, targetPos, board.followDistance, emergency, movementTarget);
         sync(board, self);
-        if (handled) publish(self, targetPos != null ? targetPos : self.position());
+        if (!handled) resetRoute();
+        publish(self, targetPos != null ? targetPos : self.position());
         return handled;
     }
-
     public void reset(CompanionPlayer self) {
         resetRoute(); hazardAndAir.reset(); motion.reset(); proximity.reset();
-        CompanionBlackboard board = self.getBlackboard();
-        board.aiShoreExitActive = false;
+        CompanionBlackboard board = self.getBlackboard(); board.aiShoreExitActive = false;
         board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         AquaticPoseAndTravel.resetSurfacePose(self);
         AquaticPoseAndTravel.resetSwimming(self, context(self).access().clearAt(self.blockPosition().above()));
         syncAir(board);
     }
-
     public void resetRoute() {
         route = List.of(); nodeIndex = 0; lastGoal = null; lastTargetPosition = null; progressAnchor = null;
         lastRefreshTick = Long.MIN_VALUE; lastProgressTick = Long.MIN_VALUE;
     }
-
     private AquaticContext context(CompanionPlayer self) { return context != null ? context : new AquaticContext(self); }
 
     private Vec3 updateRoute(CompanionPlayer self, ServerPlayer target, AquaticContext context) {
         if (target == null) return self.position();
         BlockPos goal = resolveGoal(self, target, context.access());
-        if (goal == null) { resetRoute(); return target.position(); }
+        if (goal == null) { resetRoute(); return self.position(); }
         long tick = self.serverLevel().getServer().getTickCount();
         boolean changed = !goal.equals(lastGoal);
         if (changed || shouldRefresh(lastTargetPosition, target.position(), lastRefreshTick, tick)
                 || shouldRefreshStalled(progressAnchor, self.position(), lastProgressTick, tick)) {
             BlockPos start = start(self, context.access());
-            route = AquaticAStarPathfinder.immutableRoute(
-                    AquaticAStarPathfinder.findDirectPath(context.access(), start, goal));
+            route = AquaticAStarPathfinder.immutableRoute(AquaticAStarPathfinder.findPath(context.access(), start, goal));
             nodeIndex = route.size() > 1 && route.get(0).equals(start) ? 1 : 0;
             lastGoal = goal.immutable(); lastTargetPosition = target.position(); lastRefreshTick = tick;
             progressAnchor = self.position(); lastProgressTick = tick;
         }
         advance(self, context.access());
-        BlockPos next = nodeIndex < route.size() ? route.get(nodeIndex) : goal;
-        self.getBlackboard().aiAscentTarget = context.access().waterAt(next) && next.getY() > self.blockPosition().getY()
-                ? next : null;
-        return selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), goal));
+        if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
+        BlockPos next = route.get(nodeIndex);
+        self.getBlackboard().aiAscentTarget = context.access().waterAt(next) && next.getY() > self.blockPosition().getY() ? next : null;
+        return context.access().waterAt(self.blockPosition()) ? nodeCenter(context.access(), next)
+                : selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), next));
     }
-
     private static BlockPos start(CompanionPlayer self, AquaticContext.Access access) {
         BlockPos feet = self.blockPosition(), eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
-        for (BlockPos candidate : new BlockPos[]{feet, eye, feet.below(), feet.above()}) {
+        for (BlockPos candidate : new BlockPos[]{feet, eye, feet.below(), feet.above()})
             if (AquaticAStarPathfinder.isNode(access, candidate)) return candidate;
-        }
         return feet;
     }
-
     private static BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) {
         BlockPos pos = target.blockPosition();
         if (AquaticContext.isTargetUnderwater(self.serverLevel(), target)) return pos;
@@ -112,16 +104,14 @@ public final class AquaticRouteBridge {
         }
         return VanillaPathfinder.resolveGroundGoal(self.serverLevel(), target);
     }
-
     /** Pure goal policy retained for deterministic tests and non-entity callers. */
-    public static BlockPos resolveGoal(BlockPos target, boolean underwater, boolean inWater,
-                                       boolean grounded, BlockPos surface, Predicate<BlockPos> solidGround) {
+    public static BlockPos resolveGoal(BlockPos target, boolean underwater, boolean inWater, boolean grounded,
+                                       BlockPos surface, Predicate<BlockPos> solidGround) {
         if (underwater) return target;
         if (inWater) return surface;
         if (grounded) return target;
         return groundGoal(target, solidGround);
     }
-
     private static BlockPos groundGoal(BlockPos target, Predicate<BlockPos> solidGround) {
         for (int distance = 0; distance <= 32; distance++) {
             BlockPos candidate = target.below(distance);
@@ -129,13 +119,10 @@ public final class AquaticRouteBridge {
         }
         return target;
     }
-
     private void advance(CompanionPlayer self, AquaticContext.Access access) {
         while (nodeIndex < route.size()) {
-            BlockPos current = route.get(nodeIndex);
-            boolean water = access.waterAt(current);
-            Vec3 center = water ? current.getCenter() : current.getBottomCenter();
-            Vec3 toCurrent = center.subtract(self.position());
+            BlockPos current = route.get(nodeIndex); boolean water = access.waterAt(current);
+            Vec3 center = water ? current.getCenter() : current.getBottomCenter(); Vec3 toCurrent = center.subtract(self.position());
             BlockPos next = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : null;
             Vec3 toNext = next == null ? Vec3.ZERO : nodeCenter(access, next).subtract(self.position());
             boolean nextLineClear = next == null || AquaticAStarPathfinder.directLine(access, center, nodeCenter(access, next));
@@ -144,97 +131,70 @@ public final class AquaticRouteBridge {
             nodeIndex++;
         }
     }
-
-    private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) {
-        return access.waterAt(pos) ? pos.getCenter() : pos.getBottomCenter();
-    }
-
-    static Vec3 selectSteeringTarget(AquaticContext.Access access, List<BlockPos> route, int nodeIndex,
-                                     Vec3 from, Vec3 fallback) {
+    private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) { return access.waterAt(pos) ? pos.getCenter() : pos.getBottomCenter(); }
+    static Vec3 selectSteeringTarget(AquaticContext.Access access, List<BlockPos> route, int nodeIndex, Vec3 from, Vec3 fallback) {
         if (route == null || route.isEmpty() || nodeIndex < 0 || nodeIndex >= route.size()) return fallback;
-        BlockPos selected = route.get(nodeIndex);
-        if (!access.waterAt(selected)) return nodeCenter(access, selected);
+        BlockPos selected = route.get(nodeIndex); if (!access.waterAt(selected)) return nodeCenter(access, selected);
         Vec3 previous = nodeIndex > 0 ? route.get(nodeIndex - 1).getCenter() : selected.getCenter();
         Vec3 current = selected.getCenter();
         for (int i = nodeIndex + 1; i <= Math.min(route.size() - 1, nodeIndex + 2); i++) {
-            BlockPos candidate = route.get(i);
-            Vec3 center = candidate.getCenter();
+            BlockPos candidate = route.get(i); Vec3 center = candidate.getCenter();
             if (!access.waterAt(candidate) || tightTurn(previous, current, center)) break;
             if (AquaticAStarPathfinder.directLine(access, from, center)) selected = candidate;
             previous = current; current = center;
         }
         return selected.getCenter();
     }
-
     private static boolean tightTurn(Vec3 previous, Vec3 current, Vec3 next) {
         Vec3 incoming = current.subtract(previous), outgoing = next.subtract(current);
         return incoming.horizontalDistanceSqr() > 1.0E-6 && outgoing.horizontalDistanceSqr() > 1.0E-6
                 && incoming.normalize().dot(outgoing.normalize()) <= 0.0;
     }
-
     private void publish(CompanionPlayer self, Vec3 target) {
         Vec3 eye = self.getEyePosition();
         CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(self.getUUID(), self.getName().getString(),
-                self.position(), self.getBoundingBox(), target, remainingRoute(route, nodeIndex), eye,
-                eye.add(self.getLookAngle().scale(8.0))));
+                self.position(), self.getBoundingBox(), target, remainingRoute(route, nodeIndex), eye, eye.add(self.getLookAngle().scale(8.0))));
     }
-
     private void sync(CompanionBlackboard board, CompanionPlayer self) {
         board.aiShoreExitActive = shoreLatchForBoard(motion.isEmergencyActive(), motion.isShoreExitActive());
         board.aiSwimming = self.hasPose(Pose.SWIMMING);
         board.aiStandingUnderwater = board.aiShoreExitActive || self.isInWater() && !board.aiSwimming;
         syncAir(board);
     }
-
     private void syncAir(CompanionBlackboard board) {
-        board.airSurfacing = hazardAndAir.isAirSurfacing();
+        board.airSurfacing = hazardAndAir.isAirSurfacing() || hazardAndAir.isMagmaRefill();
         board.waterBreathingSurfacing = hazardAndAir.isWaterBreathingSurfacing();
     }
-
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
-
-    public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) {
-        return !emergencyActive && shoreActive;
-    }
+    public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) { return !emergencyActive && shoreActive; }
     public enum Mode { NONE, EMERGENCY, SHORE, NORMAL }
-
     public static Mode mode(EmergencyIntent emergency, boolean shoreActive, boolean aquatic, boolean hasTarget) {
         if (emergency != null) return Mode.EMERGENCY;
         if (shoreActive) return Mode.SHORE;
         return aquatic && hasTarget ? Mode.NORMAL : Mode.NONE;
     }
-
     public static boolean shouldRefresh(Vec3 previous, Vec3 current, long previousTick, long tick) {
-        return previous == null || tick - previousTick >= REFRESH_INTERVAL_TICKS
-                || previous.distanceToSqr(current) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
+        return previous == null || tick - previousTick >= REFRESH_INTERVAL_TICKS || previous.distanceToSqr(current) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
     }
-
     public static boolean shouldRefreshStalled(Vec3 anchor, Vec3 current, long lastProgressTick, long tick) {
-        return anchor != null && current.distanceToSqr(anchor) < PROGRESS_DISTANCE_SQR
-                && tick - lastProgressTick >= REFRESH_INTERVAL_TICKS;
+        return anchor != null && current.distanceToSqr(anchor) < PROGRESS_DISTANCE_SQR && tick - lastProgressTick >= REFRESH_INTERVAL_TICKS;
     }
-
     public static boolean shouldAdvance(Vec3 toCurrent, Vec3 toNext, boolean underwater, double approach) {
         double distance = underwater ? toCurrent.length() : toCurrent.horizontalDistance();
         return distance <= approach || toCurrent.dot(toNext) <= 0.25 && toCurrent.length() < 2.0;
     }
-
-    public static boolean shouldHoldForCenteredApproach(Vec3 selfPos, Vec3 currentCenter, boolean underwater,
-                                                         BlockPos next, boolean nextLineClear) {
+    public static boolean shouldHoldForCenteredApproach(Vec3 selfPos, Vec3 currentCenter, boolean underwater, BlockPos next, boolean nextLineClear) {
         return underwater && next != null && !nextLineClear && selfPos.distanceTo(currentCenter) > 0.28;
     }
-
     public static List<BlockPos> remainingRoute(List<BlockPos> route, int index) {
         if (route == null || route.isEmpty()) return List.of();
         int start = Math.max(0, Math.min(index, route.size()));
         return List.copyOf(route.subList(start, route.size()));
     }
-
     public static BlockPos selectGoal(boolean underwater, boolean inWater, BlockPos target, BlockPos surface) {
         if (underwater) return target;
         return inWater ? surface : null;
     }
-
     public static BlockPos topWater(BlockPos start, Predicate<BlockPos> water, int maxY) {
         if (start == null || !water.test(start)) return null;
         BlockPos top = start;

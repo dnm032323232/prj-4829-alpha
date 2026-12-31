@@ -28,22 +28,13 @@ public final class AquaticContext {
     private final ServerLevel level;
     private final Access access;
 
-    public AquaticContext(CompanionPlayer player) {
-        this(Objects.requireNonNull(player, "player"), player.serverLevel());
-    }
-
+    public AquaticContext(CompanionPlayer player) { this(Objects.requireNonNull(player, "player"), player.serverLevel()); }
     public AquaticContext(ServerPlayer player, ServerLevel level) {
         this.player = Objects.requireNonNull(player, "player");
         this.level = Objects.requireNonNull(level, "level");
         this.access = new ServerAccess(this.level);
     }
-
-    public AquaticContext(Access access) {
-        this.player = null;
-        this.level = null;
-        this.access = Objects.requireNonNull(access, "access");
-    }
-
+    public AquaticContext(Access access) { this.player = null; this.level = null; this.access = Objects.requireNonNull(access, "access"); }
     public ServerPlayer player() { return player; }
     public ServerLevel world() { return level; }
     public Access access() { return access; }
@@ -53,6 +44,7 @@ public final class AquaticContext {
     public boolean isOpenWaterSurface(BlockPos pos) { return isOpenWaterSurface(access, pos); }
     public boolean isSupportedShoreExit(BlockPos pos) { return isSupportedShoreExit(access, pos); }
     public boolean isSupportedShoreExit(BlockPos from, BlockPos to) { return isSupportedShoreExit(access, from, to); }
+    public boolean isSupportedDryTunnel(BlockPos pos) { return isSupportedDryTunnel(access, pos); }
     public boolean isDownwardBubble(BlockPos pos) { return isDownwardBubble(access, pos); }
     public boolean isMagmaHazard(BlockPos pos) { return isMagmaHazard(access, pos); }
     public boolean fitsSwimBox(BlockPos pos) { return fitsSwimBox(access, pos); }
@@ -70,12 +62,15 @@ public final class AquaticContext {
                 && access.clearAt(pos.above()) && access.clearAt(pos.above(2));
     }
 
-    /** A dry destination needs solid support below and clear feet/head positions. */
+    /** Dry feet need support; the head may be open or a colliding one-block tunnel ceiling. */
     public static boolean isSupportedShoreExit(Access access, BlockPos pos) {
         return access.isLoaded(pos) && access.isLoaded(pos.below()) && access.isLoaded(pos.above())
-                && !access.waterAt(pos) && access.solidAt(pos.below())
-                && access.clearAt(pos) && access.clearAt(pos.above())
-                && !isMagmaHazard(access, pos) && !isMagmaHazard(access, pos.above());
+                && !access.waterAt(pos) && !access.waterAt(pos.above()) && access.solidAt(pos.below())
+                && access.clearAt(pos) && !isMagmaHazard(access, pos) && !isMagmaHazard(access, pos.above());
+    }
+
+    public static boolean isSupportedDryTunnel(Access access, BlockPos pos) {
+        return isSupportedShoreExit(access, pos) && !access.clearAt(pos.above());
     }
 
     /** A shore transition is horizontal and ends at the same Y or one block above. */
@@ -96,55 +91,43 @@ public final class AquaticContext {
                 || state.is(Blocks.CACTUS) || state.getFluidState().is(FluidTags.LAVA));
     }
     public static AABB swimBox(BlockPos pos) { return swimBox(pos.getCenter()); }
-
     /** A 0.6-block cube centered on the supplied position. */
     public static AABB swimBox(Vec3 center) {
         double half = SWIM_BOX_SIZE / 2.0;
         return new AABB(center.x - half, center.y - half, center.z - half,
                 center.x + half, center.y + half, center.z + half);
     }
-
     public static boolean hasShoreWater(BlockPos feet, Predicate<BlockPos> water) {
         return water.test(feet) || water.test(feet.below());
     }
-
     public static boolean isAquatic(CompanionPlayer player) {
         return player.isInWater() || player.isEyeInFluid(FluidTags.WATER)
-                || hasShoreWater(player.blockPosition(),
-                        pos -> player.serverLevel().getFluidState(pos).is(FluidTags.WATER));
+                || hasShoreWater(player.blockPosition(), pos -> player.serverLevel().getFluidState(pos).is(FluidTags.WATER));
     }
-
     public static boolean shouldUseWaterRoute(boolean inWater, java.util.function.BooleanSupplier shoreWater) {
         return inWater || shoreWater.getAsBoolean();
     }
-
     public static boolean isTargetOnDryLand(boolean inWater, boolean underWater, boolean shoreWater) {
         return !inWater && !underWater && !shoreWater;
     }
-
     public static boolean isTargetOnDryLand(ServerLevel level, ServerPlayer target) {
         return target != null && isTargetOnDryLand(target.isInWater(), target.isUnderWater(),
                 hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
     }
-
     public static boolean isTargetInWater(boolean inWater, boolean underWater, boolean shoreWater) {
         return !isTargetOnDryLand(inWater, underWater, shoreWater);
     }
-
     public static boolean isTargetInWater(ServerLevel level, ServerPlayer target) {
         return target != null && isTargetInWater(target.isInWater(), target.isUnderWater(),
                 hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
     }
-
     public static boolean isTargetUnderwater(boolean inWater, boolean underWater, boolean shoreWater) {
         return underWater || !inWater && shoreWater;
     }
-
     public static boolean isTargetUnderwater(ServerLevel level, ServerPlayer target) {
         return target != null && isTargetUnderwater(target.isInWater(), target.isUnderWater(),
                 hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
     }
-
     public static double movementCost(boolean sprint) { return sprint ? SPRINT_SWIM_COST : SWIM_ONE_BLOCK_COST; }
 
     /** ServerLevel-backed access; tests can provide a small fake Access instead. */

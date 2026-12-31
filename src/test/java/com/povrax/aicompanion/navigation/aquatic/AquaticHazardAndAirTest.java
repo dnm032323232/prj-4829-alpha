@@ -2,7 +2,11 @@ package com.povrax.aicompanion.navigation.aquatic;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Pose;
 import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -107,6 +111,39 @@ public class AquaticHazardAndAirTest {
     }
 
     @Test
+    public void surfaceRefillUsesEitherNearEntity() {
+        assertTrue(AquaticHazardAndAir.surfaceRefillAllowed(3.0, 20.0));
+        assertTrue(AquaticHazardAndAir.surfaceRefillAllowed(20.0, 3.0));
+        assertFalse(AquaticHazardAndAir.surfaceRefillAllowed(3.1, 20.0));
+        assertFalse(AquaticHazardAndAir.surfaceRefillAllowed(20.0, 3.1));
+        assertFalse(AquaticHazardAndAir.surfaceRefillAllowed(Double.NaN, Double.NaN));
+    }
+
+    @Test
+    public void cooperativeMagmaHasSeparateStandingShiftIntent() {
+        assertTrue(AquaticEmergencyPolicy.cooperativePose(Pose.STANDING));
+        assertTrue(AquaticEmergencyPolicy.cooperativePose(Pose.CROUCHING));
+        assertFalse(AquaticEmergencyPolicy.cooperativePose(Pose.SWIMMING));
+        AquaticHazardAndAir.EmergencyIntent coop = new AquaticHazardAndAir.EmergencyIntent(
+                AquaticHazardAndAir.Kind.MAGMA_COOP, new BlockPos(1, 65, 0), false, true, false);
+        assertEquals(AquaticHazardAndAir.Kind.MAGMA_COOP, coop.kind());
+        assertTrue(coop.shift());
+        assertFalse(coop.swimming());
+        assertFalse(coop.crouch());
+    }
+
+    @Test
+    public void cooperativeStandUsesDirectOrAdjacentClearColumn() {
+        BlockPos magma = new BlockPos(0, 64, 0), direct = magma.above(), adjacent = direct.east();
+        FakeAccess access = new FakeAccess();
+        access.addWater(direct); access.addWater(direct.above());
+        access.addWater(adjacent); access.addWater(adjacent.above());
+        assertEquals(direct, AquaticEmergencyPolicy.cooperativeStand(access, magma, direct.getCenter()));
+        access.clear.remove(direct);
+        assertEquals(adjacent, AquaticEmergencyPolicy.cooperativeStand(access, magma, direct.getCenter()));
+    }
+
+    @Test
     public void controllerResetClearsAirState() {
         AquaticHazardAndAir controller = new AquaticHazardAndAir();
         assertFalse(controller.isAirSurfacing());
@@ -114,5 +151,13 @@ public class AquaticHazardAndAirTest {
         assertFalse(controller.isMagmaRefill());
         controller.reset();
         assertFalse(controller.isAirSurfacing());
+    }
+
+    private static final class FakeAccess implements AquaticContext.Access {
+        private final Set<BlockPos> water = new HashSet<>(), clear = new HashSet<>(), fitted = new HashSet<>();
+        private void addWater(BlockPos pos) { water.add(pos); clear.add(pos); fitted.add(pos); }
+        @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
+        @Override public boolean clearAt(BlockPos pos) { return clear.contains(pos); }
+        @Override public boolean fitsSwimBox(BlockPos pos) { return fitted.contains(pos); }
     }
 }

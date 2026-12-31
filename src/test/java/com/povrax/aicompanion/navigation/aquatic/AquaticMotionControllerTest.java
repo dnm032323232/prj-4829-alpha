@@ -144,6 +144,19 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
+    public void centerPullAndTunnelHandoffCoverOpenWaterAndDryTunnels() {
+        BlockPos feet = new BlockPos(0, 64, 0);
+        FakeAccess open = new FakeAccess(); open.water.add(feet);
+        assertTrue(AquaticMotionController.shouldCenterPull(open, feet));
+        assertFalse(AquaticMotionController.shouldCenterPull(open, feet.below()));
+        assertFalse(AquaticMotionController.isTunnelHandoff(open, feet));
+        FakeAccess dryTunnel = new FakeAccess(); dryTunnel.blocked.add(feet.above()); dryTunnel.solid.add(feet.below());
+        assertTrue(AquaticMotionController.isTunnelHandoff(dryTunnel, feet));
+        FakeAccess wetTunnel = new FakeAccess(); wetTunnel.water.add(feet); wetTunnel.blocked.add(feet.above());
+        assertTrue(AquaticMotionController.isTunnelHandoff(wetTunnel, feet));
+    }
+
+    @Test
     public void facingHelpersUseBoundedSmoothRotation() {
         assertEquals(12.0F, AquaticMotionController.smoothYaw(0.0F, 90.0F, 12.0F), 0.0F);
         assertEquals(-12.0F, AquaticMotionController.smoothYaw(0.0F, -90.0F, 12.0F), 0.0F);
