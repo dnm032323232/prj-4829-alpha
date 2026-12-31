@@ -13,7 +13,7 @@
 - MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. All Java classes remain ≤250 lines, `CompanionPlayer` remains ≤150, and `client/` isolation is unchanged.
 
 ### Doğrulama (Verification)
-- Updated existing focused JUnit sources and ran changed-file brace/whitespace and client-isolation checks. Local build command: `gradlew.bat build`; exact-head PR #12 CI is reported separately. GameTest, dedicated-server runtime and live-game validation are not claimed.
+- Updated existing focused JUnit sources and ran changed-file brace/whitespace and client-isolation checks. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. GameTest, dedicated-server runtime and live-game validation are not claimed.
 
 ## Unreleased gap-only diagonal parkour and two-tier horizon (MC 1.21.1) - 2026-12-27 (superseded by the parkour/surface tuning record above)
 
