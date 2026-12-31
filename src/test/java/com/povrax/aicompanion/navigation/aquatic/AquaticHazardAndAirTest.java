@@ -26,6 +26,39 @@ public class AquaticHazardAndAirTest {
     }
 
     @Test
+    public void lifeVestRequiresNearSurfaceDemandAndReleasesAtFullAir() {
+        assertTrue(AquaticHazardAndAir.shouldStartLifeVest(45, 300, 2.5, false));
+        assertTrue(AquaticHazardAndAir.shouldStartLifeVest(46, 300, 2.5, true));
+        assertFalse(AquaticHazardAndAir.shouldStartLifeVest(46, 300, 2.5, false));
+        assertFalse(AquaticHazardAndAir.shouldStartLifeVest(45, 300, 2.5001, false));
+        assertFalse(AquaticHazardAndAir.shouldStartLifeVest(45, 300, Double.NaN, false));
+        assertFalse(AquaticHazardAndAir.shouldStartLifeVest(300, 300, 2.5, false));
+        assertTrue(AquaticHazardAndAir.shouldHoldLifeVest(true, 299, 300));
+        assertFalse(AquaticHazardAndAir.shouldHoldLifeVest(true, 300, 300));
+        AquaticHazardAndAir.EmergencyIntent intent = new AquaticHazardAndAir.EmergencyIntent(
+                AquaticHazardAndAir.Kind.LIFE_VEST, null, false, false);
+        assertTrue(intent.swimming());
+        assertNull(intent.escape());
+    }
+
+    @Test
+    public void lifeVestDepthRequiresAnOpenSurfaceInTheSameColumn() {
+        BlockPos feet = new BlockPos(0, 62, 0), surface = feet.above(2);
+        FakeAccess access = new FakeAccess();
+        access.addWater(feet); access.addWater(feet.above()); access.addWater(surface);
+        access.clear.add(surface.above()); access.clear.add(surface.above(2));
+        assertEquals(2.5, AquaticHazardAndAir.ownColumnDepth(access, feet, 62.5, 320), 0.0);
+        FakeAccess otherColumn = new FakeAccess();
+        otherColumn.addWater(feet); otherColumn.addWater(feet.above());
+        BlockPos nearby = surface.east();
+        otherColumn.addWater(nearby); otherColumn.addWater(nearby.below());
+        otherColumn.clear.add(nearby.above()); otherColumn.clear.add(nearby.above(2));
+        assertTrue(Double.isNaN(AquaticHazardAndAir.ownColumnDepth(otherColumn, feet, 62.5, 320)));
+        access.addWater(surface.above());
+        assertTrue(Double.isNaN(AquaticHazardAndAir.ownColumnDepth(access, feet, 62.5, 320)));
+    }
+
+    @Test
     public void waterBreathingUsesDepthDerivedRequiredTicks() {
         assertEquals(76, AquaticHazardAndAir.requiredTicks(2.0));
         assertEquals(84, AquaticHazardAndAir.requiredTicks(2.1));

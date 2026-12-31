@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AquaticPoseAndTravel {
     private static final double SURFACE_NUDGE_SPEED = 0.06, SURFACE_EYE_DEPTH = 0.4;
     private static final double SURFACE_STAND_DISTANCE = 3.8, SURFACE_SWIM_DISTANCE = 5.5;
-    private static final double UNDERWATER_WALK_DISTANCE = 3.0, NEAR_DISTANCE_MARGIN = 1.5;
+    private static final double NEAR_DISTANCE_MARGIN = 1.5;
     private static final int SURFACE_POSE_LOCK_TICKS = 20;
 
     private AquaticPoseAndTravel() {}
@@ -82,21 +82,14 @@ public final class AquaticPoseAndTravel {
         if (board.aiSurfaceSwimming) lockSurfaceSwimming(self); else resetSwimming(self);
     }
 
+    public static Pose nodeGuidedUnderwaterPose() { return Pose.SWIMMING; }
+    /** Underwater pose is node-guided; the target's pose and jump state are deliberately ignored. */
     public static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
         CompanionBlackboard board = self.getBlackboard();
-        if (board.aiShoreExitActive || target == null || !AquaticContext.isAquatic(self)) return;
+        if (board.aiShoreExitActive || !AquaticContext.isAquatic(self)) return;
         if (retainTunnel(self, clearAbove(self))) return;
-        boolean targetInWater = AquaticContext.isTargetInWater(self.serverLevel(), target);
-        if (shouldLockSurfaceSwimming(true, targetInWater, target.onGround(), target.getAbilities().flying)) {
-            lockSurfaceSwimming(self); return;
-        }
-        if (!shouldMirrorUnderwaterPose(true, targetInWater)) { board.aiStandingUnderwater = false; return; }
-        boolean standing = shouldStandUnderwater(target.hasPose(Pose.SWIMMING),
-                self.position().distanceTo(target.position()));
-        boolean swimming = !standing;
-        board.aiSwimming = swimming; board.aiStandingUnderwater = standing; board.aiTunnelSwimming = false;
-        self.setSwimming(swimming); self.setPose(underwaterPose(swimming));
-        if (swimming) self.setJumping(false); else self.setSprinting(false);
+        board.aiSwimming = true; board.aiStandingUnderwater = false; board.aiTunnelSwimming = false;
+        self.setSwimming(true); self.setPose(nodeGuidedUnderwaterPose()); self.setJumping(false);
     }
 
     public static void updateTunnelSwimming(CompanionPlayer self, boolean active) {
@@ -114,12 +107,18 @@ public final class AquaticPoseAndTravel {
 
     public static void capIfNotSprinting(CompanionPlayer self, double distance) {
         CompanionBlackboard board = self.getBlackboard();
-        if (board.isKnockbackActive() || self.isSprinting()
-                || !AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
+        if (board.isKnockbackActive() || !AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
+        if (self.isSprinting()) {
+            if (self.isInWater()) self.setDeltaMovement(AquaticMotionController.cap3D(
+                    self.getDeltaMovement(), AquaticContext.SPRINT_SWIM_MAX_SPEED));
+            return;
+        }
         if (!board.aiShoreExitActive && shouldCapUnderwater3D(self.isUnderWater(), distance, board.followDistance)) {
             ServerPlayer target = board.followTarget;
             double targetSpeed = target == null ? 0.0 : target.getDeltaMovement().length();
-            self.setDeltaMovement(AquaticMotionController.cap3D(self.getDeltaMovement(), nearUnderwaterSpeed(targetSpeed)));
+            Vec3 capped = AquaticMotionController.cap3D(self.getDeltaMovement(), nearUnderwaterSpeed(targetSpeed));
+            self.setDeltaMovement(AquaticMotionController.capHorizontal(capped,
+                    AquaticMotionController.horizontalSpeedLimit(distance, board.followDistance)));
             return;
         }
         Vec3 velocity = AquaticMotionController.capHorizontal(self.getDeltaMovement(),
@@ -136,7 +135,11 @@ public final class AquaticPoseAndTravel {
         if (!underwater) {
             resetSwimming(self);
             self.setJumping(allowWaterJump(self, shouldSurfaceJump(self)));
-        } else self.setJumping(false);
+        } else {
+            CompanionBlackboard board = self.getBlackboard();
+            board.aiSwimming = true; board.aiStandingUnderwater = false; board.aiTunnelSwimming = false;
+            self.setSwimming(true); self.setPose(nodeGuidedUnderwaterPose()); self.setJumping(false);
+        }
         capIfNotSprinting(self); return true;
     }
 
@@ -162,13 +165,6 @@ public final class AquaticPoseAndTravel {
     }
     public static int nextPoseLock(int lockTicks, boolean poseChanged) {
         return lockTicks > 0 ? lockTicks - 1 : poseChanged ? SURFACE_POSE_LOCK_TICKS : 0;
-    }
-    public static boolean shouldStandUnderwater(boolean targetSwimming, double distance) {
-        return !targetSwimming && distance <= UNDERWATER_WALK_DISTANCE;
-    }
-    public static Pose underwaterPose(boolean swimming) { return swimming ? Pose.SWIMMING : Pose.STANDING; }
-    public static boolean shouldMirrorUnderwaterPose(boolean companionInWater, boolean playerInWater) {
-        return companionInWater && playerInWater;
     }
     public static boolean shouldLockSurfaceSwimming(boolean companionInWater, boolean targetInWater) {
         return shouldLockSurfaceSwimming(companionInWater, targetInWater, true, false);

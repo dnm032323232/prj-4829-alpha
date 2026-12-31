@@ -22,6 +22,7 @@ public final class AquaticContext {
     public static final float SHORE_EXIT_COST = 2.0F;
     public static final double NON_SPRINT_HORIZONTAL_SPEED = 0.09;
     public static final double NEAR_HORIZONTAL_SPEED = 0.06;
+    public static final double SPRINT_SWIM_MAX_SPEED = 0.18;
     public static final double VERTICAL_SWIM_SPEED = 0.16;
     private static final double SWIM_BOX_SIZE = 0.6;
     private final ServerPlayer player;

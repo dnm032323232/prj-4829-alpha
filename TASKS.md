@@ -4,6 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic surgical motion and continuous routing — 2026-12-27
+- This section supersedes conflicting earlier aquatic entries below.
+- [x] **1 — Speed and bounded routing:** Added the strict `0.18` 3D sprint-swim cap, retained `0.09`/`0.06` non-sprint caps, set 16/32/4000/128 routing limits, added per-segment 128-block bounds and continuous 16-block partial-route continuation for valid starts.
+- [x] **2 — Breathing and magma lock:** Removed surface-air escape routing, added the own-column open-surface/depth-`2.5` life-vest jump hold through full air, restored normal routing when no air destination exists, and unified both magma intents around `1.2`/`0.25` center-lock thresholds with zero centered orbital velocity.
+- [x] **3 — Node-guided underwater motion:** Removed target pose/height/jump mirroring; underwater steering uses immediate A* water-node centers and swimming pose except for the explicit breathing and magma-stand exceptions. Dry shoreline bottom-center handoff and protected land files remain unchanged.
+- [x] **4 — Focused regressions and static audits:** Updated only aquatic tests and the permitted records in batches of at most two files; all aquatic Java classes remain ≤250 lines. Static syntax, whitespace, scope and line-limit checks pass.
+- [ ] **5 — Exact-head verification:** Push and verify exact-head CI on PR #14. Local compilation/tests, runtime, GameTest and merging are not claimed by this record.
+
 ## Aquatic bounded routing, deep-water refill and cooperative magma — 2026-12-27
 - [x] **1 — Full aquatic routes:** Replaced the direct shortcut with step-by-step 3D A* routes, set the 24/32/2000 limits, added clamped exterior-goal projection and continuous `bestSoFar` progress, and publish every remaining node through `CompanionDebugEvents` for F9.
 - [x] **2 — Dry exits and tunnels:** Accept supported clear-foot dry exits and one-block-tall dry tunnels using the requested water/support/clearance rule; hand off directly while retaining `Pose.SWIMMING`.

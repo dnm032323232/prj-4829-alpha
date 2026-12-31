@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## Unreleased aquatic surgical motion and continuous routing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added a strict `0.18` 3D sprint-swim cap while retaining `0.09` far and `0.06` near non-sprint horizontal caps.
+- Added 16-block local aquatic routing with 32-block vertical radius, 4000 visited nodes, per-segment 128-block bounds and continuous best-so-far progress for valid starts.
+- Added the own-column open-surface life-vest breathing state and exact magma center locking for oxygen and cooperative intents.
+
+### Düzeltilenler (Fixed)
+- Removed surface-air escape redirection. Life-vest breathing now requires an open surface in the companion's own column within `2.5` blocks and continues the player route with jumping held until full air; if no air destination exists, normal routing resumes.
+- Removed underwater target pose/height/jump mirroring and eliminated magma approach orbiting through damped center motion and a zero-velocity centered state.
+- Exhausted and start-only local routes now recalculate toward the original target instead of dropping the F9 route to a stationary fallback; underwater steering uses immediate water-node centers.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added.
+
+### Doğrulama (Verification)
+- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is the compile/unit-test gate. Local compilation/tests, runtime, GameTest and merging are not claimed.
+
 ## Unreleased aquatic bounded routing and emergency corrections (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

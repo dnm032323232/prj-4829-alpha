@@ -90,10 +90,28 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void exhaustedRouteContinuesOnlyTowardDifferentGoal() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(40, 0, 0);
+        List<BlockPos> route = List.of(start, start.east());
+        assertTrue(AquaticRouteBridge.shouldRecalculateExhaustedRoute(route, 2, start, goal));
+        assertTrue(AquaticRouteBridge.shouldRecalculateExhaustedRoute(List.of(start), 0, start, goal));
+        assertFalse(AquaticRouteBridge.shouldRecalculateExhaustedRoute(route, 2, goal, goal));
+        assertFalse(AquaticRouteBridge.shouldRecalculateExhaustedRoute(List.of(), 0, start, goal));
+    }
+
+    @Test
     public void emptyRouteDoesNotBecomeADirectGoalShortcut() {
         assertEquals(Vec3.ZERO, AquaticRouteBridge.selectSteeringTarget(new FakeAccess(), List.of(), 0,
                 Vec3.ZERO, Vec3.ZERO));
         assertEquals(List.of(), AquaticRouteBridge.remainingRoute(List.of(), 0));
+    }
+
+    @Test
+    public void underwaterSteeringUsesImmediateNodeCenterAndShoreBottomCenter() {
+        BlockPos water = new BlockPos(0, 64, 0), shore = water.east();
+        FakeAccess access = new FakeAccess(water);
+        assertEquals(water.getCenter(), AquaticRouteBridge.underwaterNodeCenter(access, water));
+        assertEquals(shore.getBottomCenter(), AquaticRouteBridge.underwaterNodeCenter(access, shore));
     }
 
     @Test

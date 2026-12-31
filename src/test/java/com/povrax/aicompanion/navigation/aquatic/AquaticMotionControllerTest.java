@@ -60,6 +60,26 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
+    public void sprintSwimCapIncludesVerticalAndRetainedVelocity() {
+        Vec3 velocity = AquaticMotionController.steeringVelocity(
+                new Vec3(1.0, 0.0, 0.4), new Vec3(1.0, 0.0, 0.0), 0.16, 0.06, true);
+        assertEquals(0.18, velocity.length(), 0.000001);
+        assertTrue(velocity.horizontalDistance() <= 0.18);
+    }
+
+    @Test
+    public void magmaCenterLockUsesExactThresholdsAndZeroesOrbit() {
+        assertEquals(1.2, AquaticMotionController.MAGMA_APPROACH_DISTANCE, 0.0);
+        assertEquals(0.25, AquaticMotionController.MAGMA_CENTER_DISTANCE, 0.0);
+        Vec3 direction = new Vec3(-0.4, -0.1, 0.3);
+        Vec3 velocity = AquaticMotionController.magmaCenterVelocity(new Vec3(0.0, 0.1, 0.0), direction);
+        assertTrue(velocity.x * direction.x + velocity.z * direction.z > 0.0);
+        assertTrue(velocity.horizontalDistance() <= 0.09);
+        assertEquals(Vec3.ZERO, AquaticMotionController.magmaCenterVelocity(
+                new Vec3(0.4, 0.1, -0.3), new Vec3(0.25, 0.0, 0.0)));
+    }
+
+    @Test
     public void surfaceClampAndShoreHopAreExplicit() {
         assertEquals(0.02, AquaticMotionController.clampSurfaceVy(0.2), 0.000001);
         assertEquals(-0.02, AquaticMotionController.clampSurfaceVy(-0.2), 0.000001);

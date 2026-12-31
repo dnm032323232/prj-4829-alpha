@@ -40,9 +40,7 @@ public class AquaticPoseAndTravelTest {
         assertEquals(0.09, AquaticPoseAndTravel.nearUnderwaterSpeed(0.2), 0.0);
         assertTrue(AquaticPoseAndTravel.shouldCapUnderwater3D(true, 4.5, 3.0));
         assertFalse(AquaticPoseAndTravel.shouldCapUnderwater3D(true, 4.5001, 3.0));
-        assertTrue(AquaticPoseAndTravel.shouldStandUnderwater(false, 3.0));
-        assertFalse(AquaticPoseAndTravel.shouldStandUnderwater(false, 3.0001));
-        assertEquals(Pose.STANDING, AquaticPoseAndTravel.underwaterPose(false));
+        assertEquals(Pose.SWIMMING, AquaticPoseAndTravel.nodeGuidedUnderwaterPose());
         assertTrue(AquaticPoseAndTravel.shouldLockSurfaceSwimming(true, false, true, false));
         assertFalse(AquaticPoseAndTravel.shouldLockSurfaceSwimming(true, false, true, false, true));
     }

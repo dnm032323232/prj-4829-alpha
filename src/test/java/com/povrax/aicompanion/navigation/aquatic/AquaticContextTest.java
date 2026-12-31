@@ -20,6 +20,7 @@ public class AquaticContextTest {
         assertEquals(2.0F, AquaticContext.SHORE_EXIT_COST, 0.0F);
         assertEquals(0.09, AquaticContext.NON_SPRINT_HORIZONTAL_SPEED, 0.0);
         assertEquals(0.06, AquaticContext.NEAR_HORIZONTAL_SPEED, 0.0);
+        assertEquals(0.18, AquaticContext.SPRINT_SWIM_MAX_SPEED, 0.0);
         assertEquals(0.16, AquaticContext.VERTICAL_SWIM_SPEED, 0.0);
         assertEquals(AquaticContext.SWIM_ONE_BLOCK_COST, AquaticContext.movementCost(false), 0.0);
         assertEquals(AquaticContext.SPRINT_SWIM_COST, AquaticContext.movementCost(true), 0.0);

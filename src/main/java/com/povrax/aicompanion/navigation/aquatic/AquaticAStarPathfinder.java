@@ -16,12 +16,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.function.Predicate;
 
 /** Bounded deterministic A* over water voxels and supported shoreline exits. */
 public final class AquaticAStarPathfinder {
-    public static final int MAX_VISITED_NODES = 2000, HORIZONTAL_RADIUS = 24, VERTICAL_RADIUS = 32;
-    public static final int ESCAPE_RADIUS = 12, ESCAPE_DOWN = 4, ESCAPE_UP = 2, MAGMA_OXYGEN_RADIUS = 12;
+    public static final int MAX_VISITED_NODES = 4000, HORIZON_RADIUS = 16, VERTICAL_RADIUS = 32;
+    public static final int MAX_FOLLOW_RANGE = 128, MAGMA_OXYGEN_RADIUS = 12;
     private static final List<BlockPos> EMPTY = List.of();
     private static final int[][] DIAGONALS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     private final AquaticContext.Access access;
@@ -41,7 +40,7 @@ public final class AquaticAStarPathfinder {
         BlockPos requested = Objects.requireNonNull(goal, "goal").immutable();
         boolean projected = !withinHorizon(origin, requested);
         BlockPos target = projected ? projectGoal(origin, requested) : requested;
-        if (!isNode(access, origin) || !projected && !isNode(access, target)) return EMPTY;
+        if (!isNode(access, origin)) return EMPTY;
         if (origin.equals(target)) return List.of(origin);
         Map<BlockPos, Double> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
@@ -70,11 +69,12 @@ public final class AquaticAStarPathfinder {
                 open.add(new QueueEntry(next, tentative + heuristic(next, target), tentative, order++));
             }
         }
-        if (projected) {
-            BlockPos best = bestSoFar(visited, requested);
-            if (best != null && !best.equals(origin)) return reconstruct(parents, origin, best);
+        BlockPos best = bestSoFar(visited, requested);
+        if (best != null) {
+            List<BlockPos> partial = reconstruct(parents, origin, best);
+            if (!partial.isEmpty()) return partial;
         }
-        return EMPTY;
+        return List.of(origin);
     }
 
     public static boolean isNode(AquaticContext.Access access, BlockPos pos) {
@@ -140,8 +140,8 @@ public final class AquaticAStarPathfinder {
         return 0.0F;
     }
     public static boolean withinHorizon(BlockPos start, BlockPos candidate) {
-        return Math.abs(candidate.getX() - start.getX()) <= HORIZONTAL_RADIUS
-                && Math.abs(candidate.getZ() - start.getZ()) <= HORIZONTAL_RADIUS
+        return Math.abs(candidate.getX() - start.getX()) <= HORIZON_RADIUS
+                && Math.abs(candidate.getZ() - start.getZ()) <= HORIZON_RADIUS
                 && Math.abs(candidate.getY() - start.getY()) <= VERTICAL_RADIUS;
     }
     /** Projects an exterior goal onto the start-centered horizon without changing its direction. */
@@ -149,11 +149,20 @@ public final class AquaticAStarPathfinder {
         if (withinHorizon(start, goal)) return goal.immutable();
         double dx = goal.getX() - start.getX(), dy = goal.getY() - start.getY(), dz = goal.getZ() - start.getZ();
         double scale = 1.0;
-        if (Math.abs(dx) > HORIZONTAL_RADIUS) scale = Math.min(scale, HORIZONTAL_RADIUS / Math.abs(dx));
+        if (Math.abs(dx) > HORIZON_RADIUS) scale = Math.min(scale, HORIZON_RADIUS / Math.abs(dx));
         if (Math.abs(dy) > VERTICAL_RADIUS) scale = Math.min(scale, VERTICAL_RADIUS / Math.abs(dy));
-        if (Math.abs(dz) > HORIZONTAL_RADIUS) scale = Math.min(scale, HORIZONTAL_RADIUS / Math.abs(dz));
+        if (Math.abs(dz) > HORIZON_RADIUS) scale = Math.min(scale, HORIZON_RADIUS / Math.abs(dz));
         return new BlockPos(start.getX() + (int) Math.round(dx * scale), start.getY() + (int) Math.round(dy * scale),
                 start.getZ() + (int) Math.round(dz * scale));
+    }
+    /** Caps a requested follow goal to 128 blocks from the current segment origin. */
+    public static BlockPos projectFollowGoal(BlockPos start, BlockPos goal) {
+        double dx = goal.getX() - start.getX(), dy = goal.getY() - start.getY(), dz = goal.getZ() - start.getZ();
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance <= MAX_FOLLOW_RANGE || distance < 1.0E-9) return goal.immutable();
+        double scale = MAX_FOLLOW_RANGE / distance;
+        return new BlockPos(start.getX() + (int) (dx * scale), start.getY() + (int) (dy * scale),
+                start.getZ() + (int) (dz * scale));
     }
     public static BlockPos bestSoFar(List<BlockPos> nodes, BlockPos goal) {
         if (nodes == null) return null;
@@ -196,23 +205,6 @@ public final class AquaticAStarPathfinder {
                     || AquaticContext.isMagmaHazard(access, pos) || waterOnly && !AquaticContext.isSwimmable(access, pos)) return false;
         }
         return true;
-    }
-
-    /** Returns the nearest reachable open surface in the bounded air-escape band. */
-    public static BlockPos findAirEscape(AquaticContext.Access access, BlockPos eye) { return findAirEscape(access, eye, pos -> true); }
-    public static BlockPos findAirEscape(AquaticContext.Access access, BlockPos eye, Predicate<BlockPos> allowed) {
-        BlockPos start = isNode(access, eye) ? eye : eye.below();
-        if (!isNode(access, start)) return null;
-        List<BlockPos> candidates = new ArrayList<>();
-        for (BlockPos pos : BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, -ESCAPE_DOWN, -ESCAPE_RADIUS),
-                eye.offset(ESCAPE_RADIUS, ESCAPE_UP, ESCAPE_RADIUS)))
-            if (allowed.test(pos) && AquaticContext.isOpenWaterSurface(access, pos)) candidates.add(pos.immutable());
-        candidates.sort(Comparator.comparingDouble((BlockPos pos) -> eye.getCenter().distanceToSqr(pos.getCenter())));
-        for (BlockPos candidate : candidates) {
-            List<BlockPos> route = findPath(access, start, candidate);
-            if (!route.isEmpty() && route.get(route.size() - 1).equals(candidate)) return candidate;
-        }
-        return null;
     }
 
     /** Returns the nearest reachable, visible magma with two clear water blocks above it. */

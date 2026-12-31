@@ -1,5 +1,15 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic surgical motion and continuous routing — 2026-12-27
+- This section supersedes conflicting earlier aquatic routing, surface-air and underwater-pose entries below.
+- Sprint-swimming applies a final 3D cap of `SPRINT_SWIM_MAX_SPEED=0.18`; non-sprint horizontal caps remain `0.09` far and `0.06` near.
+- Aquatic A* uses `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32` and `MAX_VISITED_NODES=4000`. `MAX_FOLLOW_RANGE=128` bounds each requested goal from the current segment origin, while distant goals are projected into bounded 16-block local segments. Valid starts always return best-so-far partial progress, including a start-only route when no progress is available.
+- `AquaticRouteBridge` retains the original player target across exhausted segments, recalculates the next local segment from the current start and keeps remaining F9 route nodes visible instead of collapsing to a stationary direct-target fallback.
+- Surface-air escape routing is removed. The near-surface life-vest policy uses `LIFE_VEST_DEPTH=2.5`, triggers at air `<=45` or insufficient Water Breathing only when the companion's own X/Z column has an open surface, holds jumping while continuing the player route, and releases only at full air. If neither life-vest nor magma has a destination, normal player routing continues. Deep-water magma recovery remains separate.
+- Magma approach uses `MAGMA_APPROACH_DISTANCE=1.2` and `MAGMA_CENTER_DISTANCE=0.25`: damped center-directed motion, then zero velocity, stable facing, standing plus Shift at the exact stand center for both magma intents.
+- Underwater pose and altitude are node-guided through `nodeGuidedUnderwaterPose()` and immediate A* water-node centers; target pose, height and jump mirroring are removed except for the explicit life-vest and magma-stand exceptions. Dry shoreline nodes retain their bottom-center handoff.
+- Focused aquatic regressions and static syntax, line-limit and scope checks are included. Exact-head CI on PR #14 is the compile/unit-test gate; local compilation/tests, runtime, GameTest and merging are not claimed.
+
 ## Aquatic bounded routing, deep-water refill and cooperative magma — 2026-12-27
 - `AquaticAStarPathfinder` and `AquaticRouteBridge` use full step-by-step 3D A* routes instead of the former direct-route shortcut. The limits are `HORIZONTAL_RADIUS=24`, `VERTICAL_RADIUS=32` and `MAX_VISITED_NODES=2000`; exterior goals are projected to a clamped boundary goal and `bestSoFar` reconstructs continuous partial progress toward the player.
 - Every remaining route node is published through `CompanionDebugEvents` for the existing F9 renderer. Failed or exhausted routes hold instead of falling back to a direct target shortcut.
