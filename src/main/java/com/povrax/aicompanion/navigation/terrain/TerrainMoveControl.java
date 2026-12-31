@@ -1,0 +1,76 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import com.povrax.aicompanion.core.CompanionDebugEvents;
+import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.navigation.FollowModule;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/** Gap-edge movement policy kept separate from route selection and replanning. */
+public final class TerrainMoveControl {
+    public static final double TAKEOFF_SPRINT_DISTANCE = 0.9;
+    public static final double LANDING_CENTER_DISTANCE = 0.45;
+    public static final double LANDING_Y_TOLERANCE = 0.15;
+
+    private TerrainMoveControl() {}
+
+    /** Long gaps retain their sprint policy; short gaps sprint in the takeoff window and in air. */
+    public static boolean shouldSprintGap(int dx, int dz, boolean airborne, double takeoffDistance) {
+        if (!TerrainRouteBridge.isGapEdge(dx, dz)) return false;
+        boolean approach = Double.isFinite(takeoffDistance) && takeoffDistance >= 0.0
+                && takeoffDistance <= TAKEOFF_SPRINT_DISTANCE;
+        return airborne || TerrainRouteBridge.edgeSprint(dx, dz) || approach;
+    }
+
+    /** Damping is restricted to the landing-center volume, never to the gap interior. */
+    public static boolean shouldDampLanding(Vec3 position, BlockPos landing) {
+        if (position == null || landing == null) return false;
+        double dx = position.x - landing.getCenter().x, dz = position.z - landing.getCenter().z;
+        return dx * dx + dz * dz <= LANDING_CENTER_DISTANCE * LANDING_CENTER_DISTANCE
+                && position.y >= landing.getY() - LANDING_Y_TOLERANCE;
+    }
+
+    public static boolean tickEdge(CompanionPlayer self, List<BlockPos> route, int index, boolean fallbackMode) {
+        if (fallbackMode || self.isInWater() || route == null || index < 0 || index >= route.size()) return false;
+        BlockPos prev = index > 0 ? route.get(index - 1) : self.blockPosition();
+        BlockPos next = route.get(index);
+        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
+        int dz = next.getZ() - prev.getZ();
+        CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
+        if (dy < 0 || !TerrainRouteBridge.isGapEdge(dx, dz) || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
+        boolean grounded = self.onGround();
+        if (grounded && self.blockPosition().equals(next)) return false;
+        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        FollowModule.face(self, delta);
+        if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
+        double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
+        boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance);
+        float approach = TerrainRouteBridge.gapThrottle(dx, dz, false), takeoff = TerrainRouteBridge.gapThrottle(dx, dz, true);
+        if (!self.blockPosition().equals(prev)
+                && TerrainRouteBridge.shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
+            FollowModule.walk(self, false, sprint, !grounded ? takeoff : approach);
+            return true;
+        }
+        if (!grounded) {
+            FollowModule.walk(self, false, sprint, takeoff);
+            return true;
+        }
+        boolean jump = TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz);
+        FollowModule.walk(self, jump, sprint, jump ? takeoff : approach);
+        return true;
+    }
+
+    private static boolean dampLanding(CompanionPlayer self) {
+        Vec3 before = self.getDeltaMovement();
+        self.setDeltaMovement(TerrainRouteBridge.dampedLandingVelocity(before));
+        CompanionDebugEvents.trace("GAP_DAMPING", "before=" + before + " after=" + self.getDeltaMovement());
+        self.zza = 0.25F;
+        self.xxa = 0.0F;
+        self.yya = 0.0F;
+        self.setJumping(false);
+        self.setSprinting(false);
+        return true;
+    }
+}
