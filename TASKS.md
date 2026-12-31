@@ -6,7 +6,7 @@
 - [x] **3 — Client log:** Raised retention to 2500 lines and added the synchronized `System Log: ON/OFF` screen toggle without exceeding the screen line cap.
 - [x] **4 — Navigation and aquatic coverage:** Added follow/terrain/door transitions and five-tick heartbeats, plus aquatic intent, route, bob, magma, shore, pose, position, velocity and input records.
 - [x] **5 — Focused tests and records:** Added call-site/format, exception-chain, diff, crash-rethrow, retention and toggle tests; updated architecture, tasks and changelog in batches of at most two files.
-- [ ] **6 — Exact-head verification:** Push and verify PR #14 CI for the final head without merging; local Java compilation/tests, runtime, GameTest and full entity integration are not claimed by this record.
+- [x] **6 — Exact-head verification:** Code/test head `90c41a8` passed PR #14 Actions run `53050162651` / job `164270289564`. The documentation-only head is checked separately and reported in the final handoff; no merge, runtime, GameTest or full entity integration is claimed.
 
 Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · Tek modül Fabric
 

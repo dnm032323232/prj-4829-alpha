@@ -9,7 +9,7 @@
 - Raised debug-log retention to 2500 lines and added the synchronized `System Log: ON/OFF` toggle. Added focused core/client tests; no dependency or build-file change.
 
 ### Doğrulama (Verification)
-- Static whitespace, line-limit and added-line forbidden-name checks are included. Local Java compilation/tests, runtime, GameTest and full entity integration are not claimed; final exact-head PR #14 CI is reported separately.
+- Static whitespace, line-limit and added-line forbidden-name checks passed. Code/test head `90c41a8` passed PR #14 Actions run `53050162651` / job `164270289564`; the documentation-only head is checked separately. Local Java compilation/tests, runtime, GameTest and full entity integration are not claimed.
 
 ## Unreleased aquatic surgical hardening follow-up (MC 1.21.1) - 2026-12-27
 
