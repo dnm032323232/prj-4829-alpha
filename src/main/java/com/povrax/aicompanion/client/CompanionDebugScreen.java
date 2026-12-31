@@ -1,4 +1,5 @@
 package com.povrax.aicompanion.client;
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,6 +14,9 @@ public final class CompanionDebugScreen extends Screen {
     private static final int EDGE = 6;
     public static boolean companion3d;
     public static boolean player3d;
+    public static volatile boolean systemLogEnabled = false;
+    static { CompanionDebugEvents.registerSystemLogState(() -> systemLogEnabled); }
+    public static void setSystemLogEnabled(boolean enabled) { systemLogEnabled = enabled; CompanionDebugEvents.systemLogEnabled = enabled; CompanionDebugLog.systemLogEnabled = enabled; }
     private static int winX = 40;
     private static int winY = 40;
     private static int winW = 380;
@@ -20,9 +24,7 @@ public final class CompanionDebugScreen extends Screen {
     private static int scrollOffset;
     private boolean dragging;
     private int resizeMask;
-    public CompanionDebugScreen() {
-        super(Component.literal("3D Companion DEBUG"));
-    }
+    public CompanionDebugScreen() { super(Component.literal("3D Companion DEBUG")); }
     /** Draw the unfocused window and the independent 3D label from HudRenderCallback. */
     public static void renderHud(GuiGraphics graphics) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -34,28 +36,21 @@ public final class CompanionDebugScreen extends Screen {
         }
     }
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+    public boolean isPauseScreen() { return false; }
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Keep the world visible behind the non-pausing debug window.
-    }
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) { }
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
-        renderWindow(graphics);
-    }
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) { super.render(graphics, mouseX, mouseY, delta); renderWindow(graphics); }
     private static void renderWindow(GuiGraphics graphics) {
         var font = Minecraft.getInstance().font;
         graphics.fill(winX, winY, winX + winW, winY + winH, 0xF0101010);
         graphics.fill(winX, winY, winX + winW, winY + TITLE_H, 0xF0303030);
         graphics.drawString(font, "3D Companion DEBUG", winX + 8, winY + 7, 0xFFFFFFFF, false);
         drawClose(graphics);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             drawButton(graphics, i);
         }
-        int logTop = winY + 96, logBottom = winY + winH - 8;
+        int logTop = winY + 120, logBottom = winY + winH - 8;
         int logLeft = winX + 8, logRight = winX + winW - 8;
         graphics.fill(logLeft, logTop, logRight, logBottom, 0xF0081018);
         List<String> lines = CompanionDebugLog.snapshot();
@@ -94,14 +89,15 @@ public final class CompanionDebugScreen extends Screen {
     }
     private static void drawButton(GuiGraphics graphics, int index) {
         int[] rect = buttonRect(index);
-        boolean active = index == 2 ? companion3d : index == 3 && player3d;
+        boolean active = index == 2 ? companion3d : index == 3 ? player3d : index == 4 && systemLogEnabled;
         int color = active ? 0xF0207040 : 0xF0505050;
         graphics.fill(rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3], color);
         String label = switch (index) {
             case 0 -> "Copy Log";
             case 1 -> "Clear Log";
             case 2 -> "3D Companion DEBUG: " + (companion3d ? "ON" : "OFF");
-            default -> "Player 3D DEBUG: " + (player3d ? "ON" : "OFF");
+            case 3 -> "Player 3D DEBUG: " + (player3d ? "ON" : "OFF");
+            default -> "System Log: " + (systemLogEnabled ? "ON" : "OFF");
         };
         graphics.drawString(Minecraft.getInstance().font, label, rect[0] + 4, rect[1] + 5,
                 0xFFFFFFFF, false);
@@ -125,6 +121,10 @@ public final class CompanionDebugScreen extends Screen {
                 player3d = !player3d;
                 CompanionDebugLog.add("Player 3D DEBUG: " + (player3d ? "ON" : "OFF"));
             }
+            case 4 -> {
+                setSystemLogEnabled(!systemLogEnabled);
+                CompanionDebugLog.add("System Log: " + (systemLogEnabled ? "ON" : "OFF"));
+            }
             default -> {
             }
         }
@@ -136,7 +136,7 @@ public final class CompanionDebugScreen extends Screen {
                 DebugKeyHandler.close(minecraft);
                 return true;
             }
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 if (inside(buttonRect(i), mouseX, mouseY)) {
                     activate(i);
                     return true;
@@ -210,7 +210,7 @@ public final class CompanionDebugScreen extends Screen {
     }
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int logTop = winY + 96;
+        int logTop = winY + 120;
         int logBottom = winY + winH - 8;
         if (mouseX >= winX + 8 && mouseX <= winX + winW - 8
                 && mouseY >= logTop && mouseY <= logBottom) {

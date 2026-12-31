@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.client;
 
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import net.minecraft.client.Minecraft;
 
 import java.util.List;
@@ -7,8 +8,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Thread-safe client-only log buffer for the debug screen. */
 public final class CompanionDebugLog {
-    private static final int MAX_LINES = 200;
+    public static final int MAX_LINES = 2500;
+    public static volatile boolean systemLogEnabled = false;
     private static final List<String> LINES = new CopyOnWriteArrayList<>();
+
+    static {
+        CompanionDebugEvents.registerSystemLogState(() -> systemLogEnabled);
+    }
 
     private CompanionDebugLog() {
     }
