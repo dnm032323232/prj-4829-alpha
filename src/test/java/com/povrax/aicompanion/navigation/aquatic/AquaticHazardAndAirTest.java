@@ -191,7 +191,7 @@ public class AquaticHazardAndAirTest {
         access.clear.add(direct); access.bubbles.add(direct);
         assertEquals(direct, AquaticEmergencyPolicy.cooperativeStand(access, magma, direct.getCenter()));
         access.bubbles.add(adjacent);
-        assertNull(AquaticEmergencyPolicy.isMagmaStand(access, adjacent));
+        assertFalse(AquaticEmergencyPolicy.isMagmaStand(access, adjacent));
     }
 
     @Test
