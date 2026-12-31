@@ -127,7 +127,7 @@ public final class AquaticRouteBridge {
         if (route.size() <= 1) return;
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex); boolean water = access.waterAt(current), air = AquaticAStarPathfinder.isSurfaceAirNode(access, current), full3D = water || air;
-            Vec3 center = water ? current.getCenter() : current.getBottomCenter(), toCurrent = center.subtract(self.position());
+            Vec3 center = nodeCenter(access, current), toCurrent = center.subtract(self.position());
             BlockPos next = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : null;
             Vec3 toNext = next == null ? Vec3.ZERO : nodeCenter(access, next).subtract(self.position());
             boolean nextLineClear = next == null || AquaticAStarPathfinder.directLine(access, center, nodeCenter(access, next));
@@ -136,19 +136,22 @@ public final class AquaticRouteBridge {
             nodeIndex++;
         }
     }
-    private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) { return access.waterAt(pos) ? pos.getCenter() : pos.getBottomCenter(); }
-    static Vec3 underwaterNodeCenter(AquaticContext.Access access, BlockPos next) { return access.waterAt(next) ? next.getCenter() : next.getBottomCenter(); }
+    private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) {
+        boolean magmaBubble = AquaticContext.isDownwardBubble(access, pos) && AquaticAStarPathfinder.isMagmaOxygen(access, pos.below());
+        return access.waterAt(pos) && !magmaBubble ? pos.getCenter() : pos.getBottomCenter();
+    }
+    static Vec3 underwaterNodeCenter(AquaticContext.Access access, BlockPos next) { return nodeCenter(access, next); }
     static Vec3 selectSteeringTarget(AquaticContext.Access access, List<BlockPos> route, int nodeIndex, Vec3 from, Vec3 fallback) {
         if (route == null || route.isEmpty() || nodeIndex < 0 || nodeIndex >= route.size()) return fallback;
         BlockPos selected = route.get(nodeIndex); if (!access.waterAt(selected)) return nodeCenter(access, selected);
-        Vec3 previous = nodeIndex > 0 ? route.get(nodeIndex - 1).getCenter() : selected.getCenter(), current = selected.getCenter();
+        Vec3 previous = nodeIndex > 0 ? nodeCenter(access, route.get(nodeIndex - 1)) : nodeCenter(access, selected), current = nodeCenter(access, selected);
         for (int i = nodeIndex + 1; i <= Math.min(route.size() - 1, nodeIndex + 2); i++) {
-            BlockPos candidate = route.get(i); Vec3 center = candidate.getCenter();
+            BlockPos candidate = route.get(i); Vec3 center = nodeCenter(access, candidate);
             if (!access.waterAt(candidate) || tightTurn(previous, current, center)) break;
             if (AquaticAStarPathfinder.directLine(access, from, center)) selected = candidate;
             previous = current; current = center;
         }
-        return selected.getCenter();
+        return nodeCenter(access, selected);
     }
     private static boolean tightTurn(Vec3 previous, Vec3 current, Vec3 next) {
         Vec3 incoming = current.subtract(previous), outgoing = next.subtract(current);

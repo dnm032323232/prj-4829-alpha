@@ -4,6 +4,8 @@ import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIn
 import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.Test;
 
 import java.util.List;
@@ -141,6 +143,16 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void magmaBubbleStandUsesBottomCenterForRouting() {
+        BlockPos magma = new BlockPos(0, 64, 0), stand = magma.above();
+        FakeAccess access = new FakeAccess(stand, stand.above());
+        access.bubbles.add(stand); access.magma.add(magma);
+        assertEquals(stand.getBottomCenter(), AquaticRouteBridge.underwaterNodeCenter(access, stand));
+        assertEquals(stand.getBottomCenter(), AquaticRouteBridge.selectSteeringTarget(access, List.of(stand), 0,
+                Vec3.ZERO, Vec3.ZERO));
+    }
+
+    @Test
     public void lookAheadSelectsFarthestClearWaterCenterWithinTwoNodes() {
         BlockPos start = new BlockPos(0, 64, 0), next = start.east();
         BlockPos farther = next.east(), last = farther.east();
@@ -178,11 +190,13 @@ public class AquaticRouteBridgeTest {
     }
 
     private static final class FakeAccess implements AquaticContext.Access {
-        private final Set<BlockPos> water = new HashSet<>(), blocked = new HashSet<>();
+        private final Set<BlockPos> water = new HashSet<>(), blocked = new HashSet<>(), bubbles = new HashSet<>(), magma = new HashSet<>();
         private FakeAccess(BlockPos... nodes) {
             for (BlockPos pos : nodes) water.add(pos);
         }
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
         @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
+        @Override public boolean downwardBubbleAt(BlockPos pos) { return bubbles.contains(pos); }
+        @Override public BlockState stateAt(BlockPos pos) { return magma.contains(pos) ? Blocks.MAGMA_BLOCK.defaultBlockState() : null; }
     }
 }
