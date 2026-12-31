@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Gap-only diagonal parkour and two-tier horizon — 2026-12-27
+## Parkour take-off/landing and stable surface swimming — 2026-12-27
+- [x] **1 — Workspace recovery:** Restored the pushed `967fdfc` head on `arena/3ae411d9-prj-4829-alpha` and verified a clean checkout before editing.
+- [x] **2 — Parkour tuning:** Lowered grounded take-off lips to `0.32 - 1.0E-9` and diagonal readiness to `0.25 - 1.0E-9`; flat sprint now starts at `dist >= 3`, rising jumps retain sprint, and airborne input within `0.55` blocks of the landing disables sprint and sets `zza=0.25F`.
+- [x] **3 — Stable surface swimming:** Pose selection now precedes guarded jump writes; dry-target and locked surface swimming use full moving `zza=1.0F`, no bobbing, and surface `vy` clamped to `[-0.02, 0.02]`. Underwater rise and standing shore-exit behavior remain unchanged.
+- [x] **4 — Focused tests and limits:** Updated the existing parkour and water policy tests. All Java classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/` isolation is unchanged.
+- [x] **5 — Records and static verification:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; changed-file brace/whitespace and client-import checks passed. Exact-head PR #12 CI is reported separately; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Gap-only diagonal parkour and two-tier horizon — 2026-12-27 (superseded by the parkour/surface tuning record above)
 - [x] **1 — PR #11 surgical rollback:** Restored the requested navigation files and tests to the `2b8c844` baseline, removed `PlayerBreadcrumbTracker` and its test, and removed breadcrumb/last-known-target fields and calls without merging PR #12.
 - [x] **2 — Diagonal refinement:** Preserved cardinal graph/execution and added gap-gated unit diagonals plus signed multi-block diagonal leaps with support, headroom, hazard and `4.5F`/`5.5F` malus policies; diagonal execution aims at bottom center, sprints and jumps at grounded `0.28` forward progress.
 - [x] **3 — Macro tier and command range:** Added `MacroHorizonPlanner` with a bounded 4-block/256-node surface scout, 18/128 near/far thresholds, approximately 16-block waypoint and 3.5-block/40-tick hysteresis; added `FollowCommandParser` with `followrange` maximum `128.0` and default `32.0`.
