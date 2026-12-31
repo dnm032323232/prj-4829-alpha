@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic oxygen, surface and tunnel corrections — 2026-12-27
+- [x] **1 — Oxygen source selection:** Added graph-reachable magma search within 12 blocks, two-clear-water-block validation and nearest refill-destination comparison against open surface. Surface breathing and magma refill remain locked until full `maxAir`.
+- [x] **2 — Surface and magma motion:** Added exact top-water recognition, standing level surface breathing with `fluidHeight >= 0.15` bobbing, and magma approach/arrival policy with Shift. Magma remains a normal hazard away from the refill destination.
+- [x] **3 — Tunnel and symmetric steering:** Reset paths retain swimming in blocked-head 1×1 tunnels; narrow water voxels receive smooth center pull and all three yaw values turn smoothly with pitch clamped to ±45 degrees.
+- [x] **4 — Focused tests and records:** Updated the corresponding aquatic tests and only `ARCHITECTURE.md`, this file and `CHANGELOG.md` in bounded batches. Static line/scope audits preserve every Java class ≤250 lines, `CompanionPlayer.java` at 142 lines and all protected paths.
+- [x] **5 — Verification handoff:** Local build command is `gradlew.bat build`; exact-head CI on PR #14 is the compile/unit-test gate and will be reported separately. No local compilation/test, GameTest, runtime or merge claim is made.
+
 ## Aquatic Phase 3 — Node-centered steering follow-up — 2026-12-27
 - [x] **1 — Deterministic route steering:** Added bounded look-ahead selection over `nodeIndex..nodeIndex+2`, with active-node center fallback, clear-line checks and shore/tight-turn guards.
 - [x] **2 — 3D motion and smooth ascent:** Replaced retained raw horizontal velocity with normalized 3D steering plus off-axis damping, and replaced binary underwater ascent with proportional `0.14`-scaled vertical velocity clamped to `[-0.16, 0.16]`.

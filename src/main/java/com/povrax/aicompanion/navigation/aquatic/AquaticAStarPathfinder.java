@@ -1,9 +1,8 @@
 package com.povrax.aicompanion.navigation.aquatic;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -15,27 +14,19 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
-
 /** Bounded deterministic A* over water voxels and supported shoreline exits. */
 public final class AquaticAStarPathfinder {
-    public static final int MAX_VISITED_NODES = 1500;
-    public static final int HORIZONTAL_RADIUS = 16;
-    public static final int VERTICAL_RADIUS = 24;
-    public static final int ESCAPE_RADIUS = 12;
-    public static final int ESCAPE_DOWN = 4;
-    public static final int ESCAPE_UP = 2;
+    public static final int MAX_VISITED_NODES = 1500, HORIZONTAL_RADIUS = 16, VERTICAL_RADIUS = 24;
+    public static final int ESCAPE_RADIUS = 12, ESCAPE_DOWN = 4, ESCAPE_UP = 2, MAGMA_OXYGEN_RADIUS = 12;
     private static final List<BlockPos> EMPTY = List.of();
     private static final int[][] DIAGONALS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     private final AquaticContext.Access access;
-
     public AquaticAStarPathfinder(AquaticContext context) {
         this(Objects.requireNonNull(context, "context").access());
     }
-
     public AquaticAStarPathfinder(AquaticContext.Access access) {
         this.access = Objects.requireNonNull(access, "access");
     }
-
     public List<BlockPos> findPath(BlockPos start, BlockPos goal) { return findPath(start, goal, false); }
     public List<BlockPos> findPath(BlockPos start, BlockPos goal, boolean sprint) {
         return findPath(access, start, goal, sprint);
@@ -43,7 +34,6 @@ public final class AquaticAStarPathfinder {
     public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal) {
         return findPath(access, start, goal, false);
     }
-
     public static List<BlockPos> findDirectPath(AquaticContext.Access access, BlockPos start, BlockPos goal) {
         return clearLine(access, start.getCenter(), goal.getCenter())
                 ? List.of(start.immutable(), goal.immutable()) : findPath(access, start, goal);
@@ -90,15 +80,12 @@ public final class AquaticAStarPathfinder {
         }
         return EMPTY;
     }
-
     public static boolean isNode(AquaticContext.Access access, BlockPos pos) {
         return AquaticContext.isSwimmable(access, pos) || AquaticContext.isSupportedShoreExit(access, pos);
     }
-
     public static List<Edge> neighbors(AquaticContext.Access access, BlockPos from) {
         return neighbors(access, from, false);
     }
-
     public static List<Edge> neighbors(AquaticContext.Access access, BlockPos from, boolean sprint) {
         Map<BlockPos, Edge> unique = new LinkedHashMap<>();
         if (!isNode(access, from)) return List.of();
@@ -139,17 +126,14 @@ public final class AquaticAStarPathfinder {
         }
         return new ArrayList<>(unique.values());
     }
-
     private static void put(Map<BlockPos, Edge> edges, Edge edge) {
         if (edge.cost() <= 0.0 || !Double.isFinite(edge.cost())) return;
         edges.merge(edge.to(), edge, (first, second) -> first.cost() <= second.cost() ? first : second);
     }
-
     private static boolean clearWater(AquaticContext.Access access, BlockPos pos) {
         return access.isLoaded(pos) && access.waterAt(pos) && access.clearAt(pos)
                 && !AquaticContext.isDownwardBubble(access, pos) && !AquaticContext.isMagmaHazard(access, pos);
     }
-
     public static float wallPenalty(AquaticContext.Access access, BlockPos pos) {
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos adjacent = pos.relative(direction);
@@ -157,13 +141,11 @@ public final class AquaticAStarPathfinder {
         }
         return 0.0F;
     }
-
     public static boolean withinHorizon(BlockPos start, BlockPos candidate) {
         return Math.abs(candidate.getX() - start.getX()) <= HORIZONTAL_RADIUS
                 && Math.abs(candidate.getZ() - start.getZ()) <= HORIZONTAL_RADIUS
                 && Math.abs(candidate.getY() - start.getY()) <= VERTICAL_RADIUS;
     }
-
     public static BlockPos bestSoFar(List<BlockPos> nodes, BlockPos goal) {
         if (nodes == null) return null;
         BlockPos best = null;
@@ -177,12 +159,10 @@ public final class AquaticAStarPathfinder {
         }
         return best;
     }
-
     private static double heuristic(BlockPos from, BlockPos to) {
         double dx = from.getX() - to.getX(), dy = from.getY() - to.getY(), dz = from.getZ() - to.getZ();
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-
     private static List<BlockPos> reconstruct(Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos end) {
         List<BlockPos> route = new ArrayList<>();
         BlockPos cursor = end;
@@ -196,22 +176,18 @@ public final class AquaticAStarPathfinder {
         }
         return EMPTY;
     }
-
     public static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
         if (nodes == null || nodes.isEmpty()) return EMPTY;
         List<BlockPos> copy = new ArrayList<>(nodes.size());
         for (BlockPos node : nodes) copy.add(node.immutable());
         return List.copyOf(copy);
     }
-
     public static boolean clearLine(AquaticContext.Access access, Vec3 from, Vec3 to) {
         return line(access, from, to, true);
     }
-
     public static boolean directLine(AquaticContext.Access access, Vec3 from, Vec3 to) {
         return line(access, from, to, false);
     }
-
     private static boolean line(AquaticContext.Access access, Vec3 from, Vec3 to, boolean waterOnly) {
         int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 8.0));
         Vec3 delta = to.subtract(from);
@@ -224,7 +200,6 @@ public final class AquaticAStarPathfinder {
         }
         return true;
     }
-
     /** Returns the nearest reachable open surface in the bounded air-escape band. */
     public static BlockPos findAirEscape(AquaticContext.Access access, BlockPos eye) {
         BlockPos start = isNode(access, eye) ? eye : eye.below();
@@ -232,19 +207,41 @@ public final class AquaticAStarPathfinder {
         List<BlockPos> candidates = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(eye.offset(-ESCAPE_RADIUS, -ESCAPE_DOWN, -ESCAPE_RADIUS),
                 eye.offset(ESCAPE_RADIUS, ESCAPE_UP, ESCAPE_RADIUS))) {
-            if (!pos.equals(eye) && AquaticContext.isOpenWaterSurface(access, pos)) candidates.add(pos.immutable());
+            if (AquaticContext.isOpenWaterSurface(access, pos)) candidates.add(pos.immutable());
         }
         candidates.sort(Comparator.comparingDouble((BlockPos pos) -> eye.getCenter().distanceToSqr(pos.getCenter())));
         for (BlockPos candidate : candidates) {
-            List<BlockPos> route = findDirectPath(access, start, candidate);
+            List<BlockPos> route = findPath(access, start, candidate);
             if (!route.isEmpty() && route.get(route.size() - 1).equals(candidate)) return candidate;
         }
         return null;
     }
-
+    /** Returns the nearest reachable magma with two clear water blocks above it. */
+    public static BlockPos findMagmaOxygen(AquaticContext.Access access, BlockPos eye) {
+        BlockPos start = isNode(access, eye) ? eye : eye.below();
+        if (!isNode(access, start)) return null;
+        List<BlockPos> candidates = new ArrayList<>();
+        for (BlockPos pos : BlockPos.betweenClosed(eye.offset(-MAGMA_OXYGEN_RADIUS, -MAGMA_OXYGEN_RADIUS, -MAGMA_OXYGEN_RADIUS),
+                eye.offset(MAGMA_OXYGEN_RADIUS, MAGMA_OXYGEN_RADIUS, MAGMA_OXYGEN_RADIUS))) {
+            if (eye.getCenter().distanceToSqr(pos.getCenter()) <= MAGMA_OXYGEN_RADIUS * MAGMA_OXYGEN_RADIUS
+                    && isMagmaOxygen(access, pos) && isNode(access, pos.above())) candidates.add(pos.immutable());
+        }
+        candidates.sort(Comparator.comparingDouble((BlockPos pos) -> eye.getCenter().distanceToSqr(pos.getCenter())));
+        for (BlockPos pos : candidates) {
+            BlockPos stand = pos.above();
+            List<BlockPos> route = findPath(access, start, stand);
+            if (!route.isEmpty() && route.get(route.size() - 1).equals(stand)) return pos;
+        }
+        return null;
+    }
+    public static boolean isMagmaOxygen(AquaticContext.Access access, BlockPos pos) {
+        return access.isLoaded(pos) && access.stateAt(pos) != null && access.stateAt(pos).is(Blocks.MAGMA_BLOCK)
+                && access.isLoaded(pos.above()) && access.isLoaded(pos.above(2))
+                && access.waterAt(pos.above()) && access.waterAt(pos.above(2))
+                && access.clearAt(pos.above()) && access.clearAt(pos.above(2));
+    }
     public record Edge(BlockPos to, double cost) {
     }
-
     private record QueueEntry(BlockPos pos, double f, double g, long order) {
     }
 }

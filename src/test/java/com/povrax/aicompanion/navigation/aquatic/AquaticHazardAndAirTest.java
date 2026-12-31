@@ -16,6 +16,7 @@ public class AquaticHazardAndAirTest {
         assertFalse(AquaticHazardAndAir.shouldStartAirSurface(46));
         assertTrue(AquaticHazardAndAir.shouldResumeAfterAirSurface(300, 300));
         assertFalse(AquaticHazardAndAir.shouldResumeAfterAirSurface(299, 300));
+        assertFalse(AquaticHazardAndAir.shouldResumeAfterAirSurface(300, 400));
         assertTrue(AquaticHazardAndAir.shouldHoldAirSurfacing(true, 299, 300));
         assertFalse(AquaticHazardAndAir.shouldHoldAirSurfacing(true, 300, 300));
     }
@@ -87,6 +88,22 @@ public class AquaticHazardAndAirTest {
                 AquaticHazardAndAir.Kind.HAZARD, escape, false, true, true);
         assertTrue(bubble.swimming());
         assertEquals(escape, bubble.escape());
+        AquaticHazardAndAir.EmergencyIntent magma = new AquaticHazardAndAir.EmergencyIntent(
+                AquaticHazardAndAir.Kind.MAGMA_OXYGEN, escape, false, true, false);
+        assertTrue(magma.shift());
+        assertFalse(magma.swimming());
+        assertFalse(magma.crouch());
+    }
+
+    @Test
+    public void oxygenSourceChoiceComparesActualRefillDestinations() {
+        Vec3 origin = new Vec3(0.5, 64.5, 0.5);
+        BlockPos surface = new BlockPos(4, 65, 0), nearMagma = new BlockPos(1, 64, 0);
+        BlockPos farMagma = new BlockPos(8, 64, 0);
+        assertTrue(AquaticHazardAndAir.useMagmaOxygen(origin, null, nearMagma));
+        assertFalse(AquaticHazardAndAir.useMagmaOxygen(origin, surface, null));
+        assertTrue(AquaticHazardAndAir.useMagmaOxygen(origin, surface, nearMagma));
+        assertFalse(AquaticHazardAndAir.useMagmaOxygen(origin, surface, farMagma));
     }
 
     @Test
@@ -94,6 +111,7 @@ public class AquaticHazardAndAirTest {
         AquaticHazardAndAir controller = new AquaticHazardAndAir();
         assertFalse(controller.isAirSurfacing());
         assertFalse(controller.isWaterBreathingSurfacing());
+        assertFalse(controller.isMagmaRefill());
         controller.reset();
         assertFalse(controller.isAirSurfacing());
     }

@@ -28,8 +28,25 @@ public final class AquaticPoseAndTravel {
         board.aiSurfaceSwimming = false; board.aiSurfacePoseLockTicks = 0; board.aiSurfacePoseInitialized = false;
     }
 
-    public static void resetSwimming(CompanionPlayer self) {
+    public static boolean shouldRetainTunnel(boolean clearAbove) { return !clearAbove; }
+
+    public static boolean retainTunnel(CompanionPlayer self, boolean clearAbove) {
+        if (!shouldRetainTunnel(clearAbove)) return false;
         CompanionBlackboard board = self.getBlackboard();
+        board.aiTunnelSwimming = true; board.aiSwimming = true; board.aiStandingUnderwater = false;
+        self.setSwimming(true); self.setPose(Pose.SWIMMING); self.setJumping(false);
+        return true;
+    }
+
+    private static boolean clearAbove(CompanionPlayer self) {
+        return new AquaticContext(self).access().clearAt(self.blockPosition().above());
+    }
+
+    public static void resetSwimming(CompanionPlayer self) { resetSwimming(self, clearAbove(self)); }
+
+    public static void resetSwimming(CompanionPlayer self, boolean clearAbove) {
+        CompanionBlackboard board = self.getBlackboard();
+        if (retainTunnel(self, clearAbove)) return;
         if (board.aiShoreExitActive) return;
         if (self.hasPose(Pose.SWIMMING)) self.setJumping(false);
         board.aiSwimming = false; board.aiStandingUnderwater = false; board.aiTunnelSwimming = false;
@@ -44,6 +61,7 @@ public final class AquaticPoseAndTravel {
 
     public static void lockSurfaceSwimming(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
+        if (retainTunnel(self, clearAbove(self))) return;
         if (board.aiShoreExitActive) return;
         board.aiSwimming = true; board.aiStandingUnderwater = false;
         self.setSwimming(true); self.setPose(Pose.SWIMMING); self.setJumping(false);
@@ -67,6 +85,7 @@ public final class AquaticPoseAndTravel {
     public static void syncUnderwaterPose(CompanionPlayer self, ServerPlayer target) {
         CompanionBlackboard board = self.getBlackboard();
         if (board.aiShoreExitActive || target == null || !AquaticContext.isAquatic(self)) return;
+        if (retainTunnel(self, clearAbove(self))) return;
         boolean targetInWater = AquaticContext.isTargetInWater(self.serverLevel(), target);
         if (shouldLockSurfaceSwimming(true, targetInWater, target.onGround(), target.getAbilities().flying)) {
             lockSurfaceSwimming(self); return;
@@ -132,7 +151,7 @@ public final class AquaticPoseAndTravel {
     public static boolean shouldSurfaceJump(CompanionPlayer self) {
         return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER));
     }
-    public static boolean shouldSurfaceJump(double fluidHeight) { return fluidHeight >= 0.22; }
+    public static boolean shouldSurfaceJump(double fluidHeight) { return fluidHeight >= 0.15; }
 
     public static boolean nextSurfaceSwim(boolean swimming, double horizontalDistance) {
         if (!Double.isFinite(horizontalDistance)) return swimming;

@@ -61,7 +61,8 @@ public final class AquaticRouteBridge {
         CompanionBlackboard board = self.getBlackboard();
         board.aiShoreExitActive = false;
         board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
-        AquaticPoseAndTravel.resetSurfacePose(self); AquaticPoseAndTravel.resetSwimming(self);
+        AquaticPoseAndTravel.resetSurfacePose(self);
+        AquaticPoseAndTravel.resetSwimming(self, context(self).access().clearAt(self.blockPosition().above()));
         syncAir(board);
     }
 

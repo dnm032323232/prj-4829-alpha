@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic oxygen, surface and tunnel corrections — 2026-12-27
+- `AquaticHazardAndAir` holds low-air and depth-insufficient Water Breathing refills until `airSupply >= maxAir`. It compares graph-reachable open water with reachable magma within 12 blocks and keeps magma hazard handling outside the actual refill destination.
+- `AquaticAStarPathfinder.findMagmaOxygen` requires a `MAGMA_BLOCK` with two clear water blocks above and validates the graph route to `magmaPos.above()`. Surface and magma candidates are compared by refill-destination distance, with open surface winning ties.
+- `AquaticMotionController` recognizes top water with `waterAt(feet) && !waterAt(feet.above())`; open-surface breathing uses `Pose.STANDING`, level pitch and `jumping = fluidHeight >= 0.15`. Magma approach is swimming, while arrival uses standing plus Shift (subject to low-ceiling retention). Narrow 1×1 water voxels receive smooth x/z center pull; yaw, body yaw and head yaw turn smoothly and pitch is clamped to `[-45.0F, 45.0F]`.
+- `AquaticPoseAndTravel.resetSwimming` and `AquaticRouteBridge.reset` retain `Pose.SWIMMING`, `setSwimming(true)`, `aiTunnelSwimming` and `jumping=false` when the block above the feet is solid/colliding.
+- Focused aquatic tests cover source selection, reachability, surface recognition, centering, rotation and tunnel policy. Static line audit: every Java class is ≤250 lines and `CompanionPlayer.java` remains untouched at 142 lines. Exact-head CI is the compile/unit-test gate; local compilation, tests, GameTest, runtime validation and merging are not claimed.
+
 ## Aquatic Phase 3 — Node-centered steering follow-up — 2026-12-27
 - `AquaticRouteBridge` keeps the active water-node center as its baseline steering target and, only for eligible non-shore/non-tight-turn segments, selects the farthest clear-line look-ahead water-node center within `nodeIndex..nodeIndex+2`. Existing route progression, goal resolution and emergency/shore ordering are unchanged.
 - `AquaticMotionController` derives desired horizontal velocity from the normalized 3D vector toward the selected node center and damps the off-axis component to 20% before the existing horizontal cap. Underwater vertical speed now uses `clamp(direction.y * 0.14, -0.16, 0.16)` instead of the binary full-cap ascent.

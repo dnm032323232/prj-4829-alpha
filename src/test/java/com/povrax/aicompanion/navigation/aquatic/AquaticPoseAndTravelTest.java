@@ -24,8 +24,14 @@ public class AquaticPoseAndTravelTest {
         assertFalse(AquaticPoseAndTravel.allowWaterJump(true, true));
         assertTrue(AquaticPoseAndTravel.allowWaterJump(false, true));
         assertFalse(AquaticPoseAndTravel.allowWaterJump(false, false));
-        assertTrue(AquaticPoseAndTravel.shouldSurfaceJump(0.22));
-        assertFalse(AquaticPoseAndTravel.shouldSurfaceJump(0.21));
+        assertTrue(AquaticPoseAndTravel.shouldSurfaceJump(0.15));
+        assertFalse(AquaticPoseAndTravel.shouldSurfaceJump(0.149));
+    }
+
+    @Test
+    public void lowCeilingRetainsTunnelSwimming() {
+        assertTrue(AquaticPoseAndTravel.shouldRetainTunnel(false));
+        assertFalse(AquaticPoseAndTravel.shouldRetainTunnel(true));
     }
 
     @Test

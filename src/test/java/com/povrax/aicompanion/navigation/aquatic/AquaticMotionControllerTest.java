@@ -1,7 +1,11 @@
 package com.povrax.aicompanion.navigation.aquatic;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -101,6 +105,53 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
+    public void surfaceRecognitionRequiresWaterAtFeetAndNoWaterAbove() {
+        BlockPos feet = new BlockPos(0, 64, 0);
+        FakeAccess access = new FakeAccess();
+        access.water.add(feet);
+        assertTrue(AquaticMotionController.isTopWater(access, feet));
+        access.water.add(feet.above());
+        assertFalse(AquaticMotionController.isTopWater(access, feet));
+    }
+
+    @Test
+    public void narrowDetectionRequiresWaterAndCorridorGeometry() {
+        BlockPos feet = new BlockPos(0, 64, 0);
+        FakeAccess corridor = new FakeAccess();
+        corridor.water.add(feet); corridor.solid.add(feet.north()); corridor.solid.add(feet.south());
+        assertTrue(AquaticMotionController.isNarrow(corridor, feet));
+        FakeAccess open = new FakeAccess(); open.water.add(feet);
+        assertFalse(AquaticMotionController.isNarrow(open, feet));
+        FakeAccess ceiling = new FakeAccess(); ceiling.water.add(feet); ceiling.blocked.add(feet.above());
+        assertTrue(AquaticMotionController.isNarrow(ceiling, feet));
+        FakeAccess dry = new FakeAccess(); dry.blocked.add(feet.above());
+        assertFalse(AquaticMotionController.isNarrow(dry, feet));
+    }
+
+    @Test
+    public void centerPullIsSmoothAndDoesNotStopAtVoxelCenter() {
+        Vec3 velocity = new Vec3(0.06, 0.16, -0.02), position = new Vec3(0.2, 64.2, 0.8);
+        Vec3 pulled = AquaticMotionController.centerPull(velocity, new Vec3(0.5, 64.5, 0.5), position);
+        assertEquals(0.105, pulled.x, 0.000001);
+        assertEquals(0.16, pulled.y, 0.000001);
+        assertEquals(-0.065, pulled.z, 0.000001);
+        Vec3 centered = AquaticMotionController.centerPull(velocity, position, position);
+        assertEquals(velocity.x, centered.x, 0.0);
+        assertEquals(velocity.y, centered.y, 0.0);
+        assertEquals(velocity.z, centered.z, 0.0);
+    }
+
+    @Test
+    public void facingHelpersUseBoundedSmoothRotation() {
+        assertEquals(12.0F, AquaticMotionController.smoothYaw(0.0F, 90.0F, 12.0F), 0.0F);
+        assertEquals(-12.0F, AquaticMotionController.smoothYaw(0.0F, -90.0F, 12.0F), 0.0F);
+        assertEquals(181.0F, AquaticMotionController.smoothYaw(179.0F, -179.0F, 12.0F), 0.0F);
+        assertEquals(6.0F, AquaticMotionController.smoothPitch(0.0F, 90.0F), 0.0F);
+        assertEquals(45.0F, AquaticMotionController.clampPitch(90.0F), 0.0F);
+        assertEquals(-45.0F, AquaticMotionController.clampPitch(-90.0F), 0.0F);
+    }
+
+    @Test
     public void shoreLatchCanBeArmedAndReset() {
         AquaticMotionController controller = new AquaticMotionController();
         assertFalse(controller.isShoreExitActive());
@@ -118,5 +169,12 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.shouldClearShore(false, false, false, false, false));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, true, false, true));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
+    }
+
+    private static final class FakeAccess implements AquaticContext.Access {
+        private final Set<BlockPos> water = new HashSet<>(), solid = new HashSet<>(), blocked = new HashSet<>();
+        @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
+        @Override public boolean solidAt(BlockPos pos) { return solid.contains(pos); }
+        @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
     }
 }

@@ -49,6 +49,14 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void magmaOxygenIntentKeepsEmergencyPriority() {
+        EmergencyIntent magma = new EmergencyIntent(Kind.MAGMA_OXYGEN, BlockPos.ZERO, false, true, false);
+        assertEquals(AquaticRouteBridge.Mode.EMERGENCY, AquaticRouteBridge.mode(magma, true, true, true));
+        assertTrue(magma.shift());
+        assertFalse(magma.swimming());
+    }
+
+    @Test
     public void refreshUsesFifteenTicksTwoPointFiveMovementAndStalledProgress() {
         Vec3 origin = new Vec3(0.0, 64.0, 0.0);
         assertTrue(AquaticRouteBridge.shouldRefresh(null, origin, 0, 0));
