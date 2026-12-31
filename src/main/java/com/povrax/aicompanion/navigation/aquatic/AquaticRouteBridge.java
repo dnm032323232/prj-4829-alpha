@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation.aquatic;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionSystemLog;
 import com.povrax.aicompanion.navigation.FollowProximityController;
 import com.povrax.aicompanion.navigation.VanillaPathfinder;
 import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent;
@@ -39,6 +40,8 @@ public final class AquaticRouteBridge {
         EmergencyIntent emergency = hazardAndAir.tick(self, target, targetPos);
         if (emergency == null) motion.prepareShoreExit(self, target);
         Mode mode = mode(emergency, motion.isShoreExitActive(), isAquatic(self), target != null);
+        CompanionDebugEvents.transition("aquatic-mode", mode.name(), "emergency=" + emergency + " shore=" + motion.isShoreExitActive());
+        CompanionSystemLog.aquaticHeartbeat(self, "AQUATIC_ROUTE", "mode=" + mode);
         boolean surfaceTarget = AquaticMotionController.isSurfaceTarget(target, aquaticContext.access());
         if (mode == Mode.NONE) {
             if (lifeVestReleased) AquaticPoseAndTravel.clearInputs(self);
@@ -79,6 +82,7 @@ public final class AquaticRouteBridge {
         advance(self, context.access()); BlockPos currentStart = start(self, context.access(), surfaceTarget);
         if (!refresh && shouldRecalculateExhaustedRoute(route, nodeIndex, currentStart, requestedGoal)
                 && (!failed || shouldRefreshFailedRoute(lastTargetPosition, target.position(), lastRefreshTick, tick))) recalculate(self, target, context, requestedGoal, tick, surfaceTarget);
+        CompanionDebugEvents.transition("aquatic-route", requestedGoal + ":" + nodeIndex, "route=" + route.size() + " depth=" + AquaticEmergencyPolicy.depth(target, context.access()));
         if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
         BlockPos next = route.get(nodeIndex);
         self.getBlackboard().aiAscentTarget = (context.access().waterAt(next) || AquaticAStarPathfinder.isSurfaceAirNode(context.access(), next))
