@@ -155,6 +155,12 @@ public final class AquaticPoseAndTravel {
         return shouldSurfaceJump(self.getFluidHeight(FluidTags.WATER));
     }
     public static boolean shouldSurfaceJump(double fluidHeight) { return fluidHeight >= 0.15; }
+    public static boolean shouldSurfaceBobJump(CompanionPlayer self) {
+        return shouldSurfaceBobJump(self.isUnderWater(), self.getFluidHeight(FluidTags.WATER));
+    }
+    public static boolean shouldSurfaceBobJump(boolean underwater, double fluidHeight) {
+        return underwater || shouldSurfaceJump(fluidHeight);
+    }
 
     public static boolean nextSurfaceSwim(boolean swimming, double horizontalDistance) {
         if (!Double.isFinite(horizontalDistance)) return swimming;
