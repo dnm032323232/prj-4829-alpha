@@ -85,7 +85,10 @@ public class FollowDiagonalParkourTest {
         Vec3 direction = new Vec3(1, 0, 1).normalize();
         assertTrue(FollowParkour.isDiagonalStep(1, 1));
         assertTrue(FollowParkour.isDiagonalStep(2, 1));
+        assertTrue(FollowParkour.isDiagonalStep(2, 2));
         assertFalse(FollowParkour.isDiagonalStep(1, 0));
+        assertFalse(FollowParkour.isDiagonalStep(3, 3));
+        assertFalse(FollowParkour.isDiagonalStep(3, 1));
         assertEquals(0.28, FollowParkour.diagonalForwardProgress(center.add(direction.scale(0.28)),
                 previous, 1, 1), 0.000001);
         assertTrue(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.28)), previous, 1, 1, true));

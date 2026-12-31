@@ -105,7 +105,8 @@ final class FollowParkour {
     }
 
     static boolean isDiagonalStep(int dx, int dz) {
-        return Math.abs(dx) >= 1 && Math.abs(dz) >= 1 && Math.hypot(dx, dz) >= 1.4;
+        int x = Math.abs(dx), z = Math.abs(dz);
+        return x == 1 && z == 1 || x == 2 && z == 1 || x == 1 && z == 2 || x == 2 && z == 2;
     }
 
     /** Horizontal distance travelled along the signed diagonal, in blocks. */
