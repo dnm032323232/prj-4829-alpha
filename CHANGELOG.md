@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## Unreleased System Log telemetry (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added an optional permanent system log for module execution, blackboard diffs and crash/exception traces. Trace records include server tick, resolved class/method call site, decision and details; throwable chains retain all cause frames.
+- Added fourteen-field before/after blackboard snapshots around every module tick, exact changed-field records, original `RuntimeException` rethrow, and hurt msgId/amount/air/pose/position/velocity/input telemetry.
+- Added follow/terrain/door transition and five-tick heartbeat records, plus aquatic hazard/air, route, surface-bob, magma, shore, pose, position, velocity and movement-input tracing.
+- Raised debug-log retention to 2500 lines and added the synchronized `System Log: ON/OFF` toggle. Added focused core/client tests; no dependency or build-file change.
+
+### Doğrulama (Verification)
+- Static whitespace, line-limit and added-line forbidden-name checks are included. Local Java compilation/tests, runtime, GameTest and full entity integration are not claimed; final exact-head PR #14 CI is reported separately.
+
 ## Unreleased aquatic surgical hardening follow-up (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
