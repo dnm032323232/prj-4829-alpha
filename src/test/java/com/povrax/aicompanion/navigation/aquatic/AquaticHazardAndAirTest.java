@@ -157,6 +157,20 @@ public class AquaticHazardAndAirTest {
     }
 
     @Test
+    public void oxygenSourceChoiceUsesSurfaceAirBottomCenter() {
+        Vec3 origin = new Vec3(0.0, 4.4, 0.5);
+        BlockPos surface = new BlockPos(4, 4, 0), magma = new BlockPos(4, 3, 0);
+        assertTrue(AquaticHazardAndAir.useMagmaOxygen(origin, surface, magma));
+    }
+
+    @Test
+    public void unrelatedHazardEscapeRemainsAvailableOutsideMagmaHandling() {
+        BlockPos magma = new BlockPos(0, 64, 0), hazard = magma.east(), safe = hazard.above().south();
+        assertFalse(AquaticEmergencyPolicy.isMagmaColumn(magma, hazard));
+        assertEquals(safe, AquaticHazardAndAir.escapeDestination(safe.getCenter(), hazard, pos -> pos.equals(safe)));
+    }
+
+    @Test
     public void surfaceRefillUsesEitherNearEntity() {
         assertTrue(AquaticHazardAndAir.surfaceRefillAllowed(3.0, 20.0));
         assertTrue(AquaticHazardAndAir.surfaceRefillAllowed(20.0, 3.0));

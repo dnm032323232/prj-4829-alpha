@@ -90,7 +90,7 @@ public final class AquaticHazardAndAir {
         double depth = surface == null ? Double.NaN : surface.getY() + 1.0 - self.getY();
         boolean breathingDemand = waterBreathingDemand(self, access);
         Vec3 eye = self.getEyePosition();
-        double surfaceDistance = surface == null ? Double.NaN : eye.distanceTo(surface.getCenter());
+        double surfaceDistance = surface == null ? Double.NaN : eye.distanceTo(surface.above().getBottomCenter());
         long tick = self.serverLevel().getServer().getTickCount();
         BlockPos magma = magmaCache.find(self.getUUID(), self.serverLevel(), tick, access, eye);
         double magmaDistance = magma == null ? Double.POSITIVE_INFINITY : eye.distanceTo(magma.above().getBottomCenter());
@@ -121,7 +121,7 @@ public final class AquaticHazardAndAir {
     public static boolean useMagmaOxygen(Vec3 origin, BlockPos surface, BlockPos magma) {
         if (magma == null) return false;
         if (surface == null) return true;
-        return origin.distanceToSqr(magma.above().getBottomCenter()) < origin.distanceToSqr(surface.getCenter());
+        return origin.distanceToSqr(magma.above().getBottomCenter()) < origin.distanceToSqr(surface.above().getBottomCenter());
     }
     private static boolean waterBreathingDemand(CompanionPlayer self, AquaticContext.Access access) {
         if (!self.isEyeInFluid(FluidTags.WATER) || !self.hasEffect(MobEffects.WATER_BREATHING)) return false;
