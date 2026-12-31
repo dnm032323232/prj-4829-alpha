@@ -33,11 +33,12 @@ public final class AquaticHazardAndAir {
     public boolean isLifeVestActive() { return lifeVestActive; }
     public void reset() { clearAir(); magmaCache.clear(); }
     public EmergencyIntent tick(CompanionPlayer self) { return tick(self, null, self.position()); }
-
     /** Active magma/cooperative intents are resolved before any hazard escape can win. */
     public EmergencyIntent tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         AquaticContext.Access access = context(self).access();
         AquaticEmergencyPolicy.CoopTarget coop = AquaticEmergencyPolicy.cooperativeTarget(self, target, access);
+        MobEffectInstance breathing = self.hasEffect(MobEffects.WATER_BREATHING) ? self.getEffect(MobEffects.WATER_BREATHING) : null;
+        if (shouldCancelAirForWaterBreathing(breathing == null ? 0 : breathing.getDuration(), coop != null)) { clearAir(); return null; }
         int air = self.getAirSupply(), maxAir = self.getMaxAirSupply(); CompanionSystemLog.aquaticHeartbeat(self, "HAZARD_AIR", "air=" + air + "/" + maxAir);
         BlockPos activeMagma = magmaRefill && airTarget != null ? airTarget.below() : null;
         if (magmaRefill) {
@@ -110,7 +111,6 @@ public final class AquaticHazardAndAir {
     }
     private EmergencyIntent magmaIntent(BlockPos stand) { return new EmergencyIntent(Kind.MAGMA_OXYGEN, stand, false, true, false); }
     private EmergencyIntent lifeVestIntent() { return new EmergencyIntent(Kind.LIFE_VEST, null, false, false, true); }
-
     public static double ownColumnDepth(AquaticContext.Access access, BlockPos feet, double entityY, int maxBuildHeight) {
         BlockPos surface = AquaticEmergencyPolicy.openSurfaceInColumn(access, feet, maxBuildHeight);
         return surface == null ? Double.NaN : surface.getY() + 1.0 - entityY;
@@ -124,6 +124,7 @@ public final class AquaticHazardAndAir {
         if (surface == null) return true;
         return origin.distanceToSqr(magma.above().getBottomCenter()) < origin.distanceToSqr(surface.above().getBottomCenter());
     }
+    public static boolean shouldCancelAirForWaterBreathing(int duration, boolean cooperative) { return duration > 100 && !cooperative; }
     private static boolean waterBreathingDemand(CompanionPlayer self, AquaticContext.Access access) {
         if (!self.isEyeInFluid(FluidTags.WATER) || !self.hasEffect(MobEffects.WATER_BREATHING)) return false;
         MobEffectInstance effect = self.getEffect(MobEffects.WATER_BREATHING);
@@ -140,7 +141,6 @@ public final class AquaticHazardAndAir {
     private void clearAir() {
         airSurfacing = false; waterBreathingSurfacing = false; magmaRefill = false; lifeVestActive = false; airTarget = null;
     }
-
     private static EmergencyIntent hazard(CompanionPlayer self, ServerPlayer target, Vec3 targetPos,
                                           AquaticContext.Access access, BlockPos excludedMagma) {
         BlockPos feet = self.blockPosition();

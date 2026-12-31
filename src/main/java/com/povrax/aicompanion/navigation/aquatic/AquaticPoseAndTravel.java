@@ -149,7 +149,18 @@ public final class AquaticPoseAndTravel {
     }
 
     public static boolean hold(CompanionPlayer self, boolean underwater) {
+        return hold(self, self.getBlackboard().followTarget, underwater);
+    }
+
+    public static boolean hold(CompanionPlayer self, ServerPlayer target, boolean underwater) {
         clearInputs(self);
+        if (AquaticMotionController.shouldSurfaceBob(self, target)) {
+            CompanionBlackboard board = self.getBlackboard();
+            board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
+            self.setSwimming(false); self.setPose(Pose.STANDING);
+            self.setJumping(shouldSurfaceBobJump(self));
+            return true;
+        }
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x * 0.2, underwater ? 0.0 : velocity.y, velocity.z * 0.2));
         if (!underwater) {
