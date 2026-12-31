@@ -17,7 +17,6 @@ public final class AquaticEmergencyPolicy {
     private AquaticEmergencyPolicy() {}
     public record CoopTarget(BlockPos magma, BlockPos stand) {}
 
-    /** Surface refill is permitted when either entity is at most three blocks below it. */
     public static boolean surfaceRefillAllowed(double selfDepth, double targetDepth) {
         return nearSurface(selfDepth) || nearSurface(targetDepth);
     }
@@ -26,7 +25,6 @@ public final class AquaticEmergencyPolicy {
         return self != null && surfaceRefillAllowed(depth(self, access),
                 target == null ? Double.NaN : depth(target, access));
     }
-    /** Check a particular candidate surface, rather than a different nearby column. */
     public static boolean surfaceRefillAllowed(ServerPlayer self, ServerPlayer target,
                                                 AquaticContext.Access access, BlockPos surface) {
         if (self == null || surface == null) return false;
@@ -36,7 +34,6 @@ public final class AquaticEmergencyPolicy {
     public static boolean nearSurface(double depth) {
         return Double.isFinite(depth) && depth >= 0.0 && depth <= SURFACE_DISTANCE;
     }
-    /** Depth below the nearest open surface in the entity's own column. */
     public static double depth(ServerPlayer entity, AquaticContext.Access access) {
         BlockPos surface = openSurfaceInColumn(access, entity.blockPosition(), entity.serverLevel().getMaxBuildHeight());
         return surface == null ? Double.NaN : Math.max(0.0, verticalDepth(entity, surface));
@@ -53,7 +50,7 @@ public final class AquaticEmergencyPolicy {
     }
     public static boolean cooperativePose(Pose pose) { return pose == Pose.STANDING || pose == Pose.CROUCHING; }
 
-    /** Finds a standing/crouching underwater target's magma and a clear standing column. */
+    /** Selects only an underwater standing/crouching target's own adjacent magma column. */
     public static CoopTarget cooperativeTarget(CompanionPlayer self, ServerPlayer target,
                                                 AquaticContext.Access access) {
         if (target == null || !AquaticContext.isTargetUnderwater(self.serverLevel(), target)
@@ -76,7 +73,7 @@ public final class AquaticEmergencyPolicy {
         return best;
     }
 
-    /** Only the magma's own upper column is a valid cooperative stand. */
+    /** The only valid cooperative stand is directly above the selected magma. */
     public static BlockPos cooperativeStand(AquaticContext.Access access, BlockPos magma, Vec3 origin) {
         BlockPos direct = magma.above();
         return isMagmaStand(access, direct) ? direct : null;
@@ -87,6 +84,10 @@ public final class AquaticEmergencyPolicy {
                 && !AquaticContext.isMagmaHazard(access, pos) && !AquaticContext.isMagmaHazard(access, pos.above())
                 && AquaticAStarPathfinder.isMagmaOxygen(access, pos.below())
                 && (AquaticAStarPathfinder.isNode(access, pos) || AquaticContext.isDownwardBubble(access, pos));
+    }
+    /** Includes the magma, its standing block, and the upper bubble column; never adjacent columns. */
+    public static boolean isMagmaColumn(BlockPos magma, BlockPos pos) {
+        return magma != null && (pos.equals(magma) || pos.equals(magma.above()) || pos.equals(magma.above(2)));
     }
     private static void addMagma(List<BlockPos> magmas, AquaticContext.Access access, BlockPos pos) {
         if (access.isLoaded(pos) && access.stateAt(pos) != null && access.stateAt(pos).is(Blocks.MAGMA_BLOCK)
