@@ -49,7 +49,7 @@ public class VanillaPathfinderTest {
     public void localHorizonCapsRegionDistanceVerticalWindowAndNodeBudget() {
         assertEquals(16, VanillaPathfinder.LOCAL_HORIZONTAL_RADIUS);
         assertEquals(32, VanillaPathfinder.LOCAL_VERTICAL_RADIUS);
-        assertEquals(1500, VanillaPathfinder.MAX_VISITED_NODES);
+        assertEquals(2500, VanillaPathfinder.MAX_VISITED_NODES);
         assertEquals(16, VanillaPathfinder.regionRadius(32.0F));
         assertEquals(16, VanillaPathfinder.regionRadius(64.0F));
         BlockPos start = new BlockPos(0, 64, 0);
@@ -79,6 +79,12 @@ public class VanillaPathfinderTest {
         BlockPos target = new BlockPos(0, 40, 0);
         assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, false, pos -> true));
         assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> false));
+        BlockPos immediate = target.below(3);
+        assertEquals(immediate.above(), VanillaPathfinder.resolveGroundGoal(target, true,
+                pos -> pos.equals(immediate)));
+        BlockPos fallback = target.below(4);
+        assertEquals(fallback.above(), VanillaPathfinder.resolveGroundGoal(target, true,
+                pos -> pos.equals(fallback)));
         BlockPos deepest = VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 8);
         assertEquals(new BlockPos(0, 9, 0), deepest);
         assertEquals(target, VanillaPathfinder.resolveGroundGoal(target, true, pos -> pos.getY() == 7));
