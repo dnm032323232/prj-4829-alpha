@@ -97,14 +97,16 @@ public class FollowParkourTest {
     public void sprintAndTakeoffLipBoundariesAreExplicit() {
         BlockPos prev = new BlockPos(0, 64, 0), flatThree = prev.offset(3, 0, 0);
         BlockPos flatFour = prev.offset(4, 0, 0), risingTwo = prev.offset(2, 1, 0);
-        assertFalse(FollowTraversal.edgeJumpSprint(3, prev, flatThree));
+        assertTrue(FollowTraversal.edgeJumpSprint(3, prev, flatThree));
         assertTrue(FollowTraversal.edgeJumpSprint(4, prev, flatFour));
+        assertFalse(FollowTraversal.edgeJumpSprint(2, prev, prev.offset(2, 0, 0)));
         assertTrue(FollowTraversal.edgeJumpSprint(2, prev, risingTwo));
         Vec3 center = prev.getBottomCenter();
         assertFalse(FollowTraversal.edgeJumpLip(prev, center, prev, flatThree, 3));
-        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.69, 0.0, 0.0), prev, flatThree, 3));
-        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.70, 0.0, 0.0), prev, flatThree, 3));
-        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.45, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
+        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.31, 0.0, 0.0), prev, flatThree, 3));
+        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.32, 0.0, 0.0), prev, flatThree, 3));
+        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.31, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
+        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.32, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
         assertTrue(FollowTraversal.edgeJumpLip(prev.east(), center, prev, prev.offset(2, 0, 0), 2));
     }
 
