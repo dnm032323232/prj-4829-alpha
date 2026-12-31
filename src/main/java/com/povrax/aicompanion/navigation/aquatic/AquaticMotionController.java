@@ -115,7 +115,7 @@ public final class AquaticMotionController {
         self.setJumping(false); self.setShiftKeyDown(true); self.setSprinting(false);
         face(self, target == null ? null : target.getEyePosition().subtract(self.getEyePosition()), true);
         if (shouldLockMagma(self.position(), stand)) {
-            self.setPos(center.x, self.getY(), center.z); self.setDeltaMovement(magmaLockVelocity(self.getDeltaMovement().y));
+            self.setPos(center.x, self.getY(), center.z); self.reapplyPosition(); self.setDeltaMovement(magmaLockVelocity(self.getDeltaMovement().y));
             self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F;
             self.setSwimming(false); self.setPose(Pose.CROUCHING); self.setShiftKeyDown(true); self.setJumping(false); self.setSprinting(false);
             board.aiMagmaLock = true; board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
