@@ -36,12 +36,12 @@ final class FollowParkour {
                 BlockPos dest = from.relative(direction, dist);
                 if (!air(access, dest.above()) || !air(access, dest.above(2))) break;
                 if (dist <= 3 && access.solidAt(dest) && !hazard(access, dest)) {
-                    count = add(access, neighbors, count, current, dest.above(), 4.5F);
+                    count = add(access, neighbors, count, current, dest.above(), 2.0F);
                     break;
                 }
                 BlockPos floor = dest.below();
                 if (air(access, dest) && access.solidAt(floor) && !hazard(access, floor)) {
-                    count = add(access, neighbors, count, current, dest, dist == 4 ? 4.5F : 3.5F);
+                    count = add(access, neighbors, count, current, dest, 1.5F);
                     break;
                 }
                 if (!air(access, dest.above(3))) break;
@@ -56,7 +56,7 @@ final class FollowParkour {
 
     private static int addDiagonal(Access access, Node[] neighbors, int count, Node current,
                                    BlockPos from, int dx, int dz, int dy) {
-        if (count >= neighbors.length) return count;
+        if (count >= neighbors.length || Math.abs(dx) == 1 && Math.abs(dz) == 1) return count;
         int sx = Integer.signum(dx), sz = Integer.signum(dz);
         BlockPos landing = from.offset(dx, 0, dz);
         BlockPos target = dy == 0 ? landing : landing.above();
@@ -69,16 +69,13 @@ final class FollowParkour {
                 || !clearColumn(access, zShoulder, dy)) return count;
         if (hazardNear(access, from) || hazardNear(access, target)
                 || hazardNear(access, xShoulder) || hazardNear(access, zShoulder)) return count;
-        return add(access, neighbors, count, current, target, dy == 0 ? 4.5F : 5.5F);
+        return add(access, neighbors, count, current, target, dy == 0 ? 1.5F : 2.0F);
     }
 
-    /** Unit diagonals need a real corner gap; multi-block offsets are explicit leaps. */
+    /** Only multi-block diagonal leaps are generated; unit corner touches are rejected. */
     static boolean hasRequiredGap(Access access, BlockPos from, int dx, int dz, int dy) {
-        if (Math.abs(dx) != 1 || Math.abs(dz) != 1) return true;
-        int sx = Integer.signum(dx), sz = Integer.signum(dz);
-        int cornerY = dy == 0 ? -1 : 0;
-        return !standable(access, from.offset(sx, cornerY, 0))
-                && !standable(access, from.offset(0, cornerY, sz));
+        int x = Math.abs(dx), z = Math.abs(dz);
+        return x == 2 && z == 1 || x == 1 && z == 2 || x == 2 && z == 2;
     }
 
     static boolean standable(Access access, BlockPos pos) {
@@ -106,7 +103,7 @@ final class FollowParkour {
 
     static boolean isDiagonalStep(int dx, int dz) {
         int x = Math.abs(dx), z = Math.abs(dz);
-        return x == 1 && z == 1 || x == 2 && z == 1 || x == 1 && z == 2 || x == 2 && z == 2;
+        return x == 2 && z == 1 || x == 1 && z == 2 || x == 2 && z == 2;
     }
 
     /** Horizontal distance travelled along the signed diagonal, in blocks. */
