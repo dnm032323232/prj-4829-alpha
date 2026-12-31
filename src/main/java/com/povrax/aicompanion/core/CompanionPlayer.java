@@ -48,6 +48,7 @@ public class CompanionPlayer extends ServerPlayer {
     }
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
+    public boolean companionJumping() { return jumping; }
     public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
     @Override
     protected void markHurt() {

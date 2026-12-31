@@ -33,7 +33,7 @@ public final class CompanionSystemLog {
         String state = "pose=" + self.getPose() + " position=" + self.position()
                 + " velocity=" + self.getDeltaMovement() + " air=" + self.getAirSupply()
                 + " inputs=zza=" + self.zza + ",xxa=" + self.xxa + ",yya=" + self.yya
-                + ",jump=" + self.isJumping() + ",sprint=" + self.isSprinting()
+                + ",jump=" + self.companionJumping() + ",sprint=" + self.isSprinting()
                 + ",shift=" + self.isShiftKeyDown();
         CompanionDebugEvents.trace(decision, details + " | " + state);
     }
