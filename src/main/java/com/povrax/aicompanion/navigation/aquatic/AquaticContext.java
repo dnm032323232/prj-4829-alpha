@@ -58,9 +58,12 @@ public final class AquaticContext {
 
     public static boolean isOpenWaterSurface(Access access, BlockPos pos) {
         return isSwimmable(access, pos) && access.isLoaded(pos.below()) && access.waterAt(pos.below())
-                && access.isLoaded(pos.above()) && access.isLoaded(pos.above(2))
-                && !access.waterAt(pos.above()) && !access.waterAt(pos.above(2))
-                && access.clearAt(pos.above()) && access.clearAt(pos.above(2));
+                && isOpenAir(access, pos.above()) && isOpenAir(access, pos.above(2));
+    }
+    /** Null states are allowed for lightweight test access; real solid states are never open air. */
+    public static boolean isOpenAir(Access access, BlockPos pos) {
+        BlockState state = access.stateAt(pos);
+        return access.isLoaded(pos) && !access.waterAt(pos) && access.clearAt(pos) && (state == null || state.isAir());
     }
 
     /** Dry feet need support; the head may be open or a colliding one-block tunnel ceiling. */

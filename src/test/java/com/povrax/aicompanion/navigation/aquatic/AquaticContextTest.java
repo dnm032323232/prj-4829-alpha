@@ -1,6 +1,8 @@
 package com.povrax.aicompanion.navigation.aquatic;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.junit.Test;
 
@@ -71,6 +73,14 @@ public class AquaticContextTest {
     }
 
     @Test
+    public void openSurfaceRejectsSolidStateEvenWhenFakeClearanceIsSet() {
+        BlockPos surface = new BlockPos(0, 64, 0), below = surface.below();
+        FakeAccess access = new FakeAccess(surface, below);
+        access.clear.add(surface.above()); access.clear.add(surface.above(2)); access.nonAir.add(surface.above());
+        assertFalse(AquaticContext.isOpenWaterSurface(access, surface));
+    }
+
+    @Test
     public void shoreExitAcceptsOpenAndOneBlockTunnelDestinations() {
         BlockPos water = new BlockPos(0, 64, 0), same = water.east(), raised = same.above();
         FakeAccess access = new FakeAccess(water);
@@ -104,7 +114,7 @@ public class AquaticContextTest {
 
     private static final class FakeAccess implements AquaticContext.Access {
         private final Set<BlockPos> water = new HashSet<>(), clear = new HashSet<>(), fitted = new HashSet<>();
-        private final Set<BlockPos> bubbles = new HashSet<>(), hazards = new HashSet<>(), solid = new HashSet<>();
+        private final Set<BlockPos> bubbles = new HashSet<>(), hazards = new HashSet<>(), solid = new HashSet<>(), nonAir = new HashSet<>();
 
         private FakeAccess(BlockPos... nodes) {
             for (BlockPos pos : nodes) {
@@ -120,6 +130,7 @@ public class AquaticContextTest {
             solid.add(pos.below());
         }
 
+        @Override public BlockState stateAt(BlockPos pos) { return nonAir.contains(pos) ? Blocks.STONE.defaultBlockState() : null; }
         @Override public boolean isLoaded(BlockPos pos) { return true; }
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
         @Override public boolean clearAt(BlockPos pos) { return clear.contains(pos); }
