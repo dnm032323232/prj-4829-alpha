@@ -118,7 +118,7 @@ final class FollowParkour {
     }
 
     static boolean diagonalJumpReady(Vec3 position, BlockPos previous, int dx, int dz, boolean grounded) {
-        return grounded && diagonalForwardProgress(position, previous, dx, dz) >= 0.28 - 1.0E-9;
+        return grounded && diagonalForwardProgress(position, previous, dx, dz) >= 0.25 - 1.0E-9;
     }
 
     private static boolean air(Access access, BlockPos pos) {

@@ -202,20 +202,24 @@ public final class FollowTraversal {
         FollowModule.face(self, next.getBottomCenter().subtract(self.position()));
         self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F;
         self.setSprinting(diagonal || edgeJumpSprint(dist, prev, next));
-        if (!self.onGround()) { self.setJumping(false); return true; }
+        if (!self.onGround()) {
+            if (next.getBottomCenter().subtract(self.position()).horizontalDistance() <= 0.55) {
+                self.setSprinting(false); self.zza = 0.25F;
+            }
+            self.setJumping(false); return true;
+        }
         self.setJumping(diagonal
                 ? FollowParkour.diagonalJumpReady(self.position(), prev, dx, dz, self.onGround())
                 : edgeJumpLip(self.blockPosition(), self.position(), prev, next, dist));
         return true;
     }
     static boolean edgeJumpSprint(int dist, BlockPos prev, BlockPos next) {
-        return dist >= 4 || next.getY() > prev.getY();
+        return dist >= 3 || next.getY() > prev.getY();
     }
     static boolean edgeJumpLip(BlockPos current, Vec3 position, BlockPos prev, BlockPos next, int dist) {
         double distance = position.subtract(prev.getBottomCenter()).horizontalDistance();
         boolean flatThree = dist == 3 && next.getY() == prev.getY();
-        return flatThree ? distance >= 0.70 - 1.0E-9
-                : !current.equals(prev) || distance >= 0.45 - 1.0E-9;
+        return distance >= 0.32 - 1.0E-9 || !flatThree && !current.equals(prev);
     }
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
     public static boolean tryStartElytra(CompanionPlayer self, ServerPlayer target, double distance) {
