@@ -44,6 +44,8 @@ public final class CompanionBlackboard {
     public boolean waterBreathingSurfacing = false;
     /** Limits only the active upward ascent/deep-dive/vertical-sprint travel path. */
     public boolean aiControlledAscent = false;
+    /** Keeps the crouching magma stand lock out of normal surface/underwater travel caps. */
+    public boolean aiMagmaLock = false;
     /** Direction of the active ascent input, used for current-voxel horizontal centering. */
     public Vec3 aiAscentDirection = Vec3.ZERO;
     /** Next open water node used for ceiling slide-out steering. */
@@ -108,6 +110,7 @@ public final class CompanionBlackboard {
         airSurfacing = false;
         waterBreathingSurfacing = false;
         aiControlledAscent = false;
+        aiMagmaLock = false;
         aiAscentDirection = Vec3.ZERO;
         aiAscentTarget = null;
         knockbackVelocity = Vec3.ZERO;

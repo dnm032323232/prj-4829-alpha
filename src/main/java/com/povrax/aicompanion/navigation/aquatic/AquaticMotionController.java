@@ -30,7 +30,7 @@ public final class AquaticMotionController {
                         EmergencyIntent emergency) { return tick(self, target, targetPos, followDistance, emergency, targetPos); }
     public boolean tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, double followDistance,
                         EmergencyIntent emergency, Vec3 movementTarget) {
-        if (emergency != null) { emergencyActive = true; return emergency(self, target, targetPos, emergency, followDistance, movementTarget); }
+        self.getBlackboard().aiMagmaLock = false; if (emergency != null) { emergencyActive = true; return emergency(self, target, targetPos, emergency, followDistance, movementTarget); }
         emergencyActive = false;
         if (target == null && targetPos == null) { shoreExitActive = false; AquaticPoseAndTravel.clearInputs(self); return false; }
         prepareShoreExit(self, target);
@@ -38,7 +38,7 @@ public final class AquaticMotionController {
         return normal(self, target, targetPos, movementTarget, followDistance);
     }
     public boolean prepareShoreExit(CompanionPlayer self, ServerPlayer target) {
-        emergencyActive = false; if (shoreExitActive && shouldClearShore(self, target)) shoreExitActive = false;
+        emergencyActive = false; self.getBlackboard().aiMagmaLock = false; if (shoreExitActive && shouldClearShore(self, target)) shoreExitActive = false;
         if (!shoreExitActive && shouldArmShore(self, target)) shoreExitActive = true; self.getBlackboard().aiShoreExitActive = shoreExitActive; return shoreExitActive; }
     private boolean normal(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, Vec3 movementTarget, double followDistance) {
         if (!isAquatic(self)) return false;
@@ -111,14 +111,14 @@ public final class AquaticMotionController {
         BlockPos stand = intent.escape(); if (stand == null) return false;
         Vec3 center = magmaDestination(stand);
         AquaticPoseAndTravel.clearInputs(self); CompanionBlackboard board = self.getBlackboard();
-        board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
+        board.aiMagmaLock = false; board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         self.setJumping(false); self.setShiftKeyDown(true); self.setSprinting(false);
         face(self, target == null ? null : target.getEyePosition().subtract(self.getEyePosition()), true);
         if (isMagmaHorizontalLock(self.position(), stand)) {
             self.setPos(center.x, self.getY(), center.z); self.setDeltaMovement(magmaLockVelocity(self.getDeltaMovement().y));
             self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F;
             self.setSwimming(false); self.setPose(Pose.CROUCHING); self.setShiftKeyDown(true); self.setJumping(false); self.setSprinting(false);
-            board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
+            board.aiMagmaLock = true; board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
             if (shouldRefillMagmaAir(intent.kind(), self.position(), stand)) self.setAirSupply(self.getMaxAirSupply());
             return true;
         }
