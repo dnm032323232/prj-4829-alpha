@@ -205,7 +205,8 @@ public final class TerrainRouteBridge {
         FollowModule.face(self, delta);
         boolean grounded = self.onGround();
         if (!grounded && delta.horizontalDistance() <= LANDING_DISTANCE) return dampLanding(self);
-        if (grounded && shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
+        if (!self.blockPosition().equals(prev)
+                && shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
             FollowModule.walk(self, false, false);
             return true;
         }
