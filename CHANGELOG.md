@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added the server-side `navigation.aquatic` Phase 1 context with swim, surface, shoreline, bubble, hazard and swim-box queries, approved 20-TPS movement costs and speed constants.
+- Added bounded unified aquatic A* with six-axis water, corner-safe diagonals, same-Y/Y+1 supported shore exits, direct routing, open-surface air escape and horizon-exterior partial fallback.
+
+### Düzeltilenler (Fixed)
+- Established one deterministic graph policy for water diagonals and shoreline transitions instead of adding another fragmented controller patch; legacy controllers remain unchanged for later phases.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and `client/` isolation remain unchanged. FollowModule, legacy water, terrain, door/ladder and CompanionPlayer files were not modified; no dependency or build-file change was added.
+
+### Doğrulama (Verification)
+- Added `AquaticContextTest` and `AquaticAStarPathfinderTest`; Java line limits and static scope checks are reported separately, and exact-head CI will be reported without merging the open PR.
+
 ## Unreleased terrain phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

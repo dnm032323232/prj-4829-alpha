@@ -4,6 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic Phase 1 — 2026-12-27
+- [x] **1 — Server context:** Added `AquaticContext` with server-side swim/surface/shore/bubble/hazard and swim-box queries, the approved 20-TPS swim/sprint costs, wall/shore penalties and horizontal/vertical speed constants.
+- [x] **2 — Unified bounded pathfinder:** Added `AquaticAStarPathfinder` with six-axis water, corner-safe diagonals, same-Y/Y+1 supported shore exits, direct routing, bounded air escape and horizon-exterior `bestSoFar` fallback within the requested node and radius limits.
+- [x] **3 — Focused tests and scope:** Added `AquaticContextTest` and `AquaticAStarPathfinderTest`; FollowModule, legacy water, terrain, door/ladder, CompanionPlayer and client files remain untouched. Exact-head CI is reported separately; no merge was performed.
+
 ## Terrain Phase 3 — 2026-12-27
 - [x] **1 — Route bridge:** Added `TerrainRouteBridge` with hitbox-corner support resolution at depths `0..1`, terrain A* selection, special-block fallback, debug publication and gap take-off/landing policy.
 - [x] **2 — Follow and debug wiring:** Delegated land updates and terrain gap execution from `FollowModule`; added 12-segment parabolic arcs for qualifying step/gap segments in `DebugWorldRenderer` without changing protected systems.

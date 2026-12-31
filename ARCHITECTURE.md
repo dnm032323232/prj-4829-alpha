@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic Phase 1 — 2026-12-27
+- `AquaticContext` — server-side water, surface, shoreline, bubble, hazard and swim-box queries with 20-TPS costs (`SWIM_ONE_BLOCK_COST = 20.0 / 2.20`, `SPRINT_SWIM_COST = 20.0 / 5.612`), wall/shore penalties and `0.09`/`0.06`/`0.16` speed constants.
+- `AquaticAStarPathfinder` — bounded deterministic 3D A* (`MAX_VISITED_NODES=1500`, `HORIZONTAL_RADIUS=16`, `VERTICAL_RADIUS=24`) unifying six-axis water, corner-safe diagonals and same-Y/Y+1 supported shore exits; includes clear-line direct routing, bounded open-surface air escape and horizon-exterior `bestSoFar` fallback.
+- Added focused `AquaticContextTest` and `AquaticAStarPathfinderTest`; no FollowModule, legacy water, terrain, door/ladder, CompanionPlayer or client file was changed. Phase 1 does not wire the new engine into legacy controllers.
+
 ## Terrain Phase 3 — 2026-12-27
 - `TerrainRouteBridge` — immediate hitbox-corner goal resolution, bounded terrain-route selection with vanilla fallback for special blocks, debug route publication and guarded gap-edge execution.
 - `FollowModule` delegates land route updates and terrain gap execution to the bridge while retaining its existing door, ladder, narrow-passage, downhill and proximity paths. `DebugWorldRenderer` draws qualifying step/gap segments as 12-segment orange parabolic arcs and leaves flat walking segments straight.
