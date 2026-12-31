@@ -106,14 +106,14 @@ public final class AquaticRouteBridge {
         BlockPos pos = target.blockPosition(); if (AquaticContext.isTargetUnderwater(self.serverLevel(), target)) return pos;
         if (AquaticContext.isTargetInWater(self.serverLevel(), target)) {
             BlockPos start = access.waterAt(pos) ? pos : pos.below(), surface = topWater(start, access::waterAt, self.serverLevel().getMaxBuildHeight());
-            return surfaceGoal(surface, target.isInWater() && !target.isUnderWater(), surface,
+            return surfaceGoal(surface, target.isInWater() && !target.isUnderWater(),
                     surface != null && AquaticContext.isOpenWaterSurface(access, surface),
-                    surface != null && AquaticContext.isSurfaceAirNode(access, surface.above()));
+                    surface != null && AquaticAStarPathfinder.isSurfaceAirNode(access, surface.above()));
         }
         return VanillaPathfinder.resolveGroundGoal(self.serverLevel(), target);
     }
-    static BlockPos surfaceGoal(BlockPos surface, boolean targetSurface, BlockPos openSurface, boolean surfaceOpen, boolean airClear) {
-        return surface != null && targetSurface && openSurface.equals(surface) && surfaceOpen && airClear ? surface.above() : surface;
+    static BlockPos surfaceGoal(BlockPos surface, boolean targetSurface, boolean openSurface, boolean airClear) {
+        return surface != null && targetSurface && openSurface && airClear ? surface.above() : surface;
     }
     public static BlockPos resolveGoal(BlockPos target, boolean underwater, boolean inWater, boolean grounded,
                                        BlockPos surface, Predicate<BlockPos> solidGround) {
