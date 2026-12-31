@@ -1,0 +1,158 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import com.povrax.aicompanion.navigation.terrain.DiagonalStepEvaluator.Edge;
+import net.minecraft.core.BlockPos;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.Set;
+
+/** Bounded, deterministic A* over the server-side terrain edge evaluators. */
+public final class TerrainAStarPathfinder {
+    public static final int MAX_VISITED_NODES = 2500;
+    public static final int HORIZON_RADIUS = 16;
+    public static final int VERTICAL_RADIUS = 32;
+    private static final List<BlockPos> EMPTY = List.of();
+    private final TerrainContext.Access access;
+
+    public TerrainAStarPathfinder(TerrainContext context) {
+        this(Objects.requireNonNull(context, "context").access());
+    }
+
+    public TerrainAStarPathfinder(TerrainContext.Access access) {
+        this.access = Objects.requireNonNull(access, "access");
+    }
+
+    public List<BlockPos> findPath(BlockPos start, BlockPos goal) {
+        return findPath(access, start, goal, false);
+    }
+
+    public List<BlockPos> findPath(BlockPos start, BlockPos goal, boolean sprint) {
+        return findPath(access, start, goal, sprint);
+    }
+
+    public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal) {
+        return findPath(access, start, goal, false);
+    }
+
+    public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal,
+                                          boolean sprint) {
+        Objects.requireNonNull(access, "access");
+        BlockPos origin = Objects.requireNonNull(start, "start").immutable();
+        BlockPos target = Objects.requireNonNull(goal, "goal").immutable();
+        if (origin.equals(target)) return List.of(origin);
+        if (!TerrainContext.bodyClear(access, origin) || !TerrainContext.canWalkOn(access, origin.below())) {
+            return EMPTY;
+        }
+        boolean goalInside = withinHorizon(origin, target);
+        if (goalInside && (!TerrainContext.bodyClear(access, target)
+                || !TerrainContext.canWalkOn(access, target.below()))) return EMPTY;
+
+        Map<BlockPos, Double> costs = new HashMap<>();
+        Map<BlockPos, BlockPos> parents = new HashMap<>();
+        Set<BlockPos> closed = new HashSet<>();
+        List<BlockPos> visited = new ArrayList<>();
+        PriorityQueue<QueueEntry> open = new PriorityQueue<>(
+                Comparator.comparingDouble((QueueEntry entry) -> entry.f)
+                        .thenComparingLong(QueueEntry::order));
+        costs.put(origin, 0.0);
+        open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0));
+        long order = 1;
+        int count = 0;
+        while (!open.isEmpty() && count < MAX_VISITED_NODES) {
+            QueueEntry current = open.poll();
+            if (current.g > costs.getOrDefault(current.pos, Double.POSITIVE_INFINITY)) continue;
+            if (!closed.add(current.pos)) continue;
+            count++;
+            visited.add(current.pos);
+            if (current.pos.equals(target)) return reconstruct(parents, origin, target);
+            for (Edge edge : edges(access, current.pos, sprint)) {
+                BlockPos next = edge.to().immutable();
+                if (!withinHorizon(origin, next) || closed.contains(next)) continue;
+                double tentative = current.g + edge.cost();
+                if (!Double.isFinite(tentative)
+                        || tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
+                costs.put(next, tentative);
+                parents.put(next, current.pos);
+                open.add(new QueueEntry(next, tentative + heuristic(next, target), tentative, order++));
+            }
+        }
+        if (!goalInside) {
+            BlockPos best = bestSoFar(visited, target);
+            if (best != null && !best.equals(origin)) return reconstruct(parents, origin, best);
+        }
+        return EMPTY;
+    }
+
+    private static List<Edge> edges(TerrainContext.Access access, BlockPos from, boolean sprint) {
+        Map<BlockPos, Edge> unique = new LinkedHashMap<>();
+        for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint)) put(unique, edge);
+        for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) put(unique, edge);
+        return new ArrayList<>(unique.values());
+    }
+
+    private static void put(Map<BlockPos, Edge> edges, Edge edge) {
+        if (edge == null || edge.cost() <= 0.0 || !Double.isFinite(edge.cost())
+                || edge.cost() >= TerrainContext.COST_INF) return;
+        edges.merge(edge.to(), edge, (first, second) -> first.cost() <= second.cost() ? first : second);
+    }
+
+    public static boolean withinHorizon(BlockPos start, BlockPos candidate) {
+        return Math.abs(candidate.getX() - start.getX()) <= HORIZON_RADIUS
+                && Math.abs(candidate.getZ() - start.getZ()) <= HORIZON_RADIUS
+                && Math.abs(candidate.getY() - start.getY()) <= VERTICAL_RADIUS;
+    }
+
+    public static BlockPos bestSoFar(List<BlockPos> nodes, BlockPos goal) {
+        if (nodes == null) return null;
+        BlockPos best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (BlockPos node : nodes) {
+            double distance = heuristic(node, goal);
+            if (distance < bestDistance - 1.0E-9) {
+                best = node.immutable();
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private static double heuristic(BlockPos from, BlockPos to) {
+        double dx = from.getX() - to.getX();
+        double dy = from.getY() - to.getY();
+        double dz = from.getZ() - to.getZ();
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private static List<BlockPos> reconstruct(Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos end) {
+        List<BlockPos> route = new ArrayList<>();
+        BlockPos cursor = end;
+        while (cursor != null) {
+            route.add(cursor.immutable());
+            if (cursor.equals(start)) {
+                Collections.reverse(route);
+                return immutableRoute(route);
+            }
+            cursor = parents.get(cursor);
+        }
+        return EMPTY;
+    }
+
+    public static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
+        if (nodes == null || nodes.isEmpty()) return EMPTY;
+        List<BlockPos> copy = new ArrayList<>(nodes.size());
+        for (BlockPos node : nodes) copy.add(node.immutable());
+        return List.copyOf(copy);
+    }
+
+    private record QueueEntry(BlockPos pos, double f, double g, long order) {
+    }
+}

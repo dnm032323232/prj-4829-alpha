@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Terrain Phase 2 — 2026-12-27
+- `StepAndParkourEvaluator` — cardinal one-block traverse/ascend/descend edges, gap-validated cardinal jumps at `dist=2..4`, and signed multi-block diagonal leaps with take-off, trajectory, landing-support and shoulder checks.
+- `TerrainAStarPathfinder` — deterministic server-side bounded A* over `TerrainContext`, `DiagonalStepEvaluator` and `StepAndParkourEvaluator`, with `MAX_VISITED_NODES=2500`, `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32`, immutable routes and `bestSoFar` fallback for goals beyond the local horizon.
+- Added focused evaluator and pathfinder tests. Phase 1, existing `Follow*` classes, `CompanionPlayer` and `client/` remain unchanged; Phase 3 wiring is not included. Both new production classes remain below 250 lines. Exact-head CI is reported separately.
+
 ## Terrain Phase 1 — 2026-12-27
 - `TerrainContext` — server-side block-state and AABB queries, tick-based costs, landing damping and edge-lip helpers.
 - `DiagonalStepEvaluator` — signed diagonal edges with strict either-shoulder feet/head clearance at both endpoint heights.

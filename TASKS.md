@@ -4,6 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Terrain Phase 2 — 2026-12-27
+- [x] **1 — Step and parkour edges:** Added `StepAndParkourEvaluator` with cardinal `dist=1`, `dy=-1..+1` traversal and gap-validated `dist=2..4`, `dy=0..+1` jumps; signed multi-block diagonal leaps require clear take-off, trajectory, landing support and shoulders.
+- [x] **2 — Bounded A*:** Added `TerrainAStarPathfinder` with `MAX_VISITED_NODES=2500`, `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32`, immutable `List<BlockPos>` routes and `bestSoFar` partial progress for goals beyond the horizon.
+- [x] **3 — Focused tests and scope:** Added `StepAndParkourEvaluatorTest` and `TerrainAStarPathfinderTest`; Phase 1, existing `Follow*` classes, `CompanionPlayer` and `client/` are unchanged. No Phase 3 wiring or external dependency was added. Exact-head PR #13 CI is reported separately; PR #13 remains open, draft and unmerged.
+
 ## Terrain Phase 1 — 2026-12-27
 - [x] **1 — Server context:** Added `TerrainContext` with conservative support, passage, full-passability, AABB body-clearance and avoidance queries plus tick-based cost and physics helpers.
 - [x] **2 — Strict diagonal edges:** Added `DiagonalStepEvaluator` with signed unit diagonals, jump/fall costs and rejection of either shoulder failure at both endpoint heights.

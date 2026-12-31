@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased terrain phase 2 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `StepAndParkourEvaluator` for cardinal traversal, gap-validated parkour jumps and shoulder-clear multi-block diagonal leaps with tick-based movement costs.
+- Added `TerrainAStarPathfinder` with bounded server-side A*, immutable routes and `bestSoFar` partial-progress fallback beyond the local horizon.
+- Added focused evaluator and pathfinder unit tests.
+
+### Düzeltilenler (Fixed)
+- Rejected obstructed take-off, gap trajectory, landing support and diagonal shoulder positions instead of routing through unsafe terrain.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Phase 1 and existing follow/controller files are untouched; no external dependency, `build.gradle` change or Phase 3 wiring was added.
+
+### Doğrulama (Verification)
+- Both new production classes remain below 250 lines. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains open, draft and unmerged, and no local compile or runtime success is claimed by this record.
+
 ## Unreleased terrain phase 1 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
