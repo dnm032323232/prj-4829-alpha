@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased aquatic surface-bob and breathing hardening (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Stabilized surface bobbing when `isInWater()` flickers false by accepting water at the companion's feet or `feet.below()`, while retaining target open-surface depth `[0.0, 2.0)` and inclusive `6.0` horizontal range. Standing/no-swimming pose flags, `shouldSurfaceBobJump(self)` and vertical jump ascent are preserved; proximity hold is bypassed without being queried.
+- Added early Water Breathing cancellation for duration `>100` when no valid cooperative magma target applies: air state is cleared and `null` is returned before emergency intent selection. The exemption uses the same valid `coop` target as `MAGMA_COOP`, and cooperative magma/release behavior is unchanged.
+- Added focused aquatic regression coverage for fallback water evidence, depth/range boundaries, proximity short-circuiting and the duration `100`/`101` cooperative exception.
+
+### Doğrulama (Verification)
+- Static whitespace, scope, forbidden-name and line-limit audits pass across 121 Java sources; every Java class is at most 250 lines and `CompanionPlayer.java` remains 145 lines. Code/test head `d0ba289` passed PR #14 Actions run `53053888647` / job `164282515512`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
 ## Unreleased System Log telemetry (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
