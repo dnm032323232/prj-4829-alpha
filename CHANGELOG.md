@@ -4,10 +4,10 @@
 
 ### Eklenenler (Added)
 - Added per-companion 15-tick magma lookup caching, three-candidate/1500-node magma searches, and 10-tick failed/empty/start-only route cooldown with strict `>2.5` movement override and preserved partial/F9 snapshots.
-- Added direct-only `magma.above()` stands with terminal downward-bubble permission, `1.5` approach, inclusive `0.55` capture radius and magma-specific `0.35` center pull; direct X/Z locking zeroes horizontal motion/inputs and protects crouching plus Shift without jump/sprint, while target-eye facing remains smooth. Added distance-based air budgets and surface bobbing within 6 blocks whenever the companion is in water, including underwater-rising eyes.
+- Added direct-only `magma.above()` stands with terminal downward-bubble permission, `1.5` approach, inclusive `0.55` capture radius and magma-specific `0.35` center pull; direct X/Z locking zeroes horizontal motion/inputs, centered vertical velocity is at most `-0.06`, and crouching plus Shift is protected without jump/sprint, while target-eye facing remains smooth. Added distance-based air budgets, clear one-block surface-air route nodes, and surface bobbing within 6 blocks whenever the companion is in water, including underwater-rising eyes with unclamped jump ascent.
 
 ### Düzeltilenler (Fixed)
-- Removed side/diagonal magma stands, magma-center/targetless facing, stale distance-based air decisions, and bobbing during emergency or target-underwater node following. Surface bobbing bypasses proximity hold and jumps while submerged or at fluid height `>=0.15`; normal 4000-node routing, Water Breathing timing, full-air refill and no-destination fallback are preserved; `findAirEscape`/`surfaceAir` remain removed.
+- Removed side/diagonal magma stands, magma-center/targetless facing, stale distance-based air decisions, and bobbing during emergency or target-underwater node following. Hazard escapes are suppressed during active magma refill or cooperative magma handling. Surface bobbing bypasses proximity hold and jumps while submerged or at fluid height `>=0.15`; normal 4000-node routing, Water Breathing timing, full-air refill and no-destination fallback are preserved; `findAirEscape`/`surfaceAir` remain removed.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added and Java classes remain ≤250 lines.
