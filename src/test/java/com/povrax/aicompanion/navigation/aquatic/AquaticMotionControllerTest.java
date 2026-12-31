@@ -69,9 +69,10 @@ public class AquaticMotionControllerTest {
 
     @Test
     public void magmaCenterLockUsesExactThresholdsAndZeroesOrbit() {
-        assertEquals(1.2, AquaticMotionController.MAGMA_APPROACH_DISTANCE, 0.0);
-        assertEquals(0.35, AquaticMotionController.MAGMA_CENTER_DISTANCE, 0.0);
-        Vec3 direction = new Vec3(-0.4, -0.1, 0.3);
+        assertEquals(1.5, AquaticMotionController.MAGMA_APPROACH_DISTANCE, 0.0);
+        assertEquals(0.55, AquaticMotionController.MAGMA_CENTER_DISTANCE, 0.0);
+        assertEquals(0.35, AquaticMotionController.MAGMA_CENTER_PULL, 0.0);
+        Vec3 direction = new Vec3(-0.6, -0.1, 0.4);
         Vec3 velocity = AquaticMotionController.magmaCenterVelocity(new Vec3(0.0, 0.1, 0.0), direction);
         assertTrue(velocity.x * direction.x + velocity.z * direction.z > 0.0);
         assertTrue(velocity.horizontalDistance() <= 0.09);
@@ -81,6 +82,7 @@ public class AquaticMotionControllerTest {
 
     @Test
     public void surfaceBobbingUsesSurfaceTargetAndInclusiveSixBlockRange() {
+        // selfInWater remains true while the companion rises from underwater.
         assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, false, 6.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, false, 6.0001));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, true, 1.0));
@@ -90,19 +92,19 @@ public class AquaticMotionControllerTest {
 
     @Test
     public void magmaLockUsesHorizontalCenterAndPreservesHeight() {
-        BlockPos stand = new BlockPos(2, 65, 3);
-        Vec3 position = new Vec3(2.6, 64.0, 3.3);
-        assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand));
-        assertFalse(AquaticMotionController.isMagmaHorizontalLock(position.add(0.4, 0.0, 0.0), stand));
+        BlockPos stand = new BlockPos(0, 65, 0);
+        Vec3 position = new Vec3(0.6, 64.0, 0.3);
         Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand);
-        assertEquals(2.5, lock.x, 0.0);
+        assertEquals(0.5, lock.x, 0.0);
         assertEquals(64.0, lock.y, 0.0);
-        assertEquals(3.5, lock.z, 0.0);
-        Vec3 pulled = position.add(AquaticMotionController.centerPull(Vec3.ZERO, lock, position));
-        assertEquals(2.585, pulled.x, 0.000001);
-        assertEquals(64.0, pulled.y, 0.0);
-        assertEquals(3.33, pulled.z, 0.000001);
-        assertTrue(pulled.distanceTo(lock) < position.distanceTo(lock));
+        assertEquals(0.5, lock.z, 0.0);
+        assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand));
+        assertTrue(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.55, 0.0, 0.0), stand));
+        assertFalse(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.5501, 0.0, 0.0), stand));
+        Vec3 velocity = AquaticMotionController.magmaLockVelocity(-0.08);
+        assertEquals(0.0, velocity.x, 0.0);
+        assertEquals(-0.08, velocity.y, 0.0);
+        assertEquals(0.0, velocity.z, 0.0);
     }
 
     @Test

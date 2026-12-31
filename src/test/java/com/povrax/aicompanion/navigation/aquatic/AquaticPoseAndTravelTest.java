@@ -52,4 +52,12 @@ public class AquaticPoseAndTravelTest {
         assertTrue(AquaticPoseAndTravel.needsSurfaceNudge(63.5, 64.0));
         assertFalse(AquaticPoseAndTravel.needsSurfaceNudge(63.7, 64.0));
     }
+
+    @Test
+    public void surfaceBobJumpIncludesSubmergedCompanionAndFluidThreshold() {
+        assertTrue(AquaticPoseAndTravel.shouldSurfaceBobJump(true, 0.0));
+        assertTrue(AquaticPoseAndTravel.shouldSurfaceBobJump(false, 0.15));
+        assertFalse(AquaticPoseAndTravel.shouldSurfaceBobJump(false, 0.149));
+        assertFalse(AquaticPoseAndTravel.shouldSurfaceBobJump(false, 0.0));
+    }
 }
