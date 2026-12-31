@@ -163,7 +163,7 @@ public final class AquaticHazardAndAir {
         BlockPos escape = escapeDestination(self.position(), origin, pos -> safeWater(access, pos));
         return new EmergencyIntent(Kind.HAZARD, escape, crouch, true, swimming);
     }
-    private static BlockPos nearbyHazard(AquaticContext.Access access, BlockPos center, BlockPos excludedMagma) {
+    static BlockPos nearbyHazard(AquaticContext.Access access, BlockPos center, BlockPos excludedMagma) {
         BlockPos best = null;
         double bestDistance = CONTROLLER_APPROACH_DISTANCE * CONTROLLER_APPROACH_DISTANCE;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-1, -1, -1), center.offset(1, 1, 1))) {

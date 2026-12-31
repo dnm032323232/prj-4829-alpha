@@ -165,9 +165,11 @@ public class AquaticHazardAndAirTest {
 
     @Test
     public void unrelatedHazardEscapeRemainsAvailableOutsideMagmaHandling() {
-        BlockPos magma = new BlockPos(0, 64, 0), hazard = magma.east(), safe = hazard.above().south();
-        assertFalse(AquaticEmergencyPolicy.isMagmaColumn(magma, hazard));
-        assertEquals(safe, AquaticHazardAndAir.escapeDestination(safe.getCenter(), hazard, pos -> pos.equals(safe)));
+        BlockPos center = new BlockPos(0, 64, 0), active = center.east(), unrelated = center.south();
+        FakeAccess access = new FakeAccess(); access.addMagma(active); access.addMagma(unrelated);
+        assertEquals(unrelated, AquaticHazardAndAir.nearbyHazard(access, center, active));
+        FakeAccess onlyActive = new FakeAccess(); onlyActive.addMagma(active); onlyActive.bubbles.add(active.above());
+        assertNull(AquaticHazardAndAir.nearbyHazard(onlyActive, center, active));
     }
 
     @Test
