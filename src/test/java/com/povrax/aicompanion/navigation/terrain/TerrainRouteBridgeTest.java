@@ -151,6 +151,13 @@ public class TerrainRouteBridgeTest {
     }
 
     @Test
+    public void fallbackWaitsForATickWithoutSearch() {
+        assertTrue(TerrainRouteBridge.shouldDeferFallback(true, true));
+        assertFalse(TerrainRouteBridge.shouldDeferFallback(false, true));
+        assertFalse(TerrainRouteBridge.shouldDeferFallback(true, false));
+    }
+
+    @Test
     public void parkourRoutesAndDeepDropsSuppressFallback() {
         BlockPos prev = new BlockPos(0, 64, 0);
         assertTrue(TerrainRouteBridge.isParkourRoute(List.of(prev, prev.east().east())));

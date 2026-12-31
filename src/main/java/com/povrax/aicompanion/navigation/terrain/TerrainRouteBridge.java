@@ -47,7 +47,7 @@ public final class TerrainRouteBridge {
         boolean valid = !route.isEmpty(), progressing = valid && progress(self.position(), tick);
         boolean refresh = shouldRefreshRoute(!goal.equals(lastGoal), moved, valid, progressing,
                 self.position().distanceTo(targetPosition), lastRefreshTick, tick);
-        if (fallbackMode && fallbackDeferred && !searched) {
+        if (fallbackMode && fallbackDeferred && !shouldDeferFallback(searched, fallbackMode)) {
             route = fallback.update(self, target, goal); fallbackDeferred = false; lastTargetPosition = targetPosition;
             CompanionDebugEvents.transition("terrain-route", "fallback", "goal=" + goal + " nodes=" + route.size()); return route;
         }
@@ -63,7 +63,7 @@ public final class TerrainRouteBridge {
             lastGoal = goal.immutable(); lastTargetPosition = targetPosition; lastRefreshTick = tick;
         }
         if (fallbackMode) {
-            if (searched) {
+            if (shouldDeferFallback(searched, fallbackMode)) {
                 fallbackDeferred = true; publish(self, target, route);
                 CompanionDebugEvents.transition("terrain-route", "fallback-deferred", "goal=" + goal + " nodes=" + route.size()); return route;
             }
@@ -99,6 +99,9 @@ public final class TerrainRouteBridge {
     }
     public static int replanCooldown(double distance) {
         return distance > FAR_TARGET_DISTANCE ? FAR_REFRESH_TICKS : REFRESH_TICKS;
+    }
+    public static boolean shouldDeferFallback(boolean searchAttemptedThisTick, boolean fallbackMode) {
+        return searchAttemptedThisTick && fallbackMode;
     }
     public static boolean shouldRefreshRoute(boolean goalChanged, boolean targetMoved, boolean routeValid,
                                              boolean progressing, double distance, long previousTick, long tick) {
