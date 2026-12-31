@@ -1,5 +1,14 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic surgical hardening follow-up — 2026-12-27
+- This section supersedes conflicting earlier aquatic routing, surface-air and underwater-pose entries below.
+- `AquaticRouteBridge` retains the existing route limits and cooldowns; `f943056` aligns magma stand bottom-center routing and separate line-of-sight centers without changing progression or refresh policy.
+- `AquaticMotionController` (`d228a48`, `df6bd3f`) requires position Y at or above the stand before the inclusive `0.55` horizontal lock. Direct X/Z locking retains downward `-0.06` velocity, crouching and Shift, and calls `reapplyPosition()` after `setPos()`. The zero/invalid/non-node horizontal-less facing guard is retained (`7a9c692`); no route, speed or cooldown limit changed.
+- `AquaticHazardAndAir` (`42b0207`) still detects unrelated adjacent hazards while suppressing only the active magma column.
+- `AquaticPoseAndTravel` (`5bb0755`) applies the horizontal bobbing cap only for a surface-bob predicate with a standing, non-swimming, non-shore-exit and non-Shift state. Magma lock remains the first velocity policy; `capBobbing` preserves vertical velocity, including jump ascent.
+- The existing `CompanionBlackboard.aiMagmaLock` shared-state field and reset are retained for cross-module lock visibility. Since `42b0207`, this follow-up has not modified `CompanionPlayer.java`, `FollowModule.java`, `client/`, or build files.
+- Static parser, line-limit and scope checks cover 118 Java sources with a maximum of 250 lines; `CompanionPlayer.java` remains 142 lines. Exact-head CI on PR #14 is the compile/unit-test gate; its final run will be recorded after the documentation push. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
 ## Aquatic surgical motion and continuous routing — 2026-12-27
 - This section supersedes conflicting earlier aquatic routing, surface-air and underwater-pose entries below.
 - Aquatic A* retains `MAX_VISITED_NODES=4000` for normal routing. Per-companion/dimension magma lookups are cached for 15 ticks; only the three closest line-of-sight candidates are route-tested with `MAGMA_MAX_VISITED_NODES=1500` and `MAGMA_CANDIDATE_LIMIT=3`.

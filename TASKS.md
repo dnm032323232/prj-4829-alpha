@@ -4,6 +4,15 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic surgical hardening follow-up — 2026-12-27
+This section supersedes conflicting earlier aquatic entries below.
+- [x] **1 — Route and magma geometry:** `f943056` aligns valid magma stands to bottom centers and keeps separate line-of-sight centers; `d228a48` rejects a horizontal lock below the destination stand while retaining the inclusive `0.55` radius. Existing route limits and cooldowns are unchanged.
+- [x] **2 — Hazard and lock state:** `42b0207` preserves detection of unrelated adjacent hazards while excluding the active magma column. The existing shared `aiMagmaLock` field/reset remains the cross-module lock state.
+- [x] **3 — Genuine bobbing cap:** `5bb0755` adds a pure eligibility helper/truth table. The horizontal cap requires surface bobbing plus standing, non-swimming, non-shore-exit and non-Shift state; magma lock keeps priority and vertical velocity is preserved.
+- [x] **4 — Rotation and position synchronization:** `7a9c692` restores the zero-direction facing guard, and `df6bd3f` adds `reapplyPosition()` after the direct magma `setPos()` without changing the lock policy.
+- [x] **5 — Records and static checks:** Updated architecture, task and changelog records in bounded batches. Parser, whitespace, scope, `client/` isolation and Java line-limit checks pass; `CompanionPlayer.java` remains 142 lines.
+- [ ] **6 — Exact-head verification:** Local build command is `gradlew.bat build`. Final exact-head CI on PR #14 will be recorded after the documentation push; no local compilation/test, runtime, GameTest, full entity-integration or merge claim is made.
+
 ## Aquatic surgical motion and continuous routing — 2026-12-27
 - This section supersedes conflicting earlier aquatic entries below.
 - [x] **1 — Cached bounded routing:** Added 15-tick per-companion magma caching, three-candidate/1500-node magma searches, the normal 4000-node cap, and 10-tick empty/failed/start-only route cooldown with strict `>2.5` movement override and retained partial/F9 snapshots.
