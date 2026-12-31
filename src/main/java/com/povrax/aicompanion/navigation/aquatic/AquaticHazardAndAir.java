@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation.aquatic;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionSystemLog;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,29 +38,29 @@ public final class AquaticHazardAndAir {
     public EmergencyIntent tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         AquaticContext.Access access = context(self).access();
         AquaticEmergencyPolicy.CoopTarget coop = AquaticEmergencyPolicy.cooperativeTarget(self, target, access);
-        int air = self.getAirSupply(), maxAir = self.getMaxAirSupply();
+        int air = self.getAirSupply(), maxAir = self.getMaxAirSupply(); CompanionSystemLog.aquaticHeartbeat(self, "HAZARD_AIR", "air=" + air + "/" + maxAir);
         BlockPos activeMagma = magmaRefill && airTarget != null ? airTarget.below() : null;
         if (magmaRefill) {
             if (!validMagmaTarget(self, access)) {
                 magmaRefill = false; airTarget = null; activeMagma = null;
                 magmaCache.invalidate(self.getUUID());
-            } else if (air < maxAir) return magmaIntent(airTarget);
+            } else if (air < maxAir) return CompanionSystemLog.intent(self, magmaIntent(airTarget));
             else clearAir();
         }
-        if (coop != null) return new EmergencyIntent(Kind.MAGMA_COOP, coop.stand(), false, true, false);
+        if (coop != null) return CompanionSystemLog.intent(self, new EmergencyIntent(Kind.MAGMA_COOP, coop.stand(), false, true, false));
         EmergencyIntent hazard = hazard(self, target, targetPos, access, activeMagma);
         if (hazard != null && (!self.isInWater() && !self.isEyeInFluid(FluidTags.WATER)
-                || lifeVestActive || airSurfacing || waterBreathingSurfacing)) return hazard;
+                || lifeVestActive || airSurfacing || waterBreathingSurfacing)) return CompanionSystemLog.intent(self, hazard);
         if (!self.isInWater() && !self.isEyeInFluid(FluidTags.WATER)) { clearAir(); return null; }
         if (lifeVestActive) {
-            if (shouldHoldLifeVest(true, air, maxAir)) return lifeVestIntent();
+            if (shouldHoldLifeVest(true, air, maxAir)) return CompanionSystemLog.intent(self, lifeVestIntent());
             clearAir(); return null;
         }
         if (airSurfacing || waterBreathingSurfacing) {
             if (shouldStopAir(self, access, air, maxAir)) clearAir();
             else {
                 EmergencyIntent intent = airIntent(self, target, access);
-                if (intent != null) return intent;
+                if (intent != null) return CompanionSystemLog.intent(self, intent);
                 clearAir(); return null;
             }
         }
@@ -68,14 +69,13 @@ public final class AquaticHazardAndAir {
             if ((air < maxAir && self.isInWater()) || (air < maxAir && waterBreathingDemand(self, access)))
                 intent = airIntent(self, target, access);
             if (intent != null) {
-                if (intent.kind() == Kind.MAGMA_OXYGEN) return intent;
-                if (hazard != null) { clearAir(); return hazard; }
-                return intent;
+                if (intent.kind() == Kind.MAGMA_OXYGEN) return CompanionSystemLog.intent(self, intent);
+                if (hazard != null) { clearAir(); return CompanionSystemLog.intent(self, hazard); }
+                return CompanionSystemLog.intent(self, intent);
             }
         }
-        return hazard;
+        return CompanionSystemLog.intent(self, hazard);
     }
-
     private boolean shouldStopAir(CompanionPlayer self, AquaticContext.Access access, int air, int maxAir) {
         if (magmaRefill) return air >= maxAir;
         if (waterBreathingSurfacing && !shouldStartAirSurface(air)) return waterBreathingRecovered(self, access);
