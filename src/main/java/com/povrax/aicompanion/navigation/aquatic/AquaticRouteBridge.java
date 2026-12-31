@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /** Single aquatic entry point for goals, bounded routes and emergency-first motion. */
@@ -47,18 +48,20 @@ public final class AquaticRouteBridge {
             if (lifeVestReleased) AquaticPoseAndTravel.clearInputs(self);
             proximity.reset(); resetRoute(); syncAir(board); publish(self, targetPos != null ? targetPos : self.position()); return false;
         }
-        if (mode == Mode.NORMAL && !AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access())
-                && targetPos != null && proximity.shouldHold(self, targetPos, board.followDistance)) {
+        boolean surfaceBob = mode == Mode.NORMAL
+                && AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access());
+        if (shouldUseProximityHold(mode == Mode.NORMAL, surfaceBob, targetPos != null,
+                () -> proximity.shouldHold(self, targetPos, board.followDistance))) {
             boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
                     AquaticContext.isTargetUnderwater(self.serverLevel(), target));
             boolean underwaterHold = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
                     target != null && AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
-            AquaticPoseAndTravel.hold(self, underwaterHold); proximity.faceTarget(self, targetPos); sync(board, self); publish(self, targetPos); return true;
+            AquaticPoseAndTravel.hold(self, target, underwaterHold); proximity.faceTarget(self, targetPos); sync(board, self, target); publish(self, targetPos); return true;
         }
         boolean routePlayer = mode == Mode.NORMAL || emergency != null && emergency.kind() == Kind.LIFE_VEST;
         Vec3 movementTarget = routePlayer ? updateRoute(self, target, aquaticContext) : targetPos;
         boolean handled = motion.tick(self, target, targetPos, board.followDistance, emergency, movementTarget);
-        sync(board, self); if (!handled) resetRoute(); publish(self, targetPos != null ? targetPos : self.position()); return handled;
+        sync(board, self, target); if (!handled) resetRoute(); publish(self, targetPos != null ? targetPos : self.position()); return handled;
     }
     public void reset(CompanionPlayer self) {
         resetRoute(); hazardAndAir.reset(); motion.reset(); proximity.reset(); CompanionBlackboard board = self.getBlackboard();
@@ -172,9 +175,11 @@ public final class AquaticRouteBridge {
         Vec3 eye = self.getEyePosition(); CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(self.getUUID(), self.getName().getString(),
                 self.position(), self.getBoundingBox(), target, remainingRoute(route, nodeIndex), eye, eye.add(self.getLookAngle().scale(8.0))));
     }
-    private void sync(CompanionBlackboard board, CompanionPlayer self) {
-        board.aiShoreExitActive = shoreLatchForBoard(motion.isEmergencyActive(), motion.isShoreExitActive()); board.aiSwimming = self.hasPose(Pose.SWIMMING);
-        board.aiStandingUnderwater = board.aiShoreExitActive || self.isInWater() && !board.aiSwimming; syncAir(board);
+    private void sync(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
+        boolean surfaceBob = self.hasPose(Pose.STANDING)
+                && AquaticMotionController.shouldSurfaceBob(self, target, context(self).access());
+        board.aiShoreExitActive = shoreLatchForBoard(motion.isEmergencyActive(), motion.isShoreExitActive()); board.aiSwimming = surfaceBob ? false : self.hasPose(Pose.SWIMMING);
+        board.aiStandingUnderwater = surfaceBob || board.aiShoreExitActive || self.isInWater() && !board.aiSwimming; syncAir(board);
     }
     private void syncAir(CompanionBlackboard board) {
         board.airSurfacing = hazardAndAir.isAirSurfacing() || hazardAndAir.isMagmaRefill(); board.waterBreathingSurfacing = hazardAndAir.isWaterBreathingSurfacing();
@@ -182,6 +187,10 @@ public final class AquaticRouteBridge {
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
     public static boolean isUnderwaterTarget(boolean targetInWater, boolean surfaceTarget, boolean shoreUnderwater) { return targetInWater ? !surfaceTarget : shoreUnderwater; }
     public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) { return !emergencyActive && shoreActive; }
+    public static boolean shouldUseProximityHold(boolean normalMode, boolean surfaceBob, boolean hasTarget,
+                                                 BooleanSupplier hold) {
+        return normalMode && !surfaceBob && hasTarget && hold.getAsBoolean();
+    }
     public enum Mode { NONE, EMERGENCY, SHORE, NORMAL }
     public static Mode mode(EmergencyIntent emergency, boolean shoreActive, boolean aquatic, boolean hasTarget) {
         if (emergency != null) return Mode.EMERGENCY; if (shoreActive) return Mode.SHORE; return aquatic && hasTarget ? Mode.NORMAL : Mode.NONE;
