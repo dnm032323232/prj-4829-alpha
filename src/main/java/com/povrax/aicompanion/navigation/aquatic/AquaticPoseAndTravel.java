@@ -107,6 +107,7 @@ public final class AquaticPoseAndTravel {
 
     public static void capIfNotSprinting(CompanionPlayer self, double distance) {
         CompanionBlackboard board = self.getBlackboard();
+        if (AquaticMotionController.shouldSurfaceBob(self, board.followTarget)) return;
         if (board.isKnockbackActive() || !AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
         if (self.isSprinting()) {
             if (self.isInWater()) self.setDeltaMovement(AquaticMotionController.cap3D(
