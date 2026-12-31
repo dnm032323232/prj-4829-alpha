@@ -12,7 +12,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 /** Owns follow routing and every companion movement input. */
 public class FollowModule implements CompanionModule {
-    static final double NODE_APPROACH_DISTANCE = 0.75;
+    static final double NODE_APPROACH_DISTANCE = 1.10;
     static final double PRE_JUMP_DISTANCE = 1.25;
     static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS;
     static final int RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
@@ -161,7 +161,7 @@ public class FollowModule implements CompanionModule {
         airControl.cancel(self.getBlackboard()); return true;
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
-        double approach = shore ? 0.35 : NODE_APPROACH_DISTANCE;
+        double approach = shore ? 0.55 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex); Vec3 toCurrent = current.getBottomCenter().subtract(self.position());
             Vec3 toNext = nodeIndex + 1 < route.size()
