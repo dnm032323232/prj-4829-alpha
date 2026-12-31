@@ -48,6 +48,9 @@ public class AquaticAStarPathfinderTest {
         FakeAccess access = new FakeAccess(from, diagonal);
         access.addWater(from.east()); access.clear.add(from.east().above());
         assertFalse(AquaticAStarPathfinder.neighbors(access, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
+        FakeAccess drySide = new FakeAccess(from, diagonal);
+        drySide.addWater(from.east()); drySide.clear.add(from.east().above()); drySide.clear.add(from.south()); drySide.clear.add(from.south().above());
+        assertFalse(AquaticAStarPathfinder.neighbors(drySide, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
         access.addWater(from.south());
         assertFalse(AquaticAStarPathfinder.neighbors(access, from).stream().anyMatch(edge -> edge.to().equals(diagonal)));
         access.addWater(from.south().above());
@@ -59,7 +62,8 @@ public class AquaticAStarPathfinderTest {
         FakeAccess access = new FakeAccess(from, diagonal, from.east());
         access.addSolid(from.east().above());
         List<BlockPos> route = AquaticAStarPathfinder.findPath(access, from, diagonal);
-        assertTrue(route.contains(from.east()));
+        assertEquals(List.of(from, from.east(), diagonal), route);
+        assertEquals(from.east(), route.get(1));
         for (int i = 1; i < route.size(); i++) assertEquals(1, Math.abs(route.get(i).getX() - route.get(i - 1).getX())
                 + Math.abs(route.get(i).getY() - route.get(i - 1).getY()) + Math.abs(route.get(i).getZ() - route.get(i - 1).getZ()));
     }

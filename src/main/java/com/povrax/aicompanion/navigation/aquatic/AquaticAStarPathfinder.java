@@ -105,8 +105,7 @@ public final class AquaticAStarPathfinder {
         if (water) for (int[] diagonal : DIAGONALS) {
             BlockPos to = from.offset(diagonal[0], 0, diagonal[1]);
             BlockPos xSide = from.offset(diagonal[0], 0, 0), zSide = from.offset(0, 0, diagonal[1]);
-            if (waterNode(access, to) && cornerClear(access, xSide) && cornerClear(access, xSide.above())
-                    && cornerClear(access, zSide) && cornerClear(access, zSide.above()))
+            if (waterNode(access, to) && orthogonalCornerClear(access, xSide) && orthogonalCornerClear(access, zSide))
                 put(unique, new Edge(to.immutable(), Math.sqrt(2.0) * AquaticContext.movementCost(sprint) + wallPenalty(access, to)));
         }
         return new ArrayList<>(unique.values());
@@ -121,7 +120,9 @@ public final class AquaticAStarPathfinder {
         else if (!water && dryTransition(access, from, to))
             put(unique, new Edge(to.immutable(), AquaticContext.movementCost(sprint) + AquaticContext.SHORE_EXIT_COST));
     }
-    private static boolean cornerClear(AquaticContext.Access access, BlockPos pos) { return access.isLoaded(pos) && access.clearAt(pos); }
+    private static boolean orthogonalCornerClear(AquaticContext.Access access, BlockPos pos) {
+        return waterNode(access, pos) && access.isLoaded(pos.above()) && access.clearAt(pos.above());
+    }
     private static boolean dryTransition(AquaticContext.Access access, BlockPos from, BlockPos to) {
         return from.getY() == to.getY() && Math.abs(to.getX() - from.getX()) + Math.abs(to.getZ() - from.getZ()) == 1
                 && AquaticContext.isSupportedShoreExit(access, from) && AquaticContext.isSupportedShoreExit(access, to);
