@@ -87,7 +87,7 @@ public final class MacroHorizonPlanner {
                 BlockPos next = current.offset(dx * GRID_STRIDE, 0, dz * GRID_STRIDE);
                 if (visited.contains(next)) continue;
                 int y = access.surfaceY(next, current.getY());
-                if (y == INVALID_Y || y - current.getY() > 2) continue;
+                if (y == INVALID_Y || Math.abs(y - current.getY()) > 2) continue;
                 BlockPos surface = new BlockPos(next.getX(), y, next.getZ());
                 if (visited.contains(surface)) continue;
                 visited.add(surface);
@@ -102,7 +102,7 @@ public final class MacroHorizonPlanner {
     private static BlockPos targetSurface(BlockPos current, BlockPos target, Access access) {
         if (horizontalDistance(current, target) > GRID_STRIDE * 1.5) return null;
         int y = access.surfaceY(target, current.getY());
-        if (y == INVALID_Y || y - current.getY() > 2) return null;
+        if (y == INVALID_Y || Math.abs(y - current.getY()) > 2) return null;
         return new BlockPos(target.getX(), y, target.getZ());
     }
 
@@ -144,8 +144,8 @@ public final class MacroHorizonPlanner {
         BlockPos candidate = start.offset((int) Math.round(dx * scale),
                 (int) Math.round(dy * scale), (int) Math.round(dz * scale));
         int y = access.surfaceY(candidate, start.getY());
-        return y == INVALID_Y || y - start.getY() > 2 ? target
-                : new BlockPos(candidate.getX(), y, candidate.getZ());
+        if (y == INVALID_Y || Math.abs(y - start.getY()) > 2) return start;
+        return new BlockPos(candidate.getX(), y, candidate.getZ());
     }
 
     /** Selects the frontier node nearest the requested local goal. */
@@ -193,14 +193,14 @@ public final class MacroHorizonPlanner {
     public static Access access(ServerLevel level) {
         return new Access() {
             @Override public int surfaceY(BlockPos column, int previousY) {
-                return surfaceY(level, column, previousY);
+                return MacroHorizonPlanner.surfaceY(level, column, previousY);
             }
         };
     }
 
     private static int surfaceY(ServerLevel level, BlockPos column, int previousY) {
         for (int dy = 2; dy >= -2; dy--) {
-            BlockPos feet = column.offset(0, dy, 0);
+            BlockPos feet = new BlockPos(column.getX(), previousY + dy, column.getZ());
             if (safeFeet(level, feet) && solidSupport(level, feet.below())) return feet.getY();
         }
         return INVALID_Y;

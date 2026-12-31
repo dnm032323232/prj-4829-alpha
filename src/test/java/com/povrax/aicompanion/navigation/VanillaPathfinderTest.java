@@ -52,6 +52,10 @@ public class VanillaPathfinderTest {
         assertEquals(1500, VanillaPathfinder.MAX_VISITED_NODES);
         assertEquals(16, VanillaPathfinder.regionRadius(32.0F));
         assertEquals(16, VanillaPathfinder.regionRadius(64.0F));
+        BlockPos start = new BlockPos(0, 64, 0);
+        assertEquals(18, VanillaPathfinder.regionRadius(start, start.offset(18, 0, 0)));
+        assertEquals(16, VanillaPathfinder.regionRadius(start, start.offset(19, 0, 0)));
+        assertEquals(16, VanillaPathfinder.regionRadius(start, start.offset(64, 0, 0)));
         assertEquals(24.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
         assertEquals(24.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
         assertEquals(3.5, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);

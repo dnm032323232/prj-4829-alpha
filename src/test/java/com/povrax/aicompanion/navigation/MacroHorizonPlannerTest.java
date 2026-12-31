@@ -45,6 +45,22 @@ public class MacroHorizonPlannerTest {
         assertFalse(MacroHorizonPlanner.shouldHold(goal.offset(-3, 0, 0), goal, 100, 101));
         assertFalse(MacroHorizonPlanner.shouldHold(start, goal, 100, 140));
         assertFalse(MacroHorizonPlanner.shouldHold(start, goal, 100, 99));
+        BlockPos verticalGoal = new BlockPos(0, 67, 0);
+        assertFalse(MacroHorizonPlanner.shouldHold(start, verticalGoal, 100, 101));
+        assertTrue(MacroHorizonPlanner.shouldHold(start, verticalGoal.above(), 100, 101));
+    }
+
+    @Test
+    public void coarseStepsRejectLargeHeightChangesAndUnsafeFallback() {
+        BlockPos start = new BlockPos(0, 64, 0), target = new BlockPos(64, 64, 0);
+        for (int y : new int[]{60, 68}) {
+            FakeAccess access = new FakeAccess().surface(4, y, 0);
+            MacroHorizonPlanner planner = new MacroHorizonPlanner();
+            planner.update(start, target, 0, access);
+            assertFalse(planner.macroLine().contains(new BlockPos(4, y, 0)));
+        }
+        MacroHorizonPlanner planner = new MacroHorizonPlanner();
+        assertEquals(start, planner.update(start, target, 0, new FakeAccess()));
     }
 
     @Test

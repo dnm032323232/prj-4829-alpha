@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.navigation;
-
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
@@ -14,7 +13,6 @@ import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -44,7 +42,6 @@ public final class VanillaPathfinder {
     private BlockPos lastGoal;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
-
     public VanillaPathfinder() {
         this(false);
     }
@@ -54,11 +51,9 @@ public final class VanillaPathfinder {
         evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
-
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
         return update(self, target, null);
     }
-
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
@@ -89,7 +84,6 @@ public final class VanillaPathfinder {
         publish(self, target);
         return route;
     }
-
     /** Resolve an airborne player to the standing position above the first collidable support below. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
@@ -97,7 +91,6 @@ public final class VanillaPathfinder {
         return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
                 pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
     }
-
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
         List<BlockPos> columns = new ArrayList<>();
         columns.add(target);
@@ -107,16 +100,13 @@ public final class VanillaPathfinder {
         addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
         return columns;
     }
-
     private static void addGroundColumn(List<BlockPos> columns, int y, double x, double z) {
         BlockPos pos = BlockPos.containing(x, y, z);
         if (!columns.contains(pos)) columns.add(pos);
     }
-
     static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
         return resolveGroundGoal(target, List.of(target), airborne, solidGround);
     }
-
     static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
                                       Function<BlockPos, Boolean> solidGround) {
         if (!airborne) return target;
@@ -128,13 +118,12 @@ public final class VanillaPathfinder {
         }
         return target;
     }
-
     /** Calculate one bounded local path; the proxy is deliberately never added to the level. */
     public List<BlockPos> calculate(CompanionPlayer self, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
-        int radius = regionRadius(LOCAL_PATH_DISTANCE) + 2; // Include the 18-block near-mode boundary.
+        int radius = regionRadius(start, goal);
         PathNavigationRegion region = new PathNavigationRegion(level,
                 start.offset(-radius, -LOCAL_VERTICAL_RADIUS, -radius),
                 start.offset(radius, LOCAL_VERTICAL_RADIUS, radius));
@@ -150,7 +139,6 @@ public final class VanillaPathfinder {
             evaluator.setCanOpenDoors(false);
         }
     }
-
     private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
@@ -163,27 +151,26 @@ public final class VanillaPathfinder {
         for (int i = 0; i < path.getNodeCount(); i++) nodes.add(path.getNodePos(i).immutable());
         return routeReachable ? immutableRoute(nodes) : immutableRoute(MacroHorizonPlanner.bestSoFarRoute(nodes, goal));
     }
-
     static boolean shouldUseDoorFallback(List<BlockPos> route) {
         return route.isEmpty();
     }
-
     static int regionRadius(float followRange) {
         return LOCAL_HORIZONTAL_RADIUS;
     }
-
+    static int regionRadius(BlockPos start, BlockPos goal) {
+        double distance = MacroHorizonPlanner.horizontalDistance(start, goal);
+        if (distance > MacroHorizonPlanner.NEAR_DISTANCE) return LOCAL_HORIZONTAL_RADIUS;
+        return Math.max(LOCAL_HORIZONTAL_RADIUS, (int) Math.ceil(distance));
+    }
     static float pathDistance(float followRange) {
         return LOCAL_PATH_DISTANCE;
     }
-
     static float waterMalus(boolean waterPathfinding, float fallback) {
         return waterPathfinding ? 0.0F : fallback;
     }
-
     public boolean isRouteReachable() {
         return routeReachable;
     }
-
     public void cancel() {
         route = List.of();
         routeReachable = false;
@@ -196,33 +183,28 @@ public final class VanillaPathfinder {
         routeLevel = null;
         macroPlanner.reset();
     }
-
     static boolean shouldRefresh(Vec3 previousTarget, Vec3 target, long previousTick, long tick) {
         if (previousTarget == null) return true;
         if (tick - previousTick >= REFRESH_INTERVAL_TICKS) return true;
         return previousTarget.distanceToSqr(target) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
     }
-
     static boolean shouldRefresh(Vec3 previousTarget, Vec3 target, long previousTick, long tick,
                                  boolean routeReachable, List<BlockPos> route, Vec3 selfPos) {
         return shouldRefreshPartialRoute(routeReachable, route, selfPos)
                 || shouldRefresh(previousTarget, target, previousTick, tick);
     }
-
     static boolean shouldRefreshPartialRoute(boolean routeReachable, List<BlockPos> route, Vec3 selfPos) {
         if (routeReachable || route.isEmpty()) return false;
         BlockPos lastNode = route.get(route.size() - 1);
         double distance = PARTIAL_ROUTE_REFRESH_DISTANCE;
         return selfPos.distanceToSqr(lastNode.getBottomCenter()) <= distance * distance;
     }
-
     static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
         if (nodes == null || nodes.isEmpty()) return List.of();
         List<BlockPos> copy = new ArrayList<>(nodes.size());
         for (BlockPos node : nodes) copy.add(node.immutable());
         return List.copyOf(copy);
     }
-
     private Mob proxy(CompanionPlayer self, ServerLevel level) {
         boolean swimProxy = FollowPathfindingProxy.shouldUseSwimmingProxy(self, evaluator.isFloatAllowed());
         if (proxyLevel != level || proxy == null || (proxy instanceof FollowPathfindingProxy) != swimProxy) {
@@ -239,7 +221,6 @@ public final class VanillaPathfinder {
         }
         return proxy;
     }
-
     private void publish(CompanionPlayer self, ServerPlayer target) {
         Vec3 eye = self.getEyePosition();
         CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
