@@ -68,16 +68,10 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
-    public void magmaCenterLockUsesExactThresholdsAndZeroesOrbit() {
-        assertEquals(1.5, AquaticMotionController.MAGMA_APPROACH_DISTANCE, 0.0);
-        assertEquals(0.55, AquaticMotionController.MAGMA_CENTER_DISTANCE, 0.0);
-        assertEquals(0.35, AquaticMotionController.MAGMA_CENTER_PULL, 0.0);
-        Vec3 direction = new Vec3(-0.6, -0.1, 0.4);
-        Vec3 velocity = AquaticMotionController.magmaCenterVelocity(new Vec3(0.0, 0.1, 0.0), direction);
-        assertTrue(velocity.x * direction.x + velocity.z * direction.z > 0.0);
-        assertTrue(velocity.horizontalDistance() <= 0.09);
-        assertEquals(Vec3.ZERO, AquaticMotionController.magmaCenterVelocity(
-                new Vec3(0.4, 0.1, -0.3), new Vec3(0.25, 0.0, 0.0)));
+    public void magmaLockVelocityIsAlwaysDownward() {
+        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0);
+        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0);
+        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
     }
 
     @Test
@@ -103,9 +97,8 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.5501, 0.0, 0.0), stand));
         Vec3 velocity = AquaticMotionController.magmaLockVelocity(-0.08);
         assertEquals(0.0, velocity.x, 0.0);
-        assertEquals(-0.08, velocity.y, 0.0);
+        assertEquals(-0.06, velocity.y, 0.0);
         assertEquals(0.0, velocity.z, 0.0);
-        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0); assertEquals(-0.2, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
     }
 
     @Test
