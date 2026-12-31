@@ -116,7 +116,6 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticCont
         return clear.test(to) && !clear.test(to.above()) && solid.test(to.below());
     }
 
-    @Override
     public boolean isFloatAllowed() {
         return canFloat();
     }
