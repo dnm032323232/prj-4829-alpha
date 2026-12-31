@@ -6,6 +6,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowProximityController;
 import com.povrax.aicompanion.navigation.VanillaPathfinder;
 import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent;
+import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
