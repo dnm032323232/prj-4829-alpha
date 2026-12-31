@@ -82,7 +82,9 @@ public class AquaticHazardAndAirTest {
         assertFalse(AquaticHazardAndAir.shouldResumeWaterBreathing(false, 100, 2.1));
         assertFalse(AquaticHazardAndAir.shouldSurfaceForWaterBreathing(60, Double.NaN));
     }
-
+    @Test public void waterBreathingCancellationHonorsDurationAndCooperativeMagma() {
+        assertFalse(AquaticHazardAndAir.shouldCancelAirForWaterBreathing(100, false)); assertTrue(AquaticHazardAndAir.shouldCancelAirForWaterBreathing(101, false)); assertFalse(AquaticHazardAndAir.shouldCancelAirForWaterBreathing(101, true)); assertFalse(AquaticHazardAndAir.shouldCancelAirForWaterBreathing(0, false));
+    }
     @Test
     public void approachAndUnderfootBoundariesAreExplicit() {
         assertTrue(AquaticHazardAndAir.withinApproach(1.5, false));
