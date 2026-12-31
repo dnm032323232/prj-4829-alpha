@@ -98,7 +98,7 @@ public class AquaticMotionControllerTest {
         assertEquals(2.5, lock.x, 0.0);
         assertEquals(64.0, lock.y, 0.0);
         assertEquals(3.5, lock.z, 0.0);
-        Vec3 pulled = AquaticMotionController.centerPull(Vec3.ZERO, lock, position);
+        Vec3 pulled = position.add(AquaticMotionController.centerPull(Vec3.ZERO, lock, position));
         assertEquals(2.585, pulled.x, 0.000001);
         assertEquals(64.0, pulled.y, 0.0);
         assertEquals(3.33, pulled.z, 0.000001);
