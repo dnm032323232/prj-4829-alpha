@@ -123,7 +123,10 @@ public final class AquaticMotionController {
         self.setSwimming(!standing); self.setPose(standing ? Pose.STANDING : Pose.SWIMMING); self.setJumping(false); self.setShiftKeyDown(true); self.setSprinting(false);
         if (target != null) face(self, target.getEyePosition().subtract(self.getEyePosition()), locking);
         if (centered) {
-            self.setDeltaMovement(new Vec3(0.0, underwaterVerticalSpeed(direction.y), 0.0)); self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F;
+            Vec3 lock = magmaLockPosition(self.position(), stand);
+            self.setPos(self.getX() + (lock.x - self.getX()) * CENTER_PULL, self.getY(),
+                    self.getZ() + (lock.z - self.getZ()) * CENTER_PULL);
+            self.reapplyPosition(); self.setDeltaMovement(new Vec3(0.0, underwaterVerticalSpeed(direction.y), 0.0)); self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F;
             return true;
         }
         if (locking) {
