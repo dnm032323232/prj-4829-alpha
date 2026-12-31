@@ -194,7 +194,7 @@ public class AquaticAStarPathfinderTest {
     public void surfaceAirPathRequiresOpenSurfaceAndClearAir() {
         BlockPos water = new BlockPos(0, 64, 0), air = water.above();
         FakeAccess access = new FakeAccess(water);
-        access.clear.add(air); access.clear.add(air.above());
+        access.clear.add(air); access.clear.add(air.above()); access.fitted.add(air); access.fitted.add(air.above());
         assertTrue(AquaticAStarPathfinder.isSurfaceAirNode(access, air));
         assertEquals(List.of(water, air), AquaticAStarPathfinder.findSurfacePath(access, water, air));
         assertEquals(List.of(air, water), AquaticAStarPathfinder.findSurfacePath(access, air, water));
