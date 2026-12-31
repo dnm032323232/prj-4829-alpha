@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Unreleased aquatic cached magma, direct stands and surface bobbing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added per-companion 15-tick magma lookup caching, three-candidate/1500-node magma searches, and 10-tick failed/empty/start-only route cooldown with strict `>2.5` movement override and preserved partial/F9 snapshots.
+- Added direct-only `magma.above()` stands with terminal downward-bubble permission, horizontal `0.35` locking, smooth X/Z approach, locked input/pose/Shift policy, target-eye facing, distance-based air budgets, and surface bobbing within 6 blocks.
+
+### Düzeltilenler (Fixed)
+- Removed side/diagonal magma stands, magma-center/targetless facing, stale distance-based air decisions, and bobbing during emergency or underwater node following. Normal 4000-node routing, Water Breathing timing, full-air refill and no-destination fallback are preserved; `findAirEscape`/`surfaceAir` remain removed.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added and Java classes remain ≤250 lines.
+
+### Doğrulama (Verification)
+- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is pending and is the compile/unit-test gate; local compilation/tests, runtime, GameTest and merging are not claimed.
+
 ## Unreleased aquatic surgical motion and continuous routing (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

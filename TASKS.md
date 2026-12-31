@@ -6,11 +6,11 @@ Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
 ## Aquatic surgical motion and continuous routing — 2026-12-27
 - This section supersedes conflicting earlier aquatic entries below.
-- [x] **1 — Speed and bounded routing:** Added the strict `0.18` 3D sprint-swim cap, retained `0.09`/`0.06` non-sprint caps, set 16/32/4000/128 routing limits, added per-segment 128-block bounds and continuous 16-block partial-route continuation for valid starts.
-- [x] **2 — Breathing and magma lock:** Removed surface-air escape routing, added the own-column open-surface/depth-`2.5` life-vest jump hold through full air, restored normal routing when no air destination exists, and unified both magma intents around `1.2`/`0.25` center-lock thresholds with zero centered orbital velocity.
-- [x] **3 — Node-guided underwater motion:** Removed target pose/height/jump mirroring; underwater steering uses immediate A* water-node centers and swimming pose except for the explicit breathing and magma-stand exceptions. Dry shoreline bottom-center handoff and protected land files remain unchanged.
-- [x] **4 — Focused regressions and static audits:** Updated only aquatic tests and the permitted records in batches of at most two files; all aquatic Java classes remain ≤250 lines. Static syntax, whitespace, scope and line-limit checks pass.
-- [ ] **5 — Exact-head verification:** Push and verify exact-head CI on PR #14. Local compilation/tests, runtime, GameTest and merging are not claimed by this record.
+- [x] **1 — Cached bounded routing:** Added 15-tick per-companion magma caching, three-candidate/1500-node magma searches, the normal 4000-node cap, and 10-tick empty/failed/start-only route cooldown with strict `>2.5` movement override and retained partial/F9 snapshots.
+- [x] **2 — Direct magma stands and lock:** Restricted stands to `magma.above()` with terminal-only downward-bubble permission; implemented horizontal `0.35` locking, smooth X/Z approach, zero locked horizontal velocity/inputs, standing plus Shift without jump/sprint, and target-eye-only smooth facing.
+- [x] **3 — Distance-based air policy:** Added the clamped `ceil(dist*10.0)+50` air budget and inclusive trigger, fresh 3D eye distances, nearest reachable magma/same-column surface selection at most `2.5` blocks above, preserved Water Breathing timing/full-air refill/normal fallback, and removed `findAirEscape`/`surfaceAir`.
+- [x] **4 — Surface bobbing and regressions:** Limited bobbing to the surface within 6 horizontal blocks with emergency priority and immediate dive exit to 3D nodes. Updated only aquatic tests and permitted records in batches of at most two files; all Java classes remain ≤250 lines and static syntax/whitespace/scope checks pass.
+- [ ] **5 — Exact-head verification:** Push and verify exact-head CI on PR #14 without merging. Local compilation/tests, runtime, GameTest and merging are not claimed by this record.
 
 ## Aquatic bounded routing, deep-water refill and cooperative magma — 2026-12-27
 - [x] **1 — Full aquatic routes:** Replaced the direct shortcut with step-by-step 3D A* routes, set the 24/32/2000 limits, added clamped exterior-goal projection and continuous `bestSoFar` progress, and publish every remaining node through `CompanionDebugEvents` for F9.
