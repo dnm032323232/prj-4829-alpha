@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## System Log telemetry — 2026-12-27
+- `CompanionDebugEvents` owns the optional system-log gate, loader-neutral tick supplier, StackWalker call-site resolution, transition/heartbeat records, and complete throwable/cause formatting. Trace records use `[T=<tick>] [<classPath>#<method>] <decision> | <details>`.
+- `CompanionSystemLog` wraps every module tick with before/after snapshots of the fourteen blackboard state fields. Changed fields produce exact `[BLACKBOARD_DIFF]` records; an uncaught module `RuntimeException` is traced with its full chain and rethrown as the same instance. Hurt records include source msgId, amount, air, pose, position, velocity and movement inputs.
+- `CompanionDebugLog` retains the newest 2500 lines. `CompanionDebugScreen` provides the `System Log: ON/OFF` toggle and synchronizes the three public volatile gates; the existing debug listener registration is reused.
+- Follow, terrain, door and aquatic controllers emit immediate transition/event records and five-tick heartbeats. Aquatic records include hazard/air intents, route mode/goal/node/depth, surface bob, magma lock/release, shore exit, pose, position, velocity and inputs. No dependency or build-file change is part of this telemetry.
+- Focused tests cover call-site/format, exception chains, blackboard diffs, module crash rethrow, 2500-line retention and toggle synchronization. Java class limits remain enforced.
+
 ## Aquatic surgical hardening follow-up — 2026-12-27
 - This section supersedes conflicting earlier aquatic routing, surface-air, hazard and underwater-pose entries below.
 - `AquaticRouteBridge` retains the existing route limits and cooldowns; `f943056` aligns magma stand bottom-center routing and separate line-of-sight centers without changing progression or refresh policy.

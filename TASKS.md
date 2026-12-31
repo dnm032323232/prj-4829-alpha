@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## System Log telemetry — 2026-12-27
+- [x] **1 — Core tracing:** Added the optional gate, server tick supplier, StackWalker call sites, standard trace prefix, transition/heartbeat helpers and full exception/cause records in `CompanionDebugEvents`.
+- [x] **2 — Module and blackboard telemetry:** Added fourteen-field snapshots, deterministic diffs, module crash tracing with original-exception rethrow, and hurt source/amount/entity state records while keeping `CompanionPlayer` within its line cap.
+- [x] **3 — Client log:** Raised retention to 2500 lines and added the synchronized `System Log: ON/OFF` screen toggle without exceeding the screen line cap.
+- [x] **4 — Navigation and aquatic coverage:** Added follow/terrain/door transitions and five-tick heartbeats, plus aquatic intent, route, bob, magma, shore, pose, position, velocity and input records.
+- [x] **5 — Focused tests and records:** Added call-site/format, exception-chain, diff, crash-rethrow, retention and toggle tests; updated architecture, tasks and changelog in batches of at most two files.
+- [ ] **6 — Exact-head verification:** Push and verify PR #14 CI for the final head without merging; local Java compilation/tests, runtime, GameTest and full entity integration are not claimed by this record.
+
 Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · Tek modül Fabric
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
