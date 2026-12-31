@@ -4,6 +4,11 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Terrain Phase 3 — 2026-12-27
+- [x] **1 — Route bridge:** Added `TerrainRouteBridge` with hitbox-corner support resolution at depths `0..1`, terrain A* selection, special-block fallback, debug publication and gap take-off/landing policy.
+- [x] **2 — Follow and debug wiring:** Delegated land updates and terrain gap execution from `FollowModule`; added 12-segment parabolic arcs for qualifying step/gap segments in `DebugWorldRenderer` without changing protected systems.
+- [x] **3 — Tests and records:** Added `TerrainRouteBridgeTest` and `DebugWorldRendererTest`; updated architecture/task/changelog records in bounded batches. Java line caps and `client/` isolation are preserved. Exact-head PR #13 CI is reported separately; PR #13 remains open, draft and unmerged.
+
 ## Terrain Phase 2 — 2026-12-27
 - [x] **1 — Step and parkour edges:** Added `StepAndParkourEvaluator` with cardinal `dist=1`, `dy=-1..+1` traversal and gap-validated `dist=2..4`, `dy=0..+1` jumps; signed multi-block diagonal leaps require clear take-off, trajectory, landing support and shoulders.
 - [x] **2 — Bounded A*:** Added `TerrainAStarPathfinder` with `MAX_VISITED_NODES=2500`, `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32`, immutable `List<BlockPos>` routes and `bestSoFar` partial progress for goals beyond the horizon.

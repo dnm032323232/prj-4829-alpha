@@ -27,6 +27,9 @@ public final class DebugWorldRenderer {
     private static final float ROUTE_WIDTH = 7.0F;
     private static final float THIN_LINE_WIDTH = 1.0F;
     private static final double VIEW_DISTANCE = 3.0;
+    private static final int ARC_SEGMENTS = 12;
+    private static final double ARC_HEIGHT = 1.0;
+    private static final float ARC_R = 1.0F, ARC_G = 0.75F, ARC_B = 0.0F;
 
     private DebugWorldRenderer() {
     }
@@ -98,10 +101,36 @@ public final class DebugWorldRenderer {
                     center.x + 0.12, center.y + 0.12, center.z + 0.12), 1.0F, 1.0F, 1.0F, 1.0F));
         }
         for (int i = 1; i < route.size(); i++) {
-            line(lines, route.get(i - 1).getCenter(), route.get(i).getCenter(), r, g, b);
+            BlockPos from = route.get(i - 1), to = route.get(i);
+            if (isArcSegment(from, to)) {
+                arc(lines, from.getCenter(), to.getCenter());
+            } else {
+                line(lines, from.getCenter(), to.getCenter(), r, g, b);
+            }
         }
         if (!route.isEmpty()) {
             boxes.add(new Box(new AABB(route.get(route.size() - 1)), 1.0F, 1.0F, 0.0F, 1.0F));
+        }
+    }
+
+    static boolean isArcSegment(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        return to.getY() > from.getY()
+                || Math.abs(dx) + Math.abs(dz) >= 2 && !(Math.abs(dx) == 1 && Math.abs(dz) == 1);
+    }
+
+    static Vec3 arcPoint(Vec3 from, Vec3 to, double t) {
+        double u = Math.max(0.0, Math.min(1.0, t));
+        Vec3 chord = to.subtract(from).scale(u);
+        return from.add(chord).add(new Vec3(0.0, 4.0 * ARC_HEIGHT * u * (1.0 - u), 0.0));
+    }
+
+    private static void arc(List<Line> lines, Vec3 from, Vec3 to) {
+        Vec3 previous = from;
+        for (int i = 1; i <= ARC_SEGMENTS; i++) {
+            Vec3 next = arcPoint(from, to, (double) i / ARC_SEGMENTS);
+            line(lines, previous, next, ARC_R, ARC_G, ARC_B);
+            previous = next;
         }
     }
 

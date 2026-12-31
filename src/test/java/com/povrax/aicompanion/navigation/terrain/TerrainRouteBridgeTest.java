@@ -1,0 +1,88 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class TerrainRouteBridgeTest {
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    public void goalResolverChecksCornerSupportAtDepthOne() {
+        BlockPos target = new BlockPos(4, 66, 4);
+        AABB box = new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1);
+        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target, box);
+        assertEquals(5, columns.size());
+        BlockPos corner = columns.get(1);
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess().solid(corner.below());
+        assertEquals(corner, TerrainRouteBridge.resolveGoal(access, target, columns));
+    }
+
+    @Test
+    public void goalResolverRejectsHazardAndPreservesMissingGoal() {
+        BlockPos target = new BlockPos(4, 66, 4);
+        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target,
+                new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1));
+        BlockPos support = columns.get(1).below();
+        TerrainContextTest.FakeAccess hazard = new TerrainContextTest.FakeAccess().solid(support)
+                .state(support, Blocks.LAVA.defaultBlockState());
+        assertEquals(target, TerrainRouteBridge.resolveGoal(hazard, target, columns));
+        assertEquals(target, TerrainRouteBridge.resolveGoal(new TerrainContextTest.FakeAccess(), target, columns));
+    }
+
+    @Test
+    public void gapPolicyMapsDistanceToLipAndSprint() {
+        assertFalse(TerrainRouteBridge.isGapEdge(1, 0));
+        assertFalse(TerrainRouteBridge.isGapEdge(1, 1));
+        assertTrue(TerrainRouteBridge.isGapEdge(2, 0));
+        assertTrue(TerrainRouteBridge.isGapEdge(2, 1));
+        assertEquals(1, TerrainRouteBridge.gapSize(2, 0));
+        assertEquals(2, TerrainRouteBridge.gapSize(3, 0));
+        assertEquals(3, TerrainRouteBridge.gapSize(4, 0));
+        assertEquals(0.35, TerrainRouteBridge.takeOffLip(2, 0), 0.0);
+        assertEquals(0.40, TerrainRouteBridge.takeOffLip(3, 0), 0.0);
+        assertEquals(0.45, TerrainRouteBridge.takeOffLip(4, 0), 0.0);
+        assertFalse(TerrainRouteBridge.edgeSprint(2, 0));
+        assertFalse(TerrainRouteBridge.edgeSprint(3, 0));
+        assertTrue(TerrainRouteBridge.edgeSprint(4, 0));
+    }
+
+    @Test
+    public void takeOffUsesInclusiveTerrainThreshold() {
+        BlockPos previous = new BlockPos(0, 64, 0);
+        Vec3 center = previous.getBottomCenter();
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.349, 0.0, 0.0), previous, 2, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.35, 0.0, 0.0), previous, 2, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.399, 0.0, 0.0), previous, 3, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.40, 0.0, 0.0), previous, 3, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.449, 0.0, 0.0), previous, 4, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.45, 0.0, 0.0), previous, 4, 0));
+    }
+
+    @Test
+    public void specialBlocksAndVerticalRouteScanSelectFallback() {
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_DOOR.defaultBlockState()));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_TRAPDOOR.defaultBlockState()));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_FENCE_GATE.defaultBlockState()));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.LADDER.defaultBlockState()));
+        assertFalse(TerrainRouteBridge.isSpecialBlock(Blocks.STONE.defaultBlockState()));
+        BlockPos node = new BlockPos(2, 64, 2);
+        assertTrue(TerrainRouteBridge.requiresFallback(List.of(node), pos -> pos.equals(node.above())));
+        assertFalse(TerrainRouteBridge.requiresFallback(List.of(node), pos -> false));
+    }
+}

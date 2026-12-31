@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Terrain Phase 3 — 2026-12-27
+- `TerrainRouteBridge` — immediate hitbox-corner goal resolution, bounded terrain-route selection with vanilla fallback for special blocks, debug route publication and guarded gap-edge execution.
+- `FollowModule` delegates land route updates and terrain gap execution to the bridge while retaining its existing door, ladder, narrow-passage, downhill and proximity paths. `DebugWorldRenderer` draws qualifying step/gap segments as 12-segment orange parabolic arcs and leaves flat walking segments straight.
+- Added `TerrainRouteBridgeTest` and `DebugWorldRendererTest`. Protected water/air/magma/door/ladder systems and Phase 1/2 terrain files are unchanged; all Java classes remain within their line caps. Exact-head PR #13 CI is reported separately.
+
 ## Terrain Phase 2 — 2026-12-27
 - `StepAndParkourEvaluator` — cardinal one-block traverse/ascend/descend edges, gap-validated cardinal jumps at `dist=2..4`, and signed multi-block diagonal leaps with take-off, trajectory, landing-support and shoulder checks.
 - `TerrainAStarPathfinder` — deterministic server-side bounded A* over `TerrainContext`, `DiagonalStepEvaluator` and `StepAndParkourEvaluator`, with `MAX_VISITED_NODES=2500`, `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32`, immutable routes and `bestSoFar` fallback for goals beyond the local horizon.

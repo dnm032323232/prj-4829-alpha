@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## Unreleased terrain phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `TerrainRouteBridge` for immediate support-aware goal resolution, terrain route selection, special-block fallback and gap-edge execution.
+- Wired land follow routing through the bridge and added 12-segment parabolic debug arcs for step-ups and qualifying gap jumps.
+- Added focused bridge policy and pure arc-geometry tests.
+
+### Düzeltilenler (Fixed)
+- Prevented premature gap take-off and added controlled landing damping while retaining ordinary guarded step-up behavior.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Protected water, air, magma, door and ladder systems are untouched; no external dependency or `build.gradle` change was added.
+
+### Doğrulama (Verification)
+- All Java classes remain within their line limits, including `FollowModule` and `CompanionPlayer`. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains open, draft and unmerged.
+
 ## Unreleased terrain phase 2 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
