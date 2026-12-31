@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased terrain parkour motion and route pacing (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Added `TerrainMoveControl` for full-sprint gap takeoff and airborne motion. `GAP_DAMPING` now requires horizontal distance `<=0.45` from the landing center and `y >= landingNode.getY() - 0.15`, preventing gap-interior braking.
+- Prevented `VanillaPathfinder` fallback from replacing valid parkour routes or elevated parkour movement. Deferred fallback after a same-tick A* search is reported separately and runs only on a tick without search.
+- Added a `16`-tick cooldown for targets more than `20` blocks away, valid/progressing-route refresh suppression, and an expansion-budgeted A* search path to reduce long-range pathfinding work.
+
+### Doğrulama (Verification)
+- Added focused terrain tests for sprint/landing boundaries, parkour fallback suppression, distance cooldown, fallback pacing and expansion budgets. Code/test head `af406bc` passed PR #14 Actions run `53056438887` / job `164290752595`; final documentation-head CI is checked separately. Static scope, whitespace, forbidden-name and line-limit audits pass; every Java class is ≤250 lines and `CompanionPlayer.java` remains 145 lines. Local compilation/tests, runtime, GameTest, TPS measurement, full entity integration and merging are not claimed.
+
 ## Unreleased aquatic surface-bob and breathing hardening (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
