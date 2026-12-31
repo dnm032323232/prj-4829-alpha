@@ -105,6 +105,12 @@ public class AquaticMotionControllerTest {
         assertEquals(0.0, velocity.x, 0.0);
         assertEquals(-0.08, velocity.y, 0.0);
         assertEquals(0.0, velocity.z, 0.0);
+        assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0); assertEquals(-0.2, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
+    }
+
+    @Test
+    public void bobbingVelocityPreservesUnclampedJumpAscent() {
+        assertEquals(new Vec3(0.1, 0.42, 0.2), AquaticMotionController.bobbingVelocity(new Vec3(0.1, -0.02, 0.2), 0.42));
     }
 
     @Test

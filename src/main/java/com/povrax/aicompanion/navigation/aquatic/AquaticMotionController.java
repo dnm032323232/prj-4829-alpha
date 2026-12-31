@@ -62,7 +62,7 @@ public final class AquaticMotionController {
         } else if (dry) AquaticPoseAndTravel.lockSurfaceSwimming(self);
         else if (underwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target);
         else AquaticPoseAndTravel.updateSurfacePose(self, Math.hypot(destination.x - self.getX(), destination.z - self.getZ()));
-        double vertical = bobbing ? clampSurfaceVy(AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y))
+        double vertical = bobbing ? AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y)
                 : dry ? AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y)
                 : underwater ? underwaterVerticalSpeed(direction.y) : AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y);
         boolean surface = !bobbing && dry && !self.isUnderWater(); if (bobbing) {
@@ -70,7 +70,7 @@ public final class AquaticMotionController {
         } else face(self, direction, underwater); writeVelocity(self, direction, vertical, !bobbing && shouldSprintSwim(distance, followDistance),
                 horizontalSpeedLimit(distance, followDistance), surface);
         if (bobbing) {
-            self.setJumping(AquaticPoseAndTravel.shouldSurfaceBobJump(self)); self.setSprinting(false);
+            self.setDeltaMovement(bobbingVelocity(self.getDeltaMovement(), vertical)); self.setJumping(AquaticPoseAndTravel.shouldSurfaceBobJump(self)); self.setSprinting(false);
         } else if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self))); markAscent(self, direction, underwater);
         return true;
     }
@@ -124,7 +124,7 @@ public final class AquaticMotionController {
         if (target != null) face(self, target.getEyePosition().subtract(self.getEyePosition()), locking);
         if (centered) {
             Vec3 lock = magmaLockPosition(self.position(), stand);
-            self.setPos(lock.x, self.getY(), lock.z); self.setDeltaMovement(magmaLockVelocity(underwaterVerticalSpeed(direction.y)));
+            self.setPos(lock.x, self.getY(), lock.z); self.setDeltaMovement(magmaLockVelocity(self.getDeltaMovement().y));
             self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setSwimming(false); self.setPose(Pose.CROUCHING);
             self.setShiftKeyDown(true); self.setJumping(false); self.setSprinting(false); board.aiSwimming = false; board.aiStandingUnderwater = true; return true;
         }
@@ -211,9 +211,9 @@ public final class AquaticMotionController {
         return access.clearAt(feet) && !access.clearAt(feet.above()) && (access.waterAt(feet) || AquaticContext.isSupportedDryTunnel(access, feet)); }
     public static boolean isNarrow(AquaticContext.Access access, BlockPos feet) {
         return access.waterAt(feet) && (!access.clearAt(feet.above()) || access.solidAt(feet.north()) || access.solidAt(feet.south()) || access.solidAt(feet.east()) || access.solidAt(feet.west())); }
-    public static Vec3 centerPull(Vec3 velocity, Vec3 center, Vec3 position) {
-        double dx = center.x - position.x, dz = center.z - position.z; return new Vec3(velocity.x + dx * CENTER_PULL, velocity.y, velocity.z + dz * CENTER_PULL); }
-    public static Vec3 magmaLockVelocity(double vertical) { return new Vec3(0.0, vertical, 0.0); }
+    public static Vec3 centerPull(Vec3 velocity, Vec3 center, Vec3 position) { double dx = center.x - position.x, dz = center.z - position.z; return new Vec3(velocity.x + dx * CENTER_PULL, velocity.y, velocity.z + dz * CENTER_PULL); }
+    static Vec3 bobbingVelocity(Vec3 velocity, double vertical) { return new Vec3(velocity.x, vertical, velocity.z); }
+    public static Vec3 magmaLockVelocity(double currentVy) { return new Vec3(0.0, Math.min(currentVy, -0.06), 0.0); }
     public static Vec3 magmaCenterVelocity(Vec3 current, Vec3 direction) {
         if (direction.horizontalDistanceSqr() <= MAGMA_CENTER_DISTANCE * MAGMA_CENTER_DISTANCE) return Vec3.ZERO;
         double vy = Math.max(-ASCENT_CAP, Math.min(ASCENT_CAP, current.y * 0.2 + underwaterVerticalSpeed(direction.y)));
