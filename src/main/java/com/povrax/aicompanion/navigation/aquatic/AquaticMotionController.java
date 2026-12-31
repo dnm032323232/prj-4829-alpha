@@ -197,9 +197,9 @@ public final class AquaticMotionController {
         self.setDeltaMovement(desired);
     }
     private static void face(CompanionPlayer self, Vec3 direction, boolean node) {
-        if (direction == null) return;
+        if (direction == null || !Double.isFinite(direction.lengthSqr()) || direction.lengthSqr() <= 1.0E-12 || !node && direction.horizontalDistance() <= 1.0E-6) return;
         double horizontal = direction.horizontalDistance(); float bodyYaw = targetYaw(self.getYRot(), direction);
-        self.setYRot(bodyYaw); self.yBodyRot = smoothYaw(self.yBodyRot, bodyYaw, 12.0F); self.yHeadRot = smoothYaw(self.yHeadRot, bodyYaw, 18.0F);
+        if (horizontal > 1.0E-6) { self.setYRot(bodyYaw); self.yBodyRot = smoothYaw(self.yBodyRot, bodyYaw, 12.0F); self.yHeadRot = smoothYaw(self.yHeadRot, bodyYaw, 18.0F); }
         float pitch = node ? (float) -Math.toDegrees(Math.atan2(direction.y, Math.max(horizontal, 1.0E-6))) : 0.0F; self.setXRot(clampPitch(smoothPitch(self.getXRot(), pitch)));
     }
     public static float targetYaw(float current, Vec3 direction) {

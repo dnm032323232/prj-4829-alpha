@@ -216,7 +216,7 @@ public class AquaticMotionControllerTest {
         assertEquals(6.0F, AquaticMotionController.smoothPitch(0.0F, 90.0F), 0.0F);
         assertEquals(45.0F, AquaticMotionController.clampPitch(90.0F), 0.0F);
         assertEquals(-45.0F, AquaticMotionController.clampPitch(-90.0F), 0.0F);
-        assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, null), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, Vec3.ZERO), 0.0F);
+        assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, null), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, Vec3.ZERO), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, new Vec3(0.0, 1.0, 0.0)), 0.0F);
         assertEquals(49.0F, AquaticMotionController.targetYaw(37.0F, new Vec3(-1.0, 0.0, 0.0)), 0.0F);
     }
 
