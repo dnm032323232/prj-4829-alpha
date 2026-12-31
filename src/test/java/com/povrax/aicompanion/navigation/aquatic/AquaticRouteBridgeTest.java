@@ -70,6 +70,22 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void failedRouteRefreshWaitsTenTicksUnlessTargetMoves() {
+        Vec3 origin = new Vec3(0.0, 64.0, 0.0);
+        assertEquals(10, AquaticRouteBridge.FAILED_ROUTE_REFRESH_TICKS);
+        assertTrue(AquaticRouteBridge.shouldRefreshFailedRoute(null, origin, 0, 0));
+        assertFalse(AquaticRouteBridge.shouldRefreshFailedRoute(origin, origin, 100, 109));
+        assertTrue(AquaticRouteBridge.shouldRefreshFailedRoute(origin, origin, 100, 110));
+        assertFalse(AquaticRouteBridge.shouldRefreshFailedRoute(origin, origin.add(2.5, 0.0, 0.0), 100, 101));
+        assertTrue(AquaticRouteBridge.shouldRefreshFailedRoute(origin, origin.add(2.5001, 0.0, 0.0), 100, 101));
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(4, 0, 0);
+        assertTrue(AquaticRouteBridge.isFailedRoute(List.of(), goal));
+        assertTrue(AquaticRouteBridge.isFailedRoute(List.of(start), goal));
+        assertTrue(AquaticRouteBridge.isFailedRoute(List.of(start, start.east()), goal));
+        assertFalse(AquaticRouteBridge.isFailedRoute(List.of(start, goal), goal));
+    }
+
+    @Test
     public void routeProgressionAndRemainingSnapshotsStayBounded() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0));
