@@ -34,7 +34,7 @@ public final class TerrainRouteBridge {
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
     private boolean fallbackMode;
-    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
+    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) { CompanionDebugEvents.heartbeat("TERRAIN_ROUTE", "update");
         if (target == null) {
             cancel();
             return route;
@@ -60,7 +60,7 @@ public final class TerrainRouteBridge {
         } else {
             publish(self, target, route);
         }
-        return route;
+        CompanionDebugEvents.transition("terrain-route", fallbackMode ? "fallback" : "astar", "goal=" + goal + " nodes=" + route.size()); return route;
     }
     private TerrainContext.Access access(CompanionPlayer self) {
         if (owner != self || level != self.serverLevel()) {
@@ -215,7 +215,7 @@ public final class TerrainRouteBridge {
         BlockPos prev = index > 0 ? route.get(index - 1) : self.blockPosition();
         BlockPos next = route.get(index);
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
-        int dz = next.getZ() - prev.getZ();
+        int dz = next.getZ() - prev.getZ(); CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
         if (dy < 0 || !isGapEdge(dx, dz) || isStepUp(dx, dy, dz)) return false;
         if (self.onGround() && self.blockPosition().equals(next)) return false;
         boolean sprint = edgeSprint(dx, dz);
@@ -239,7 +239,7 @@ public final class TerrainRouteBridge {
     }
 
     private boolean dampLanding(CompanionPlayer self) {
-        self.setDeltaMovement(dampedLandingVelocity(self.getDeltaMovement()));
+        Vec3 before = self.getDeltaMovement(); self.setDeltaMovement(dampedLandingVelocity(before)); CompanionDebugEvents.trace("GAP_DAMPING", "before=" + before + " after=" + self.getDeltaMovement());
         self.zza = 0.25F;
         self.xxa = 0.0F;
         self.yya = 0.0F;
