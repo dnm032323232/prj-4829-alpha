@@ -23,11 +23,12 @@ public final class VanillaPathfinder {
     public static final int LOCAL_HORIZONTAL_RADIUS = 16;
     public static final int LOCAL_VERTICAL_RADIUS = 32;
     public static final int HORIZON_RADIUS = LOCAL_HORIZONTAL_RADIUS;
-    public static final int MAX_VISITED_NODES = 1500;
+    public static final int MAX_VISITED_NODES = 2500;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 3.5;
     private static final int REACH_RANGE = 1;
     private static final int GROUND_SEARCH_DEPTH = 32;
+    private static final int IMMEDIATE_DEPTH = 3;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
     /* Euclidean bound covers the local region, including its vertical corners. */
     private static final float LOCAL_PATH_DISTANCE = 48.0F;
@@ -111,7 +112,13 @@ public final class VanillaPathfinder {
     static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
                                       Function<BlockPos, Boolean> solidGround) {
         if (!airborne) return target;
-        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
+        for (int distance = 0; distance <= IMMEDIATE_DEPTH; distance++) {
+            for (BlockPos column : columns) {
+                BlockPos candidate = column.below(distance);
+                if (solidGround.apply(candidate)) return candidate.above();
+            }
+        }
+        for (int distance = IMMEDIATE_DEPTH + 1; distance <= GROUND_SEARCH_DEPTH; distance++) {
             for (BlockPos column : columns) {
                 BlockPos candidate = column.below(distance);
                 if (solidGround.apply(candidate)) return candidate.above();

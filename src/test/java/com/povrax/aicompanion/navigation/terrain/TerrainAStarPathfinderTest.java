@@ -1,0 +1,95 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+public class TerrainAStarPathfinderTest {
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    public void findsRouteAndReturnsImmutableSnapshot() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(3, 0, 0);
+        TerrainContextTest.FakeAccess access = flatWorld(-1, 4, -1, 1, 64);
+        TerrainAStarPathfinder pathfinder = new TerrainAStarPathfinder(access);
+        List<BlockPos> route = pathfinder.findPath(start, goal);
+        assertFalse(route.isEmpty());
+        assertEquals(start, route.get(0));
+        assertEquals(goal, route.get(route.size() - 1));
+        try {
+            route.add(BlockPos.ZERO);
+            fail("route must be immutable");
+        } catch (UnsupportedOperationException expected) {
+            // Expected.
+        }
+    }
+
+    @Test
+    public void fallbackReturnsBestPartialRouteBeyondHorizon() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(20, 0, 0);
+        TerrainContextTest.FakeAccess access = flatWorld(-1, 17, -1, 1, 64);
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, goal);
+        assertFalse(route.isEmpty());
+        assertEquals(start, route.get(0));
+        BlockPos last = route.get(route.size() - 1);
+        assertNotEquals(goal, last);
+        assertTrue(last.getX() > 0 && last.getX() <= TerrainAStarPathfinder.HORIZON_RADIUS);
+    }
+
+    @Test
+    public void horizonConstantsAndBestSoFarAreBounded() {
+        assertEquals(2500, TerrainAStarPathfinder.MAX_VISITED_NODES);
+        assertEquals(16, TerrainAStarPathfinder.HORIZON_RADIUS);
+        assertEquals(32, TerrainAStarPathfinder.VERTICAL_RADIUS);
+        BlockPos start = new BlockPos(0, 64, 0);
+        assertTrue(TerrainAStarPathfinder.withinHorizon(start, start.offset(16, 32, 16)));
+        assertFalse(TerrainAStarPathfinder.withinHorizon(start, start.offset(17, 0, 0)));
+        assertFalse(TerrainAStarPathfinder.withinHorizon(start, start.offset(0, 33, 0)));
+        List<BlockPos> nodes = List.of(start, start.east(), start.east().east());
+        assertEquals(start.east().east(),
+                TerrainAStarPathfinder.bestSoFar(nodes, start.offset(3, 0, 0)));
+    }
+
+    @Test
+    public void routeSnapshotCopiesMutablePositions() {
+        BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
+        List<BlockPos> source = new ArrayList<>();
+        source.add(mutable);
+        List<BlockPos> route = TerrainAStarPathfinder.immutableRoute(source);
+        mutable.set(9, 9, 9);
+        source.clear();
+        assertEquals(new BlockPos(1, 2, 3), route.get(0));
+        assertNotSame(mutable, route.get(0));
+        try {
+            route.add(BlockPos.ZERO);
+            fail("route snapshot must be immutable");
+        } catch (UnsupportedOperationException expected) {
+            // Expected.
+        }
+    }
+
+    private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
+                                                            int feetY) {
+        List<BlockPos> supports = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) for (int z = minZ; z <= maxZ; z++) {
+            supports.add(new BlockPos(x, feetY - 1, z));
+        }
+        return new TerrainContextTest.FakeAccess().solid(supports.toArray(new BlockPos[0]));
+    }
+}

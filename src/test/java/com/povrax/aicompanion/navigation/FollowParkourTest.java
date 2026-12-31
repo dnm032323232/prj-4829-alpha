@@ -27,36 +27,36 @@ public class FollowParkourTest {
     }
 
     @Test
-    public void flatLandingUsesDistanceMalusAndStopsAtLanding() {
+    public void flatLandingUsesUniformMalusAndStopsAtLanding() {
         BlockPos from = new BlockPos(0, 64, 0), landing = from.offset(2, 0, 0);
         FakeAccess world = new FakeAccess().solid(landing.below());
         Node[] neighbors = new Node[32];
         int count = FollowParkour.addNeighbors(world, neighbors, 0, world.nodeAt(from), true, false);
         assertEquals(1, count);
         assertEquals(landing, neighbors[0].asBlockPos());
-        assertEquals(3.5F, neighbors[0].costMalus, 0.0F);
+        assertEquals(1.5F, neighbors[0].costMalus, 0.0F);
     }
 
     @Test
-    public void distanceFourFlatLandingCostsFourPointFive() {
+    public void distanceFourFlatLandingUsesTheSameMalus() {
         BlockPos from = new BlockPos(0, 64, 0), landing = from.offset(4, 0, 0);
         FakeAccess world = new FakeAccess().solid(landing.below());
         Node[] neighbors = new Node[32];
         int count = FollowParkour.addNeighbors(world, neighbors, 0, world.nodeAt(from), true, false);
         assertEquals(1, count);
         assertEquals(landing, neighbors[0].asBlockPos());
-        assertEquals(4.5F, neighbors[0].costMalus, 0.0F);
+        assertEquals(1.5F, neighbors[0].costMalus, 0.0F);
     }
 
     @Test
-    public void ascentAddsUpperNodeWithHardMalus() {
+    public void ascentAddsUpperNodeWithAscendingMalus() {
         BlockPos from = new BlockPos(0, 64, 0), support = from.offset(2, 0, 0);
         FakeAccess world = new FakeAccess().solid(support);
         Node[] neighbors = new Node[32];
         int count = FollowParkour.addNeighbors(world, neighbors, 0, world.nodeAt(from), true, false);
         assertEquals(1, count);
         assertEquals(support.above(), neighbors[0].asBlockPos());
-        assertEquals(4.5F, neighbors[0].costMalus, 0.0F);
+        assertEquals(2.0F, neighbors[0].costMalus, 0.0F);
     }
 
     @Test
@@ -97,14 +97,19 @@ public class FollowParkourTest {
     public void sprintAndTakeoffLipBoundariesAreExplicit() {
         BlockPos prev = new BlockPos(0, 64, 0), flatThree = prev.offset(3, 0, 0);
         BlockPos flatFour = prev.offset(4, 0, 0), risingTwo = prev.offset(2, 1, 0);
-        assertFalse(FollowTraversal.edgeJumpSprint(3, prev, flatThree));
+        BlockPos risingThree = prev.offset(3, 1, 0);
+        assertTrue(FollowTraversal.edgeJumpSprint(3, prev, flatThree));
         assertTrue(FollowTraversal.edgeJumpSprint(4, prev, flatFour));
+        assertFalse(FollowTraversal.edgeJumpSprint(2, prev, prev.offset(2, 0, 0)));
         assertTrue(FollowTraversal.edgeJumpSprint(2, prev, risingTwo));
         Vec3 center = prev.getBottomCenter();
         assertFalse(FollowTraversal.edgeJumpLip(prev, center, prev, flatThree, 3));
-        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.69, 0.0, 0.0), prev, flatThree, 3));
-        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.70, 0.0, 0.0), prev, flatThree, 3));
-        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.45, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
+        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.049, 0.0, 0.0), prev, risingThree, 3));
+        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.05, 0.0, 0.0), prev, risingThree, 3));
+        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.31, 0.0, 0.0), prev, flatThree, 3));
+        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.32, 0.0, 0.0), prev, flatThree, 3));
+        assertFalse(FollowTraversal.edgeJumpLip(prev, center.add(0.31, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
+        assertTrue(FollowTraversal.edgeJumpLip(prev, center.add(0.32, 0.0, 0.0), prev, prev.offset(2, 0, 0), 2));
         assertTrue(FollowTraversal.edgeJumpLip(prev.east(), center, prev, prev.offset(2, 0, 0), 2));
     }
 

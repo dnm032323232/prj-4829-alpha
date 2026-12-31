@@ -12,26 +12,38 @@ import static org.junit.Assert.assertTrue;
 
 public class FollowRouteStateTest {
     @Test
-    public void passedNodeRequiresANextNodeOppositeDirectionAndCloseDistance() {
+    public void passedNodeUsesRelaxedDotBoundaryAndTwoBlockDistance() {
         Vec3 passed = new Vec3(-0.5, 0.0, 0.0);
         Vec3 ahead = new Vec3(0.5, 0.0, 0.0);
         assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2, passed, ahead));
         assertFalse(FollowRouteState.shouldAdvancePassedNode(1, 2, passed, ahead));
-        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2, passed, passed));
+        assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2, passed, passed));
         assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2,
-                new Vec3(-1.8, 0.0, 0.0), ahead));
+                new Vec3(1.0, 0.0, 0.0), ahead));
+        assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2,
+                new Vec3(-1.9, 0.0, 0.0), ahead));
         assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2,
-                new Vec3(0.0, -1.8, 0.0), new Vec3(0.0, 1.0, 0.0)));
+                new Vec3(-2.0, 0.0, 0.0), ahead));
+        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2,
+                new Vec3(0.0, -2.0, 0.0), new Vec3(0.0, 1.0, 0.0)));
     }
 
     @Test
     public void verticalNodeProgressUsesFullThreeDimensionalDistance() {
         assertTrue(Math.abs(FollowRouteState.nodeDistance(new Vec3(0.0, 1.0, 0.0)) - 1.0) < 0.0001);
         assertTrue(Math.abs(FollowRouteState.nodeDistance(new Vec3(0.5, 0.0, 0.0)) - 0.5) < 0.0001);
-        assertFalse(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(0.0, 1.0, 0.0),
+        assertFalse(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(0.0, 1.0, 0.0),
                 Vec3.ZERO, -1.0, 0.75));
-        assertTrue(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(0.0, 0.5, 0.0),
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(0.0, 0.5, 0.0),
                 Vec3.ZERO, -1.0, 0.75));
+    }
+
+    @Test
+    public void approachDoesNotRequireDistanceToDecrease() {
+        assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(0.5, 0.0, 0.0),
+                Vec3.ZERO, 0.25, 0.75));
+        assertTrue(FollowRouteState.shouldAdvanceDownhillNode(0, 1, new Vec3(0.5, 0.0, 0.0),
+                Vec3.ZERO, 0.25, 0.75));
     }
 
     @Test
@@ -41,7 +53,7 @@ public class FollowRouteStateTest {
         assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, passed, ahead,
                 -1.0, 0.75, 64.0, 65.0));
         assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, new Vec3(0.5, 1.0, 0.0),
-                Vec3.ZERO, -1.0, 0.75, 64.0, 65.0));
+                new Vec3(1.0, 0.0, 0.0), -1.0, 0.75, 64.0, 65.0));
     }
 
     @Test
@@ -70,14 +82,15 @@ public class FollowRouteStateTest {
     @Test
     public void risingNodeWaitsUntilPointOneFiveBelowTop() {
         Vec3 toCurrent = new Vec3(0.5, 0.0, 0.0);
+        Vec3 ahead = new Vec3(1.0, 0.0, 0.0);
         assertTrue(FollowRouteState.shouldHoldRisingNode(64.0, 65.0));
         assertFalse(FollowRouteState.shouldHoldRisingNode(64.85, 65.0));
         assertFalse(FollowRouteState.shouldHoldRisingNode(64.0, 64.1));
-        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+        assertFalse(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, ahead,
                 -1.0, 0.75, 64.0, 65.0));
-        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, ahead,
                 -1.0, 0.75, 64.85, 65.0));
-        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, Vec3.ZERO,
+        assertTrue(FollowRouteState.shouldAdvanceLandNode(0, 2, toCurrent, ahead,
                 -1.0, 0.75, 64.0, 64.0));
     }
 
@@ -97,11 +110,12 @@ public class FollowRouteStateTest {
     }
 
     @Test
-    public void underwaterApproachAndTangentThresholdsDoNotChangeLandPolicy() {
+    public void approachThresholdsPreserveUnderwaterValues() {
+        assertEquals(1.10, FollowModule.NODE_APPROACH_DISTANCE, 0.0);
         assertEquals(0.35, FollowRouteState.UNDERWATER_NODE_APPROACH_DISTANCE, 0.0);
         assertEquals(0.85, FollowRouteState.UNDERWATER_PASSED_NODE_DISTANCE, 0.0);
         assertEquals(0.28, FollowRouteState.UNDERWATER_CENTERED_APPROACH_DISTANCE, 0.0);
-        assertEquals(1.8, FollowRouteState.PASSED_NODE_DISTANCE, 0.0);
+        assertEquals(2.0, FollowRouteState.PASSED_NODE_DISTANCE, 0.0);
         assertTrue(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(0.34, 0.0, 0.0),
                 Vec3.ZERO, -1.0, 0.35, true));
         assertFalse(FollowRouteState.shouldAdvanceNode(0, 1, new Vec3(0.36, 0.0, 0.0),
@@ -113,7 +127,8 @@ public class FollowRouteStateTest {
         assertFalse(FollowRouteState.shouldAdvanceNode(0, 2, new Vec3(-0.86, 0.0, 0.0),
                 ahead, -1.0, 0.35, true));
         assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2, new Vec3(-1.7, 0.0, 0.0), ahead));
-        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2, new Vec3(-1.9, 0.0, 0.0), ahead));
+        assertTrue(FollowRouteState.shouldAdvancePassedNode(0, 2, new Vec3(-1.9, 0.0, 0.0), ahead));
+        assertFalse(FollowRouteState.shouldAdvancePassedNode(0, 2, new Vec3(-2.0, 0.0, 0.0), ahead));
     }
 
     @Test

@@ -1,6 +1,87 @@
 # CHANGELOG
 
-## Unreleased gap-only diagonal parkour and two-tier horizon (MC 1.21.1) - 2026-12-27
+## Unreleased terrain phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `TerrainRouteBridge` for immediate support-aware goal resolution, terrain route selection, special-block fallback and gap-edge execution.
+- Wired land follow routing through the bridge and added 12-segment parabolic debug arcs for step-ups and qualifying gap jumps.
+- Added focused bridge policy and pure arc-geometry tests.
+
+### Düzeltilenler (Fixed)
+- Prevented premature gap take-off and added controlled landing damping while retaining ordinary guarded step-up behavior.
+- Held active gap route advancement at the grounded take-off block and calibrated policy by gap class: one-block cardinal `dist=2` uses non-sprinting `0.75F` approach/`0.85F` take-off at `0.32`; `dist=3` cardinal and `(2,1)`/`(1,2)`/`(2,2)` diagonal leaps use sprinting `1.0F` approach/take-off at `0.35`; cardinal `dist=4` uses sprinting `1.0F` at `0.42`. Affected leaps retain the `0.65`-block landing radius and `0.55` horizontal-only damping. Added focused bridge policy tests; only the bridge and its test changed in the code batch, and protected systems and Phase 1/2 terrain files remain unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Protected water, air, magma, door and ladder systems are untouched; no external dependency or `build.gradle` change was added.
+
+### Doğrulama (Verification)
+- All Java classes remain within their line limits, including `FollowModule` and `CompanionPlayer`. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains open, draft and unmerged.
+
+## Unreleased terrain phase 2 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `StepAndParkourEvaluator` for cardinal traversal, gap-validated parkour jumps and shoulder-clear multi-block diagonal leaps with tick-based movement costs.
+- Added `TerrainAStarPathfinder` with bounded server-side A*, immutable routes and `bestSoFar` partial-progress fallback beyond the local horizon.
+- Added focused evaluator and pathfinder unit tests.
+
+### Düzeltilenler (Fixed)
+- Rejected obstructed take-off, gap trajectory, landing support and diagonal shoulder positions instead of routing through unsafe terrain.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Phase 1 and existing follow/controller files are untouched; no external dependency, `build.gradle` change or Phase 3 wiring was added.
+
+### Doğrulama (Verification)
+- Both new production classes remain below 250 lines. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains open, draft and unmerged, and no local compile or runtime success is claimed by this record.
+
+## Unreleased terrain phase 1 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `TerrainContext` with server-side block-state/AABB queries, tick-based costs, landing damping and edge-lip helpers.
+- Added `DiagonalStepEvaluator` with strict either-shoulder clearance at both endpoint heights and signed diagonal edge generation.
+- Added focused tests for costs, collision boundaries, physics limits and diagonal shoulder rejection.
+
+### Düzeltilenler (Fixed)
+- Blocked shoulder columns now make a diagonal edge unreachable instead of allowing corner-pinch routing.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged.
+
+### Doğrulama (Verification)
+- Focused JUnit coverage is included. Local build command: `gradlew.bat build`; exact-head CI is reported separately.
+
+## Unreleased surgical follow navigation tuning (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused boundary coverage for node advancement, ground-goal depth fallback, parkour maluses, multi-block diagonals and ascending take-off.
+
+### Düzeltilenler (Fixed)
+- Increased `FollowModule.NODE_APPROACH_DISTANCE` to `1.10` and the shoreline approach to `0.55`; removed the decreasing-previous-distance rejection from normal and downhill node advancement, relaxed passed-node dot checks to `<= 0.25`, and set land `PASSED_NODE_DISTANCE = 2.0` while preserving underwater thresholds and route guards.
+- Made `VanillaPathfinder.resolveGroundGoal` explicitly scan distances `0..3` before the `4..32` fallback, preserved grounded/missing-goal behavior, and raised `MAX_VISITED_NODES` to `2500`.
+- Set flat parkour maluses to `1.5F` and ascending maluses to `2.0F` for cardinal and diagonal edges; rejected unit `(±1,±1)` diagonal generation while retaining only the approved multi-block leaps with existing `dy` handling.
+- Allowed ascending `edgeJumpLip` take-off at distance `>= 0.05`, while retaining the flat `0.32` lip and current-block exception.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. No new controller, state machine or wall-pinch helper was added; changed Java classes remain within the 250-line limit, `CompanionPlayer` remains at 142 lines, and `client/` isolation is unchanged.
+
+### Doğrulama (Verification)
+- Updated `FollowRouteStateTest`, `FollowParkourTest`, `FollowDiagonalParkourTest` and `VanillaPathfinderTest`, plus `ARCHITECTURE.md` and `TASKS.md`. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains draft/open/unmerged, and no GameTest, dedicated-server runtime or live-game validation is claimed.
+
+## Unreleased parkour take-off/landing and stable surface swimming (MC 1.21.1) - 2026-12-27 (superseded by the surgical follow navigation tuning record above)
+
+### Eklenenler (Added)
+- Added focused boundary coverage for the revised parkour thresholds and the surface vertical-speed clamp.
+
+### Düzeltilenler (Fixed)
+- Lowered grounded take-off lips to `0.32 - 1.0E-9` and diagonal readiness to `0.25 - 1.0E-9`; flat sprint now starts at `dist >= 3`, rising jumps retain sprint, and airborne input within `0.55` blocks of the landing disables sprint and sets `zza=0.25F`.
+- Kept `Pose.SWIMMING` jump requests suppressed after pose selection. Dry-target and locked surface swimming now use full moving `zza=1.0F`, no bobbing, and surface `vy` clamped to `[-0.02, 0.02]`; underwater rise and standing shore-exit behavior remain unchanged.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. All Java classes remain ≤250 lines, `CompanionPlayer` remains ≤150, and `client/` isolation is unchanged.
+
+### Doğrulama (Verification)
+- Updated existing focused JUnit sources and ran changed-file brace/whitespace and client-isolation checks. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Unreleased gap-only diagonal parkour and two-tier horizon (MC 1.21.1) - 2026-12-27 (superseded by the parkour/surface tuning record above)
 
 ### Eklenenler (Added)
 - Added clean-room gap-gated diagonal parkour edges, signed multi-block diagonal leaps with `4.5F`/`5.5F` maluses, shoulder/support/headroom and adjacent-hazard checks, and diagonal bottom-center/sprint/`0.28` forward-progress jump execution.
@@ -852,7 +933,7 @@
   approval; those validations remain separate.
 
 > Historical notice: releases below predate the synchronous `VanillaPathfinder` migration. Their deleted
-> executor/Theta*/A* pipeline and old movement thresholds are historical notes, not current behavior.
+> executor/legacy search/A* pipeline and old movement thresholds are historical notes, not current behavior.
 
 ## v0.2.0 follow range, pitch, terrain and water corrections (MC 1.21.1) - 2026-12-27
 
@@ -952,7 +1033,7 @@
 
 ### Eklenenler (Added)
 - Collision Y bounds captured from `BlockState.getCollisionShape` for universal floor, wall and body-clearance decisions; no block-name wall list.
-- 3000-expansion/48-block Theta-star search, empty-route collider safety lock, close-range hysteresis and soft facing.
+- 3000-expansion/48-block legacy search, empty-route collider safety lock, close-range hysteresis and soft facing.
 - Vanilla water movement, collision-based `WATER_EXIT`, `BlockTags.CLIMBABLE` climbing and persistent F9 debug/console HUD overlays.
 - Async pending-state exposure, vertical radius `12`, segment `oy = -6..+6`, and `0.25`-block center/corner LOS with flat standable validation.
 - Clipped, width-truncated, scrollable debug/console logs with thin right scrollbars and the exact single/double-F9 focus flow.
@@ -975,7 +1056,7 @@
   `FollowProximityController.EXIT_DISTANCE` (`3.2`) requests a replacement route, while flow fallback keeps the
   companion moving around the corner and the 2.5–3.2 hold band no longer causes route requests.
 - LOS corner clearance remains `0.48` blocks in the standalone helper, with standable center and corner checks on flat samples.
-  `ThetaStarSearch` no longer uses `smooth()` or any-angle LOS parent relaxation; completed and partial routes retain
+  `legacy search` no longer uses `smooth()` or any-angle LOS parent relaxation; completed and partial routes retain
   collision-checked graph steps instead of being spliced through walls.
 - `alignStart`/`traverse` no longer steer back to the previous node center. Close overshoot advances `pathIndex` only
   for eligible grounded `TRAVERSE` nodes; ASCEND, DESCEND and PARKOUR behavior is preserved. Traverse collision fallback
@@ -1026,7 +1107,7 @@
 
 ### Eklenenler (Added)
 - Exact 20 TPS `AStarMovementCosts` tablosu, `distanceToTicks`, water/climbable/magma cost snapshot'ları.
-- Yedi coefficient için ayrı `bestSoFar[i]`, `MIN_IMPROVEMENT` ve coefficient-scaled Theta* score'ları.
+- Yedi coefficient için ayrı `bestSoFar[i]`, `MIN_IMPROVEMENT` ve coefficient-scaled legacy search score'ları.
 - 2–3 blok parkour/ascent, landing safety, wall penalty ve jump decision kontrolleri.
 - Tick-based `SprintJumpSimulator`: exact physics constants, speed margins, bonk/fall checks, air brake
   ve 1–2 tick run-up simülasyonu.
@@ -1116,7 +1197,7 @@
 ### Eklenenler (Added)
 - Non-pausing `CompanionDebugScreen` ve çift F9 (400 ms) ile açılan translucent `CompanionConsoleScreen`;
   pencere geometrisi screen örnekleri arasında korunur, perde alt kenarından sürüklenebilir.
-- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `ThetaStarPathfinder`,
+- Copy/Clear kontrolleri, bounded client log buffer ve `FollowModule`, `legacy pathfinder`,
   `CompanionPlayer` kaynaklı canlı log event'leri.
 - Loader-neutral `CompanionDebugEvents` ve client-only `CompanionDebugBridge`; common/navigation
   kodunda client import'u yoktur.
@@ -1160,8 +1241,8 @@
 ## v0.2.1 phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
-- `VoxelWorldCache` ile immutable 2-bit voxel snapshots, `KinodynamicMovementGraph` ile 3D/parkour transitions.
-- `ThetaStarSearch`/`ThetaStarPathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
+- `legacy voxel cache` ile immutable 2-bit voxel snapshots, `legacy movement graph` ile 3D/parkour transitions.
+- `legacy search`/`legacy pathfinder` ile any-angle LOS relaxation, `bestSoFar` ve asynchronous 14–16-block splicing.
 - `PurePursuitSteering` ile whiskers/unstuck recovery; `SwarmFlowField` ve 0.8-block `BoidsSeparation`.
 - Hybrid navigation `FollowModule` içine bağlandı; vanilla travel, knockback, owner ve water davranışı korunuyor.
 

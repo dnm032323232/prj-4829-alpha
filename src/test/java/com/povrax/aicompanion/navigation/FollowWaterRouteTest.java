@@ -25,7 +25,7 @@ public class FollowWaterRouteTest {
     @Test
     public void underwaterApproachRadiusDoesNotChangeLandRadius() {
         assertEquals(0.35, FollowWaterRoute.nodeApproachDistance(true), 0.0);
-        assertEquals(0.75, FollowWaterRoute.nodeApproachDistance(false), 0.0);
+        assertEquals(1.10, FollowWaterRoute.nodeApproachDistance(false), 0.0);
     }
 
     @Test

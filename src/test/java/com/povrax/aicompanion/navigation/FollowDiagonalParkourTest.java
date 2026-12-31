@@ -41,20 +41,20 @@ public class FollowDiagonalParkourTest {
                     if (dy == 0) world.solid(landing.below()); else world.solid(landing);
                     Node node = diagonal(world, from, target);
                     assertNotNull(node);
-                    assertEquals(dy == 0 ? 4.5F : 5.5F, node.costMalus, 0.0F);
+                    assertEquals(dy == 0 ? 1.5F : 2.0F, node.costMalus, 0.0F);
                 }
         }
     }
 
     @Test
-    public void unitDiagonalRequiresGapInsteadOfOrdinaryCornerWalk() {
+    public void unitDiagonalsAreRejectedEvenWithCornerGap() {
         BlockPos from = new BlockPos(0, 64, 0);
         for (int dy = 0; dy <= 1; dy++) {
             BlockPos landing = from.offset(1, 0, 1);
             BlockPos target = dy == 0 ? landing : landing.above();
             FakeAccess gap = new FakeAccess();
             if (dy == 0) gap.solid(landing.below()); else gap.solid(landing);
-            assertNotNull(diagonal(gap, from, target));
+            assertNull(diagonal(gap, from, target));
 
             FakeAccess ordinary = new FakeAccess();
             if (dy == 0) ordinary.solid(landing.below(), from.east().below(), from.offset(0, -1, 1));
@@ -82,18 +82,19 @@ public class FollowDiagonalParkourTest {
     public void diagonalJumpUsesEarlierNormalizedForwardProgress() {
         BlockPos previous = new BlockPos(0, 64, 0);
         Vec3 center = previous.getBottomCenter();
-        Vec3 direction = new Vec3(1, 0, 1).normalize();
-        assertTrue(FollowParkour.isDiagonalStep(1, 1));
+        Vec3 direction = new Vec3(2, 0, 1).normalize();
+        assertFalse(FollowParkour.isDiagonalStep(1, 1));
         assertTrue(FollowParkour.isDiagonalStep(2, 1));
+        assertTrue(FollowParkour.isDiagonalStep(1, 2));
         assertTrue(FollowParkour.isDiagonalStep(2, 2));
         assertFalse(FollowParkour.isDiagonalStep(1, 0));
         assertFalse(FollowParkour.isDiagonalStep(3, 3));
         assertFalse(FollowParkour.isDiagonalStep(3, 1));
-        assertEquals(0.28, FollowParkour.diagonalForwardProgress(center.add(direction.scale(0.28)),
-                previous, 1, 1), 0.000001);
-        assertTrue(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.28)), previous, 1, 1, true));
-        assertFalse(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.279)), previous, 1, 1, true));
-        assertFalse(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.28)), previous, 1, 1, false));
+        assertEquals(0.25, FollowParkour.diagonalForwardProgress(center.add(direction.scale(0.25)),
+                previous, 2, 1), 0.000001);
+        assertTrue(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.25)), previous, 2, 1, true));
+        assertFalse(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.249)), previous, 2, 1, true));
+        assertFalse(FollowParkour.diagonalJumpReady(center.add(direction.scale(0.25)), previous, 2, 1, false));
     }
 
     private static Node diagonal(FakeAccess world, BlockPos from, BlockPos target) {

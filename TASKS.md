@@ -4,7 +4,37 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Gap-only diagonal parkour and two-tier horizon — 2026-12-27
+## Terrain Phase 3 — 2026-12-27
+- [x] **1 — Route bridge:** Added `TerrainRouteBridge` with hitbox-corner support resolution at depths `0..1`, terrain A* selection, special-block fallback, debug publication and gap take-off/landing policy.
+- [x] **2 — Follow and debug wiring:** Delegated land updates and terrain gap execution from `FollowModule`; added 12-segment parabolic arcs for qualifying step/gap segments in `DebugWorldRenderer` without changing protected systems.
+- [x] **3 — Tests and records:** Added `TerrainRouteBridgeTest` and `DebugWorldRendererTest`; updated architecture/task/changelog records in bounded batches. Java line caps and `client/` isolation are preserved. Exact-head PR #13 CI is reported separately; PR #13 remains open, draft and unmerged.
+- [x] **4 — Surgical gap policy:** Retained the grounded active-gap advance guard; set one-block cardinal `dist=2` to non-sprinting `0.75F` approach/`0.85F` take-off at `0.32`, `dist=3` cardinal and `(2,1)`/`(1,2)`/`(2,2)` diagonals to sprinting `1.0F` at `0.35`, and cardinal `dist=4` to sprinting `1.0F` at `0.42`. Applied the `0.65`-block landing radius and existing `0.55` horizontal damping to affected leaps. Updated only the bridge and its test in the code batch; protected systems and Phase 1/2 terrain files remain untouched.
+
+## Terrain Phase 2 — 2026-12-27
+- [x] **1 — Step and parkour edges:** Added `StepAndParkourEvaluator` with cardinal `dist=1`, `dy=-1..+1` traversal and gap-validated `dist=2..4`, `dy=0..+1` jumps; signed multi-block diagonal leaps require clear take-off, trajectory, landing support and shoulders.
+- [x] **2 — Bounded A*:** Added `TerrainAStarPathfinder` with `MAX_VISITED_NODES=2500`, `HORIZON_RADIUS=16`, `VERTICAL_RADIUS=32`, immutable `List<BlockPos>` routes and `bestSoFar` partial progress for goals beyond the horizon.
+- [x] **3 — Focused tests and scope:** Added `StepAndParkourEvaluatorTest` and `TerrainAStarPathfinderTest`; Phase 1, existing `Follow*` classes, `CompanionPlayer` and `client/` are unchanged. No Phase 3 wiring or external dependency was added. Exact-head PR #13 CI is reported separately; PR #13 remains open, draft and unmerged.
+
+## Terrain Phase 1 — 2026-12-27
+- [x] **1 — Server context:** Added `TerrainContext` with conservative support, passage, full-passability, AABB body-clearance and avoidance queries plus tick-based cost and physics helpers.
+- [x] **2 — Strict diagonal edges:** Added `DiagonalStepEvaluator` with signed unit diagonals, jump/fall costs and rejection of either shoulder failure at both endpoint heights.
+- [x] **3 — Focused tests and records:** Added `TerrainContextTest` and `DiagonalStepEvaluatorTest`; Java line caps and `client/` isolation are preserved. Local command: `gradlew.bat build`; exact-head CI is reported separately.
+
+## Surgical follow navigation tuning — 2026-12-27
+- [x] **1 — Node overshoot:** Set `FollowModule.NODE_APPROACH_DISTANCE` to `1.10` and the shoreline approach to `0.55`; removed the decreasing-previous-distance rejection from normal and downhill advancement, relaxed passed-node dot checks to `<= 0.25`, and set land `PASSED_NODE_DISTANCE = 2.0` while preserving underwater `0.35`/`0.85`/`0.28` thresholds and route guards.
+- [x] **2 — Sky bridge and parkour costs:** Made `resolveGroundGoal` scan `0..3` before the `4..32` fallback without changing grounded or missing-goal returns, set `VanillaPathfinder.MAX_VISITED_NODES = 2500`, and applied flat `1.5F`/ascending `2.0F` maluses to cardinal and diagonal edges.
+- [x] **3 — Corner diagonals and ascending take-off:** Rejected unit `(±1,±1)` diagonal graph generation while retaining `(±2,±1)`, `(±1,±2)` and `(±2,±2)` with existing `dy` handling; `edgeJumpLip` now permits ascending distance `>= 0.05`, retains the flat `0.32` lip and current-block exception, without adding wall-pinch state or a helper.
+- [x] **4 — Focused tests and limits:** Updated `FollowRouteStateTest`, `FollowParkourTest`, `FollowDiagonalParkourTest` and `VanillaPathfinderTest`; changed Java classes remain within the 250-line limit, `CompanionPlayer` remains at 142 lines, and `client/` isolation is unchanged.
+- [x] **5 — Records and static verification:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; whitespace and source-policy checks are separate from compilation. Exact-head PR #13 CI is reported separately; PR #13 remains draft/open/unmerged.
+
+## Parkour take-off/landing and stable surface swimming — 2026-12-27 (superseded by the surgical follow navigation tuning record above)
+- [x] **1 — Workspace recovery:** Restored the pushed `967fdfc` head on `arena/3ae411d9-prj-4829-alpha` and verified a clean checkout before editing.
+- [x] **2 — Parkour tuning:** Lowered grounded take-off lips to `0.32 - 1.0E-9` and diagonal readiness to `0.25 - 1.0E-9`; flat sprint now starts at `dist >= 3`, rising jumps retain sprint, and airborne input within `0.55` blocks of the landing disables sprint and sets `zza=0.25F`.
+- [x] **3 — Stable surface swimming:** Pose selection now precedes guarded jump writes; dry-target and locked surface swimming use full moving `zza=1.0F`, no bobbing, and surface `vy` clamped to `[-0.02, 0.02]`. Underwater rise and standing shore-exit behavior remain unchanged.
+- [x] **4 — Focused tests and limits:** Updated the existing parkour and water policy tests. All Java classes remain ≤250 lines, `CompanionPlayer` ≤150, and `client/` isolation is unchanged.
+- [x] **5 — Records and static verification:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; changed-file brace/whitespace and client-import checks passed. Exact-head PR #13 CI is reported separately; GameTest, dedicated-server runtime and live-game validation are not claimed.
+
+## Gap-only diagonal parkour and two-tier horizon — 2026-12-27 (superseded by the parkour/surface tuning record above)
 - [x] **1 — PR #11 surgical rollback:** Restored the requested navigation files and tests to the `2b8c844` baseline, removed `PlayerBreadcrumbTracker` and its test, and removed breadcrumb/last-known-target fields and calls without merging PR #12.
 - [x] **2 — Diagonal refinement:** Preserved cardinal graph/execution and added gap-gated unit diagonals plus signed multi-block diagonal leaps with support, headroom, hazard and `4.5F`/`5.5F` malus policies; diagonal execution aims at bottom center, sprints and jumps at grounded `0.28` forward progress.
 - [x] **3 — Macro tier and command range:** Added `MacroHorizonPlanner` with a bounded 4-block/256-node surface scout, 18/128 near/far thresholds, approximately 16-block waypoint and 3.5-block/40-tick hysteresis; added `FollowCommandParser` with `followrange` maximum `128.0` and default `32.0`.
@@ -600,7 +630,7 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   recovery, F9 focus, and 3D rendering validation remains separate. CI is not GameTest, dedicated-server runtime,
   or user in-game approval.
 
-> **Historical notice:** The sections below are historical records. The executor/Theta*/A* classes and the old
+> **Historical notice:** The sections below are historical records. The executor/legacy search/A* classes and the old
 > `>4.0` sprint, jump-on-collision, and speed-scaled water look-ahead thresholds were superseded by the current
 > synchronous `VanillaPathfinder` pipeline and the rules above; they are not current acceptance criteria.
 
@@ -615,16 +645,16 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   asynchronous completion metadata prevents an unaccepted route from being replaced by a newer request.
   The `ownsRoute()` follow stop lock is removed, and flow fallback remains available while a finished route
   waits for its replacement.
-- [x] **N16** `ThetaStarPathfinder` targets the actual standable `goal` directly when the full 3D target
+- [x] **N16** `legacy pathfinder` targets the actual standable `goal` directly when the full 3D target
   distance is `<=40` blocks. Only farther targets select a standable `24`-block segment candidate; the
   asynchronous search still validates the route and retains `bestSoFar` behavior.
 - [x] **N17** `FollowTraversal.shouldSurface` holds jump for underwater eyes, water height `>0.15`, a detected
   water exit, or horizontal collision. `FollowModule` retains water sprint-off and `zza=1.0F` surfacing input.
-- [x] **N18** `ThetaStarSearch` returns only collision-checked movement-graph steps; `smooth()` and any-angle
+- [x] **N18** `legacy search` returns only collision-checked movement-graph steps; `smooth()` and any-angle
   parent relaxation are disabled. Its standalone LOS helper retains a `0.48`-block horizontal corner radius and
   flat center/corner standable checks, but is not used to splice routes.
-- [x] Focused coverage: `CompanionPathExecutorTest`, `ThetaStarSearchTest` and the updated
-  `ThetaStarPathfinderTest` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
+- [x] Focused coverage: `CompanionPathExecutorTest`, `legacy search test` and the updated
+  `legacy pathfinder test` cover graph-step/wall routes, transition classification, `±0.65` tolerance,
   overshoot predicates, the strict `3.2` finished-route threshold, direct goals, 24-block segments and LOS helpers.
 - [x] Code CI for commit `307c7ce`: run `52237333291` / job `161538568756`, build pass (47s), JAR uploaded.
 - [x] Corner/route correction CI for commit `9c59a6e`: run `52240177805` / job `161547606268`, build pass (41s), JAR uploaded.
@@ -636,13 +666,13 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
   route re-request and long-range segment behavior remain separate; CI does not establish GameTest, runtime or in-game approval.
 
 ## Historical v0.2.3 universal navigation / movement / debug HUD — superseded pipeline notes
-- [x] **N6** `VoxelWorldCache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
-- [x] **N7** `ThetaStarSearch` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
+- [x] **N6** `legacy voxel cache` captures collision Y bounds from `BlockState.getCollisionShape`; the movement graph uses `floorTopY`, the `1.05` unjumpable-wall limit and the `1.80` body-clearance interval without a block-name wall list.
+- [x] **N7** `legacy search` uses `MAX_EXPANSIONS = 3000` and `SEARCH_RADIUS = 48`; `FollowPathController` exposes async pending state, an empty blocked route stops inputs without cancelling the search, look-ahead is `1.15`, and upward route nodes request jumping.
 - [x] **N8** `FollowProximityController` and `FollowRotation` implement the close-range input stop, velocity damping, `18.0F` soft yaw and strict `> 3.2` exit hysteresis.
 - [x] **N9** Water sprint is off; higher-target `WATER_EXIT` checks collision shapes on `ahead`/`ahead.below()` above or below water up to `1.25`, holds jumping during horizontal collision, and retains `BlockTags.CLIMBABLE` climbing.
 - [x] **N10** `DebugWorldRenderer` uses Minecraft's buffer source, `RenderType.lines()` and `LevelRenderer.renderLineBox`, with camera-relative geometry, `4.0F` routes and blend/depth state restoration.
 - [x] **N11** Single F9 cycles closed → focused DEBUG → unfocused live DEBUG HUD → focused DEBUG. Double F9 within 400 ms enters focused CONSOLE from closed/DEBUG, releases focused CONSOLE to a live HUD, and re-enters focused CONSOLE from playing/HUD; `[X]` and focused `ESC` fully close them.
-- [x] **N12** Theta* LOS samples every `0.25` block with center and four horizontal corner checks, requires standable flat shortcuts, uses vertical cache radius `12`, and searches segment `oy = -6..+6`.
+- [x] **N12** legacy search LOS samples every `0.25` block with center and four horizontal corner checks, requires standable flat shortcuts, uses vertical cache radius `12`, and searches segment `oy = -6..+6`.
 - [x] **N13** Debug and console logs have scissor clipping, width truncation, bottom-anchored `scrollOffset`, wheel scrolling and thin right scrollbars; offset zero follows new logs at the bottom.
 - [x] **R4** Air-lock and take-off yaw state now live in `CompanionBlackboard`, shared by the air controller, pre-jump controller and follow pipeline.
 - [x] Code CI for commit `6f5a8f2`: run `52227741631` / job `161508179416`, build pass (30s), JAR uploaded.
@@ -667,7 +697,7 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] **D1** Non-pausing debug window and curtain; static window geometry, single-F9 toggle and double-F9 within 400 ms.
 - [x] **D2** Curtain bottom-edge resizing plus Copy/Clear; vanilla menu background is suppressed so the world stays visible.
 - [x] **D3** Loader-neutral `CompanionDebugEvents` + client-only `CompanionDebugBridge`; no client imports in core/navigation/command/spawn.
-- [x] **D4** Live logs from `FollowModule`, `ThetaStarPathfinder`, and `CompanionPlayer`; bounded log buffer.
+- [x] **D4** Live logs from `FollowModule`, `legacy pathfinder`, and `CompanionPlayer`; bounded log buffer.
 - [x] **D5** `WorldRenderEvents.AFTER_TRANSLUCENT` camera-relative hitboxes, routes, trails, and view rays for companion/player modes.
 - [x] Real Gradle/CI build for commit `0400e87`: run `52212160883` / job `161458352636`, `build pass` (42s), JAR uploaded.
 - [ ] In-game F9, dragging, log, and 3D rendering validation remain separate.
@@ -712,16 +742,16 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 ## Step 5 — Clean-room navigation and movement — code CI complete; in-game pending
 - [x] **N1** `AStarMovementCosts` uses the complete supplied 20 TPS table, edge/jump costs and the exact
   decaying `distanceToTicks` formula; `LocalAStarPathfinder` carries double costs end to end.
-- [x] **N2** `ThetaStarSearch` tracks separate `bestSoFar[i]` candidates for all seven coefficients with
+- [x] **N2** `legacy search` tracks separate `bestSoFar[i]` candidates for all seven coefficients with
   `score = h + g / COEFFICIENTS[i]` and `MIN_IMPROVEMENT = 0.01`.
-- [x] **N3** `KinodynamicMovementGraph` and `PreJumpController` implement the flat/ascent distance rules,
+- [x] **N3** `legacy movement graph` and `PreJumpController` implement the flat/ascent distance rules,
   destination+dir feet/head safety, wall penalty and unsafe-route invalidation.
 - [x] **N4** `SprintJumpSimulator` implements the supplied physics constants, three speed margins,
   unsafe-bonk/fall checks, `throttle = -1` air braking and one/two-tick run-up simulation.
   `PreJumpController` consumes safe results and cancels pending run-up on route/input stop.
 - [x] **N5** `FollowModule`/`FollowTraversal` use fixed water sprint+jump inputs, `WATERLINE_DEPTH = 0.15`,
   `horizontalSpeed * 5.0` early turns and chest-slot usable elytra gliding for distant open-sky targets.
-- [x] Unit coverage: `AStarMovementCostsTest`, `ThetaStarSearchTest`, `KinodynamicMovementGraphTest`,
+- [x] Unit coverage: `AStarMovementCostsTest`, `legacy search test`, `legacy movement graph test`,
   `PreJumpControllerTest`, `SprintJumpSimulatorTest`, `FollowModuleTest` and `FollowTraversalTest`.
 - [x] Source CI for commit `88d866e`: run `52216903108` / job `161473518975`, `build pass` (48s), JAR uploaded.
 - [ ] In-game navigation, water, parkour, simulator behavior and elytra validation remains separate;
@@ -795,14 +825,14 @@ The earlier N/W/S/M entries below are historical where they conflict with this c
 - [x] Actions run `52203608715` / job `161430868392`: `build pass` (31s), selector regression testleri dahil.
 - [ ] In-game login/selector/knockback/i-frame/travel doğrulaması bekleniyor; GameTest ayrı onayda.
 
-## Phase 3 — Hibrit Baritone + Theta* 3D Voxel Pathfinding (kod ve CI)
-- [x] `VoxelWorldCache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
-- [x] `KinodynamicMovementGraph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
-- [x] `ThetaStarSearch` + `ThetaStarPathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.
+## Phase 3 — Hibrit Terrain + legacy search 3D Voxel Pathfinding (kod ve CI)
+- [x] `legacy voxel cache`: dört voxeli bir byte'ta 2-bit paketleyen immutable snapshot; world capture yalnız server thread'de.
+- [x] `legacy movement graph`: 3D standable node, rise/drop sınırları, corner/column kontrolü ve parkour transition'ları.
+- [x] `legacy search` + `legacy pathfinder`: any-angle LOS relaxation, `bestSoFar`, asynchronous 14/15/16-block splicing.
 - [x] `PurePursuitSteering`: lookahead, center/left/right whiskers ve 15-tick stuck → 20-tick recovery.
 - [x] `SwarmFlowField` + `BoidsSeparation`: voxel BFS fallback ve 0.8-block horizontal separation.
 - [x] `FollowModule`: hybrid path/steering/flow integration; vanilla travel, knockback, owner and water behavior korunuyor.
-- [x] JUnit regression tests for cache, graph, Theta*, Pure Pursuit, Boids and flow field; code CI run `52191519306` / job `161392126996` build pass (43s).
+- [x] JUnit regression tests for cache, graph, legacy search, Pure Pursuit, Boids and flow field; code CI run `52191519306` / job `161392126996` build pass (43s).
 - [ ] In-game hybrid path/parkour/swarm validation; real GameTest remains subject to separate approval.
 
 ## Milestone 2 (daha geniş sonraki kapsam)
