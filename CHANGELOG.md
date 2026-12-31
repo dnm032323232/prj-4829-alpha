@@ -1,6 +1,23 @@
 # CHANGELOG
 
-## Unreleased parkour take-off/landing and stable surface swimming (MC 1.21.1) - 2026-12-27
+## Unreleased surgical follow navigation tuning (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added focused boundary coverage for node advancement, ground-goal depth fallback, parkour maluses, multi-block diagonals and ascending take-off.
+
+### Düzeltilenler (Fixed)
+- Increased `FollowModule.NODE_APPROACH_DISTANCE` to `1.10` and the shoreline approach to `0.55`; removed the decreasing-previous-distance rejection from normal and downhill node advancement, relaxed passed-node dot checks to `<= 0.25`, and set land `PASSED_NODE_DISTANCE = 2.0` while preserving underwater thresholds and route guards.
+- Made `VanillaPathfinder.resolveGroundGoal` explicitly scan distances `0..3` before the `4..32` fallback, preserved grounded/missing-goal behavior, and raised `MAX_VISITED_NODES` to `2500`.
+- Set flat parkour maluses to `1.5F` and ascending maluses to `2.0F` for cardinal and diagonal edges; rejected unit `(±1,±1)` diagonal generation while retaining only the approved multi-block leaps with existing `dy` handling.
+- Allowed ascending `edgeJumpLip` take-off at distance `>= 0.05`, while retaining the flat `0.32` lip and current-block exception.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. No new controller, state machine or wall-pinch helper was added; changed Java classes remain within the 250-line limit, `CompanionPlayer` remains at 142 lines, and `client/` isolation is unchanged.
+
+### Doğrulama (Verification)
+- Updated `FollowRouteStateTest`, `FollowParkourTest`, `FollowDiagonalParkourTest` and `VanillaPathfinderTest`, plus `ARCHITECTURE.md` and `TASKS.md`. Local build command: `gradlew.bat build`; exact-head PR #13 CI is reported separately. PR #13 remains draft/open/unmerged, and no GameTest, dedicated-server runtime or live-game validation is claimed.
+
+## Unreleased parkour take-off/landing and stable surface swimming (MC 1.21.1) - 2026-12-27 (superseded by the surgical follow navigation tuning record above)
 
 ### Eklenenler (Added)
 - Added focused boundary coverage for the revised parkour thresholds and the surface vertical-speed clamp.
