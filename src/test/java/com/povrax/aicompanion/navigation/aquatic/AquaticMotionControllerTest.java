@@ -77,13 +77,13 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
-    public void surfaceBobbingUsesSurfaceTargetAndInclusiveSixBlockRange() {
-        // selfInWater remains true while the companion rises from underwater.
-        assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, false, 6.0));
-        assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, false, 6.0001));
-        assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, true, 1.0));
-        assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, false, 1.0));
-        assertFalse(AquaticMotionController.shouldSurfaceBob(true, false, false, 1.0));
+    public void surfaceBobbingUsesDepthAndInclusiveSixBlockRange() {
+        assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 0.0, 6.0));
+        assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 2.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, Double.NaN, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, -0.01, 1.0));
+        assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 1.0, 6.0001)); assertFalse(AquaticMotionController.shouldSurfaceBob(false, true, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, false, 1.0, 1.0));
+        assertTrue(AquaticMotionController.shouldReleaseMagma(true, null)); assertFalse(AquaticMotionController.shouldReleaseMagma(false, null));
+        assertFalse(AquaticMotionController.shouldReleaseMagma(true, new AquaticHazardAndAir.EmergencyIntent(AquaticHazardAndAir.Kind.MAGMA_COOP, null, false, true, false)));
+        assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_OXYGEN)); assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_COOP)); assertFalse(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.HAZARD));
     }
 
     @Test
