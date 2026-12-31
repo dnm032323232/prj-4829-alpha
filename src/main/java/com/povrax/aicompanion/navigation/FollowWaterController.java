@@ -109,7 +109,8 @@ final class FollowWaterController {
         return inWater && dryTarget && !shallow && followDistance >= 2.0;
     }
     static double dryTargetVerticalSpeed(boolean belowSurface, double currentVy) {
-        return belowSurface ? Math.max(FollowWaterInput.DRY_TARGET_RISE_SPEED, currentVy) : currentVy;
+        return belowSurface ? Math.max(FollowWaterInput.DRY_TARGET_RISE_SPEED, currentVy)
+                : Math.max(-0.02, Math.min(0.02, currentVy));
     }
     static BlockPos resolveWaterGoal(ServerLevel level, ServerPlayer target) { return FollowWaterGoal.resolve(level, target); }
     static boolean shouldDirectSurfaceSteer(boolean surfaceTarget, double horizontalDistance, boolean clearLine) { return surfaceTarget && horizontalDistance <= DIRECT_SURFACE_DISTANCE && clearLine; }
