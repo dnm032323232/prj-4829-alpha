@@ -8,6 +8,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Predicate;
@@ -155,8 +156,8 @@ public final class AquaticHazardAndAir {
         double distance = hazard == null ? 0.0 : self.position().distanceTo(hazard.getBottomCenter());
         if (!withinApproach(distance, underfoot)) return null;
         boolean swimmingPose = self.hasPose(Pose.SWIMMING);
-        boolean thermalUnderfoot = AquaticContext.isMagmaHazard(access, feet) && !AquaticEmergencyPolicy.isMagmaColumn(excludedMagma, feet)
-                || AquaticContext.isMagmaHazard(access, feet.below()) && !AquaticEmergencyPolicy.isMagmaColumn(excludedMagma, feet.below());
+        boolean thermalUnderfoot = isHazard(access, feet) && !AquaticEmergencyPolicy.isMagmaColumn(excludedMagma, feet)
+                || isHazard(access, feet.below()) && !AquaticEmergencyPolicy.isMagmaColumn(excludedMagma, feet.below());
         boolean swimming = swimmingPose && !thermalUnderfoot;
         boolean crouch = !swimmingPose && (underfoot || shouldCrouchForMagma(self.isInWater(), distance));
         BlockPos origin = hazard == null ? feet : hazard;
@@ -174,7 +175,8 @@ public final class AquaticHazardAndAir {
         return best;
     }
     private static boolean isHazard(AquaticContext.Access access, BlockPos pos) {
-        return AquaticContext.isMagmaHazard(access, pos) || AquaticContext.isDownwardBubble(access, pos);
+        return AquaticContext.isMagmaHazard(access, pos)
+                && (access.stateAt(pos) == null || !access.stateAt(pos).is(Blocks.MAGMA_BLOCK));
     }
     private static boolean safeWater(AquaticContext.Access access, BlockPos pos) {
         return access.isLoaded(pos.above()) && access.isLoaded(pos.below()) && AquaticContext.isSwimmable(access, pos)
@@ -182,7 +184,7 @@ public final class AquaticHazardAndAir {
                 AquaticContext.isDownwardBubble(access, pos) || AquaticContext.isDownwardBubble(access, pos.below()),
                 AquaticContext.isMagmaHazard(access, pos) || AquaticContext.isMagmaHazard(access, pos.below()));
     }
-    /** Generic unrelated-hazard escape; active magma columns never reach this path. */
+    /** Generic unrelated thermal-hazard escape; magma blocks and bubbles never reach this path. */
     public static BlockPos escapeDestination(Vec3 origin, BlockPos hazard, Predicate<BlockPos> safe) {
         BlockPos nearest = null;
         double best = Double.MAX_VALUE;
