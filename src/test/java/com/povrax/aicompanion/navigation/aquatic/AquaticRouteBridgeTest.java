@@ -143,10 +143,12 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
-    public void magmaBubbleStandUsesBottomCenterForRouting() {
+    public void magmaStandsUseBottomCenterForRouting() {
         BlockPos magma = new BlockPos(0, 64, 0), stand = magma.above();
         FakeAccess access = new FakeAccess(stand, stand.above());
-        access.bubbles.add(stand); access.magma.add(magma);
+        access.magma.add(magma);
+        assertEquals(stand.getBottomCenter(), AquaticRouteBridge.underwaterNodeCenter(access, stand));
+        access.bubbles.add(stand);
         assertEquals(stand.getBottomCenter(), AquaticRouteBridge.underwaterNodeCenter(access, stand));
         assertEquals(stand.getBottomCenter(), AquaticRouteBridge.selectSteeringTarget(access, List.of(stand), 0,
                 Vec3.ZERO, Vec3.ZERO));
