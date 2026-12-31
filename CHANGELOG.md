@@ -13,7 +13,7 @@
 - Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added and Java classes remain ≤250 lines.
 
 ### Doğrulama (Verification)
-- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is pending and is the compile/unit-test gate; local compilation/tests, runtime, GameTest and merging are not claimed.
+- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported in the final handoff; local compilation/tests, runtime, GameTest and merging are not claimed.
 
 ## Unreleased aquatic surgical motion and continuous routing (MC 1.21.1) - 2026-12-27
 
