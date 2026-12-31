@@ -7,6 +7,8 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -72,10 +74,48 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void lookAheadSelectsFarthestClearWaterCenterWithinTwoNodes() {
+        BlockPos start = new BlockPos(0, 64, 0), next = start.east();
+        BlockPos farther = next.east(), last = farther.east();
+        FakeAccess access = new FakeAccess(start, next, farther, last);
+        Vec3 target = AquaticRouteBridge.selectSteeringTarget(access, List.of(start, next, farther, last), 1,
+                start.getCenter(), Vec3.ZERO);
+        assertEquals(last.getCenter(), target);
+        assertEquals(Vec3.ZERO, AquaticRouteBridge.selectSteeringTarget(access, List.of(), 0,
+                start.getCenter(), Vec3.ZERO));
+    }
+
+    @Test
+    public void lookAheadStopsAtBlockedShoreAndTightTurnNodes() {
+        BlockPos start = new BlockPos(0, 64, 0), next = start.east(), blocked = next.east();
+        FakeAccess access = new FakeAccess(start, next, blocked);
+        access.blocked.add(blocked);
+        assertEquals(next.getCenter(), AquaticRouteBridge.selectSteeringTarget(access,
+                List.of(start, next, blocked), 1, start.getCenter(), Vec3.ZERO));
+        BlockPos turn = next.south();
+        FakeAccess turning = new FakeAccess(start, next, turn);
+        assertEquals(next.getCenter(), AquaticRouteBridge.selectSteeringTarget(turning,
+                List.of(start, next, turn), 1, start.getCenter(), Vec3.ZERO));
+        BlockPos shore = next.east();
+        FakeAccess shoreAccess = new FakeAccess(start, next);
+        assertEquals(next.getCenter(), AquaticRouteBridge.selectSteeringTarget(shoreAccess,
+                List.of(start, next, shore), 1, start.getCenter(), Vec3.ZERO));
+    }
+
+    @Test
     public void shorelineHandoffReleasesOnlyOnDryGroundOrWaterTarget() {
         assertTrue(AquaticMotionController.shouldClearShore(false, true, false, false, false));
         assertFalse(AquaticMotionController.shouldClearShore(true, true, false, false, false));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, true, false, true));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
+    }
+
+    private static final class FakeAccess implements AquaticContext.Access {
+        private final Set<BlockPos> water = new HashSet<>(), blocked = new HashSet<>();
+        private FakeAccess(BlockPos... nodes) {
+            for (BlockPos pos : nodes) water.add(pos);
+        }
+        @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
+        @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
     }
 }

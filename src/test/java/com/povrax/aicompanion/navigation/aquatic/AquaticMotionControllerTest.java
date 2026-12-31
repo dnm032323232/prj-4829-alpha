@@ -68,6 +68,31 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
+    public void underwaterVerticalSpeedIsProportionalAndClamped() {
+        assertEquals(0.07, AquaticMotionController.underwaterVerticalSpeed(0.5), 0.000001);
+        assertEquals(0.14, AquaticMotionController.underwaterVerticalSpeed(1.0), 0.000001);
+        assertEquals(-0.14, AquaticMotionController.underwaterVerticalSpeed(-1.0), 0.000001);
+        assertEquals(0.16, AquaticMotionController.underwaterVerticalSpeed(10.0), 0.000001);
+        assertEquals(-0.16, AquaticMotionController.underwaterVerticalSpeed(-10.0), 0.000001);
+        assertEquals(0.0, AquaticMotionController.underwaterVerticalSpeed(Double.NaN), 0.0);
+    }
+
+    @Test
+    public void steeringVelocityUsesNormalized3DDirectionAndDampsLateralDrift() {
+        Vec3 normalized = AquaticMotionController.steeringVelocity(Vec3.ZERO,
+                new Vec3(0.5, 2.0, 0.0), 0.0, 0.6, false);
+        assertEquals(0.6 * 0.5 / Math.sqrt(4.25), normalized.x, 0.000001);
+        assertEquals(0.0, normalized.z, 0.000001);
+        Vec3 damped = AquaticMotionController.steeringVelocity(new Vec3(0.0, 0.0, 0.2),
+                new Vec3(1.0, 0.0, 0.0), 0.0, 0.06, false);
+        assertTrue(damped.x > 0.0);
+        assertTrue(damped.z > 0.0 && damped.z < 0.2);
+        assertEquals(0.06, damped.horizontalDistance(), 0.000001);
+        assertEquals(Vec3.ZERO, AquaticMotionController.steeringVelocity(
+                new Vec3(0.2, 0.0, 0.1), Vec3.ZERO, 0.0, 0.06, false));
+    }
+
+    @Test
     public void underwaterMotionContinuesDuringAscentButDryTargetUsesSurface() {
         assertTrue(AquaticMotionController.isUnderwaterMotion(true, false, false));
         assertTrue(AquaticMotionController.isUnderwaterMotion(false, true, false));

@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic Phase 3 — Node-centered steering follow-up — 2026-12-27
+- [x] **1 — Deterministic route steering:** Added bounded look-ahead selection over `nodeIndex..nodeIndex+2`, with active-node center fallback, clear-line checks and shore/tight-turn guards.
+- [x] **2 — 3D motion and smooth ascent:** Replaced retained raw horizontal velocity with normalized 3D steering plus off-axis damping, and replaced binary underwater ascent with proportional `0.14`-scaled vertical velocity clamped to `[-0.16, 0.16]`.
+- [x] **3 — Focused regression coverage:** Updated `AquaticMotionControllerTest` and `AquaticRouteBridgeTest` for normalized 3D direction, lateral damping, vertical limits, look-ahead bounds and blocked/shore/tight-turn fallback.
+- [x] **4 — Scope and records:** Production edits are limited to `AquaticMotionController.java` and `AquaticRouteBridge.java`; the two named tests and the three project documents were updated in batches of at most two files. Java line limits, protected-file scope and `client/` isolation are preserved.
+- [x] **5 — Verification handoff:** Local build command is `gradlew.bat build`; exact-head CI on PR #14 is reported separately. GameTest, dedicated-server runtime, live-game validation and merging are not claimed.
+
 ## Aquatic Phase 3 — 2026-12-27
 - [x] **1 — Bounded aquatic bridge:** Added `AquaticRouteBridge` with emergency → shore → proximity → route ordering, goal classification, immutable remaining-route snapshots and 15-tick/2.5-block/stalled refresh policy over `AquaticAStarPathfinder`.
 - [x] **2 — Motion, pose and travel integration:** Unified aquatic input/pose/caps in `AquaticMotionController` and `AquaticPoseAndTravel`; moved `CompanionPlayer` ascent hooks to `AquaticTravelController`; preserved the strict sprint threshold and swimming+jump prohibition.

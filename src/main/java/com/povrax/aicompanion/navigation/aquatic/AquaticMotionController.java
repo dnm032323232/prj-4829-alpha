@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 /** Single-authority server-side aquatic movement and pose policy. */
 public final class AquaticMotionController {
     private static final double ASCENT_CAP = AquaticContext.VERTICAL_SWIM_SPEED;
-    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42;
+    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, LATERAL_DAMPING = 0.2;
     private final AquaticContext context;
     private boolean shoreExitActive, emergencyActive;
 
@@ -72,7 +72,7 @@ public final class AquaticMotionController {
                 Math.hypot(destination.x - self.getX(), destination.z - self.getZ()));
         double vertical;
         if (dry) vertical = AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y);
-        else if (underwater) vertical = direction.y > 0.0 ? ASCENT_CAP : divingVerticalSpeed(direction.y);
+        else if (underwater) vertical = underwaterVerticalSpeed(direction.y);
         else vertical = AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y);
         boolean surface = dry && !self.isUnderWater();
         writeVelocity(self, direction, vertical, shouldSprintSwim(distance, followDistance),
@@ -186,9 +186,7 @@ public final class AquaticMotionController {
         self.zza = horizontal ? surface || sprint ? 1.0F : 0.55F : 0.0F;
         self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false);
         self.setSprinting(sprint && self.hasPose(Pose.SWIMMING));
-        Vec3 current = self.getDeltaMovement();
-        Vec3 desired = new Vec3(current.x, vertical, current.z);
-        if (!sprint) desired = capHorizontal(desired, maxSpeed);
+        Vec3 desired = steeringVelocity(self.getDeltaMovement(), direction, vertical, maxSpeed, sprint);
         if (surface) desired = new Vec3(desired.x, clampSurfaceVy(desired.y), desired.z);
         else if (desired.y > 0.0) desired = new Vec3(desired.x, upwardAscentCap(desired.y), desired.z);
         self.setDeltaMovement(desired);
@@ -215,10 +213,25 @@ public final class AquaticMotionController {
         if (!Double.isFinite(dy)) return 0.0;
         return Math.max(-0.22, Math.min(0.22, dy * 0.12));
     }
+    public static double underwaterVerticalSpeed(double dy) {
+        return Double.isFinite(dy) ? Math.max(-ASCENT_CAP, Math.min(ASCENT_CAP, dy * 0.14)) : 0.0;
+    }
     public static double upwardAscentCap(double vy) { return Math.min(vy, ASCENT_CAP); }
     public static boolean shouldSprintSwim(double distance, double followDistance) { return distance > followDistance + 2.5; }
     public static double horizontalSpeedLimit(double distance, double followDistance) {
         return distance <= followDistance + 1.5 ? 0.06 : 0.09;
+    }
+    public static Vec3 steeringVelocity(Vec3 current, Vec3 direction, double vertical, double maxSpeed, boolean sprint) {
+        double lengthSqr = direction.lengthSqr();
+        Vec3 unit = Double.isFinite(lengthSqr) && lengthSqr > 1.0E-12 ? direction.normalize() : Vec3.ZERO;
+        double speed = sprint ? Math.max(maxSpeed, current.horizontalDistance()) : maxSpeed;
+        Vec3 desired = new Vec3(unit.x * speed, vertical, unit.z * speed), flat = new Vec3(unit.x, 0.0, unit.z);
+        if (flat.lengthSqr() > 1.0E-12) {
+            flat = flat.normalize();
+            Vec3 currentFlat = new Vec3(current.x, 0.0, current.z);
+            desired = desired.add(currentFlat.subtract(flat.scale(currentFlat.dot(flat))).scale(LATERAL_DAMPING));
+        }
+        return sprint ? desired : capHorizontal(desired, maxSpeed);
     }
     public static Vec3 capHorizontal(Vec3 velocity, double maxSpeed) {
         double horizontal = velocity.horizontalDistance();

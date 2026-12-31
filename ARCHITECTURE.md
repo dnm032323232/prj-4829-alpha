@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic Phase 3 — Node-centered steering follow-up — 2026-12-27
+- `AquaticRouteBridge` keeps the active water-node center as its baseline steering target and, only for eligible non-shore/non-tight-turn segments, selects the farthest clear-line look-ahead water-node center within `nodeIndex..nodeIndex+2`. Existing route progression, goal resolution and emergency/shore ordering are unchanged.
+- `AquaticMotionController` derives desired horizontal velocity from the normalized 3D vector toward the selected node center and damps the off-axis component to 20% before the existing horizontal cap. Underwater vertical speed now uses `clamp(direction.y * 0.14, -0.16, 0.16)` instead of the binary full-cap ascent.
+- The near/far non-sprint caps (`0.06`/`0.09`), swimming pose and jump suppression, shoreline/emergency precedence and `client/` isolation remain intact. Focused coverage was added to `AquaticMotionControllerTest` and `AquaticRouteBridgeTest`; exact-head CI is reported separately, with no GameTest, runtime or merge claim.
+
 ## Aquatic Phase 3 — 2026-12-27
 - `AquaticRouteBridge` is the aquatic entry point: hazard/air emergency intents precede the supported shore latch, proximity hold and bounded `AquaticAStarPathfinder` route steering. Goals distinguish underwater, top-water and dry/airborne targets; refresh uses 15 ticks, 2.5-block target movement and stalled-progress detection.
 - `AquaticMotionController` owns aquatic entity motion while `AquaticPoseAndTravel` owns surface/deep-dive pose hysteresis, input caps and swimming-jump suppression. `AquaticTravelController` applies the ascent cap around vanilla travel. `FollowModule` delegates aquatic work to the bridge and retains the existing land/terrain/door/ladder route pipeline; `CompanionPlayer` uses the new travel hooks.

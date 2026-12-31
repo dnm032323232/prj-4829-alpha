@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Unreleased aquatic phase 3 node-centered steering (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added deterministic bounded look-ahead selection for aquatic water-node centers and focused regression coverage for route and motion policies.
+
+### Düzeltilenler (Fixed)
+- `AquaticRouteBridge` now retains the active node center by default, using only eligible clear-line look-ahead within `nodeIndex..nodeIndex+2` and preserving shore/tight-turn guards.
+- `AquaticMotionController` now steers from the normalized 3D direction with damped off-axis drift and uses proportional underwater vertical velocity `clamp(direction.y * 0.14, -0.16, 0.16)` instead of binary full-cap ascent.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, existing speed caps, swimming pose/jump suppression, shoreline/emergency precedence and `client/` isolation remain unchanged. No dependency or protected-file change was added.
+
+### Doğrulama (Verification)
+- Java line-limit and protected-file diff checks passed. Local build command: `gradlew.bat build`; exact-head CI for PR #14 will be reported separately. GameTest, runtime validation and merging are not claimed.
+
 ## Unreleased aquatic phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

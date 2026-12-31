@@ -91,7 +91,7 @@ public final class AquaticRouteBridge {
         BlockPos next = nodeIndex < route.size() ? route.get(nodeIndex) : goal;
         self.getBlackboard().aiAscentTarget = context.access().waterAt(next) && next.getY() > self.blockPosition().getY()
                 ? next : null;
-        return context.access().waterAt(next) ? next.getCenter() : next.getBottomCenter();
+        return selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), goal));
     }
 
     private static BlockPos start(CompanionPlayer self, AquaticContext.Access access) {
@@ -146,6 +146,29 @@ public final class AquaticRouteBridge {
 
     private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) {
         return access.waterAt(pos) ? pos.getCenter() : pos.getBottomCenter();
+    }
+
+    static Vec3 selectSteeringTarget(AquaticContext.Access access, List<BlockPos> route, int nodeIndex,
+                                     Vec3 from, Vec3 fallback) {
+        if (route == null || route.isEmpty() || nodeIndex < 0 || nodeIndex >= route.size()) return fallback;
+        BlockPos selected = route.get(nodeIndex);
+        if (!access.waterAt(selected)) return nodeCenter(access, selected);
+        Vec3 previous = nodeIndex > 0 ? route.get(nodeIndex - 1).getCenter() : selected.getCenter();
+        Vec3 current = selected.getCenter();
+        for (int i = nodeIndex + 1; i <= Math.min(route.size() - 1, nodeIndex + 2); i++) {
+            BlockPos candidate = route.get(i);
+            Vec3 center = candidate.getCenter();
+            if (!access.waterAt(candidate) || tightTurn(previous, current, center)) break;
+            if (AquaticAStarPathfinder.directLine(access, from, center)) selected = candidate;
+            previous = current; current = center;
+        }
+        return selected.getCenter();
+    }
+
+    private static boolean tightTurn(Vec3 previous, Vec3 current, Vec3 next) {
+        Vec3 incoming = current.subtract(previous), outgoing = next.subtract(current);
+        return incoming.horizontalDistanceSqr() > 1.0E-6 && outgoing.horizontalDistanceSqr() > 1.0E-6
+                && incoming.normalize().dot(outgoing.normalize()) <= 0.0;
     }
 
     private void publish(CompanionPlayer self, Vec3 target) {
