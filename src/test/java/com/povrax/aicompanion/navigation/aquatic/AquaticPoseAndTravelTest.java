@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation.aquatic;
 
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -51,6 +52,13 @@ public class AquaticPoseAndTravelTest {
         assertEquals(0.02, AquaticPoseAndTravel.dryTargetVerticalSpeed(false, 0.2), 0.0);
         assertTrue(AquaticPoseAndTravel.needsSurfaceNudge(63.5, 64.0));
         assertFalse(AquaticPoseAndTravel.needsSurfaceNudge(63.7, 64.0));
+    }
+
+    @Test
+    public void bobbingCapPreservesVerticalJumpAscent() {
+        Vec3 capped = AquaticPoseAndTravel.capBobbing(new Vec3(1.0, 0.42, -1.0), 0.06);
+        assertEquals(0.06, capped.horizontalDistance(), 0.000001);
+        assertEquals(0.42, capped.y, 0.0);
     }
 
     @Test
