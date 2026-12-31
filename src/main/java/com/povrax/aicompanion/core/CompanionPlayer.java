@@ -43,7 +43,7 @@ public class CompanionPlayer extends ServerPlayer {
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         restoreKnockback();
-        for (CompanionModule module : modules) module.tick(blackboard, this);
+        for (CompanionModule module : modules) CompanionSystemLog.moduleTick(module, blackboard, this);
         blackboard.tickKnockback();
     }
     public void tickCompanionDeath() { lifeCycle.tick(); }
@@ -73,7 +73,9 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        if (hurt) CompanionSystemLog.hurt(this, source, amount);
+        return hurt;
     }
     @Override
     public void knockback(double strength, double x, double z) {
