@@ -25,6 +25,8 @@ public class AquaticAStarPathfinderTest {
         assertEquals(32, AquaticAStarPathfinder.VERTICAL_RADIUS);
         assertEquals(128, AquaticAStarPathfinder.MAX_FOLLOW_RANGE);
         assertEquals(12, AquaticAStarPathfinder.MAGMA_OXYGEN_RADIUS);
+        assertEquals(1500, AquaticAStarPathfinder.MAGMA_MAX_VISITED_NODES);
+        assertEquals(3, AquaticAStarPathfinder.MAGMA_CANDIDATE_LIMIT);
         BlockPos start = new BlockPos(0, 64, 0);
         assertTrue(AquaticAStarPathfinder.withinHorizon(start, start.offset(16, 32, 16)));
         assertFalse(AquaticAStarPathfinder.withinHorizon(start, start.offset(17, 0, 0)));
@@ -36,6 +38,7 @@ public class AquaticAStarPathfinderTest {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.above(), goal = middle.east();
         FakeAccess access = new FakeAccess(start, middle, goal);
         assertEquals(List.of(start, middle, goal), AquaticAStarPathfinder.findPath(access, start, goal));
+        assertEquals(List.of(start), AquaticAStarPathfinder.findPath(access, start, goal, false, 1));
     }
 
     @Test
@@ -156,6 +159,10 @@ public class AquaticAStarPathfinderTest {
         FakeAccess access = new FakeAccess(start, middle);
         access.addMagma(magma);
         assertEquals(magma, AquaticAStarPathfinder.findMagmaOxygen(access, start));
+        FakeAccess bubble = new FakeAccess(start, middle);
+        bubble.addMagma(magma); bubble.bubbles.add(magma.above());
+        assertEquals(magma, AquaticAStarPathfinder.findMagmaOxygen(bubble, start));
+        assertFalse(AquaticContext.isSwimmable(bubble, magma.above()));
         FakeAccess blocked = new FakeAccess(start);
         blocked.addMagma(magma);
         assertNull(AquaticAStarPathfinder.findMagmaOxygen(blocked, start));
@@ -194,7 +201,7 @@ public class AquaticAStarPathfinderTest {
 
     private static final class FakeAccess implements AquaticContext.Access {
         private final Set<BlockPos> water = new HashSet<>(), clear = new HashSet<>(), fitted = new HashSet<>();
-        private final Set<BlockPos> solid = new HashSet<>();
+        private final Set<BlockPos> solid = new HashSet<>(), bubbles = new HashSet<>();
         private final Map<BlockPos, BlockState> states = new HashMap<>();
 
         private FakeAccess(BlockPos... nodes) {
@@ -235,5 +242,6 @@ public class AquaticAStarPathfinderTest {
         @Override public boolean clearAt(BlockPos pos) { return clear.contains(pos); }
         @Override public boolean fitsSwimBox(BlockPos pos) { return fitted.contains(pos); }
         @Override public boolean solidAt(BlockPos pos) { return solid.contains(pos); }
+        @Override public boolean downwardBubbleAt(BlockPos pos) { return bubbles.contains(pos); }
     }
 }
