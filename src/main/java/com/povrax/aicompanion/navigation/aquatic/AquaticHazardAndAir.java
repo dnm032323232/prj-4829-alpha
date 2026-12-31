@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.navigation.aquatic;
-
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -9,18 +8,16 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.function.Predicate;
-
 /** Server-side oxygen, Water Breathing and thermal/bubble emergency policy. */
 public final class AquaticHazardAndAir {
     public static final int AIR_SURFACE_TRIGGER = 45;
     public static final double LIFE_VEST_DEPTH = 2.5;
     public static final double CONTROLLER_APPROACH_DISTANCE = 1.5;
     private final AquaticContext context;
+    private final AquaticMagmaCache magmaCache = new AquaticMagmaCache();
     private boolean airSurfacing, waterBreathingSurfacing, magmaRefill, lifeVestActive;
     private BlockPos airTarget;
-
     public AquaticHazardAndAir() { this(null); }
     public AquaticHazardAndAir(AquaticContext context) { this.context = context; }
     private AquaticContext context(CompanionPlayer self) { return context != null ? context : new AquaticContext(self); }
@@ -28,17 +25,16 @@ public final class AquaticHazardAndAir {
     public boolean isWaterBreathingSurfacing() { return waterBreathingSurfacing; }
     public boolean isMagmaRefill() { return magmaRefill; }
     public boolean isLifeVestActive() { return lifeVestActive; }
-    public void reset() { clearAir(); }
+    public void reset() { clearAir(); magmaCache.clear(); }
     public EmergencyIntent tick(CompanionPlayer self) { return tick(self, null, self.position()); }
-
     /** Returns an intent for the motion controller; this class never writes entity inputs. */
     public EmergencyIntent tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         AquaticContext.Access access = context(self).access();
         AquaticEmergencyPolicy.CoopTarget coop = AquaticEmergencyPolicy.cooperativeTarget(self, target, access);
         EmergencyIntent hazard = hazard(self, target, targetPos, access, coop == null ? null : coop.magma());
         boolean atMagmaDestination = magmaRefill && airTarget != null
-                && self.position().distanceToSqr(airTarget.getBottomCenter())
-                <= AquaticMotionController.MAGMA_CENTER_DISTANCE * AquaticMotionController.MAGMA_CENTER_DISTANCE;
+                && self.blockPosition().equals(airTarget)
+                && AquaticMotionController.isMagmaHorizontalLock(self.position(), airTarget);
         if (hazard != null && !atMagmaDestination) return hazard;
         if (!self.isInWater() && !self.isEyeInFluid(FluidTags.WATER)) {
             clearAir();
@@ -51,7 +47,9 @@ public final class AquaticHazardAndAir {
             return null;
         }
         if (magmaRefill) {
-            if (!validMagmaTarget(self, access)) { magmaRefill = false; airTarget = null; }
+            if (!validMagmaTarget(self, access)) {
+                magmaRefill = false; airTarget = null; magmaCache.invalidate(self.getUUID());
+            }
             if (magmaRefill && air < maxAir) return magmaIntent(airTarget);
             if (magmaRefill) clearAir();
         }
@@ -65,7 +63,7 @@ public final class AquaticHazardAndAir {
             }
         }
         if (!airSurfacing && !waterBreathingSurfacing && !magmaRefill) {
-            if (air < maxAir && shouldStartAirSurface(air) && self.isInWater()) {
+            if (air < maxAir && self.isInWater()) {
                 EmergencyIntent intent = airIntent(self, target, access);
                 if (intent != null) return intent;
             } else if (air < maxAir && waterBreathingDemand(self, access)) {
@@ -76,47 +74,48 @@ public final class AquaticHazardAndAir {
         if (coop != null) return new EmergencyIntent(Kind.MAGMA_COOP, coop.stand(), false, true, false);
         return null;
     }
-
     private boolean shouldStopAir(CompanionPlayer self, AquaticContext.Access access, int air, int maxAir) {
         if (magmaRefill) return air >= maxAir;
         if (waterBreathingSurfacing && !shouldStartAirSurface(air)) return waterBreathingRecovered(self, access);
         return air >= maxAir;
     }
-
     private EmergencyIntent airIntent(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) {
-        if (magmaRefill && !validMagmaTarget(self, access)) { magmaRefill = false; airTarget = null; }
+        if (magmaRefill && !validMagmaTarget(self, access)) {
+            magmaRefill = false; airTarget = null; magmaCache.invalidate(self.getUUID());
+        }
         if (magmaRefill) return magmaIntent(airTarget);
         if (lifeVestActive) return lifeVestIntent();
-        double depth = ownColumnDepth(access, self.blockPosition(), self.getY(), self.serverLevel().getMaxBuildHeight());
-        boolean breathingDemand = waterBreathingDemand(self, access);
-        if (shouldStartLifeVest(self.getAirSupply(), self.getMaxAirSupply(), depth, breathingDemand)) {
+        BlockPos surface = AquaticEmergencyPolicy.openSurfaceInColumn(access, self.blockPosition(), self.serverLevel().getMaxBuildHeight());
+        double depth = surface == null ? Double.NaN : surface.getY() + 1.0 - self.getY();
+        boolean breathingDemand = waterBreathingDemand(self, access); Vec3 eye = self.getEyePosition();
+        double surfaceDistance = surface == null ? Double.NaN : eye.distanceTo(surface.getCenter());
+        long tick = self.serverLevel().getServer().getTickCount();
+        BlockPos magma = magmaCache.find(self.getUUID(), self.serverLevel(), tick, access, eye);
+        double magmaDistance = magma == null ? Double.POSITIVE_INFINITY : eye.distanceTo(magma.above().getBottomCenter());
+        boolean surfaceReady = shouldStartLifeVest(self.getAirSupply(), self.getMaxAirSupply(), depth, breathingDemand, surfaceDistance);
+        boolean magmaReady = magma != null && self.getAirSupply() < self.getMaxAirSupply()
+                && (shouldStartAirSurface(self.getAirSupply(), magmaDistance) || breathingDemand);
+        if (surfaceReady && (breathingDemand || !magmaReady || !useMagmaOxygen(eye, surface, magma))) {
             lifeVestActive = true; airSurfacing = true; waterBreathingSurfacing = breathingDemand;
-            magmaRefill = false; airTarget = null;
-            return lifeVestIntent();
+            magmaRefill = false; airTarget = null; return lifeVestIntent();
         }
-        BlockPos magma = AquaticAStarPathfinder.findMagmaOxygen(access, self.getEyePosition());
-        if (magma != null) {
-            magmaRefill = true; airSurfacing = true; airTarget = magma.above(); return magmaIntent(airTarget);
+        if (magmaReady) {
+            magmaRefill = true; airSurfacing = true; waterBreathingSurfacing = breathingDemand;
+            airTarget = magma.above(); return magmaIntent(airTarget);
         }
-        airTarget = null; airSurfacing = false; waterBreathingSurfacing = false;
-        return null;
+        airTarget = null; airSurfacing = false; waterBreathingSurfacing = false; return null;
     }
-    private EmergencyIntent magmaIntent(BlockPos stand) {
-        return new EmergencyIntent(Kind.MAGMA_OXYGEN, stand, false, true, false);
-    }
+    private EmergencyIntent magmaIntent(BlockPos stand) { return new EmergencyIntent(Kind.MAGMA_OXYGEN, stand, false, true, false); }
     private EmergencyIntent lifeVestIntent() {
         return new EmergencyIntent(Kind.LIFE_VEST, null, false, false, true);
     }
     /** Finite only when this entity's own X/Z column has an open water surface. */
     public static double ownColumnDepth(AquaticContext.Access access, BlockPos feet, double entityY, int maxBuildHeight) {
-        for (int y = feet.getY(); y < maxBuildHeight; y++) {
-            BlockPos pos = new BlockPos(feet.getX(), y, feet.getZ());
-            if (AquaticContext.isOpenWaterSurface(access, pos)) return pos.getY() + 1.0 - entityY;
-        }
-        return Double.NaN;
+        BlockPos surface = AquaticEmergencyPolicy.openSurfaceInColumn(access, feet, maxBuildHeight);
+        return surface == null ? Double.NaN : surface.getY() + 1.0 - entityY;
     }
     private boolean validMagmaTarget(CompanionPlayer self, AquaticContext.Access access) {
-        return airTarget != null && AquaticAStarPathfinder.isNode(access, airTarget)
+        return airTarget != null && AquaticEmergencyPolicy.isMagmaStand(access, airTarget)
                 && AquaticAStarPathfinder.isMagmaOxygen(access, airTarget.below());
     }
     /** Chooses the closer refill destination; an equal distance keeps the open surface. */
@@ -141,7 +140,6 @@ public final class AquaticHazardAndAir {
     private void clearAir() {
         airSurfacing = false; waterBreathingSurfacing = false; magmaRefill = false; lifeVestActive = false; airTarget = null;
     }
-
     private static EmergencyIntent hazard(CompanionPlayer self, ServerPlayer target, Vec3 targetPos,
                                           AquaticContext.Access access, BlockPos cooperativeMagma) {
         BlockPos feet = self.blockPosition();
@@ -196,15 +194,27 @@ public final class AquaticHazardAndAir {
         }
         return nearest;
     }
-
     public static boolean surfaceRefillAllowed(double selfDepth, double targetDepth) {
         return AquaticEmergencyPolicy.surfaceRefillAllowed(selfDepth, targetDepth);
     }
     public static boolean shouldStartAirSurface(int airSupply) { return airSupply <= AIR_SURFACE_TRIGGER; }
+    public static int requiredAirTicks(double dist) {
+        if (Double.isNaN(dist) || dist < 0.0) return 45;
+        if (dist == Double.POSITIVE_INFINITY) return 240;
+        return (int) Math.max(45.0, Math.min(240.0, Math.ceil(dist * 10.0) + 50.0));
+    }
+    public static boolean shouldStartAirSurface(int airSupply, double dist) {
+        return airSupply <= requiredAirTicks(dist);
+    }
     public static boolean shouldResumeAfterAirSurface(int airSupply, int maxAir) { return airSupply >= maxAir; }
     public static boolean shouldHoldAirSurfacing(boolean active, int airSupply, int maxAir) { return active && airSupply < maxAir; }
     public static boolean shouldStartLifeVest(int airSupply, int maxAir, double depth, boolean waterBreathingInsufficient) {
         return airSupply < maxAir && (shouldStartAirSurface(airSupply) || waterBreathingInsufficient)
+                && Double.isFinite(depth) && depth >= 0.0 && depth <= LIFE_VEST_DEPTH;
+    }
+    public static boolean shouldStartLifeVest(int airSupply, int maxAir, double depth,
+                                              boolean waterBreathingInsufficient, double distance) {
+        return airSupply < maxAir && (waterBreathingInsufficient || shouldStartAirSurface(airSupply, distance))
                 && Double.isFinite(depth) && depth >= 0.0 && depth <= LIFE_VEST_DEPTH;
     }
     public static boolean shouldHoldLifeVest(boolean active, int airSupply, int maxAir) { return active && airSupply < maxAir; }
@@ -229,7 +239,6 @@ public final class AquaticHazardAndAir {
     public static boolean isSafeEscapeWater(boolean water, boolean clear, boolean downwardBubble, boolean magma) {
         return water && clear && !downwardBubble && !magma;
     }
-
     public enum Kind { AIR, LIFE_VEST, HAZARD, MAGMA_OXYGEN, MAGMA_COOP }
     public record EmergencyIntent(Kind kind, BlockPos escape, boolean crouch, boolean shift, boolean swimming) {
         public EmergencyIntent(Kind kind, BlockPos escape, boolean crouch, boolean shift) {
