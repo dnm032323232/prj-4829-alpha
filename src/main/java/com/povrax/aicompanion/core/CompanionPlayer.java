@@ -1,6 +1,6 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
-import com.povrax.aicompanion.navigation.FollowAscentPolicy;
+import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -22,7 +22,7 @@ public class CompanionPlayer extends ServerPlayer {
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
     private final CompanionDamageController damage = new CompanionDamageController(this);
     private final CompanionFallController fall = new CompanionFallController();
-    private final FollowAscentPolicy ascent = new FollowAscentPolicy();
+    private final AquaticTravelController aquaticTravel = new AquaticTravelController();
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
@@ -120,8 +120,8 @@ public class CompanionPlayer extends ServerPlayer {
     public boolean isControlledByLocalInstance() { return true; }
     private void travelVanilla(Vec3 movement) {
         fall.beforeTravel(this);
-        ascent.beforeTravel(this);
-        try { super.travel(movement); } finally { ascent.afterTravel(this); fall.afterTravel(this); }
+        aquaticTravel.beforeTravel(this);
+        try { super.travel(movement); } finally { aquaticTravel.afterTravel(this); fall.afterTravel(this); }
     }
     @Override
     public void travel(Vec3 movement) {

@@ -12,6 +12,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
+import java.util.function.Predicate;
 
 /** Server-side aquatic queries, clearance geometry and tick-based movement costs. */
 public final class AquaticContext {
@@ -84,27 +85,16 @@ public final class AquaticContext {
                 && isSwimmable(access, from) && isSupportedShoreExit(access, to);
     }
 
-    public static boolean isDownwardBubble(Access access, BlockPos pos) {
-        return access.downwardBubbleAt(pos);
-    }
-
-    public static boolean isMagmaHazard(Access access, BlockPos pos) {
-        return access.magmaHazardAt(pos);
-    }
-
-    public static boolean fitsSwimBox(Access access, BlockPos pos) {
-        return access.fitsSwimBox(pos);
-    }
-
+    public static boolean isDownwardBubble(Access access, BlockPos pos) { return access.downwardBubbleAt(pos); }
+    public static boolean isMagmaHazard(Access access, BlockPos pos) { return access.magmaHazardAt(pos); }
+    public static boolean fitsSwimBox(Access access, BlockPos pos) { return access.fitsSwimBox(pos); }
     public static boolean isDownwardBubble(BlockState state) {
         return state != null && state.is(Blocks.BUBBLE_COLUMN) && state.getValue(BubbleColumnBlock.DRAG_DOWN);
     }
-
     public static boolean isMagmaHazard(BlockState state) {
         return state != null && (state.is(Blocks.LAVA) || state.is(Blocks.FIRE) || state.is(Blocks.MAGMA_BLOCK)
                 || state.is(Blocks.CACTUS) || state.getFluidState().is(FluidTags.LAVA));
     }
-
     public static AABB swimBox(BlockPos pos) { return swimBox(pos.getCenter()); }
 
     /** A 0.6-block cube centered on the supplied position. */
@@ -114,14 +104,52 @@ public final class AquaticContext {
                 center.x + half, center.y + half, center.z + half);
     }
 
-    public static double movementCost(boolean sprint) {
-        return sprint ? SPRINT_SWIM_COST : SWIM_ONE_BLOCK_COST;
+    public static boolean hasShoreWater(BlockPos feet, Predicate<BlockPos> water) {
+        return water.test(feet) || water.test(feet.below());
     }
+
+    public static boolean isAquatic(CompanionPlayer player) {
+        return player.isInWater() || player.isEyeInFluid(FluidTags.WATER)
+                || hasShoreWater(player.blockPosition(),
+                        pos -> player.serverLevel().getFluidState(pos).is(FluidTags.WATER));
+    }
+
+    public static boolean shouldUseWaterRoute(boolean inWater, java.util.function.BooleanSupplier shoreWater) {
+        return inWater || shoreWater.getAsBoolean();
+    }
+
+    public static boolean isTargetOnDryLand(boolean inWater, boolean underWater, boolean shoreWater) {
+        return !inWater && !underWater && !shoreWater;
+    }
+
+    public static boolean isTargetOnDryLand(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetOnDryLand(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+    }
+
+    public static boolean isTargetInWater(boolean inWater, boolean underWater, boolean shoreWater) {
+        return !isTargetOnDryLand(inWater, underWater, shoreWater);
+    }
+
+    public static boolean isTargetInWater(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetInWater(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+    }
+
+    public static boolean isTargetUnderwater(boolean inWater, boolean underWater, boolean shoreWater) {
+        return underWater || !inWater && shoreWater;
+    }
+
+    public static boolean isTargetUnderwater(ServerLevel level, ServerPlayer target) {
+        return target != null && isTargetUnderwater(target.isInWater(), target.isUnderWater(),
+                hasShoreWater(target.blockPosition(), pos -> level.getFluidState(pos).is(FluidTags.WATER)));
+    }
+
+    public static double movementCost(boolean sprint) { return sprint ? SPRINT_SWIM_COST : SWIM_ONE_BLOCK_COST; }
 
     /** ServerLevel-backed access; tests can provide a small fake Access instead. */
     public static final class ServerAccess implements Access {
         private final ServerLevel level;
-
         public ServerAccess(ServerLevel level) { this.level = Objects.requireNonNull(level, "level"); }
         @Override public boolean isLoaded(BlockPos pos) { return level.isLoaded(pos); }
         @Override public BlockState stateAt(BlockPos pos) { return level.getBlockState(pos); }
@@ -145,7 +173,7 @@ public final class AquaticContext {
         }
         default boolean solidAt(BlockPos pos) { return !clearAt(pos); }
         default boolean noCollision(AABB box) { return true; }
-        default boolean fitsSwimBox(BlockPos pos) { return noCollision(AquaticContext.swimBox(pos)); }
+        default boolean fitsSwimBox(BlockPos pos) { return noCollision(swimBox(pos)); }
         default boolean downwardBubbleAt(BlockPos pos) { return isDownwardBubble(stateAt(pos)); }
         default boolean magmaHazardAt(BlockPos pos) { return isMagmaHazard(stateAt(pos)); }
     }

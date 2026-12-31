@@ -2,11 +2,13 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
+import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel;
+import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge;
 import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
@@ -19,8 +21,7 @@ public class FollowModule implements CompanionModule {
     static final int RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
     private final TerrainRouteBridge terrainRoute = new TerrainRouteBridge();
     private final AirControlController airControl = new AirControlController();
-    private final FollowWaterController waterController = new FollowWaterController();
-    private final FollowMagmaController magmaController = new FollowMagmaController();
+    private final AquaticRouteBridge aquaticRoute = new AquaticRouteBridge();
     private final FollowDoorController doorController = new FollowDoorController();
     private final FollowRouteState routeState = new FollowRouteState();
     private final FollowProximityController proximity = new FollowProximityController();
@@ -32,57 +33,35 @@ public class FollowModule implements CompanionModule {
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
-        if (FollowWaterRoute.shouldClearOnLand(FollowWaterController.isCompanionInWater(self))) { waterController.resetRoute(); FollowWaterInput.resetSurfacePose(self); }
+        ServerPlayer target = board.followTarget;
+        Vec3 targetPos = target == null ? null : target.position();
         if (board.isKnockbackActive()) {
-            resetRoute(); waterController.reset(self); if (shouldResetSwimmingOnKnockback(self.isInWater())) FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self);
-            airControl.cancel(board);
-            clearInputs(self);
-            return;
+            resetRoute(); aquaticRoute.reset(self); proximity.reset(); FollowTunnelController.reset(self);
+            if (shouldResetSwimmingOnKnockback(self.isInWater())) AquaticPoseAndTravel.resetSwimming(self);
+            AquaticPoseAndTravel.resetSurfacePose(self); airControl.cancel(board); clearInputs(self); return;
         }
-        ServerPlayer target = board.followTarget; ServerLevel level = self.serverLevel();
-        if (waterController.tickAir(board, self)) { airControl.cancel(board); resetRoute(); proximity.reset(); FollowWaterInput.resetSurfacePose(self); FollowWaterMotion.capIfNotSprinting(self); return; }
-        if (magmaController.tick(self, target, level, board)) { waterController.reset(self); FollowWaterMotion.capIfNotSprinting(self); return; }
-        if (!canFollow(board, self, target)) {
-            cancel(self);
-            return;
+        if (aquaticRoute.tick(board, self, target, targetPos)) {
+            airControl.cancel(board); resetRoute(); proximity.reset(); FollowTunnelController.reset(self);
+            wasInWater = AquaticContext.isAquatic(self); return;
         }
+        if (wasInWater) { aquaticRoute.reset(self); wasInWater = false; }
+        if (!canFollow(board, self, target)) { cancel(self); return; }
         if (airControl.tick(board, self) && !self.onClimbable() && !board.aiShoreExitActive) {
-            waterController.reset(self); applyAirControl(self, board); FollowWaterMotion.capIfNotSprinting(self);
-            return;
+            aquaticRoute.resetRoute(); applyAirControl(self, board); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
-        boolean inWater = shouldUseWaterRoute(self.isInWater(),
-                () -> FollowShoreExitPolicy.hasShoreWater(self.blockPosition(),
-                        pos -> level.getFluidState(pos).is(FluidTags.WATER)));
-        Vec3 targetPos = target.position();
         double distance = self.position().distanceTo(targetPos);
-        if (distance > board.followRange && (!inWater || !FollowWaterController.shouldSwim(distance, board.followDistance))) {
-            cancel(self);
-            return;
-        }
-        boolean waterChanged = inWater != wasInWater;
-        if (waterChanged) { resetRoute(); waterController.resetRoute(); wasInWater = inWater; }
-        boolean shoreExitWasActive = board.aiShoreExitActive; waterController.prepareShoreExit(self, target, targetPos);
-        if (board.aiShoreExitActive) { waterController.tick(board, self, target, targetPos); return; }
-        if (waterChanged || shoreExitWasActive && !board.aiShoreExitActive) { FollowWaterInput.resetSurfacePose(self); if (!inWater) FollowWaterController.resetSwimming(self); }
+        boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
+        if (distance > board.followRange && (!inWater || distance <= board.followDistance)) { cancel(self); return; }
         if (proximity.tick(self, targetPos, board.followDistance)) {
-            FollowTunnelController.reset(self);
-            if (inWater) { waterController.syncPose(self, target, targetPos); FollowMagmaProtection.protectWater(self); }
-            resetRoute(); FollowWaterMotion.capIfNotSprinting(self); return;
+            FollowTunnelController.reset(self); resetRoute(); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
         if (FollowTraversal.tryStartElytra(self, target, distance)) {
-            resetRoute();
-            face(self, targetPos.subtract(self.position()));
-            clearInputs(self);
-            return;
-        }
-        if (inWater) {
-            waterController.tick(board, self, target, targetPos);
-            return;
+            resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
         tickRoute(board, self, target);
     }
     static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) {
-        return inWater || shoreWater.getAsBoolean();
+        return AquaticContext.shouldUseWaterRoute(inWater, shoreWater);
     }
     private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
         List<BlockPos> updated = terrainRoute.update(self, target);
@@ -107,7 +86,7 @@ public class FollowModule implements CompanionModule {
         Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
         boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
                 self.getY(), collisionJump, nextDelta);
-        BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex); boolean centerNext = FollowWaterCentering.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
+        BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex); boolean centerNext = FollowTunnelController.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next); boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next), safeDownhill = downhill && !edgeGuard;
@@ -201,7 +180,7 @@ public class FollowModule implements CompanionModule {
         self.zza = -1.0F;
         self.xxa = 0.0F;
         self.yya = 0.0F;
-        self.setJumping(FollowWaterInput.allowWaterJump(self, jump));
+        self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, jump));
         self.setSprinting(false);
         if (routeState.tickRecovery()) {
             resetRoute();
@@ -211,13 +190,13 @@ public class FollowModule implements CompanionModule {
         terrainRoute.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); proximity.reset(); FollowTunnelController.reset(self); waterController.reset(self); magmaController.reset(self); FollowWaterController.resetSwimming(self); FollowWaterInput.resetSurfacePose(self); airControl.cancel(self.getBlackboard()); clearInputs(self); FollowWaterMotion.capIfNotSprinting(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); aquaticRoute.reset(self); proximity.reset(); FollowTunnelController.reset(self); airControl.cancel(self.getBlackboard()); clearInputs(self); AquaticPoseAndTravel.capIfNotSprinting(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);
     }
     public static void yieldInputs(CompanionPlayer self) { self.zza = 0.0F; self.xxa = 0.0F; }
-    public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); FollowWaterMotion.capIfNotSprinting(self); }
+    public static void afterTravel(CompanionPlayer self, boolean jumping, boolean knockback) { if (self.horizontalCollision && (knockback || !jumping)) self.setSprinting(false); AquaticPoseAndTravel.capIfNotSprinting(self); }
     static void move(CompanionPlayer self, Vec3 direction, boolean jump) { face(self, direction); walk(self, jump, false); }
     static void climb(CompanionPlayer self, BlockPos ladderPos) {
         Vec3 center = new Vec3(ladderPos.getX() + 0.5, self.getY(), ladderPos.getZ() + 0.5), delta = center.subtract(self.position());
@@ -229,8 +208,8 @@ public class FollowModule implements CompanionModule {
     }
     static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; } static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
     public static void walk(CompanionPlayer self, boolean jump, boolean sprint) { walk(self, jump, sprint, 1.0F); }
-    public static void walk(CompanionPlayer self, boolean jump, boolean sprint, float throttle) { boolean sprinting = FollowWaterInput.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(self.isSprinting()) : throttle; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(FollowWaterInput.allowWaterJump(self, jump)); }
-    private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = FollowWaterMotion.isWater(self) ? FollowWaterMotion.forwardThrottle(false) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
+    public static void walk(CompanionPlayer self, boolean jump, boolean sprint, float throttle) { boolean sprinting = AquaticPoseAndTravel.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = AquaticContext.isAquatic(self) ? AquaticPoseAndTravel.forwardThrottle(self.isSprinting()) : throttle; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, jump)); }
+    private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = AquaticContext.isAquatic(self) ? AquaticPoseAndTravel.forwardThrottle(false) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
     public static void face(CompanionPlayer self, Vec3 delta) { face(self, delta, false); }
     static void face(CompanionPlayer self, Vec3 delta, boolean downhill) { if (downhill) { FollowRotation.faceDownhill(self, delta); return; } double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
     static boolean shouldResetSwimmingOnKnockback(boolean inWater) { return !inWater; }

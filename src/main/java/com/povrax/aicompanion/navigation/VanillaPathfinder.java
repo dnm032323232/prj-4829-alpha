@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -89,7 +90,7 @@ public final class VanillaPathfinder {
     /** Resolve an airborne player to the standing position above the first collidable support below. */
     public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
         BlockPos targetPos = target.blockPosition();
-        boolean airborne = !target.onGround() && !FollowShoreExitPolicy.isTargetInWater(level, target);
+        boolean airborne = !target.onGround() && !AquaticContext.isTargetInWater(level, target);
         return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
                 pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
     }

@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## Unreleased aquatic phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `AquaticRouteBridge` for bounded aquatic goal routing, emergency-first hazard/air handling, shoreline/proximity handoff, immutable route snapshots and deterministic refresh policy.
+- Added `AquaticPoseAndTravel` and `AquaticTravelController`; unified surface/deep-dive pose hysteresis, input/speed caps, travel ascent limiting and the prohibition on `SWIMMING + Jump`.
+- Added focused `AquaticRouteBridgeTest` and `AquaticPoseAndTravelTest` coverage and expanded `AquaticContextTest` for feet/below target-water classification.
+
+### Düzeltilenler (Fixed)
+- `FollowModule` now routes aquatic goals through the bridge while retaining the current land/terrain/door/ladder pipeline. `CompanionPlayer` uses the new travel hooks.
+- `FollowPathEvaluator` uses `AquaticContext.Access` instead of the legacy water graph; `FollowTraversal` and `VanillaPathfinder` use shared target-water classification.
+- The 19-production/20-test legacy cleanup allowlist is documented but no legacy deletion is claimed by this rewiring record. Protected terrain, door/ladder, `DebugWorldRenderer`, `client/` and `build.gradle` files remain unchanged.
+
+### Doğrulama (Verification)
+- Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150. Local compilation, tests, GameTest and runtime validation are not claimed; exact-head CI is the compile/unit-test gate. PR #14 remains draft and unmerged.
+
 ## Unreleased aquatic phase 2 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

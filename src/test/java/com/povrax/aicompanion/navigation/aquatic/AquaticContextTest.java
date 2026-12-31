@@ -85,6 +85,18 @@ public class AquaticContextTest {
         assertFalse(AquaticContext.isSupportedShoreExit(access, same));
     }
 
+    @Test
+    public void targetClassificationUsesFeetAndBelowWater() {
+        BlockPos feet = new BlockPos(0, 64, 0);
+        assertTrue(AquaticContext.hasShoreWater(feet, pos -> pos.equals(feet.below())));
+        assertTrue(AquaticContext.isTargetOnDryLand(false, false, false));
+        assertFalse(AquaticContext.isTargetOnDryLand(false, false, true));
+        assertTrue(AquaticContext.isTargetInWater(false, false, true));
+        assertTrue(AquaticContext.isTargetUnderwater(false, false, true));
+        assertFalse(AquaticContext.isTargetUnderwater(true, false, true));
+        assertTrue(AquaticContext.isTargetUnderwater(false, true, false));
+    }
+
     private static final class FakeAccess implements AquaticContext.Access {
         private final Set<BlockPos> water = new HashSet<>(), clear = new HashSet<>(), fitted = new HashSet<>();
         private final Set<BlockPos> bubbles = new HashSet<>(), hazards = new HashSet<>(), solid = new HashSet<>();

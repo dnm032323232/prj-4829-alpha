@@ -4,6 +4,13 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
+## Aquatic Phase 3 — 2026-12-27
+- [x] **1 — Bounded aquatic bridge:** Added `AquaticRouteBridge` with emergency → shore → proximity → route ordering, goal classification, immutable remaining-route snapshots and 15-tick/2.5-block/stalled refresh policy over `AquaticAStarPathfinder`.
+- [x] **2 — Motion, pose and travel integration:** Unified aquatic input/pose/caps in `AquaticMotionController` and `AquaticPoseAndTravel`; moved `CompanionPlayer` ascent hooks to `AquaticTravelController`; preserved the strict sprint threshold and swimming+jump prohibition.
+- [x] **3 — Land pipeline rewiring:** `FollowModule` delegates aquatic goals to the bridge while retaining land/terrain/door/ladder routing. `FollowPathEvaluator`, `FollowTraversal` and `VanillaPathfinder` no longer depend on the legacy water graph/shore policy.
+- [x] **4 — Focused regression coverage and records:** Added `AquaticRouteBridgeTest` and `AquaticPoseAndTravelTest`, expanded `AquaticContextTest`, and updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`. Java classes remain ≤250 lines and `CompanionPlayer` ≤150; protected files and `client/` are unchanged.
+- [ ] **5 — Explicit legacy cleanup:** The 19-production/20-test allowlist is identified and production references outside that set are rewired. Deletion remains gated on the explicit cleanup decision and exact-head validation; no deletion, local test, GameTest, runtime validation or merge is claimed by this record.
+
 ## Aquatic Phase 2 — 2026-12-27
 - [x] **1 — Single-authority motion:** Added `AquaticMotionController` with emergency-intent precedence, stable dry-target surface swimming, supported shoreline latch/hop, deep-dive and ascent limits, strict sprint threshold, and approved near/far horizontal caps.
 - [x] **2 — Hazard and air policy:** Added `AquaticHazardAndAir` with oxygen/Water Breathing hysteresis, bounded air escape, magma/downward-bubble protection and safe horizontal escape intents; it does not write entity inputs.
