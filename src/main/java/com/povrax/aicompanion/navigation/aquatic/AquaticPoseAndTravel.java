@@ -107,8 +107,17 @@ public final class AquaticPoseAndTravel {
 
     public static void capIfNotSprinting(CompanionPlayer self, double distance) {
         CompanionBlackboard board = self.getBlackboard();
-        if (AquaticMotionController.shouldSurfaceBob(self, board.followTarget)) return;
-        if (board.isKnockbackActive() || !AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
+        if (board.isKnockbackActive()) return;
+        if (board.aiMagmaLock) {
+            self.setDeltaMovement(AquaticMotionController.magmaLockVelocity(self.getDeltaMovement().y));
+            return;
+        }
+        if (AquaticMotionController.shouldSurfaceBob(self, board.followTarget)) {
+            self.setDeltaMovement(capBobbing(self.getDeltaMovement(),
+                    AquaticMotionController.horizontalSpeedLimit(distance, board.followDistance)));
+            return;
+        }
+        if (!AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
         if (self.isSprinting()) {
             if (self.isInWater()) self.setDeltaMovement(AquaticMotionController.cap3D(
                     self.getDeltaMovement(), AquaticContext.SPRINT_SWIM_MAX_SPEED));
@@ -127,6 +136,11 @@ public final class AquaticPoseAndTravel {
         if (!board.aiShoreExitActive && velocity.y > 0.0) velocity = new Vec3(velocity.x,
                 AquaticMotionController.upwardAscentCap(velocity.y), velocity.z);
         self.setDeltaMovement(velocity);
+    }
+
+    public static Vec3 capBobbing(Vec3 velocity, double maxSpeed) {
+        Vec3 capped = AquaticMotionController.capHorizontal(velocity, maxSpeed);
+        return new Vec3(capped.x, velocity.y, capped.z);
     }
 
     public static boolean hold(CompanionPlayer self, boolean underwater) {

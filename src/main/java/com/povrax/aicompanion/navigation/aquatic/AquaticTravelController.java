@@ -13,7 +13,7 @@ public final class AquaticTravelController {
         try {
             AquaticPoseAndTravel.capIfNotSprinting(self);
             CompanionBlackboard board = self.getBlackboard();
-            controlled = !board.aiShoreExitActive && board.aiControlledAscent
+            controlled = !board.aiShoreExitActive && board.aiControlledAscent && !board.aiMagmaLock
                     && self.isInWater() && !board.isKnockbackActive();
             if (!controlled) {
                 if (!self.isInWater() || board.isKnockbackActive() || !shouldRetainTarget(board)) {
@@ -43,6 +43,7 @@ public final class AquaticTravelController {
     }
 
     private static void limitRising(CompanionPlayer self) {
+        if (self.getBlackboard().aiMagmaLock) return;
         Vec3 velocity = self.getDeltaMovement();
         self.setDeltaMovement(new Vec3(velocity.x, AquaticMotionController.upwardAscentCap(velocity.y), velocity.z));
     }
