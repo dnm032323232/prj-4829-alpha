@@ -9,7 +9,7 @@
 
 ### Düzeltilenler (Fixed)
 - Prevented premature gap take-off and added controlled landing damping while retaining ordinary guarded step-up behavior.
-- Held active gap route advancement at the grounded take-off block and calibrated `dist=2/3` approach, take-off throttle and landing damping: `0.65F` approach, `0.32`/`0.38` thresholds, `0.85F`/`1.0F` take-off throttle, no sprint, and `0.55` horizontal damping within `0.65` blocks. Added focused bridge policy tests; `dist=4` and protected systems remain unchanged.
+- Held active gap route advancement at the grounded take-off block and calibrated policy by gap class: one-block cardinal `dist=2` uses non-sprinting `0.75F` approach/`0.85F` take-off at `0.32`; `dist=3` cardinal and `(2,1)`/`(1,2)`/`(2,2)` diagonal leaps use sprinting `1.0F` approach/take-off at `0.35`; cardinal `dist=4` uses sprinting `1.0F` at `0.42`. Affected leaps retain the `0.65`-block landing radius and `0.55` horizontal-only damping. Added focused bridge policy tests; only the bridge and its test changed in the code batch, and protected systems and Phase 1/2 terrain files remain unchanged.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Protected water, air, magma, door and ladder systems are untouched; no external dependency or `build.gradle` change was added.

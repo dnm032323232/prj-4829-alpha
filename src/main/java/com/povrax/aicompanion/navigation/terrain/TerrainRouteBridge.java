@@ -34,7 +34,6 @@ public final class TerrainRouteBridge {
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
     private boolean fallbackMode;
-
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
         if (target == null) {
             cancel();
@@ -63,7 +62,6 @@ public final class TerrainRouteBridge {
         }
         return route;
     }
-
     private TerrainContext.Access access(CompanionPlayer self) {
         if (owner != self || level != self.serverLevel()) {
             owner = self;
@@ -77,7 +75,6 @@ public final class TerrainRouteBridge {
         }
         return access;
     }
-
     private BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access) {
         BlockPos requested = target.blockPosition();
         if (target.isInWater()) return requested;
@@ -164,13 +161,18 @@ public final class TerrainRouteBridge {
         return isGapEdge(dx, dz) ? Math.min(3, Math.max(1, Math.abs(dx) + Math.abs(dz) - 1)) : 0;
     }
 
-    public static double takeOffLip(int dx, int dz) {
-        int gap = gapSize(dx, dz);
-        return gap == 1 ? 0.32 : gap == 2 ? 0.38 : TerrainContext.edgeLip(gap == 3 ? 0.45 : 0.35);
+    private static boolean fullSpeedGap(int dx, int dz) {
+        int dist = Math.abs(dx) + Math.abs(dz), x = Math.abs(dx), z = Math.abs(dz);
+        return dist == 3 || dist == 4 && (dx == 0 || dz == 0) || x == 2 && z == 2;
     }
-
+    public static double takeOffLip(int dx, int dz) {
+        int dist = Math.abs(dx) + Math.abs(dz);
+        if (dist == 2 && (dx == 0 || dz == 0)) return 0.32;
+        if (fullSpeedGap(dx, dz)) return dist == 4 && (dx == 0 || dz == 0) ? 0.42 : 0.35;
+        return TerrainContext.edgeLip(gapSize(dx, dz) == 3 ? 0.45 : 0.35);
+    }
     public static boolean edgeSprint(int dx, int dz) {
-        return gapSize(dx, dz) >= 3;
+        return gapSize(dx, dz) >= 2;
     }
 
     public static boolean shouldTakeOff(Vec3 position, BlockPos previous, int dx, int dz) {
@@ -200,12 +202,12 @@ public final class TerrainRouteBridge {
     }
     public static float gapThrottle(int dx, int dz, boolean takeOff) {
         int dist = Math.abs(dx) + Math.abs(dz);
-        if (dist != 2 && dist != 3) return 1.0F;
-        return takeOff ? dist == 2 ? 0.85F : 1.0F : 0.65F;
+        if (dist == 2) return takeOff ? 0.85F : (dx == 0 || dz == 0) ? 0.75F : 0.65F;
+        return 1.0F;
     }
     public static double landingDistance(int dx, int dz) {
         int dist = Math.abs(dx) + Math.abs(dz);
-        return dist == 2 || dist == 3 ? LANDING_DISTANCE : 0.75;
+        return dist == 2 || fullSpeedGap(dx, dz) ? LANDING_DISTANCE : 0.75;
     }
     /** Handles terrain gap edges; ordinary ascents retain the guarded follow path. */
     public boolean tickEdge(CompanionPlayer self, List<BlockPos> route, int index) {
@@ -216,8 +218,7 @@ public final class TerrainRouteBridge {
         int dz = next.getZ() - prev.getZ();
         if (dy < 0 || !isGapEdge(dx, dz) || isStepUp(dx, dy, dz)) return false;
         if (self.onGround() && self.blockPosition().equals(next)) return false;
-        int dist = Math.abs(dx) + Math.abs(dz);
-        boolean shortGap = dist == 2 || dist == 3;
+        boolean sprint = edgeSprint(dx, dz);
         float approach = gapThrottle(dx, dz, false), takeoff = gapThrottle(dx, dz, true);
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         FollowModule.face(self, delta);
@@ -225,16 +226,15 @@ public final class TerrainRouteBridge {
         if (!grounded && delta.horizontalDistance() <= landingDistance(dx, dz)) return dampLanding(self);
         if (!self.blockPosition().equals(prev)
                 && shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
-            FollowModule.walk(self, false, false, !grounded && shortGap ? takeoff : approach);
+            FollowModule.walk(self, false, sprint, !grounded ? takeoff : approach);
             return true;
         }
         if (!grounded) {
-            FollowModule.walk(self, false, edgeSprint(dx, dz), shortGap ? takeoff : 1.0F);
+            FollowModule.walk(self, false, sprint, takeoff);
             return true;
         }
         boolean jump = shouldTakeOff(self.position(), prev, dx, dz);
-        FollowModule.walk(self, jump, shortGap ? false : edgeSprint(dx, dz),
-                jump && shortGap ? takeoff : approach);
+        FollowModule.walk(self, jump, sprint, jump ? takeoff : approach);
         return true;
     }
 
