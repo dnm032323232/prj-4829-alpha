@@ -20,8 +20,9 @@ import java.util.List;
 
 /** /companion spawn, ownership-safe appearance, follow, list and kill commands. */
 public final class CompanionCommand {
-    private static final double MIN_FOLLOW_VALUE = 0.0;
-    static final double MAX_FOLLOW_VALUE = 64.0;
+    private static final double MIN_FOLLOW_VALUE = FollowCommandParser.MIN_VALUE;
+    static final double MAX_FOLLOW_VALUE = FollowCommandParser.MAX_FOLLOW_DISTANCE;
+    static final double MAX_FOLLOW_RANGE = FollowCommandParser.MAX_FOLLOW_RANGE;
 
     private CompanionCommand() {
     }
@@ -47,7 +48,7 @@ public final class CompanionCommand {
         String command = range ? "followrange" : "followdistance";
         LiteralArgumentBuilder<CommandSourceStack> literal = Commands.literal(command)
                 .executes(ctx -> followingOwner(ctx, range, null))
-                .then(Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
+                .then(Commands.argument("value", FollowCommandParser.value(range))
                         .executes(ctx -> followingOwner(ctx, range, DoubleArgumentType.getDouble(ctx, "value"))));
         addTargetArguments(literal, command);
         return literal;
@@ -99,7 +100,7 @@ public final class CompanionCommand {
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> followValue(boolean range, String selector) {
-        return Commands.argument("value", DoubleArgumentType.doubleArg(MIN_FOLLOW_VALUE, MAX_FOLLOW_VALUE))
+        return Commands.argument("value", FollowCommandParser.value(range))
                 .executes(ctx -> followingTargets(ctx, range, DoubleArgumentType.getDouble(ctx, "value"), selector));
     }
 

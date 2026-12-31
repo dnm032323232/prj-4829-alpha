@@ -46,28 +46,15 @@ public class VanillaPathfinderTest {
     }
 
     @Test
-    public void horizonCapsRegionDistanceAndNodeBudgetIndependentOfFollowRange() {
-        assertEquals(16, VanillaPathfinder.HORIZON_RADIUS);
+    public void localHorizonCapsRegionDistanceVerticalWindowAndNodeBudget() {
+        assertEquals(16, VanillaPathfinder.LOCAL_HORIZONTAL_RADIUS);
+        assertEquals(32, VanillaPathfinder.LOCAL_VERTICAL_RADIUS);
         assertEquals(1500, VanillaPathfinder.MAX_VISITED_NODES);
         assertEquals(16, VanillaPathfinder.regionRadius(32.0F));
-        assertEquals(16, VanillaPathfinder.regionRadius(32.1F));
-        assertEquals(16.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
-        assertEquals(16, VanillaPathfinder.regionRadius(40.0F));
         assertEquals(16, VanillaPathfinder.regionRadius(64.0F));
-        assertEquals(16, VanillaPathfinder.regionRadius(40000.0F));
-        assertEquals(16.0F, VanillaPathfinder.pathDistance(40000.0F), 0.0F);
-        assertEquals(8, VanillaPathfinder.regionRadius(8.0F));
-        assertEquals(8.0F, VanillaPathfinder.pathDistance(8.0F), 0.0F);
+        assertEquals(24.0F, VanillaPathfinder.pathDistance(32.0F), 0.0F);
+        assertEquals(24.0F, VanillaPathfinder.pathDistance(64.0F), 0.0F);
         assertEquals(3.5, VanillaPathfinder.PARTIAL_ROUTE_REFRESH_DISTANCE, 0.0);
-    }
-
-    @Test
-    public void distantGoalsProjectToFifteenBlockInterimSegments() {
-        BlockPos start = new BlockPos(0, 64, 0);
-        assertEquals(start.offset(16, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(16, 0, 0)));
-        assertEquals(start.offset(15, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(64, 0, 0)));
-        assertEquals(start.offset(-15, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(-64, 0, 0)));
-        assertEquals(start.offset(8, 0, 0), VanillaPathfinder.interimGoal(start, start.offset(8, 0, 0)));
     }
 
     @Test

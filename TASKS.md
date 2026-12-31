@@ -4,7 +4,14 @@ Mod: `aicompanion` · Paket: `com.povrax.aicompanion` · MC 1.21.1 (Java 21) · 
 
 Mapping: resmî Mojang mappings (`loom.officialMojangMappings()`)
 
-## Diagonal parkour, bounded horizon and breadcrumbs — 2026-12-27
+## Gap-only diagonal parkour and two-tier horizon — 2026-12-27
+- [x] **1 — PR #11 surgical rollback:** Restored the requested navigation files and tests to the `2b8c844` baseline, removed `PlayerBreadcrumbTracker` and its test, and removed breadcrumb/last-known-target fields and calls without merging PR #12.
+- [x] **2 — Diagonal refinement:** Preserved cardinal graph/execution and added gap-gated unit diagonals plus signed multi-block diagonal leaps with support, headroom, hazard and `4.5F`/`5.5F` malus policies; diagonal execution aims at bottom center, sprints and jumps at grounded `0.28` forward progress.
+- [x] **3 — Macro tier and command range:** Added `MacroHorizonPlanner` with a bounded 4-block/256-node surface scout, 18/128 near/far thresholds, approximately 16-block waypoint and 3.5-block/40-tick hysteresis; added `FollowCommandParser` with `followrange` maximum `128.0` and default `32.0`.
+- [x] **4 — Local tier and focused tests:** Bounded `VanillaPathfinder` to 16-block horizontal/`±32` vertical local A*, added `bestSoFar` fallback and 3.5-block partial refresh; added diagonal, macro-planner and command-limit tests while retaining cardinal/water/door/protected baselines.
+- [x] **5 — Records and static verification:** Updated `ARCHITECTURE.md`, this file and `CHANGELOG.md`; all Java classes remain ≤250 lines, `CompanionPlayer` ≤150 and `client/` isolation is unchanged. Static parser/line/isolation/whitespace checks passed; exact-head CI and runtime/TPS validation are reported separately and are not claimed here.
+
+## Diagonal parkour, bounded horizon and breadcrumbs — 2026-12-27 (superseded)
 - [x] **1 — Diagonal graph and stateless movement:** Added all signed `(±1,±1)`, `(±2,±1)`, `(±1,±2)` and `(±2,±2)` edges for flat/ascending parkour with `4.5F`/`5.5F` maluses, shoulder/headroom/support checks and adjacent hazard rejection. `FollowTraversal.tickEdgeJump` uses the requested diagonal recognition, bottom-center aim, sprint and grounded normalized-lip thresholds without persistent diagonal state or backsteps.
 - [x] **2 — Bounded horizon:** `VanillaPathfinder` uses `HORIZON_RADIUS=16`, `MAX_VISITED_NODES=1500`, capped region/path distance and a 15-block interim projection for distant goals. Partial routes refresh within `3.5` blocks of their last node; fallback searches remain bounded. The intended TPS result is `20.0`, not a measured guarantee.
 - [x] **3 — Breadcrumb trail:** Added `PlayerBreadcrumbTracker` with a 128-entry ring, inclusive `1.5`-block supported/surface-water recording, `1.5`-block companion pruning, furthest-first horizon candidates and vertical (`>=3`) or unreachable-direct-route fallback. The tracker is updated for land and water follow ticks and cleared when following is cancelled.

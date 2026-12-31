@@ -1,6 +1,23 @@
 # CHANGELOG
 
-## Unreleased diagonal parkour, bounded horizon and breadcrumbs (MC 1.21.1) - 2026-12-27
+## Unreleased gap-only diagonal parkour and two-tier horizon (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added clean-room gap-gated diagonal parkour edges, signed multi-block diagonal leaps with `4.5F`/`5.5F` maluses, shoulder/support/headroom and adjacent-hazard checks, and diagonal bottom-center/sprint/`0.28` forward-progress jump execution.
+- Added `MacroHorizonPlanner` with a 4-block/256-node coarse surface scout, 18/128 near/far thresholds, approximately 16-block macro waypoints and 3.5-block/40-tick hysteresis.
+- Added bounded local A* routing in `VanillaPathfinder` with 16-block horizontal/`±32` vertical windows, 1500 visited nodes, `bestSoFar` fallback and 3.5-block partial refresh; added `FollowCommandParser` with `followrange` maximum `128.0` and default `32.0`.
+
+### Düzeltilenler (Fixed)
+- Rolled back PR #12’s breadcrumb/horizon regressions to the PR #11 baseline before applying the clean architecture; removed `PlayerBreadcrumbTracker`, its test and last-known-target breadcrumb state.
+- Prevented ordinary one-block diagonal step-ups from being duplicated as parkour edges while retaining cardinal, water, door and protected route behavior.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. `CompanionPlayer`, `FollowRouteState`, `FollowSteering`, `client/` isolation and the `64.0` follow-distance limit are preserved; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
+
+### Doğrulama (Verification)
+- Added focused diagonal, macro-planner and command-limit JUnit sources. Static parser, line-limit, isolation and whitespace checks passed. Local build command: `gradlew.bat build`; exact-head CI, GameTest, dedicated-server runtime, live-game validation and measured TPS-20.0 are not claimed without separate evidence.
+
+## Unreleased diagonal parkour, bounded horizon and breadcrumbs (MC 1.21.1) - 2026-12-27 (superseded by the gap-only/two-tier record above)
 
 ### Eklenenler (Added)
 - Added signed diagonal parkour edges for flat and ascending movement with `4.5F`/`5.5F` maluses, shoulder/support/headroom checks, adjacent hazard rejection and stateless diagonal edge-jump steering.

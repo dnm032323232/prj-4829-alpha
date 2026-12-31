@@ -24,8 +24,6 @@ public final class CompanionBlackboard {
     public double followDistance = 3.0;
     /** Detection and follow range. */
     public double followRange = 32.0;
-    /** Last seen target position, used by the breadcrumb / raycast follow shortcut. */
-    public Vec3 lastKnownTargetPos = null;
     /** AI-requested swimming state preserved across vanilla entity-tick updates. */
     public boolean aiSwimming = false;
     /** Underwater standing target pose must override vanilla automatic swimming. */
@@ -100,7 +98,6 @@ public final class CompanionBlackboard {
     /** Restore sensible defaults (used on (re)spawn). */
     public void reset() {
         followTarget = null;
-        lastKnownTargetPos = null;
         aiSwimming = false;
         aiStandingUnderwater = false;
         aiTunnelSwimming = false;
