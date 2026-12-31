@@ -45,10 +45,17 @@ public final class TerrainAStarPathfinder {
 
     public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal,
                                           boolean sprint) {
+        return findPath(access, start, goal, sprint, MAX_VISITED_NODES);
+    }
+
+    public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal,
+                                          boolean sprint, int expansionBudget) {
         Objects.requireNonNull(access, "access");
         BlockPos origin = Objects.requireNonNull(start, "start").immutable();
         BlockPos target = Objects.requireNonNull(goal, "goal").immutable();
         if (origin.equals(target)) return List.of(origin);
+        if (expansionBudget <= 0) return EMPTY;
+        int budget = Math.min(MAX_VISITED_NODES, expansionBudget);
         if (!TerrainContext.bodyClear(access, origin) || !TerrainContext.canWalkOn(access, origin.below())) {
             return EMPTY;
         }
@@ -67,7 +74,7 @@ public final class TerrainAStarPathfinder {
         open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0));
         long order = 1;
         int count = 0;
-        while (!open.isEmpty() && count < MAX_VISITED_NODES) {
+        while (!open.isEmpty() && count < budget) {
             QueueEntry current = open.poll();
             if (current.g > costs.getOrDefault(current.pos, Double.POSITIVE_INFINITY)) continue;
             if (!closed.add(current.pos)) continue;
