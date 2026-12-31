@@ -14,7 +14,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Objects;
 
 /** Server-side terrain queries and tick-based movement costs. */
-public final class TerrainContext implements TerrainContext.Access {
+public final class TerrainContext {
     public static final double WALK_ONE_BLOCK_COST = 20.0 / 4.317;
     public static final double SPRINT_ONE_BLOCK_COST = 20.0 / 5.612;
     public static final double FALL_1_25_BLOCKS_COST = distanceToTicks(1.25);
@@ -31,6 +31,7 @@ public final class TerrainContext implements TerrainContext.Access {
     private static final double FULL_SUPPORT = 0.875;
     private final ServerPlayer player;
     private final ServerLevel level;
+    private final Access access;
 
     public TerrainContext(CompanionPlayer player) {
         this(Objects.requireNonNull(player, "player"), player.serverLevel());
@@ -39,30 +40,20 @@ public final class TerrainContext implements TerrainContext.Access {
     public TerrainContext(ServerPlayer player, ServerLevel level) {
         this.player = Objects.requireNonNull(player, "player");
         this.level = Objects.requireNonNull(level, "level");
+        this.access = new ServerAccess(this.level);
     }
 
     public ServerPlayer player() { return player; }
     public ServerLevel world() { return level; }
+    public Access access() { return access; }
     public BlockPos playerFeet() { return player.blockPosition(); }
     public Vec3 playerHead() { return player.getEyePosition(); }
 
-    @Override public boolean isLoaded(BlockPos pos) { return level.isLoaded(pos); }
-    @Override public BlockState stateAt(BlockPos pos) { return level.getBlockState(pos); }
-    @Override public boolean clearAt(BlockPos pos) {
-        return isLoaded(pos) && stateAt(pos).getCollisionShape(level, pos).isEmpty();
-    }
-    @Override public double supportHeight(BlockPos pos) {
-        if (!isLoaded(pos)) return Double.NaN;
-        VoxelShape shape = stateAt(pos).getCollisionShape(level, pos);
-        return shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y);
-    }
-    @Override public boolean noCollision(AABB box) { return level.noCollision(box); }
-
-    public boolean canWalkOn(BlockPos pos) { return canWalkOn(this, pos); }
-    public boolean canWalkThrough(BlockPos pos) { return canWalkThrough(this, pos); }
-    public boolean fullyPassable(BlockPos pos) { return fullyPassable(this, pos); }
-    public double avoidanceCost(BlockPos pos) { return avoidanceCost(this, pos); }
-    public boolean bodyClear(BlockPos pos) { return bodyClear(this, pos); }
+    public boolean canWalkOn(BlockPos pos) { return canWalkOn(access, pos); }
+    public boolean canWalkThrough(BlockPos pos) { return canWalkThrough(access, pos); }
+    public boolean fullyPassable(BlockPos pos) { return fullyPassable(access, pos); }
+    public double avoidanceCost(BlockPos pos) { return avoidanceCost(access, pos); }
+    public boolean bodyClear(BlockPos pos) { return bodyClear(access, pos); }
 
     public static boolean canWalkOn(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return false;
@@ -143,6 +134,26 @@ public final class TerrainContext implements TerrainContext.Access {
             remaining -= fall;
             ticks++;
         }
+    }
+
+    private static final class ServerAccess implements Access {
+        private final ServerLevel level;
+
+        private ServerAccess(ServerLevel level) {
+            this.level = level;
+        }
+
+        @Override public boolean isLoaded(BlockPos pos) { return level.isLoaded(pos); }
+        @Override public BlockState stateAt(BlockPos pos) { return level.getBlockState(pos); }
+        @Override public boolean clearAt(BlockPos pos) {
+            return isLoaded(pos) && stateAt(pos).getCollisionShape(level, pos).isEmpty();
+        }
+        @Override public double supportHeight(BlockPos pos) {
+            if (!isLoaded(pos)) return Double.NaN;
+            VoxelShape shape = stateAt(pos).getCollisionShape(level, pos);
+            return shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y);
+        }
+        @Override public boolean noCollision(AABB box) { return level.noCollision(box); }
     }
 
     public interface Access {
