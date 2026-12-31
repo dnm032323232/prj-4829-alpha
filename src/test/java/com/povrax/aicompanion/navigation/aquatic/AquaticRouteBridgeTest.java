@@ -41,6 +41,9 @@ public class AquaticRouteBridgeTest {
                 AquaticRouteBridge.mode(null, false, true, true));
         assertEquals(AquaticRouteBridge.Mode.NONE,
                 AquaticRouteBridge.mode(null, false, false, true));
+        assertFalse(AquaticRouteBridge.shoreLatchForBoard(true, true));
+        assertTrue(AquaticRouteBridge.shoreLatchForBoard(false, true));
+        assertFalse(AquaticRouteBridge.shoreLatchForBoard(false, false));
     }
 
     @Test

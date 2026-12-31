@@ -68,6 +68,14 @@ public class AquaticMotionControllerTest {
     }
 
     @Test
+    public void underwaterMotionContinuesDuringAscentButDryTargetUsesSurface() {
+        assertTrue(AquaticMotionController.isUnderwaterMotion(true, false, false));
+        assertTrue(AquaticMotionController.isUnderwaterMotion(false, true, false));
+        assertFalse(AquaticMotionController.isUnderwaterMotion(false, true, true));
+        assertFalse(AquaticMotionController.isUnderwaterMotion(false, false, false));
+    }
+
+    @Test
     public void shoreLatchCanBeArmedAndReset() {
         AquaticMotionController controller = new AquaticMotionController();
         assertFalse(controller.isShoreExitActive());

@@ -156,7 +156,7 @@ public final class AquaticRouteBridge {
     }
 
     private void sync(CompanionBlackboard board, CompanionPlayer self) {
-        board.aiShoreExitActive = motion.isShoreExitActive();
+        board.aiShoreExitActive = shoreLatchForBoard(motion.isEmergencyActive(), motion.isShoreExitActive());
         board.aiSwimming = self.hasPose(Pose.SWIMMING);
         board.aiStandingUnderwater = board.aiShoreExitActive || self.isInWater() && !board.aiSwimming;
         syncAir(board);
@@ -168,6 +168,10 @@ public final class AquaticRouteBridge {
     }
 
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
+
+    public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) {
+        return !emergencyActive && shoreActive;
+    }
     public enum Mode { NONE, EMERGENCY, SHORE, NORMAL }
 
     public static Mode mode(EmergencyIntent emergency, boolean shoreActive, boolean aquatic, boolean hasTarget) {

@@ -16,13 +16,14 @@ public final class AquaticMotionController {
     private static final double ASCENT_CAP = AquaticContext.VERTICAL_SWIM_SPEED;
     private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42;
     private final AquaticContext context;
-    private boolean shoreExitActive;
+    private boolean shoreExitActive, emergencyActive;
 
     public AquaticMotionController() { this(null); }
     public AquaticMotionController(AquaticContext context) { this.context = context; }
     public boolean isShoreExitActive() { return shoreExitActive; }
+    public boolean isEmergencyActive() { return emergencyActive; }
     public void armShoreExit() { shoreExitActive = true; }
-    public void reset() { shoreExitActive = false; }
+    public void reset() { shoreExitActive = false; emergencyActive = false; }
     private AquaticContext context(CompanionPlayer self) { return context != null ? context : new AquaticContext(self); }
 
     public boolean tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, double followDistance) {
@@ -35,7 +36,8 @@ public final class AquaticMotionController {
 
     public boolean tick(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, double followDistance,
                         EmergencyIntent emergency, Vec3 movementTarget) {
-        if (emergency != null) return emergency(self, target, targetPos, emergency, followDistance);
+        if (emergency != null) { emergencyActive = true; return emergency(self, target, targetPos, emergency, followDistance); }
+        emergencyActive = false;
         if (target == null && targetPos == null) {
             shoreExitActive = false; AquaticPoseAndTravel.clearInputs(self); return false;
         }
@@ -46,6 +48,7 @@ public final class AquaticMotionController {
 
     /** Update the latch before proximity or route work; emergency ticks deliberately skip this. */
     public boolean prepareShoreExit(CompanionPlayer self, ServerPlayer target) {
+        emergencyActive = false;
         if (shoreExitActive && shouldClearShore(self, target)) shoreExitActive = false;
         if (!shoreExitActive && shouldArmShore(self, target)) shoreExitActive = true;
         self.getBlackboard().aiShoreExitActive = shoreExitActive;
@@ -61,11 +64,12 @@ public final class AquaticMotionController {
         double distance = self.position().distanceTo(destination);
         boolean dry = isDryTarget(self, target);
         boolean targetUnderwater = target != null && AquaticContext.isTargetUnderwater(self.serverLevel(), target);
-        boolean underwater = targetUnderwater || self.isUnderWater() && direction.y < -0.05;
+        boolean underwater = isUnderwaterMotion(targetUnderwater, self.isUnderWater(), dry);
         AquaticPoseAndTravel.clearInputs(self);
         if (dry) AquaticPoseAndTravel.lockSurfaceSwimming(self);
-        else if (targetUnderwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target);
-        else AquaticPoseAndTravel.updateSurfacePose(self, Math.hypot(direction.x, direction.z));
+        else if (underwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target);
+        else AquaticPoseAndTravel.updateSurfacePose(self,
+                Math.hypot(destination.x - self.getX(), destination.z - self.getZ()));
         double vertical;
         if (dry) vertical = AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y);
         else if (underwater) vertical = direction.y > 0.0 ? ASCENT_CAP : divingVerticalSpeed(direction.y);
@@ -171,6 +175,10 @@ public final class AquaticMotionController {
     }
 
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
+
+    public static boolean isUnderwaterMotion(boolean targetUnderwater, boolean selfUnderwater, boolean dry) {
+        return targetUnderwater || selfUnderwater && !dry;
+    }
 
     private static void writeVelocity(CompanionPlayer self, Vec3 direction, double vertical, boolean sprint,
                                       double maxSpeed, boolean surface) {
