@@ -94,7 +94,7 @@ public final class AquaticRouteBridge {
         }
         if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
         BlockPos next = route.get(nodeIndex);
-        self.getBlackboard().aiAscentTarget = context.access().waterAt(next) && next.getY() > self.blockPosition().getY() ? next : null;
+        self.getBlackboard().aiAscentTarget = (context.access().waterAt(next) || AquaticAStarPathfinder.isSurfaceAirNode(context.access(), next)) && next.getY() > self.blockPosition().getY() ? next : null;
         boolean underwater = AquaticMotionController.isUnderwaterMotion(
                 AquaticContext.isTargetUnderwater(self.serverLevel(), target), self.isUnderWater(),
                 AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
@@ -108,7 +108,7 @@ public final class AquaticRouteBridge {
         BlockPos start = start(self, context.access());
         BlockPos goal = AquaticAStarPathfinder.projectFollowGoal(start, requestedGoal);
         BlockPos routeGoal = AquaticAStarPathfinder.projectGoal(start, goal);
-        route = AquaticAStarPathfinder.immutableRoute(AquaticAStarPathfinder.findPath(context.access(), start, goal));
+        route = AquaticAStarPathfinder.immutableRoute(target.isInWater() && !target.isUnderWater() ? AquaticAStarPathfinder.findSurfacePath(context.access(), start, goal) : AquaticAStarPathfinder.findPath(context.access(), start, goal));
         nodeIndex = route.size() > 1 && route.get(0).equals(start) ? 1 : 0;
         lastGoal = requestedGoal.immutable(); lastRouteGoal = routeGoal; lastTargetPosition = target.position(); lastRefreshTick = tick;
         progressAnchor = self.position(); lastProgressTick = tick;
@@ -124,9 +124,13 @@ public final class AquaticRouteBridge {
         if (AquaticContext.isTargetUnderwater(self.serverLevel(), target)) return pos;
         if (AquaticContext.isTargetInWater(self.serverLevel(), target)) {
             BlockPos start = access.waterAt(pos) ? pos : pos.below();
-            return topWater(start, access::waterAt, self.serverLevel().getMaxBuildHeight());
+            BlockPos surface = topWater(start, access::waterAt, self.serverLevel().getMaxBuildHeight());
+            return surfaceGoal(surface, target.isInWater() && !target.isUnderWater(), surface != null && AquaticContext.isOpenWaterSurface(access, surface), surface != null && !access.waterAt(surface.above()) && access.clearAt(surface.above()));
         }
         return VanillaPathfinder.resolveGroundGoal(self.serverLevel(), target);
+    }
+    static BlockPos surfaceGoal(BlockPos surface, boolean targetSurface, boolean openSurface, boolean clearAir) {
+        return surface != null && targetSurface && openSurface && clearAir ? surface.above() : surface;
     }
     /** Pure goal policy retained for deterministic tests and non-entity callers. */
     public static BlockPos resolveGoal(BlockPos target, boolean underwater, boolean inWater, boolean grounded,
@@ -146,8 +150,8 @@ public final class AquaticRouteBridge {
     private void advance(CompanionPlayer self, AquaticContext.Access access) {
         if (route.size() <= 1) return;
         while (nodeIndex < route.size()) {
-            BlockPos current = route.get(nodeIndex); boolean water = access.waterAt(current);
-            Vec3 center = water ? current.getCenter() : current.getBottomCenter(); Vec3 toCurrent = center.subtract(self.position());
+            BlockPos current = route.get(nodeIndex); boolean water = access.waterAt(current) || AquaticAStarPathfinder.isSurfaceAirNode(access, current);
+            Vec3 center = access.waterAt(current) ? current.getCenter() : current.getBottomCenter(); Vec3 toCurrent = center.subtract(self.position());
             BlockPos next = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : null;
             Vec3 toNext = next == null ? Vec3.ZERO : nodeCenter(access, next).subtract(self.position());
             boolean nextLineClear = next == null || AquaticAStarPathfinder.directLine(access, center, nodeCenter(access, next));
