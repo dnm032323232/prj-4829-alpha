@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic surface-bob and breathing hardening — 2026-12-27
+- This section supersedes conflicting earlier surface-bob and Water Breathing entries below.
+- `AquaticMotionController.shouldSurfaceBob(...)` accepts water at the companion's feet or `feet.below()` as a fallback when `isInWater()` flickers false. The target must be in water with finite open-surface depth in `[0.0, 2.0)` and horizontal distance `<=6.0`; depth `>=2.0`, no open surface, excessive range, or a dry-land target releases the bob.
+- The bob writer retains `Pose.STANDING`, `setSwimming(false)`, `aiSwimming=false`, `aiStandingUnderwater=true`, and `setJumping(shouldSurfaceBobJump(self))`; vertical jump ascent is preserved. `AquaticRouteBridge` bypasses proximity hold without invoking its supplier and synchronizes the bob flags.
+- `AquaticHazardAndAir.tick` clears air state and returns `null` for Water Breathing duration `>100` when no valid cooperative magma target applies. The exemption is tied to the same valid `coop` target used for `MAGMA_COOP`; cooperative magma handling and magma release code are unchanged.
+- Focused tests cover fallback water evidence, depth/range edges, proximity short-circuiting, and duration `100`/`101` with the cooperative exception. Code/test head `d0ba289` passed PR #14 Actions run `53053888647` / job `164282515512`; the final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
 ## System Log telemetry — 2026-12-27
 - `CompanionDebugEvents` owns the optional system-log gate, loader-neutral tick supplier, StackWalker call-site resolution, transition/heartbeat records, and complete throwable/cause formatting. Trace records use `[T=<tick>] [<classPath>#<method>] <decision> | <details>`.
 - `CompanionSystemLog` wraps every module tick with before/after snapshots of the fourteen blackboard state fields. Changed fields produce exact `[BLACKBOARD_DIFF]` records; an uncaught module `RuntimeException` is traced with its full chain and rethrown as the same instance. Hurt records include source msgId, amount, air, pose, position, velocity and movement inputs.

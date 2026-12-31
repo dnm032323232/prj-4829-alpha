@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## Aquatic surface-bob and breathing hardening — 2026-12-27
+This section supersedes conflicting earlier surface-bob and Water Breathing entries below.
+- [x] **1 — Stable surface bob:** Added feet/below-water fallback for a flickering `isInWater()` result, retaining the open-surface depth `[0.0, 2.0)` and inclusive `6.0` horizontal-range guards.
+- [x] **2 — Hold and pose synchronization:** Bypassed proximity hold during bob without querying it; retained standing/no-swimming pose flags and `shouldSurfaceBobJump(self)` while preserving jump ascent and board synchronization.
+- [x] **3 — Water Breathing cancellation:** For duration `>100`, cleared air state and returned `null` before emergency selection when no valid cooperative magma target applies. The exemption uses the same `coop` target as `MAGMA_COOP`; cooperative magma and release behavior remain intact.
+- [x] **4 — Focused regressions and records:** Added fallback, depth/range, proximity and duration-boundary tests in batches of at most two files; updated only the three permitted documents.
+- [x] **5 — Verification:** Code/test head `d0ba289` passed PR #14 Actions run `53053888647` / job `164282515512`. Static scope, whitespace, forbidden-name and 250-line audits pass across 121 Java sources; `CompanionPlayer.java` remains 145 lines. Final documentation-head CI is checked separately; no local compilation/test, runtime, GameTest, full entity integration or merge claim is made.
+
 ## System Log telemetry — 2026-12-27
 - [x] **1 — Core tracing:** Added the optional gate, server tick supplier, StackWalker call sites, standard trace prefix, transition/heartbeat helpers and full exception/cause records in `CompanionDebugEvents`.
 - [x] **2 — Module and blackboard telemetry:** Added fourteen-field snapshots, deterministic diffs, module crash tracing with original-exception rethrow, and hurt source/amount/entity state records while keeping `CompanionPlayer` within its line cap.
