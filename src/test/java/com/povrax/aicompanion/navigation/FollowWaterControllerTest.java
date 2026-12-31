@@ -180,7 +180,11 @@ public class FollowWaterControllerTest {
         assertFalse(FollowWaterController.shouldSurfaceDryTarget(false, true, false, 3.0));
         assertEquals(0.08, FollowWaterController.dryTargetVerticalSpeed(true, -0.2), 0.0);
         assertEquals(0.12, FollowWaterController.dryTargetVerticalSpeed(true, 0.12), 0.0);
-        assertEquals(-0.2, FollowWaterController.dryTargetVerticalSpeed(false, -0.2), 0.0);
+        assertEquals(-0.02, FollowWaterController.dryTargetVerticalSpeed(false, -0.2), 0.0);
+        assertEquals(0.02, FollowWaterController.dryTargetVerticalSpeed(false, 0.3), 0.0);
+        assertEquals(-0.02, FollowWaterController.dryTargetVerticalSpeed(false, -0.02), 0.0);
+        assertEquals(0.02, FollowWaterController.dryTargetVerticalSpeed(false, 0.02), 0.0);
+        assertEquals(0.01, FollowWaterController.dryTargetVerticalSpeed(false, 0.01), 0.0);
     }
 
     @Test
