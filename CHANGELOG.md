@@ -1,6 +1,40 @@
 # CHANGELOG
 
-## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27
+## Unreleased gap-only diagonal parkour and two-tier horizon (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added clean-room gap-gated diagonal parkour edges, signed multi-block diagonal leaps with `4.5F`/`5.5F` maluses, shoulder/support/headroom and adjacent-hazard checks, and diagonal bottom-center/sprint/`0.28` forward-progress jump execution.
+- Added `MacroHorizonPlanner` with a 4-block/256-node coarse surface scout, 18/128 near/far thresholds, approximately 16-block macro waypoints and 3.5-block/40-tick hysteresis.
+- Added bounded local A* routing in `VanillaPathfinder` with 16-block horizontal/`±32` vertical windows, 1500 visited nodes, `bestSoFar` fallback and 3.5-block partial refresh; added `FollowCommandParser` with `followrange` maximum `128.0` and default `32.0`.
+
+### Düzeltilenler (Fixed)
+- Rolled back PR #12’s breadcrumb/horizon regressions to the PR #11 baseline before applying the clean architecture; removed `PlayerBreadcrumbTracker`, its test and last-known-target breadcrumb state.
+- Prevented ordinary one-block diagonal step-ups from being duplicated as parkour edges while retaining cardinal, water, door and protected route behavior.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and official Mojang mappings remain unchanged. `CompanionPlayer`, `FollowRouteState`, `FollowSteering`, `client/` isolation and the `64.0` follow-distance limit are preserved; all Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
+
+### Doğrulama (Verification)
+- Added focused diagonal, macro-planner and command-limit JUnit sources. Static parser, line-limit, isolation and whitespace checks passed. Local build command: `gradlew.bat build`; exact-head CI, GameTest, dedicated-server runtime, live-game validation and measured TPS-20.0 are not claimed without separate evidence.
+
+## Unreleased diagonal parkour, bounded horizon and breadcrumbs (MC 1.21.1) - 2026-12-27 (superseded by the gap-only/two-tier record above)
+
+### Eklenenler (Added)
+- Added signed diagonal parkour edges for flat and ascending movement with `4.5F`/`5.5F` maluses, shoulder/support/headroom checks, adjacent hazard rejection and stateless diagonal edge-jump steering.
+- Added `VanillaPathfinder`’s `HORIZON_RADIUS=16`, `MAX_VISITED_NODES=1500`, 15-block interim projection and `3.5`-block partial-route refresh.
+- Added `PlayerBreadcrumbTracker` with a bounded 128-entry ring, supported/surface-water recording, companion pruning and bounded furthest-first breadcrumb fallback for elevated or unreachable targets.
+
+### Düzeltilenler (Fixed)
+- Distant follows no longer expand A* work with `followRange` values such as `64` or `40000`; partial segments refresh as the companion approaches their last node.
+- Elevated players and direct-route failures can use recorded breadcrumbs instead of leaving the companion stuck below S-shaped bridges, turns or pillar routes.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings, protected route-state/steering/ground-goal baselines and `client/` isolation remain unchanged. All Java classes remain ≤250 lines and `CompanionPlayer` ≤150.
+
+### Doğrulama (Verification)
+- Focused JUnit sources and batch line-limit, isolation, brace and whitespace checks are included. Local build command: `gradlew.bat build`; exact-head CI is required for draft PR #12 and will be reported separately. CI is compile/unit-test evidence only; GameTest, dedicated-server runtime, live-game validation and a measured TPS-20.0 guarantee are not claimed.
+
+## Unreleased stateless cardinal edge-jump bridge (MC 1.21.1) - 2026-12-27 (superseded by the diagonal/horizon/breadcrumb record above)
 
 ### Eklenenler (Added)
 - Added the stateless `FollowParkour` cardinal graph policy and `FollowTraversal.tickEdgeJump` server-side `W + Sprint + Edge Jump` bridge, with focused coverage in `FollowParkourTest`.

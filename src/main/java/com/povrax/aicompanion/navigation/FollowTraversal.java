@@ -196,12 +196,16 @@ public final class FollowTraversal {
         BlockPos next = route.get(index);
         int dx = next.getX() - prev.getX(), dz = next.getZ() - prev.getZ();
         int dist = Math.abs(dx) + Math.abs(dz);
-        if (dist < 2 || (dx != 0 && dz != 0) || self.onGround() && self.blockPosition().equals(next)) return false;
+        boolean diagonal = FollowParkour.isDiagonalStep(dx, dz);
+        if (dist < 2 || (!diagonal && dx != 0 && dz != 0)
+                || self.onGround() && self.blockPosition().equals(next)) return false;
         FollowModule.face(self, next.getBottomCenter().subtract(self.position()));
         self.zza = 1.0F; self.xxa = 0.0F; self.yya = 0.0F;
-        self.setSprinting(edgeJumpSprint(dist, prev, next));
+        self.setSprinting(diagonal || edgeJumpSprint(dist, prev, next));
         if (!self.onGround()) { self.setJumping(false); return true; }
-        self.setJumping(edgeJumpLip(self.blockPosition(), self.position(), prev, next, dist));
+        self.setJumping(diagonal
+                ? FollowParkour.diagonalJumpReady(self.position(), prev, dx, dz, self.onGround())
+                : edgeJumpLip(self.blockPosition(), self.position(), prev, next, dist));
         return true;
     }
     static boolean edgeJumpSprint(int dist, BlockPos prev, BlockPos next) {
