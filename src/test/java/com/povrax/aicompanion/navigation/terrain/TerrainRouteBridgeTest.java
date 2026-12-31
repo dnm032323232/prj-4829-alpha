@@ -31,6 +31,8 @@ public class TerrainRouteBridgeTest {
         BlockPos corner = columns.get(1);
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess().solid(corner.below());
         assertEquals(corner, TerrainRouteBridge.resolveGoal(access, target, columns));
+        assertEquals(target, TerrainRouteBridge.resolveGoal(new TerrainContextTest.FakeAccess()
+                .solid(corner.below(2)), target, columns));
     }
 
     @Test
@@ -72,6 +74,27 @@ public class TerrainRouteBridgeTest {
         assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.40, 0.0, 0.0), previous, 3, 0));
         assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.449, 0.0, 0.0), previous, 4, 0));
         assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.45, 0.0, 0.0), previous, 4, 0));
+    }
+
+    @Test
+    public void approachSuppressionDoesNotSuppressRisingSteps() {
+        BlockPos prev = new BlockPos(0, 64, 0), nextBlock = prev.east();
+        assertTrue(TerrainRouteBridge.isStepUp(1, 1, 0));
+        assertTrue(TerrainRouteBridge.isStepUp(1, 1, 1));
+        assertFalse(TerrainRouteBridge.isStepUp(2, 1, 0));
+        assertFalse(TerrainRouteBridge.shouldSuppressGapInput(prev, prev, 2, 0, 0));
+        assertTrue(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 2, 0, 0));
+        assertFalse(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 1, 1, 0));
+        assertFalse(TerrainRouteBridge.shouldSuppressGapInput(nextBlock, prev, 2, -1, 0));
+    }
+
+    @Test
+    public void landingDampingScalesHorizontalSpeedOnly() {
+        Vec3 damped = TerrainRouteBridge.dampedLandingVelocity(new Vec3(2.0, -0.4, 0.0));
+        assertEquals(1.1, damped.x, 0.000001);
+        assertEquals(-0.4, damped.y, 0.000001);
+        assertEquals(0.0, damped.z, 0.000001);
+        assertEquals(Vec3.ZERO, TerrainRouteBridge.dampedLandingVelocity(Vec3.ZERO));
     }
 
     @Test

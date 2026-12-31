@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -123,7 +124,7 @@ public final class TerrainRouteBridge {
         if (!columns.contains(pos)) columns.add(pos);
     }
 
-    /** Resolve only immediate support; the live path retains the deeper vanilla fallback. */
+    /** Resolve only the requested immediate support depths, zero and one. */
     public static BlockPos resolveGoal(TerrainContext.Access access, BlockPos target, List<BlockPos> columns) {
         for (int depth = 0; depth <= 1; depth++) {
             for (BlockPos column : columns) {
@@ -149,7 +150,8 @@ public final class TerrainRouteBridge {
 
     public static boolean isSpecialBlock(BlockState state) {
         return state != null && (state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock
-                || state.getBlock() instanceof FenceGateBlock || state.is(BlockTags.CLIMBABLE));
+                || state.getBlock() instanceof FenceGateBlock || state.getBlock() instanceof LadderBlock
+                || state.is(BlockTags.CLIMBABLE));
     }
 
     public static boolean isGapEdge(int dx, int dz) {
@@ -157,7 +159,7 @@ public final class TerrainRouteBridge {
         return dist >= 2 && !(Math.abs(dx) == 1 && Math.abs(dz) == 1);
     }
 
-    /** A two-block edge crosses one gap block; the largest supported gap is three. */
+    /** Distance two crosses one gap block; distance four crosses three. */
     public static int gapSize(int dx, int dz) {
         return isGapEdge(dx, dz) ? Math.min(3, Math.max(1, Math.abs(dx) + Math.abs(dz) - 1)) : 0;
     }
@@ -175,31 +177,49 @@ public final class TerrainRouteBridge {
         return position.subtract(previous.getBottomCenter()).horizontalDistance() + 1.0E-9 >= takeOffLip(dx, dz);
     }
 
-    /** Handles only terrain gap edges; ordinary ascents retain the guarded follow path. */
+    /** Ordinary rising steps stay on FollowModule's guarded step-up path. */
+    public static boolean isStepUp(int dx, int dy, int dz) {
+        return dy == 1 && !isGapEdge(dx, dz);
+    }
+
+    public static boolean shouldSuppressGapInput(BlockPos current, BlockPos prev, int dx, int dy, int dz) {
+        return isGapEdge(dx, dz) && dy >= 0 && !current.equals(prev) && !isStepUp(dx, dy, dz);
+    }
+
+    public static Vec3 dampedLandingVelocity(Vec3 velocity) {
+        double speed = velocity.horizontalDistance();
+        double scale = speed > 1.0E-6 ? TerrainContext.landingDamping(speed) / speed : 0.0;
+        return new Vec3(velocity.x * scale, velocity.y, velocity.z * scale);
+    }
+
+    /** Handles terrain gap edges; ordinary ascents retain the guarded follow path. */
     public boolean tickEdge(CompanionPlayer self, List<BlockPos> route, int index) {
         if (fallbackMode || self.isInWater() || route == null || index < 0 || index >= route.size()) return false;
-        BlockPos previous = index > 0 ? route.get(index - 1) : self.blockPosition();
+        BlockPos prev = index > 0 ? route.get(index - 1) : self.blockPosition();
         BlockPos next = route.get(index);
-        int dx = next.getX() - previous.getX(), dy = next.getY() - previous.getY();
-        int dz = next.getZ() - previous.getZ();
-        if (dy < 0 || !isGapEdge(dx, dz)) return false;
+        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
+        int dz = next.getZ() - prev.getZ();
+        if (dy < 0 || !isGapEdge(dx, dz) || isStepUp(dx, dy, dz)) return false;
+        if (self.onGround() && self.blockPosition().equals(next)) return false;
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         FollowModule.face(self, delta);
-        if (!self.onGround() && delta.horizontalDistance() <= LANDING_DISTANCE) return dampLanding(self);
-        if (!self.blockPosition().equals(previous)) {
+        boolean grounded = self.onGround();
+        if (!grounded && delta.horizontalDistance() <= LANDING_DISTANCE) return dampLanding(self);
+        if (grounded && shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
             FollowModule.walk(self, false, false);
             return true;
         }
-        boolean jump = self.onGround() && shouldTakeOff(self.position(), previous, dx, dz);
-        FollowModule.walk(self, jump, edgeSprint(dx, dz) && self.onGround());
+        if (!grounded) {
+            FollowModule.walk(self, false, edgeSprint(dx, dz));
+            return true;
+        }
+        boolean jump = shouldTakeOff(self.position(), prev, dx, dz);
+        FollowModule.walk(self, jump, edgeSprint(dx, dz));
         return true;
     }
 
     private boolean dampLanding(CompanionPlayer self) {
-        Vec3 velocity = self.getDeltaMovement();
-        double speed = velocity.horizontalDistance();
-        double scale = speed > 1.0E-6 ? TerrainContext.landingDamping(speed) / speed : 0.0;
-        self.setDeltaMovement(new Vec3(velocity.x * scale, velocity.y, velocity.z * scale));
+        self.setDeltaMovement(dampedLandingVelocity(self.getDeltaMovement()));
         self.zza = 0.25F;
         self.xxa = 0.0F;
         self.yya = 0.0F;
