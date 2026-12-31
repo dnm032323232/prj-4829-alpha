@@ -17,7 +17,7 @@ import java.util.function.Predicate;
 
 /** Single aquatic entry point for goals, bounded routes and emergency-first motion. */
 public final class AquaticRouteBridge {
-    public static final int REFRESH_INTERVAL_TICKS = 15;
+    public static final int REFRESH_INTERVAL_TICKS = 15, FAILED_ROUTE_REFRESH_TICKS = 10;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     private static final double PROGRESS_DISTANCE_SQR = 0.04;
     private final AquaticContext context;
@@ -26,7 +26,7 @@ public final class AquaticRouteBridge {
     private final FollowProximityController proximity = new FollowProximityController();
     private List<BlockPos> route = List.of();
     private int nodeIndex;
-    private BlockPos lastGoal;
+    private BlockPos lastGoal, lastRouteGoal;
     private Vec3 lastTargetPosition, progressAnchor;
     private long lastRefreshTick = Long.MIN_VALUE, lastProgressTick = Long.MIN_VALUE;
 
@@ -46,7 +46,8 @@ public final class AquaticRouteBridge {
             publish(self, targetPos != null ? targetPos : self.position());
             return false;
         }
-        if (mode == Mode.NORMAL && targetPos != null && proximity.shouldHold(self, targetPos, board.followDistance)) {
+        if (mode == Mode.NORMAL && !AquaticMotionController.shouldSurfaceBob(self, target)
+                && targetPos != null && proximity.shouldHold(self, targetPos, board.followDistance)) {
             boolean underwaterHold = AquaticMotionController.isUnderwaterMotion(
                     target != null && AquaticContext.isTargetUnderwater(self.serverLevel(), target), self.isUnderWater(),
                     target != null && AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
@@ -70,7 +71,7 @@ public final class AquaticRouteBridge {
         syncAir(board);
     }
     public void resetRoute() {
-        route = List.of(); nodeIndex = 0; lastGoal = null; lastTargetPosition = null; progressAnchor = null;
+        route = List.of(); nodeIndex = 0; lastGoal = null; lastRouteGoal = null; lastTargetPosition = null; progressAnchor = null;
         lastRefreshTick = Long.MIN_VALUE; lastProgressTick = Long.MIN_VALUE;
     }
     private AquaticContext context(CompanionPlayer self) { return context != null ? context : new AquaticContext(self); }
@@ -80,28 +81,25 @@ public final class AquaticRouteBridge {
         BlockPos requestedGoal = resolveGoal(self, target, context.access());
         if (requestedGoal == null) { resetRoute(); return self.position(); }
         long tick = self.serverLevel().getServer().getTickCount();
-        if (!requestedGoal.equals(lastGoal) || shouldRefresh(lastTargetPosition, target.position(), lastRefreshTick, tick)
-                || shouldRefreshStalled(progressAnchor, self.position(), lastProgressTick, tick)) {
-            recalculate(self, target, context, requestedGoal, tick);
-        }
+        boolean failed = isFailedRoute(route, lastRouteGoal);
+        boolean refresh = failed ? shouldRefreshFailedRoute(lastTargetPosition, target.position(), lastRefreshTick, tick)
+                : !requestedGoal.equals(lastGoal) || shouldRefresh(lastTargetPosition, target.position(), lastRefreshTick, tick)
+                || shouldRefreshStalled(progressAnchor, self.position(), lastProgressTick, tick);
+        if (refresh) recalculate(self, target, context, requestedGoal, tick);
         advance(self, context.access());
         BlockPos currentStart = start(self, context.access());
-        if (shouldRecalculateExhaustedRoute(route, nodeIndex, currentStart, requestedGoal)) {
+        if (!refresh && shouldRecalculateExhaustedRoute(route, nodeIndex, currentStart, requestedGoal)
+                && (!failed || shouldRefreshFailedRoute(lastTargetPosition, target.position(), lastRefreshTick, tick))) {
             recalculate(self, target, context, requestedGoal, tick);
-            currentStart = start(self, context.access());
         }
-        if (route.isEmpty()) return self.position();
-        if (nodeIndex >= route.size()) {
-            if (requestedGoal.equals(currentStart)) return self.position();
-            recalculate(self, target, context, requestedGoal, tick);
-            if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
-        }
+        if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
         BlockPos next = route.get(nodeIndex);
         self.getBlackboard().aiAscentTarget = context.access().waterAt(next) && next.getY() > self.blockPosition().getY() ? next : null;
         boolean underwater = AquaticMotionController.isUnderwaterMotion(
                 AquaticContext.isTargetUnderwater(self.serverLevel(), target), self.isUnderWater(),
                 AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
-        if (underwater) return underwaterNodeCenter(context.access(), next);
+        if (underwater && !AquaticMotionController.shouldSurfaceBob(self, target))
+            return underwaterNodeCenter(context.access(), next);
         return context.access().waterAt(self.blockPosition()) ? nodeCenter(context.access(), next)
                 : selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), next));
     }
@@ -109,9 +107,10 @@ public final class AquaticRouteBridge {
     private void recalculate(CompanionPlayer self, ServerPlayer target, AquaticContext context, BlockPos requestedGoal, long tick) {
         BlockPos start = start(self, context.access());
         BlockPos goal = AquaticAStarPathfinder.projectFollowGoal(start, requestedGoal);
+        BlockPos routeGoal = AquaticAStarPathfinder.projectGoal(start, goal);
         route = AquaticAStarPathfinder.immutableRoute(AquaticAStarPathfinder.findPath(context.access(), start, goal));
         nodeIndex = route.size() > 1 && route.get(0).equals(start) ? 1 : 0;
-        lastGoal = requestedGoal.immutable(); lastTargetPosition = target.position(); lastRefreshTick = tick;
+        lastGoal = requestedGoal.immutable(); lastRouteGoal = routeGoal; lastTargetPosition = target.position(); lastRefreshTick = tick;
         progressAnchor = self.position(); lastProgressTick = tick;
     }
     private static BlockPos start(CompanionPlayer self, AquaticContext.Access access) {
@@ -204,6 +203,14 @@ public final class AquaticRouteBridge {
     }
     public static boolean shouldRefresh(Vec3 previous, Vec3 current, long previousTick, long tick) {
         return previous == null || tick - previousTick >= REFRESH_INTERVAL_TICKS || previous.distanceToSqr(current) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
+    }
+    public static boolean shouldRefreshFailedRoute(Vec3 previous, Vec3 current, long previousTick, long tick) {
+        return previous == null || tick - previousTick >= FAILED_ROUTE_REFRESH_TICKS
+                || previous.distanceToSqr(current) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
+    }
+    public static boolean isFailedRoute(List<BlockPos> route, BlockPos goal) {
+        return route == null || route.isEmpty() || route.size() == 1 || goal == null
+                || !route.get(route.size() - 1).equals(goal);
     }
     public static boolean shouldRefreshStalled(Vec3 anchor, Vec3 current, long lastProgressTick, long tick) {
         return anchor != null && current.distanceToSqr(anchor) < PROGRESS_DISTANCE_SQR && tick - lastProgressTick >= REFRESH_INTERVAL_TICKS;
