@@ -92,7 +92,8 @@ public class AquaticMotionControllerTest {
         Vec3 position = new Vec3(0.6, 64.0, 0.3);
         Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand);
         assertEquals(0.5, lock.x, 0.0); assertEquals(64.0, lock.y, 0.0); assertEquals(0.5, lock.z, 0.0);
-        assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand));
+        assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand)); assertFalse(AquaticMotionController.shouldLockMagma(position, stand));
+        assertTrue(AquaticMotionController.shouldLockMagma(new Vec3(0.5, 65.0, 0.5), stand));
         assertTrue(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.55, 0.0, 0.0), stand));
         assertFalse(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.5501, 0.0, 0.0), stand));
         Vec3 velocity = AquaticMotionController.magmaLockVelocity(-0.08);

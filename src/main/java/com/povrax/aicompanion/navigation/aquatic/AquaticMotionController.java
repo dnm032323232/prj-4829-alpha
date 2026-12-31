@@ -114,7 +114,7 @@ public final class AquaticMotionController {
         board.aiMagmaLock = false; board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         self.setJumping(false); self.setShiftKeyDown(true); self.setSprinting(false);
         face(self, target == null ? null : target.getEyePosition().subtract(self.getEyePosition()), true);
-        if (isMagmaHorizontalLock(self.position(), stand)) {
+        if (shouldLockMagma(self.position(), stand)) {
             self.setPos(center.x, self.getY(), center.z); self.setDeltaMovement(magmaLockVelocity(self.getDeltaMovement().y));
             self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F;
             self.setSwimming(false); self.setPose(Pose.CROUCHING); self.setShiftKeyDown(true); self.setJumping(false); self.setSprinting(false);
@@ -173,12 +173,12 @@ public final class AquaticMotionController {
         return delta.horizontalDistanceSqr() <= MAGMA_CENTER_DISTANCE * MAGMA_CENTER_DISTANCE;
     }
     public static Vec3 magmaDestination(BlockPos stand) { return stand == null ? null : stand.getBottomCenter(); }
+    public static boolean shouldLockMagma(Vec3 position, BlockPos stand) { return position != null && stand != null && position.y >= stand.getY() && isMagmaHorizontalLock(position, stand); }
     public static boolean atMagmaDestination(Vec3 position, BlockPos stand) {
         if (position == null || stand == null) return false;
         Vec3 destination = magmaDestination(stand); return BlockPos.containing(position).equals(stand)
                 && position.distanceToSqr(destination) <= MAGMA_CENTER_DISTANCE * MAGMA_CENTER_DISTANCE; }
-    public static boolean shouldRefillMagmaAir(Kind kind, Vec3 position, BlockPos stand) {
-        return kind == Kind.MAGMA_OXYGEN && atMagmaDestination(position, stand); }
+    public static boolean shouldRefillMagmaAir(Kind kind, Vec3 position, BlockPos stand) { return kind == Kind.MAGMA_OXYGEN && atMagmaDestination(position, stand); }
     public static Vec3 magmaLockPosition(Vec3 position, BlockPos stand) {
         Vec3 center = magmaDestination(stand); return new Vec3(center.x, position.y, center.z);
     }
