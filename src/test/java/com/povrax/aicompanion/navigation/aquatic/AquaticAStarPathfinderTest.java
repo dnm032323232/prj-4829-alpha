@@ -191,6 +191,22 @@ public class AquaticAStarPathfinderTest {
     }
 
     @Test
+    public void surfaceAirPathRequiresOpenSurfaceAndClearAir() {
+        BlockPos water = new BlockPos(0, 64, 0), air = water.above();
+        FakeAccess access = new FakeAccess(water);
+        access.clear.add(air); access.clear.add(air.above());
+        assertTrue(AquaticAStarPathfinder.isSurfaceAirNode(access, air));
+        assertEquals(List.of(water, air), AquaticAStarPathfinder.findSurfacePath(access, water, air));
+        assertEquals(List.of(air, water), AquaticAStarPathfinder.findSurfacePath(access, air, water));
+        assertFalse(AquaticAStarPathfinder.findPath(access, water, air).contains(air));
+        access.addSolid(air);
+        assertFalse(AquaticAStarPathfinder.isSurfaceAirNode(access, air));
+        assertFalse(AquaticAStarPathfinder.findSurfacePath(access, water, air).contains(air));
+        FakeAccess covered = new FakeAccess(water, air);
+        assertFalse(AquaticAStarPathfinder.isSurfaceAirNode(covered, air));
+    }
+
+    @Test
     public void magmaRadiusIncludesTheTwelveBlockBoundary() {
         BlockPos eye = new BlockPos(0, 64, 0), magma = eye.offset(12, 0, 0);
         FakeAccess access = new FakeAccess();
@@ -204,36 +220,18 @@ public class AquaticAStarPathfinderTest {
         private final Set<BlockPos> solid = new HashSet<>(), bubbles = new HashSet<>();
         private final Map<BlockPos, BlockState> states = new HashMap<>();
 
-        private FakeAccess(BlockPos... nodes) {
-            for (BlockPos pos : nodes) addWater(pos);
-        }
-
-        private void addWater(BlockPos pos) {
-            water.add(pos);
-            clear.add(pos);
-            fitted.add(pos);
-        }
-
+        private FakeAccess(BlockPos... nodes) { for (BlockPos pos : nodes) addWater(pos); }
+        private void addWater(BlockPos pos) { water.add(pos); clear.add(pos); fitted.add(pos); }
         private void addMagma(BlockPos pos) {
-            states.put(pos, Blocks.MAGMA_BLOCK.defaultBlockState());
-            solid.add(pos); clear.remove(pos); fitted.remove(pos);
+            states.put(pos, Blocks.MAGMA_BLOCK.defaultBlockState()); solid.add(pos); clear.remove(pos); fitted.remove(pos);
             addWater(pos.above()); addWater(pos.above(2));
         }
-
-        private void addShore(BlockPos pos) {
-            clear.add(pos);
-            clear.add(pos.above());
-            solid.add(pos.below());
-        }
-
+        private void addShore(BlockPos pos) { clear.add(pos); clear.add(pos.above()); solid.add(pos.below()); }
         private void addTunnel(BlockPos pos) {
-            water.remove(pos); water.remove(pos.above());
-            clear.add(pos); clear.remove(pos.above()); fitted.add(pos); solid.add(pos.below());
+            water.remove(pos); water.remove(pos.above()); clear.add(pos); clear.remove(pos.above()); fitted.add(pos); solid.add(pos.below());
         }
-
         private void addSolid(BlockPos pos) {
-            water.remove(pos); clear.remove(pos); fitted.remove(pos); solid.add(pos);
-            states.put(pos, Blocks.STONE.defaultBlockState());
+            water.remove(pos); clear.remove(pos); fitted.remove(pos); solid.add(pos); states.put(pos, Blocks.STONE.defaultBlockState());
         }
 
         @Override public BlockState stateAt(BlockPos pos) { return states.get(pos); }

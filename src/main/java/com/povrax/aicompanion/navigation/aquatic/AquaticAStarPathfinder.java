@@ -25,22 +25,18 @@ public final class AquaticAStarPathfinder {
     public AquaticAStarPathfinder(AquaticContext.Access access) { this.access = Objects.requireNonNull(access, "access"); }
     public List<BlockPos> findPath(BlockPos start, BlockPos goal) { return findPath(start, goal, false); }
     public List<BlockPos> findPath(BlockPos start, BlockPos goal, boolean sprint) { return findPath(access, start, goal, sprint); }
-    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal) {
-        return findPath(access, start, goal, false);
-    }
+    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal) { return findPath(access, start, goal, false); }
     /** Returns every graph node; exterior goals are clamped to the local horizon. */
-    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal,
-                                          boolean sprint) {
-        return findPath(access, start, goal, sprint, MAX_VISITED_NODES);
-    }
-    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal,
-                                          boolean sprint, int maxVisitedNodes) {
+    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal, boolean sprint) { return findPath(access, start, goal, sprint, MAX_VISITED_NODES); }
+    public static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal, boolean sprint, int maxVisitedNodes) { return findPath(access, start, goal, sprint, maxVisitedNodes, false); }
+    public static List<BlockPos> findSurfacePath(AquaticContext.Access access, BlockPos start, BlockPos goal) { return findPath(access, start, goal, false, MAX_VISITED_NODES, true); }
+    private static List<BlockPos> findPath(AquaticContext.Access access, BlockPos start, BlockPos goal, boolean sprint, int maxVisitedNodes, boolean surfaceAir) {
         Objects.requireNonNull(access, "access");
         BlockPos origin = Objects.requireNonNull(start, "start").immutable();
         BlockPos requested = Objects.requireNonNull(goal, "goal").immutable();
         boolean projected = !withinHorizon(origin, requested);
         BlockPos target = projected ? projectGoal(origin, requested) : requested;
-        if (!isNode(access, origin)) return EMPTY;
+        if (!isRouteNode(access, origin, surfaceAir)) return EMPTY;
         if (origin.equals(target)) return List.of(origin);
         Map<BlockPos, Double> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
@@ -59,7 +55,7 @@ public final class AquaticAStarPathfinder {
             count++;
             visited.add(current.pos);
             if (current.pos.equals(target)) return reconstruct(parents, origin, target);
-            for (Edge edge : neighbors(access, current.pos, sprint)) {
+            for (Edge edge : neighbors(access, current.pos, sprint, surfaceAir)) {
                 BlockPos next = edge.to().immutable();
                 if (!withinHorizon(origin, next) || closed.contains(next)) continue;
                 double tentative = current.g + edge.cost();
@@ -76,20 +72,19 @@ public final class AquaticAStarPathfinder {
         }
         return List.of(origin);
     }
-    public static boolean isNode(AquaticContext.Access access, BlockPos pos) {
-        return waterNode(access, pos) || AquaticContext.isSupportedShoreExit(access, pos);
-    }
-    private static boolean waterNode(AquaticContext.Access access, BlockPos pos) {
-        return AquaticContext.isSwimmable(access, pos) || isMagmaBubbleStand(access, pos);
-    }
-    private static boolean isMagmaBubbleStand(AquaticContext.Access access, BlockPos pos) {
-        return AquaticContext.isDownwardBubble(access, pos) && isMagmaOxygen(access, pos.below());
-    }
+    public static boolean isNode(AquaticContext.Access access, BlockPos pos) { return waterNode(access, pos) || AquaticContext.isSupportedShoreExit(access, pos); }
+    private static boolean isRouteNode(AquaticContext.Access access, BlockPos pos, boolean surfaceAir) { return isNode(access, pos) || surfaceAir && (isSurfaceAirNode(access, pos) || access.waterAt(pos) && isSurfaceAirNode(access, pos.above())); }
+    public static boolean isSurfaceAirNode(AquaticContext.Access access, BlockPos pos) { return access.isLoaded(pos) && access.isLoaded(pos.below()) && !access.waterAt(pos) && access.clearAt(pos) && AquaticContext.isOpenWaterSurface(access, pos.below()); }
+    private static boolean waterNode(AquaticContext.Access access, BlockPos pos) { return AquaticContext.isSwimmable(access, pos) || isMagmaBubbleStand(access, pos); }
+    private static boolean isMagmaBubbleStand(AquaticContext.Access access, BlockPos pos) { return AquaticContext.isDownwardBubble(access, pos) && isMagmaOxygen(access, pos.below()); }
     public static List<Edge> neighbors(AquaticContext.Access access, BlockPos from) { return neighbors(access, from, false); }
-    public static List<Edge> neighbors(AquaticContext.Access access, BlockPos from, boolean sprint) {
+    public static List<Edge> neighbors(AquaticContext.Access access, BlockPos from, boolean sprint) { return neighbors(access, from, sprint, false); }
+    private static List<Edge> neighbors(AquaticContext.Access access, BlockPos from, boolean sprint, boolean surfaceAir) {
         Map<BlockPos, Edge> unique = new LinkedHashMap<>();
-        if (!isNode(access, from)) return List.of();
+        if (!isRouteNode(access, from, surfaceAir)) return List.of();
         boolean water = waterNode(access, from);
+        if (surfaceAir && access.waterAt(from) && isSurfaceAirNode(access, from.above())) put(unique, new Edge(from.above().immutable(), AquaticContext.movementCost(sprint)));
+        if (surfaceAir && isSurfaceAirNode(access, from) && access.waterAt(from.below())) put(unique, new Edge(from.below().immutable(), AquaticContext.movementCost(sprint)));
         for (Direction direction : Direction.values()) {
             BlockPos to = from.relative(direction);
             if (water && waterNode(access, to)) {
