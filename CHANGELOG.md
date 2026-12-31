@@ -8,14 +8,14 @@
 ### Düzeltilenler (Fixed)
 - Limited the horizontal bobbing cap to genuine standing surface-bob state; life-vest, air, hazard, shore-exit and magma paths are not reclassified by a nearby surface target. Magma lock keeps priority and vertical velocity, including jump ascent, is preserved.
 - Aligned magma stand routing and line-of-sight geometry, rejected locks below the destination stand, and retained unrelated adjacent-hazard detection (`f943056`, `d228a48`, `42b0207`).
-- Restored the zero-direction rotation guard and synchronized the direct magma `setPos()` with `reapplyPosition()` (`7a9c692`, `df6bd3f`).
+- Restored the zero-direction rotation guard (`7a9c692`). The direct magma position update now uses public `moveTo(...)` with current yaw/pitch (`2dbcc11`), replacing the protected `reapplyPosition()` call that failed `df6bd3f` CI; lock priority and vertical velocity are unchanged.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - Existing route limits, cooldowns, speed caps, MC 1.21.1/Java 21 and official Mojang mappings remain unchanged. The shared `aiMagmaLock` blackboard field/reset is retained; since `42b0207`, `CompanionPlayer.java`, `FollowModule.java`, `client/` and build files are untouched.
 
 ### Doğrulama (Verification)
 - Static parser, whitespace, scope, `client/` isolation and line-limit checks pass; all 118 Java sources are at most 250 lines and `CompanionPlayer.java` remains 142 lines. Local build command: `gradlew.bat build`.
-- Final exact-head CI on PR #14 will be recorded after the documentation push. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+- Exact-head code `2dbcc11` passed PR #14 Actions run `53041972546` / job `164243343643` (Build mod and JAR upload); the earlier `df6bd3f` protected-access failure was run `53041643665`. The documentation-only head is checked separately and its exact-head run is reported in the final handoff. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
 
 ## Unreleased aquatic cached magma, direct stands and surface bobbing (MC 1.21.1) - 2026-12-27
 
