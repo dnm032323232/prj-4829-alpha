@@ -38,12 +38,15 @@ public final class AquaticEmergencyPolicy {
     }
     /** Depth below the nearest open surface in the entity's own column. */
     public static double depth(ServerPlayer entity, AquaticContext.Access access) {
-        BlockPos start = entity.blockPosition();
-        for (int y = start.getY(); y < entity.serverLevel().getMaxBuildHeight(); y++) {
-            BlockPos pos = new BlockPos(start.getX(), y, start.getZ());
-            if (AquaticContext.isOpenWaterSurface(access, pos)) return Math.max(0.0, verticalDepth(entity, pos));
+        BlockPos surface = openSurfaceInColumn(access, entity.blockPosition(), entity.serverLevel().getMaxBuildHeight());
+        return surface == null ? Double.NaN : Math.max(0.0, verticalDepth(entity, surface));
+    }
+    public static BlockPos openSurfaceInColumn(AquaticContext.Access access, BlockPos feet, int maxBuildHeight) {
+        for (int y = feet.getY(); y < maxBuildHeight; y++) {
+            BlockPos pos = new BlockPos(feet.getX(), y, feet.getZ());
+            if (AquaticContext.isOpenWaterSurface(access, pos)) return pos.immutable();
         }
-        return Double.NaN;
+        return null;
     }
     private static double verticalDepth(ServerPlayer entity, BlockPos surface) {
         return surface.getY() + 1.0 - entity.getY();
@@ -73,23 +76,17 @@ public final class AquaticEmergencyPolicy {
         return best;
     }
 
-    /** Prefers the magma's own upper column, then the nearest clear cardinal column. */
+    /** Only the magma's own upper column is a valid cooperative stand. */
     public static BlockPos cooperativeStand(AquaticContext.Access access, BlockPos magma, Vec3 origin) {
         BlockPos direct = magma.above();
-        if (isStand(access, direct)) return direct;
-        BlockPos best = null;
-        double bestDistance = Double.POSITIVE_INFINITY;
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            BlockPos candidate = direct.relative(direction);
-            if (!isStand(access, candidate)) continue;
-            double distance = origin.distanceToSqr(candidate.getBottomCenter());
-            if (distance < bestDistance) { best = candidate.immutable(); bestDistance = distance; }
-        }
-        return best;
+        return isMagmaStand(access, direct) ? direct : null;
     }
-    private static boolean isStand(AquaticContext.Access access, BlockPos pos) {
+    public static boolean isMagmaStand(AquaticContext.Access access, BlockPos pos) {
         return access.isLoaded(pos) && access.isLoaded(pos.above()) && access.waterAt(pos)
-                && access.clearAt(pos) && access.clearAt(pos.above()) && AquaticAStarPathfinder.isNode(access, pos);
+                && access.clearAt(pos) && access.clearAt(pos.above())
+                && !AquaticContext.isMagmaHazard(access, pos) && !AquaticContext.isMagmaHazard(access, pos.above())
+                && AquaticAStarPathfinder.isMagmaOxygen(access, pos.below())
+                && (AquaticAStarPathfinder.isNode(access, pos) || AquaticContext.isDownwardBubble(access, pos));
     }
     private static void addMagma(List<BlockPos> magmas, AquaticContext.Access access, BlockPos pos) {
         if (access.isLoaded(pos) && access.stateAt(pos) != null && access.stateAt(pos).is(Blocks.MAGMA_BLOCK)
