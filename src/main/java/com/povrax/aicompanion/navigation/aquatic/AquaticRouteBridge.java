@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionSystemLog;
+import com.povrax.aicompanion.navigation.DebugLogger;
 import com.povrax.aicompanion.navigation.FollowProximityController;
 import com.povrax.aicompanion.navigation.VanillaPathfinder;
 import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent;
@@ -36,7 +37,7 @@ public final class AquaticRouteBridge {
     public AquaticRouteBridge(AquaticContext context) {
         this.context = context; this.hazardAndAir = new AquaticHazardAndAir(context); this.motion = new AquaticMotionController(context);
     }
-    public boolean tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
+    public boolean tick(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target, Vec3 targetPos) { long aquaticStarted = System.nanoTime(); try {
         AquaticContext aquaticContext = context(self); boolean lifeVestReleased = hazardAndAir.isLifeVestActive();
         EmergencyIntent emergency = hazardAndAir.tick(self, target, targetPos);
         if (emergency == null) motion.prepareShoreExit(self, target);
@@ -52,8 +53,9 @@ public final class AquaticRouteBridge {
         }
         boolean surfaceBob = mode == Mode.NORMAL && bobCandidate;
         boolean verticalColumn = targetPos != null && AquaticMotionController.isVerticalColumn(targetPos.subtract(self.position()));
+        boolean dryTarget = target != null && AquaticContext.isTargetOnDryLand(self.serverLevel(), target);
         if (shouldUseProximityHold(mode == Mode.NORMAL && !verticalColumn, surfaceBob, targetPos != null,
-                () -> proximity.shouldHold(self, targetPos, board.followDistance))) {
+                isAquatic(self), dryTarget, () -> proximity.shouldHold(self, targetPos, board.followDistance))) {
             boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
                     AquaticContext.isTargetUnderwater(self.serverLevel(), target));
             boolean underwaterHold = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
@@ -64,6 +66,7 @@ public final class AquaticRouteBridge {
         Vec3 movementTarget = routePlayer ? updateRoute(self, target, aquaticContext) : targetPos;
         boolean handled = motion.tick(self, target, targetPos, board.followDistance, emergency, movementTarget);
         sync(board, self, target); if (!handled) resetRoute(); publish(self, targetPos != null ? targetPos : self.position()); return handled;
+    } finally { DebugLogger.aquatic(aquaticStarted); }
     }
     public void reset(CompanionPlayer self) {
         resetRoute(); hazardAndAir.reset(); motion.reset(); proximity.reset(); CompanionBlackboard board = self.getBlackboard();
@@ -104,8 +107,10 @@ public final class AquaticRouteBridge {
     private void recalculate(CompanionPlayer self, ServerPlayer target, AquaticContext context, BlockPos requestedGoal, long tick, boolean surfaceTarget) {
         BlockPos start = start(self, context.access(), surfaceTarget);
         BlockPos goal = AquaticAStarPathfinder.projectFollowGoal(start, requestedGoal), routeGoal = AquaticAStarPathfinder.projectGoal(start, goal);
+        long astarStarted = System.nanoTime();
         route = AquaticAStarPathfinder.immutableRoute(surfaceTarget ? AquaticAStarPathfinder.findSurfacePath(context.access(), start, goal)
                 : AquaticAStarPathfinder.findPath(context.access(), start, goal));
+        DebugLogger.astar(astarStarted);
         nodeIndex = route.size() > 1 && route.get(0).equals(start) ? 1 : 0;
         lastGoal = requestedGoal.immutable(); lastRouteGoal = routeGoal; lastTargetPosition = target.position(); lastRefreshTick = tick;
         progressAnchor = self.position(); lastProgressTick = tick;
@@ -202,9 +207,9 @@ public final class AquaticRouteBridge {
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
     public static boolean isUnderwaterTarget(boolean targetInWater, boolean surfaceTarget, boolean shoreUnderwater) { return targetInWater ? !surfaceTarget : shoreUnderwater; }
     public static boolean shoreLatchForBoard(boolean emergencyActive, boolean shoreActive) { return !emergencyActive && shoreActive; }
-    public static boolean shouldUseProximityHold(boolean normalMode, boolean surfaceBob, boolean hasTarget,
-                                                 BooleanSupplier hold) {
-        return normalMode && !surfaceBob && hasTarget && hold.getAsBoolean();
+    public static boolean shouldUseProximityHold(boolean normalMode, boolean surfaceBob, boolean hasTarget, BooleanSupplier hold) { return shouldUseProximityHold(normalMode, surfaceBob, hasTarget, false, false, hold); }
+    public static boolean shouldUseProximityHold(boolean normalMode, boolean surfaceBob, boolean hasTarget, boolean aquatic, boolean targetOnDryLand, BooleanSupplier hold) {
+        return normalMode && !surfaceBob && hasTarget && !(aquatic && targetOnDryLand) && hold.getAsBoolean();
     }
     public enum Mode { NONE, EMERGENCY, SHORE, NORMAL }
     public static Mode mode(EmergencyIntent emergency, boolean shoreActive, boolean aquatic, boolean hasTarget) {

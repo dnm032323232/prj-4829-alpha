@@ -18,8 +18,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class AquaticRouteBridgeTest {
-    @Test
-    public void resolvesGroundedAirborneUnderwaterAndSurfaceGoals() {
+    @Test public void resolvesGroundedAirborneUnderwaterAndSurfaceGoals() {
         BlockPos target = new BlockPos(4, 80, -2);
         BlockPos support = target.below(8);
         assertEquals(target, AquaticRouteBridge.resolveGoal(target, false, false, true, null,
@@ -34,8 +33,7 @@ public class AquaticRouteBridgeTest {
         assertNull(AquaticRouteBridge.selectGoal(false, false, target, surface));
     }
 
-    @Test
-    public void surfaceGoalRequiresSurfaceTargetOpenSurfaceAndClearAir() {
+    @Test public void surfaceGoalRequiresSurfaceTargetOpenSurfaceAndClearAir() {
         BlockPos surface = new BlockPos(0, 64, 0);
         assertEquals(surface.above(), AquaticRouteBridge.surfaceGoal(surface, true, true, true));
         assertEquals(surface, AquaticRouteBridge.surfaceGoal(surface, false, true, true));
@@ -44,8 +42,7 @@ public class AquaticRouteBridgeTest {
         assertNull(AquaticRouteBridge.surfaceGoal(null, true, true, true));
     }
 
-    @Test
-    public void depthClassificationSelectsSurfaceOrUnderwaterNodes() {
+    @Test public void depthClassificationSelectsSurfaceOrUnderwaterNodes() {
         assertFalse(AquaticRouteBridge.isUnderwaterTarget(true, true, false));
         assertTrue(AquaticRouteBridge.isUnderwaterTarget(true, false, false));
         assertTrue(AquaticRouteBridge.isUnderwaterTarget(true, false, true));
@@ -53,8 +50,7 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.isUnderwaterTarget(false, true, false));
     }
 
-    @Test
-    public void emergencyPrecedesShoreLatchAndNormalMotion() {
+    @Test public void emergencyPrecedesShoreLatchAndNormalMotion() {
         EmergencyIntent air = new EmergencyIntent(Kind.AIR, BlockPos.ZERO, false, false);
         assertEquals(AquaticRouteBridge.Mode.EMERGENCY,
                 AquaticRouteBridge.mode(air, true, true, true));
@@ -69,16 +65,14 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.shoreLatchForBoard(false, false));
     }
 
-    @Test
-    public void magmaOxygenIntentKeepsEmergencyPriority() {
+    @Test public void magmaOxygenIntentKeepsEmergencyPriority() {
         EmergencyIntent magma = AquaticHazardAndAir.magmaIntent(BlockPos.ZERO);
         assertEquals(AquaticRouteBridge.Mode.EMERGENCY, AquaticRouteBridge.mode(magma, true, true, true));
         assertFalse(magma.shift());
         assertFalse(magma.swimming());
     }
 
-    @Test
-    public void refreshUsesFifteenTicksTwoPointFiveMovementAndStalledProgress() {
+    @Test public void refreshUsesFifteenTicksTwoPointFiveMovementAndStalledProgress() {
         Vec3 origin = new Vec3(0.0, 64.0, 0.0);
         assertTrue(AquaticRouteBridge.shouldRefresh(null, origin, 0, 0));
         assertFalse(AquaticRouteBridge.shouldRefresh(origin, origin, 100, 114));
@@ -90,8 +84,7 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.shouldRefreshStalled(origin, origin.add(0.2, 0.0, 0.0), 100, 115));
     }
 
-    @Test
-    public void failedRouteRefreshWaitsTenTicksUnlessTargetMoves() {
+    @Test public void failedRouteRefreshWaitsTenTicksUnlessTargetMoves() {
         Vec3 origin = new Vec3(0.0, 64.0, 0.0);
         assertEquals(10, AquaticRouteBridge.FAILED_ROUTE_REFRESH_TICKS);
         assertTrue(AquaticRouteBridge.shouldRefreshFailedRoute(null, origin, 0, 0));
@@ -106,8 +99,7 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.isFailedRoute(List.of(start, goal), goal));
     }
 
-    @Test
-    public void routeProgressionAndRemainingSnapshotsStayBounded() {
+    @Test public void routeProgressionAndRemainingSnapshotsStayBounded() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0));
         assertEquals(route.subList(1, 3), AquaticRouteBridge.remainingRoute(route, 1));
@@ -118,16 +110,14 @@ public class AquaticRouteBridgeTest {
                 new Vec3(0.8, 0.0, 0.0), true, 0.35));
     }
 
-    @Test
-    public void routeSnapshotDoesNotShortenForLookahead() {
+    @Test public void routeSnapshotDoesNotShortenForLookahead() {
         List<BlockPos> route = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0),
                 new BlockPos(2, 64, 0), new BlockPos(3, 64, 0));
         assertEquals(route.subList(1, 4), AquaticRouteBridge.remainingRoute(route, 1));
         assertEquals(route, AquaticRouteBridge.remainingRoute(route, 0));
     }
 
-    @Test
-    public void exhaustedRouteContinuesOnlyTowardDifferentGoal() {
+    @Test public void exhaustedRouteContinuesOnlyTowardDifferentGoal() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(40, 0, 0);
         List<BlockPos> route = List.of(start, start.east());
         assertTrue(AquaticRouteBridge.shouldRecalculateExhaustedRoute(route, 2, start, goal));
@@ -136,23 +126,20 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.shouldRecalculateExhaustedRoute(List.of(), 0, start, goal));
     }
 
-    @Test
-    public void emptyRouteDoesNotBecomeADirectGoalShortcut() {
+    @Test public void emptyRouteDoesNotBecomeADirectGoalShortcut() {
         assertEquals(Vec3.ZERO, AquaticRouteBridge.selectSteeringTarget(new FakeAccess(), List.of(), 0,
                 Vec3.ZERO, Vec3.ZERO));
         assertEquals(List.of(), AquaticRouteBridge.remainingRoute(List.of(), 0));
     }
 
-    @Test
-    public void underwaterSteeringUsesImmediateNodeCenterAndShoreBottomCenter() {
+    @Test public void underwaterSteeringUsesImmediateNodeCenterAndShoreBottomCenter() {
         BlockPos water = new BlockPos(0, 64, 0), shore = water.east();
         FakeAccess access = new FakeAccess(water);
         assertEquals(water.getCenter(), AquaticRouteBridge.underwaterNodeCenter(access, water));
         assertEquals(shore.getBottomCenter(), AquaticRouteBridge.underwaterNodeCenter(access, shore));
     }
 
-    @Test
-    public void magmaStandsUseBottomCenterForRouting() {
+    @Test public void magmaStandsUseBottomCenterForRouting() {
         BlockPos magma = new BlockPos(0, 64, 0), stand = magma.above();
         FakeAccess access = new FakeAccess(stand, stand.above());
         access.magma.add(magma);
@@ -163,8 +150,7 @@ public class AquaticRouteBridgeTest {
                 Vec3.ZERO, Vec3.ZERO));
     }
 
-    @Test
-    public void lookAheadSelectsFarthestClearWaterCenterWithinTwoNodes() {
+    @Test public void lookAheadSelectsFarthestClearWaterCenterWithinTwoNodes() {
         BlockPos start = new BlockPos(0, 64, 0), next = start.east();
         BlockPos farther = next.east(), last = farther.east();
         FakeAccess access = new FakeAccess(start, next, farther, last);
@@ -175,8 +161,7 @@ public class AquaticRouteBridgeTest {
                 start.getCenter(), Vec3.ZERO));
     }
 
-    @Test
-    public void lookAheadStopsAtBlockedShoreAndTightTurnNodes() {
+    @Test public void lookAheadStopsAtBlockedShoreAndTightTurnNodes() {
         BlockPos start = new BlockPos(0, 64, 0), next = start.east(), blocked = next.east();
         FakeAccess access = new FakeAccess(start, next, blocked);
         access.blocked.add(blocked);
@@ -192,8 +177,7 @@ public class AquaticRouteBridgeTest {
                 List.of(start, next, shore), 1, start.getCenter(), Vec3.ZERO));
     }
 
-    @Test
-    public void lowOpeningAndFinalWaterNodeUseSafeTargets() {
+    @Test public void lowOpeningAndFinalWaterNodeUseSafeTargets() {
         BlockPos water = new BlockPos(0, 64, 0);
         FakeAccess access = new FakeAccess(water);
         access.blocked.add(water.above());
@@ -208,8 +192,7 @@ public class AquaticRouteBridgeTest {
         assertEquals(low, AquaticRouteBridge.finalWaterNodeTarget(access, water, from, false));
     }
 
-    @Test
-    public void proximityHoldIsNotQueriedDuringSurfaceBob() {
+    @Test public void proximityHoldIsNotQueriedDuringSurfaceBob() {
         boolean[] queried = {false};
         assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, true, true, () -> {
             queried[0] = true;
@@ -221,8 +204,18 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, false, false, () -> true));
     }
 
-    @Test
-    public void shorelineHandoffReleasesOnlyOnDryGroundOrWaterTarget() {
+    @Test public void aquaticDryTargetBypassesProximityHoldWithoutQuery() {
+        boolean[] queried = {false};
+        assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, false, true, true, true, () -> {
+            queried[0] = true;
+            return true;
+        }));
+        assertFalse(queried[0]);
+        assertTrue(AquaticRouteBridge.shouldUseProximityHold(true, false, true, true, false, () -> true));
+        assertTrue(AquaticRouteBridge.shouldUseProximityHold(true, false, true, false, true, () -> true));
+    }
+
+    @Test public void shorelineHandoffReleasesOnlyOnDryGroundOrWaterTarget() {
         assertTrue(AquaticMotionController.shouldClearShore(false, true, false, false, false));
         assertFalse(AquaticMotionController.shouldClearShore(true, true, false, false, false));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, true, false, true));
