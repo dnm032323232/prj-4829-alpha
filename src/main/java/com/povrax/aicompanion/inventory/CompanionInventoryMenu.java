@@ -120,8 +120,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
     }
     private static ItemStack label(Item item, String name, String detail) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-        stack.set(DataComponents.LORE, List.<Component>of(Component.literal(detail)));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name + " (" + detail + ")"));
         return stack;
     }
     private void setPage(int newPage) {
