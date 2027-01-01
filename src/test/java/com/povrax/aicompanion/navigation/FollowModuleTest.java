@@ -128,6 +128,14 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void stallTrackingRequiresFollowingAndNoProximityHold() {
+        assertTrue(FollowModule.shouldTrackStall(true, false));
+        assertFalse(FollowModule.shouldTrackStall(true, true));
+        assertFalse(FollowModule.shouldTrackStall(false, false));
+        assertFalse(FollowModule.shouldTrackStall(false, true));
+    }
+
+    @Test
     public void softPitchLooksUpAndDownWithBoundedSteps() {
         assertEquals(-18.0F, FollowRotation.softPitch(0.0F, 2.0, 1.0), 0.001F);
         assertEquals(18.0F, FollowRotation.softPitch(0.0F, -2.0, 1.0), 0.001F);

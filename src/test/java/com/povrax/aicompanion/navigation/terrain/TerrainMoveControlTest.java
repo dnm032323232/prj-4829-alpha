@@ -166,6 +166,33 @@ public class TerrainMoveControlTest {
     }
 
     @Test
+    public void stallWindowEmitsOnFifthTickAndHonorsTenTickRateLimit() {
+        TerrainMoveControl.StallWindow window = new TerrainMoveControl.StallWindow();
+        Vec3 pos = new Vec3(1, 64, 2);
+        for (int tick = 100; tick < 104; tick++) assertFalse(window.observe(tick, pos));
+        assertTrue(window.observe(104, pos));
+        for (int tick = 105; tick < 114; tick++) assertFalse(window.observe(tick, pos));
+        assertTrue(window.observe(114, pos));
+    }
+
+    @Test
+    public void stallWindowUsesStrictDisplacementAndConsecutiveTicks() {
+        Vec3 origin = new Vec3(0, 64, 0), near = origin.add(0.049, 0, 0), edge = origin.add(0.05, 0, 0);
+        TerrainMoveControl.StallWindow below = new TerrainMoveControl.StallWindow();
+        for (int tick = 0; tick < 4; tick++) assertFalse(below.observe(tick, origin));
+        assertTrue(below.observe(4, near));
+        TerrainMoveControl.StallWindow exact = new TerrainMoveControl.StallWindow();
+        for (int tick = 0; tick < 4; tick++) assertFalse(exact.observe(tick, origin));
+        assertFalse(exact.observe(4, edge));
+        for (int tick = 5; tick < 8; tick++) assertFalse(exact.observe(tick, edge));
+        assertTrue(exact.observe(8, edge));
+        TerrainMoveControl.StallWindow gap = new TerrainMoveControl.StallWindow();
+        assertFalse(gap.observe(0, origin)); assertFalse(gap.observe(1, origin)); assertFalse(gap.observe(3, origin));
+        assertFalse(gap.observe(4, origin)); assertFalse(gap.observe(5, origin)); assertFalse(gap.observe(6, origin));
+        assertTrue(gap.observe(7, origin));
+    }
+
+    @Test
     public void landingDampingRequiresCenterAndMinimumHeight() {
         BlockPos landing = new BlockPos(2, 64, 0);
         Vec3 center = landing.getCenter();
