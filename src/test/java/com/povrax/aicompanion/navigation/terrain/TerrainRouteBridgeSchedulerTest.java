@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import java.util.List;
@@ -18,8 +19,7 @@ public class TerrainRouteBridgeSchedulerTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
-    @Test
-    public void rotatesSeventyFourCompanionsWithoutStarvation() {
+    @Test public void rotatesSeventyFourCompanionsWithoutStarvation() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[74];
         int[] claims = new int[74], perTick = new int[19];
@@ -48,8 +48,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[12], 19));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-    @Test
-    public void asyncRouteAcceptsOnlyGoalDriftWithinSixBlocks() {
+    @Test public void asyncRouteAcceptsOnlyGoalDriftWithinSixBlocks() {
         BlockPos goal = new BlockPos(0, 64, 0);
         assertTrue(TerrainRouteBridge.isAsyncRouteCurrent(goal, goal));
         assertTrue(TerrainRouteBridge.isAsyncRouteCurrent(goal, goal.offset(6, 0, 0)));
@@ -59,8 +58,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.isAsyncRouteCurrent(goal, null));
         assertFalse(TerrainRouteBridge.isAsyncRouteCurrent(null, goal));
     }
-    @Test
-    public void plannerBudgetCannotBeBypassedByBridgeClaims() {
+    @Test public void plannerBudgetCannotBeBypassedByBridgeClaims() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[5];
         for (int i = 0; i < ids.length; i++) {
@@ -72,8 +70,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 31));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-    @Test
-    public void cancellationRemovesOrderedRegistryEntry() {
+    @Test public void cancellationRemovesOrderedRegistryEntry() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[5];
         for (int i = 0; i < ids.length; i++) {
@@ -87,8 +84,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 0));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-    @Test
-    public void rollbackStartsFreshCyclicBudget() {
+    @Test public void rollbackStartsFreshCyclicBudget() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[5];
         for (int i = 0; i < ids.length; i++) {
@@ -231,5 +227,22 @@ public class TerrainRouteBridgeSchedulerTest {
         access.state(door, Blocks.IRON_DOOR.defaultBlockState());
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, route, start));
         assertTrue(TerrainAStarPathfinder.findPath(access, start, goal).isEmpty());
+    }
+    @Test
+    public void doorwaySupportAndQueuedApproachRemainConservative() {
+        BlockPos lower = new BlockPos(0, 64, 0), upper = lower.above();
+        TerrainContextTest.FakeAccess support = new TerrainContextTest.FakeAccess()
+                .state(lower, Blocks.OAK_DOOR.defaultBlockState())
+                .state(upper, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        assertFalse(TerrainRouteBridge.validFallbackRoute(support, List.of(upper), lower));
+        BlockPos start = lower.west(), door = lower;
+        TerrainContextTest.FakeAccess queued = new TerrainContextTest.FakeAccess().solid(start.below(), door.below()).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        assertEquals(door.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), door.east().getCenter(), queued));
+        assertFalse(TerrainRouteBridge.hasForbiddenBarrier(queued, List.of(door)));
+        queued.state(door, Blocks.IRON_DOOR.defaultBlockState());
+        assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), door.east().getCenter(), queued));
+        assertTrue(TerrainRouteBridge.hasForbiddenBarrier(queued, List.of(door)));
+        queued.state(door, Blocks.GLASS.defaultBlockState());
+        assertTrue(TerrainRouteBridge.hasForbiddenBarrier(queued, List.of(door)));
     }
 }
