@@ -211,8 +211,8 @@ public final class VanillaPathfinder {
     private static boolean validFallbackStep(BlockPos from, BlockPos to, Function<BlockPos, Boolean> passable) {
         int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ(), steps = Math.max(Math.abs(dx), Math.abs(dz));
         for (int i = 1; i < steps; i++) {
-            BlockPos mid = new BlockPos(from.getX() + Math.round(dx * (double) i / steps), from.getY(),
-                    from.getZ() + Math.round(dz * (double) i / steps));
+            BlockPos mid = new BlockPos(from.getX() + (int) Math.round(dx * (double) i / steps), from.getY(),
+                    from.getZ() + (int) Math.round(dz * (double) i / steps));
             if (!passable.apply(mid) || !passable.apply(mid.above())) return false;
         }
         return Math.abs(dx) != 1 || Math.abs(dz) != 1
