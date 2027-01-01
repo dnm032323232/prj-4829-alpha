@@ -16,6 +16,22 @@ public final class TerrainMoveControl {
 
     private TerrainMoveControl() {}
 
+    /** Collision/step jumps need a real solid block; intentional gap jumps keep their own policy. */
+    static boolean canJump(boolean requested, boolean solidStep, boolean gapJump) {
+        return requested && (gapJump || solidStep);
+    }
+
+    static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
+        return self != null && hasSolidStepOrCollision(new TerrainContext(self).access(), self.blockPosition(), next);
+    }
+
+    static boolean hasSolidStepOrCollision(TerrainContext.Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null) return false;
+        if (next.getY() > current.getY() && TerrainContext.canWalkOn(access, next.below())
+                && TerrainContext.canWalkThrough(access, next) && TerrainContext.canWalkThrough(access, next.above())) return true;
+        return access.isLoaded(next) && access.stateAt(next) != null && !access.clearAt(next);
+    }
+
     /** Long gaps retain their sprint policy; short gaps sprint in the takeoff window and in air. */
     public static boolean shouldSprintGap(int dx, int dz, boolean airborne, double takeoffDistance) {
         return shouldSprintGap(dx, dz, airborne, takeoffDistance, false);
