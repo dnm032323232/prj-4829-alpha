@@ -1,5 +1,375 @@
 # CHANGELOG
 
+## 2026-12-27 — Closed doorway routing and exterior enclosure detours
+### Düzeltilenler (Fixed)
+- Closed and open hand-openable wooden doors (`door.type().canOpenByHand()`), non-iron trapdoors and fence gates are now traversable route nodes. Iron doors/trapdoors, transparent blocks and iron bars remain blocked, along with solid stone, cobblestone, wood and glass crossings. Conservative support, headroom, collision and diagonal checks are retained.
+- Fallback routing preserves eligible doorway states, maps iron/transparent states to solid stone, and accepts wall-safe exterior detours. Prefix validation uses complete two-node windows with lookahead waypoints, strict progress, the four-node minimum, safe truncation, and prefix backtracking guards while allowing valid U-turns whose initial steps temporarily increase distance to the player.
+- Async snapshots retain exact captured block metadata, including iron/open/upper door state. Doorway collision exemptions are limited to eligible doorway blocks without bypassing headroom or other collision checks. Focused tests cover eligible doors/gates, rejected iron doorways and walls, the closed-door 19-node glass room, a complete back-wall enclosure route, unique-node backtracking truncation, and A* iron-door rejection.
+
+### Doğrulama (Verification)
+- Final code/test head `4bdd983dc1ce9f8671dfafd2900126d296d6ee90` passed PR #14 CI run `53187500165` / job `164705009686`. These are remote Gradle compile/unit-test results only.
+- Documentation head `98e65cd6310de72d3d38df269fdf97e9af808d0e` (`ARCHITECTURE.md` and `TASKS.md`) passed run `53187718902` / job `164705700068`; this Batch 3B changes only `CHANGELOG.md`. Final documentation-head exact-head CI is checked separately.
+- Every Java class remains at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, `client/` isolation is unchanged, and no external dependency was added. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged.
+
+## 2026-12-27 — Glass-cell doorway recovery and long-gap sprint jumps
+### Düzeltilenler (Fixed)
+- Batch 1 allows collision-free open door, trapdoor and fence-gate detours while preserving glass, solid-wall and closed-door rejection. Diagonal fallback checks retain corner safety, and backoff decisions now account for deferred detour attempts and nonempty routes rather than holding every empty route unconditionally.
+- Batch 2 adds scheduler/context regressions for open and closed doorway states, a synthetic 19-node glass-room detour toward `{x=-43, y=63, z=67}` through a one-block open doorway, and the 59/60-tick backoff boundary. The original live failing transition was not independently reproduced.
+- Batch 3 gives active `TERRAIN_GAP` edges with `gapSize >= 2` (two or three empty blocks) a sprinting approach with `zza = 1.0`. Grounded flat and `dy = +1` takeoff uses the inclusive `distanceToTakeoffEdge <= 1.25` approach window, with boundary tests for grounding, height, rejected gaps and short gaps.
+
+### Doğrulama (Verification)
+- Batch 1 head `d5e632ffc14182f4d384b8fdee245b904cf3b56b` passed PR #14 run `53175462226` / job `164666935009`.
+- Batch 2 head `465b8a8cd9f600eea6b290659b23501aa1296f77` passed run `53180267874` / job `164682159706`.
+- Batch 3 head `fe50839f90140a623dfea25bab4c9f7bc5dd11db` passed run `53180511048` / job `164682926877`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; head `e51df05fd368ffee1da7119e4cb0f85e13231de7` passed run `53180690545` / job `164683511091`. Batch 5 changes only this `CHANGELOG.md`; its exact-head CI is checked separately.
+- Every Java class remains at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, protected paths and `client/` isolation are unchanged, and no external navigation library or dependency was added.
+- These are remote Gradle compile/unit-test results only. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged.
+
+## 2026-12-27 — Bounded doorway detours and validated fallback prefixes
+### Düzeltilenler (Fixed)
+- Batch 1 added the walled glass-room/front-door U-turn regression for exact goal `{x=-45, y=63, z=69}`, requiring more than 15 nodes, at least 20 transitions and wall-safe steps. The existing A* expansion budget remains `2500`; no unsupported budget increase was made.
+- Batch 2 added `VanillaPathfinder.MAX_PARTIAL_ROUTE_NODES=48`, separate from the existing `2500` visited-node budget. Complete routes retain their full length; incomplete routes emit a bounded prefix instead of a best-so-far truncation. Tests cover 47/48/49 nodes and a synthetic doorway detour longer than 20 steps.
+- Batch 3 added explicit fallback selection and validated progress prefixes. Complete valid routes are preserved; incomplete routes require at least four post-start nodes in two-node waypoint windows, with every transition wall-safe and strictly progressing toward the current waypoint. A U-turn may temporarily increase final-goal distance while progressing toward the doorway/intermediate waypoint. Glass, solid-wall crossings, backtracking and insufficient prefixes are rejected.
+
+### Doğrulama (Verification)
+- Batch 1 head `c4f5effaf804ffc95cdefc361d1a7f4a57aa3938` passed PR #14 run `53172900256` / job `164658873004`.
+- Batch 2 head `991f58f84bc10b92d76cb33c1de814c42dcf5708` passed run `53173116257` / job `164659550866`.
+- Batch 3 head `07c11f2128fbe09ed59d6720d7619cd77841061e` passed run `53173484320` / job `164660713554`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; head `3c552c32cbc446f3d8c5e875e0063bda98a0ccd1` passed run `53173655031` / job `164661212136`. Batch 5 changes only this `CHANGELOG.md`; its exact-head CI is checked separately.
+- Touched Java classes remain at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and `client/` isolation is unchanged. No external routing dependency was added.
+- These are remote compile/unit-test results only. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS, live-game or merge claim is made. PR #14 remains open, draft and unmerged.
+
+## 2026-12-27 — Ladder entry/exit and steady aquatic surface behavior
+### Düzeltilenler (Fixed)
+- Batch 3 stabilizes `FollowModule` ladder entry for an empty route with a rising goal, using ladder-facing input, `zza = 0.98` and jump, and guards the missing-head top exit when a platform/leaves exit is walkable near the reported `y = 68.7` case.
+- Batch 3B stabilizes `AquaticMotionController` surface poses: normal non-diving motion uses own-column depth and head-above-water state, with `STANDING` for shallow water and the near-surface `entity.getAirSupply() < 260` fallback out of the standard `300` maximum. Measured depth `>= 2` remains steady `SWIMMING`; active diving and the existing `< 140` breathing exception retain priority.
+- Normal surface/bob paths no longer request jump on every tick. The shared standing writer clears swimming/sprint/jump inputs and resets surface-pose hysteresis, while the `< 140` breathing path retains explicit upward/jump handling.
+
+### Doğrulama (Verification)
+- Focused regressions cover ladder entry/top-exit predicates and aquatic `259`/`260`, depth `1.99`/`2.0`, head submersion, invalid depths and the `< 140` breathing boundary. Final Batch 3B code/test head `2b2678342a543efb584ad61c66620f433d66e498` passed PR #14 run `53169750540` / job `164648966012`; Batch 3 head `390e71935ce6348742d1d0c74e91fd40e7ab795f` passed run `53168855508` / job `164646086859`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; its head `2286363f59edaaecc71c756e4ab005c14c675d71` passed run `53169909390` / job `164649426602`. This Batch 5 entry changes only `CHANGELOG.md`.
+- Final documentation-head CI is reported separately. PR #14 remains open and unmerged. No independent local test execution, runtime, GameTest, measured-TPS, live-game or merge claim is made.
+
+## 2026-12-27 — Automatic stall x-ray telemetry
+### Düzeltilenler (Fixed)
+- Added automatic `STALL_XRAY` system-log telemetry for an actively following companion whose squared position displacement remains strictly below `0.0025` over five consecutive observations. Tracking is isolated per companion UUID and emission is limited to once per ten ticks.
+- Added immutable diagnostic snapshots through `CompanionDebugEvents.trace("STALL_XRAY", ...)` with exact unrounded position coordinates, next route node, goal, approved branch, front/below/head block registry IDs, collision/ground state and `zza`/`xxa`/jump/sprint inputs.
+- Wired active branch context and lifecycle cleanup so proximity holds, cancellation, route resets, air control and ladder handling do not leave stale stall windows. Corrected jump snapshot access and preserved fractional coordinates.
+
+### Doğrulama (Verification)
+- Added focused formatter/listener, strict-threshold, tick-gap, rate-limit and follow/proximity-gate tests. `ARCHITECTURE.md` and `TASKS.md` were updated in the preceding two-file batch; this is the separate changelog batch.
+- Touched Java classes remain at or below 250 lines; protected companion/aquatic/pathfinding files and `client/` isolation are unchanged. The final documentation-head CI is checked separately; PR #14 remains open and unmerged.
+- No independent local JUnit execution, runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
+## 2026-12-27 — Stable water goals, crowded wall slide and multi-flight stairs (historical, superseded above)
+This entry supersedes conflicting earlier terrain movement records below.
+### Düzeltilenler (Fixed)
+- Stabilized water-target route goals with `floor(targetY - 0.5)`, so the reported `62.6`/`63.1` bob samples retain one water-surface base instead of changing goal Y and requesting land jumps.
+- Made crowded wall slide activate with horizontal collision, no permitted jump, finite `speedSquared <= 0.025` and forward progress `< 0.04` blocks/tick. Open-side steering uses `xxa = ±0.85`; glass-wall corner cutting remains prohibited.
+- Added stair/full-block support transitions at `dy = -1, 0, +1` with body/headroom checks and standable feet-node A* routes for ascending and descending `1st Stair -> Platform -> 2nd Stair` sequences.
+- Valid cardinal stair/platform steps now precede `TERRAIN_GAP`, face the next center with `xxa = 0` and `zza = 0.98`, and preserve FollowModule node advancement on entry.
+
+### Doğrulama (Verification)
+- Focused regressions cover water bobbing, crowded `0.003..0.015` speed-squared values, exact ascending/descending routes, headroom rejection and non-gap stair steps. Code/test head `4d300e4` passed PR #14 Actions run `53160824394` / job `164620750027`.
+- `ARCHITECTURE.md` and `TASKS.md` were updated in the preceding two-file batch; this is the separate changelog batch. All 132 Java sources remain ≤250 lines, `CompanionPlayer.java` remains 145 lines and `AquaticMotionControllerTest.java` remains 250 lines.
+- The final documentation-head CI is checked separately. PR #14 remains open and unmerged; no runtime, GameTest, measured-TPS or live-game claim is made, and the reported telemetry was not independently reproduced.
+
+## 2026-12-27 — Stall-gated wall slide and stair landing (historical, superseded above)
+### Düzeltilenler (Fixed)
+- Added wall slide only when horizontal collision coincides with a stalled companion and no permitted jump. The movement controller probes both sides and selects `xxa = +0.75` or `xxa = -0.75` from the open side, with zero forward input and jump/sprint disabled for that tick.
+- Added a grounded cardinal stair-landing path with safe step/support validation and `zza = 0.98`, keeping forward input at `0.98` instead of applying the gap landing damping throttle. Other stair throttle cases retain `1.0`; route selection, aquatic control, and glass-wall corner-cutting guards are unchanged.
+
+### Doğrulama (Verification)
+- Batch 6 changed only `TerrainMoveControl.java` and `TerrainMoveControlTest.java`; Batch 7 updated `ARCHITECTURE.md` and `TASKS.md` separately, and this is the sole Batch 8 changelog edit. Focused tests cover the wall-slide gate, open-side signs, blocked-side result, and stair throttle boundaries.
+- Code/test head `77ce6a3` passed PR #14 Actions run `53154151750` / job `164599858466`; Batch 7 documentation head `09f8712` passed run `53154341963` / job `164600457437`. The final documentation head is checked separately without merging.
+- The earlier Batch C checks for `0.55` versus `0.5501`, blocked/crowded landings, and genuine rises remain open validation items. No runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
+## 2026-12-27 — Four physical edge-case fixes
+### Düzeltilenler (Fixed)
+- Prevented horizontal swimming poses in shallow shoreline pockets without two-block vertical fluid/open clearance and lateral head clearance, reducing wall-suffocation risk beside sand and stairs.
+- Stabilized target water/surface classification with a `0.55`-block deadband and three-sample confirmation so player water bobbing does not flicker companion poses.
+- Added diagonal corner validation requiring both signed orthogonal side columns to be loaded and passable, rejecting glass/solid corner-cutting while preserving open diagonal movement.
+- Added safe full-block/stair entry and exit transitions and filtered target vertical bobbing `<= 0.55` blocks from elevation-jump decisions without bypassing collision or crowding guards. `LeavesBlock` remains walkable.
+
+### Doğrulama (Verification)
+- Added focused aquatic, terrain-context and movement-control regressions in two-file batches A–C; updated architecture/task records in D1 and this changelog in D2. Touched Java classes remain ≤250 lines, and protected files/`client/` isolation are unchanged.
+- Exact-head PR #14 CI is the compile/unit-test gate and is reported separately without merging. No new runtime, GameTest, measured-TPS or merge claim is made.
+
+## 2026-12-27 — Four aquatic and terrain safety fixes
+### Düzeltilenler (Fixed)
+- Aquatic diving now requires a genuinely submerged target and an absolute height drop; direction-only steering does not start a dive.
+- Air `< 140` selects surface breathing with upward velocity, while emergency and magma-release priority remain unchanged.
+- Shore hops retain their vertical cap and carry toward open dry banks; replaceable short/tall grass is accepted without making leaves passable.
+- Terrain support now includes stairs and bottom slabs, replaceable vegetation and safe consecutive stair rises.
+- Pending-async terrain output is limited to a guarded one-step advance for empty routes; snapshot scheduling and A* policy are unchanged.
+
+### Doğrulama (Verification)
+- Added focused dive, breathing, vegetation, stairs and queued-step regressions in two-file batches. `ARCHITECTURE.md` and `TASKS.md` were updated separately; this entry is the only changelog edit in Batch 6.
+- Exact-head PR #14 CI is the compile/unit-test gate and is reported separately. No local Java/Gradle, runtime, GameTest, measured-TPS or merge result is claimed here.
+
+## Unreleased multi-companion pacing and active aquatic diving (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Raised the shared aquatic scheduler to at most `4` searches per server tick with cyclic four-UUID rotation and per-tick duplicate denial. Denied searches are queued, with a guarded one-block steering fallback only for empty/exhausted routes and loaded/clearance validation.
+- Raised the authoritative terrain snapshot budget to `8` claims per server tick and matched the bridge's cyclic eight-UUID window while preserving owner cleanup, per-companion four-tick search slots and `60`-tick unreachable backoff.
+- Submerged targets and downward active steering now bypass surface bob and use underwater pose plus bounded vertical motion; dry-land motion remains guarded and underwater players are no longer treated as shallow surface targets.
+
+### Doğrulama (Verification)
+- Added focused scheduler, queued-step and active-dive regression sources. Parser, whitespace, client-isolation and 250-line checks pass across all `132` Java sources; `CompanionPlayer.java` remains `145` lines and protected paths/`client/` are unchanged.
+- Exact-head PR #14 CI is the compile/unit-test gate and will be reported separately without merging. No local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
+## Unreleased aquatic global pacing and shoreline hardening (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Added a shared cyclic UUID scheduler for `AquaticRouteBridge`: at most one aquatic search per server tick across all companions, owner cleanup on reset or invalid routes, and a minimum 12-tick refresh wait for a valid active route. Failed and exhausted routes retain their separate refresh behavior.
+- Reduced normal and magma aquatic A* searches to at most 320 visited nodes. Exhaustion now selects the best discovered node, including open nodes, and returns a contiguous partial route toward the requested target, including wide-lake and river cases.
+- Removed the old 2.5-block upper bound from supported dry-land `SHORE_EXIT` arming, so supported shoreline exits work beyond 3.5 blocks while water, grounding, support and finite-distance checks remain enforced.
+
+### Doğrulama (Verification)
+- Added focused scheduler, cooldown, wide-lake/river partial-route and far-shoreline tests in ≤2-file batches. Touched Java classes remain ≤250 lines; `CompanionPlayer.java` remains untouched at 145 lines and protected paths/`client/` are unchanged.
+- The live target remains `aquaticMs < 1.0 ms` for 100 companions entering water together and requires live verification. Exact-head CI on PR #14 is the compile/test gate and its result is reported separately; no local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
+## Unreleased follow continuity and safe navigation (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- `FollowModule` now uses `FollowRangePolicy.MAX_RANGE` (`1000.0`) for its range gate, including non-finite-distance rejection without changing the existing water exception.
+- `TerrainRouteBridge` preserves pending async work across small goal changes and accepts completed routes when `goal.distSqr(result.goal()) <= 36.0` (`6.0` blocks). Larger goal changes cancel the request, and stale results trigger a fresh search instead of leaving the companion waiting.
+- Ordinary step/collision jumps require block-backed solid support or obstacle evidence and body clearance; entity-only horizontal collisions never qualify. Intentional gap takeoff retains its separate policy and limits.
+- `MacroHorizonPlanner` keeps valid horizon locks only within an inclusive `45°` cone of the current player direction while preserving strict progress, arrival and `40`-tick checks.
+- `AsyncTerrainPlanner` is the sole owner of the four-snapshot-per-tick budget. `TerrainRouteBridge` uses a round-robin four-UUID cursor without a second authoritative counter. This section supersedes conflicting earlier exact-goal and one-snapshot entries below.
+
+### Doğrulama (Verification)
+- Added focused range, async-goal, jump, horizon-lock, 74-companion scheduler and cross-layer budget regression tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no local test, runtime, GameTest, measured-TPS or merge claim is made.
+
+## Unreleased fair companion snapshots and long-range macro horizon (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Replaced first-come snapshot starvation in `TerrainRouteBridge` with an ordered UUID registry and persistent cyclic four-UUID cursor. `AsyncTerrainPlanner` owns the single budget of at most four snapshot claims per server tick. Added focused tests for 74-companion rotation, duplicate/per-tick limits, skipped requests, cancellation and tick rollback while preserving async polling, fallback restrictions and `60`-tick backoff.
+- Expanded `TerrainVoxelSnapshot` to `64x32x64` with documented asymmetric inclusive bounds, explicit origin coverage and conservative unloaded/out-of-volume/collision behavior, including AABBs that cross a snapshot boundary.
+- Added `FollowRangePolicy` for `1000.0`-block range, `16–20` waypoints, nearest-first `±4` surface scanning and the separate two-block maximum single-step height rule. `FollowModule`, `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict horizontal/3D progress, loop rejection and safe out-of-range/unloaded holds. This section supersedes conflicting earlier snapshot-size, range and waypoint entries below.
+
+### Doğrulama (Verification)
+- Added focused policy, 74-companion scheduler, snapshot-boundary and `256/1000`-block macro-horizon/ground-snap tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no new runtime, GameTest or measured-TPS claim is made.
+
+## Unreleased asynchronous terrain worker and voxel snapshots (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added immutable `48x24x48` `TerrainVoxelSnapshot` captures with snapshot-only terrain access, plus a shared bounded two-daemon-worker `AsyncTerrainPlanner` and per-companion atomic latest-route polling. Global snapshot and fallback tick budgets allow at most one of each per server tick across all companions.
+
+### Düzeltilenler (Fixed)
+- Moved terrain A* execution off the server thread while retaining server-thread snapshot capture, goal/support checks and the explicitly restricted `VanillaPathfinder` fallback. Added stale-result rejection, active-route/stall validation, a `12`-tick minimum refresh cooldown and `60`-tick unreachable backoff preserved across `<4`-block goal shifts; backoff logging occurs only on entry.
+- Fallback now requires a successful empty asynchronous A* result, no parkour/elevated-parkour route and no active backoff. This section supersedes conflicting earlier synchronous-A* and `30`-tick-backoff entries below.
+
+### Doğrulama (Verification)
+- Added focused snapshot, worker, global-budget, route-activity, fallback-guard and backoff-boundary tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no measured-TPS, runtime, GameTest or merge claim is made.
+
+## Unreleased long-range, backoff, shore-exit and PERF corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Prevented long-range horizon waypoints from moving sideways, backward or in loops: candidates must be `16–22` blocks ahead and strictly reduce both horizontal and 3D distance to the player, with lock revalidation and a safe non-looping fallback.
+- Preserved the full `30`-tick unreachable backoff across player goal movement `<4` blocks, preventing repeated A* and fallback searches. Active land routes now validate the next one or two nodes with `TerrainContext.canWalkOn` and replan immediately when bridge support is broken.
+- Prevented shore-hop velocity from stacking with jumping or rising velocity above `0.15`, capped `SHORE_EXIT` upward velocity at `0.42`, and bypassed aquatic proximity hold for dry-land targets without querying the hold supplier.
+
+### Eklenenler (Added)
+- Added automatic `System.nanoTime()` follow-tick telemetry for `totalMs`, `terrainMs`, `astarMs`, `vanillaMs`, `aquaticMs` and `companions`. The existing System Log listener receives the concise `PERF` record every 20 ticks and immediately when tick time exceeds `8.0 ms`.
+
+### Doğrulama (Verification)
+- Added focused horizon, backoff/support, shore-exit, dry-target and PERF tests. Changes were committed and pushed in batches of at most two files; every Java class remains ≤250 lines and `CompanionPlayer.java` remains untouched at 145 lines. Protected paths and `client/` isolation are unchanged. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately; no runtime, GameTest, measured-TPS or merge claim is made.
+
+## Unreleased terrain multi-companion stress fixes (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Staggered new terrain A* and fallback searches by companion ID and server tick, preserving only the initial empty-route spawn exception. Added a `30`-tick unreachable-target backoff for null, empty, or singleton results from both route sources without movement progress; goal changes, progress, and cancellation release the backoff.
+- Rejected diagonal gap jumps when both horizontal components are nonzero and `abs(dx) + abs(dz) > 3`, including `(2,0,2)`, while retaining `(2,0,0)`, `(3,0,0)`, `(2,0,1)`, and cardinal gaps.
+- Changed ledge takeoff to the inclusive `0.30`-block horizontal window before the directional leading edge and forced sprint for that takeoff without changing airborne or long-gap sprint policy.
+
+### Doğrulama (Verification)
+- Added focused terrain tests for tick slots, backoff boundaries, diagonal rejection, ledge takeoff, and sprint forcing. Touched Java classes remain at most 250 lines; `CompanionPlayer` remains untouched at 145 lines and protected paths are unchanged. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately. Local compilation/tests, runtime, GameTest, measured TPS, and merging are not claimed.
+
+## Unreleased aquatic gameplay corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Restored target-driven surface bobbing for shallow open water, including submerged and jump-apex companions: standing pose, no swimming, required blackboard flags and jumping are enforced until a deep or dry-land target releases bobbing.
+- Added low-ceiling 1x1 water-opening alignment, upward-velocity clamping, supported dry-cave `SHORE_EXIT` within 2.5 blocks, forward jumping and a 0.45 final-water-node anti-orbit deadzone.
+- Froze body/head yaw for vertical-column steering below the 0.35 horizontal deadzone while preserving bounded vertical ascent/descent and bypassing proximity hold for those columns.
+- Changed locked magma oxygen refill from `+8` to `+2` air per tick with the maximum-air cap; cooperative magma and oxygen-threshold policy remain separate.
+
+### Doğrulama (Verification)
+- Added focused aquatic boundary tests and updated only permitted aquatic files and project documents in ≤2-file batches. Touched Java classes remain at most 250 lines. Exact-head PR #14 CI is the compile/unit-test gate and its result is reported separately; local runtime, GameTest and merging are not claimed.
+
+## Unreleased follow and magma failure fixes (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Prevented proximity holding from clearing movement inputs while the companion is airborne or traversing an active terrain gap/ledge jump; normal holding resumes after solid landing and route advancement.
+- Rejected ascending pathfinder gap edges with `dy >= 1` and `max(abs(dx), abs(dz)) > 2`, while retaining flat gaps and shorter ascending edges.
+- Isolated the earlier magma oxygen trigger to `air <= max(150, requiredAirTicks(dist) + 40)` and changed oxygen approach to forward sprint motion, destination facing and Shift released.
+- Preserved crouching, Shift and player-eye facing at the inclusive `0.55` magma lock, and replaced instant full refill with gradual `min(maxAir, air + 2)` refill on eligible locked ticks. Cooperative magma behavior remains separate.
+
+### Doğrulama (Verification)
+- Added focused follow, pathfinder and aquatic regression coverage. Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
+## Unreleased terrain parkour motion and route pacing (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Added `TerrainMoveControl` for full-sprint gap takeoff and airborne motion. `GAP_DAMPING` now requires horizontal distance `<=0.45` from the landing center and `y >= landingNode.getY() - 0.15`, preventing gap-interior braking.
+- Prevented `VanillaPathfinder` fallback from replacing valid parkour routes or elevated parkour movement. Deferred fallback after a same-tick A* search is reported separately and runs only on a tick without search.
+- Added a `16`-tick cooldown for targets more than `20` blocks away, valid/progressing-route refresh suppression, and an expansion-budgeted A* search path to reduce long-range pathfinding work.
+
+### Doğrulama (Verification)
+- Added focused terrain tests for sprint/landing boundaries, parkour fallback suppression, distance cooldown, fallback pacing and expansion budgets. Code/test head `af406bc` passed PR #14 Actions run `53056438887` / job `164290752595`; final documentation-head CI is checked separately. Static scope, whitespace, forbidden-name and line-limit audits pass; every Java class is ≤250 lines and `CompanionPlayer.java` remains 145 lines. Local compilation/tests, runtime, GameTest, TPS measurement, full entity integration and merging are not claimed.
+
+## Unreleased aquatic surface-bob and breathing hardening (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Stabilized surface bobbing when `isInWater()` flickers false by accepting water at the companion's feet or `feet.below()`, while retaining target open-surface depth `[0.0, 2.0)` and inclusive `6.0` horizontal range. Standing/no-swimming pose flags, `shouldSurfaceBobJump(self)` and vertical jump ascent are preserved; proximity hold is bypassed without being queried.
+- Added early Water Breathing cancellation for duration `>100` when no valid cooperative magma target applies: air state is cleared and `null` is returned before emergency intent selection. The exemption uses the same valid `coop` target as `MAGMA_COOP`, and cooperative magma/release behavior is unchanged.
+- Added focused aquatic regression coverage for fallback water evidence, depth/range boundaries, proximity short-circuiting and the duration `100`/`101` cooperative exception.
+
+### Doğrulama (Verification)
+- Static whitespace, scope, forbidden-name and line-limit audits pass across 121 Java sources; every Java class is at most 250 lines and `CompanionPlayer.java` remains 145 lines. Code/test head `d0ba289` passed PR #14 Actions run `53053888647` / job `164282515512`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
+## Unreleased System Log telemetry (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added an optional permanent system log for module execution, blackboard diffs and crash/exception traces. Trace records include server tick, resolved class/method call site, decision and details; throwable chains retain all cause frames.
+- Added fourteen-field before/after blackboard snapshots around every module tick, exact changed-field records, original `RuntimeException` rethrow, and hurt msgId/amount/air/pose/position/velocity/input telemetry.
+- Added follow/terrain/door transition and five-tick heartbeat records, plus aquatic hazard/air, route, surface-bob, magma, shore, pose, position, velocity and movement-input tracing.
+- Raised debug-log retention to 2500 lines and added the synchronized `System Log: ON/OFF` toggle. Added focused core/client tests; no dependency or build-file change.
+
+### Doğrulama (Verification)
+- Static whitespace, line-limit and added-line forbidden-name checks passed. Code/test head `90c41a8` passed PR #14 Actions run `53050162651` / job `164270289564`; the documentation-only head is checked separately. Local Java compilation/tests, runtime, GameTest and full entity integration are not claimed.
+
+## Unreleased aquatic surgical hardening follow-up (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added a pure bobbing-cap eligibility helper and truth-table coverage for standing, swimming, shore-exit, Shift and non-bobbing states.
+- Added depth-based surface stand/jump using `AquaticEmergencyPolicy.depth(target, access)`: finite target depth `[0.0, 2.0)` within `6.0` horizontal blocks retains standing/no-swimming flags and jump; depth `>=2.0` or no open surface releases jump and resumes 3D underwater routing.
+- Added explicit magma-intent release handling that clears Shift/jump and `aiMagmaLock`, releases the shore latch, sets swimming/`Pose.SWIMMING`, and forces one underwater node-following tick.
+
+### Düzeltilenler (Fixed)
+- Limited the horizontal bobbing cap to genuine standing surface-bob state; life-vest, air, hazard, shore-exit and magma paths are not reclassified by a nearby surface target. Magma lock keeps priority and vertical velocity, including jump ascent, is preserved.
+- Removed generic `HAZARD` side escape for actual magma blocks and downward bubbles; unrelated thermal-hazard detection (lava, fire and cactus) remains bounded, while active magma stays in `MAGMA_OXYGEN`/`MAGMA_COOP`. Aligned magma stand routing and line-of-sight geometry and rejected locks below the destination stand (`f943056`, `d228a48`, `42b0207`).
+- Restored the zero-direction rotation guard (`7a9c692`). The direct magma position update now uses public `moveTo(...)` with current yaw/pitch (`2dbcc11`), replacing the protected `reapplyPosition()` call that failed `df6bd3f` CI; lock priority and vertical velocity are unchanged.
+- On the first non-magma tick, cleared the post-magma side-step/shift-spin path and restored swimming plus normal 3D underwater node following without changing route limits or cooldowns.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Existing route limits, cooldowns, speed caps, MC 1.21.1/Java 21 and official Mojang mappings remain unchanged. The shared `aiMagmaLock` blackboard field/reset is retained; since `42b0207`, `CompanionPlayer.java`, `FollowModule.java`, `client/` and build files are untouched.
+
+### Doğrulama (Verification)
+- Static parser, whitespace, scope, `client/` isolation and line-limit checks pass; all 118 Java sources are at most 250 lines and `CompanionPlayer.java` remains 142 lines. Local build command: `gradlew.bat build`.
+- Code/test head `3c8f241` passed PR #14 Actions run `53045430382` / job `164254779596` (Build mod and JAR upload); the earlier `df6bd3f` protected-access failure was run `53041643665`. The documentation-only head is checked separately and its exact-head run is reported in the final handoff. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
+## Unreleased aquatic cached magma, direct stands and surface bobbing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added per-companion 15-tick magma lookup caching, three-candidate/1500-node magma searches, and 10-tick failed/empty/start-only route cooldown with strict `>2.5` movement override and preserved partial/F9 snapshots.
+- Added direct-only `magma.above()` stands with terminal downward-bubble permission, `1.5` approach, inclusive `0.55` capture radius and magma-specific `0.35` center pull; direct X/Z locking zeroes horizontal motion/inputs, centered vertical velocity is at most `-0.06`, and crouching plus Shift is protected without jump/sprint, while target-eye facing remains smooth. Added distance-based air budgets, clear one-block surface-air route nodes, and surface bobbing within 6 blocks whenever the companion is in water, including underwater-rising eyes with unclamped jump ascent.
+
+### Düzeltilenler (Fixed)
+- Removed side/diagonal magma stands, magma-center/targetless facing, stale distance-based air decisions, and bobbing during emergency or target-underwater node following. Hazard escapes are suppressed during active magma refill or cooperative magma handling. Surface bobbing bypasses proximity hold and jumps while submerged or at fluid height `>=0.15`; normal 4000-node routing, Water Breathing timing, full-air refill and no-destination fallback are preserved; `findAirEscape`/`surfaceAir` remain removed.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added and Java classes remain ≤250 lines.
+
+### Doğrulama (Verification)
+- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported in the final handoff; local compilation/tests, runtime, GameTest and merging are not claimed.
+
+## Unreleased aquatic surgical motion and continuous routing (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added a strict `0.18` 3D sprint-swim cap while retaining `0.09` far and `0.06` near non-sprint horizontal caps.
+- Added 16-block local aquatic routing with 32-block vertical radius, 4000 visited nodes, per-segment 128-block bounds and continuous best-so-far progress for valid starts.
+- Added the own-column open-surface life-vest breathing state and exact magma center locking for oxygen and cooperative intents.
+
+### Düzeltilenler (Fixed)
+- Removed surface-air escape redirection. Life-vest breathing now requires an open surface in the companion's own column within `2.5` blocks and continues the player route with jumping held until full air; if no air destination exists, normal routing resumes.
+- Removed underwater target pose/height/jump mirroring and eliminated magma approach orbiting through damped center motion and a zero-velocity centered state.
+- Exhausted and start-only local routes now recalculate toward the original target instead of dropping the F9 route to a stationary fallback; underwater steering uses immediate water-node centers.
+
+### Sürüm Uyumluluğu (Porting/API)
+- Changes are limited to aquatic production/tests and the three permitted project records. Protected land/navigation files, `client/`, build files and `CompanionPlayer.java` are unchanged; no dependency was added.
+
+### Doğrulama (Verification)
+- Focused aquatic regressions and static syntax, whitespace, scope and line-limit checks are included. Exact-head CI on PR #14 is the compile/unit-test gate. Local compilation/tests, runtime, GameTest and merging are not claimed.
+
+## Unreleased aquatic bounded routing and emergency corrections (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added full step-by-step 3D A* aquatic routes with 24-block horizontal, 32-block vertical and 2000-node limits, clamped distant-goal projection and continuous partial progress.
+- Added complete remaining-node F9 publication through `CompanionDebugEvents`, supported one-block dry-tunnel handoff with retained swimming pose, and waypoint-wide underwater center pull.
+- Added deep-water surface restrictions and reachable, visible magma oxygen selection within 12 blocks, plus a separate cooperative-magma standing/Shift intent.
+
+### Düzeltilenler (Fixed)
+- Removed the direct-route and empty-route target shortcuts; failed routes now hold instead of steering through unvalidated geometry.
+- Deep water no longer takes a distant surface trip when neither entity is near the candidate surface. Magma oxygen arrival holds standing plus Shift until full `maxAir`, and Water Breathing recovery no longer clears safely with unknown depth.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1 and Java 21 remain unchanged. No dependency, protected-path or `client/` change was added; all Java classes remain ≤250 lines and `CompanionPlayer.java` remains untouched at 142 lines.
+
+### Doğrulama (Verification)
+- Focused aquatic regression tests and static syntax, line-limit, scope and forbidden-name scans were added. Local build command: `gradlew.bat build`; exact-head CI for PR #14 is the compile/unit-test gate and will be reported separately. Local compilation/tests, GameTest, runtime validation and merging are not claimed.
+
+## Unreleased aquatic phase 3 node-centered steering (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added deterministic bounded look-ahead selection for aquatic water-node centers and focused regression coverage for route and motion policies.
+
+### Düzeltilenler (Fixed)
+- `AquaticRouteBridge` now retains the active node center by default, using only eligible clear-line look-ahead within `nodeIndex..nodeIndex+2` and preserving shore/tight-turn guards.
+- `AquaticMotionController` now steers from the normalized 3D direction with damped off-axis drift and uses proportional underwater vertical velocity `clamp(direction.y * 0.14, -0.16, 0.16)` instead of binary full-cap ascent.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, existing speed caps, swimming pose/jump suppression, shoreline/emergency precedence and `client/` isolation remain unchanged. No dependency or protected-file change was added.
+
+### Doğrulama (Verification)
+- Java line-limit and protected-file diff checks passed. Local build command: `gradlew.bat build`; exact-head CI for PR #14 will be reported separately. GameTest, runtime validation and merging are not claimed.
+
+## Unreleased aquatic phase 3 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `AquaticRouteBridge` for bounded aquatic goal routing, emergency-first hazard/air handling, shoreline/proximity handoff, immutable route snapshots and deterministic refresh policy.
+- Added `AquaticPoseAndTravel` and `AquaticTravelController`; unified surface/deep-dive pose hysteresis, input/speed caps, travel ascent limiting and the prohibition on `SWIMMING + Jump`.
+- Added focused `AquaticRouteBridgeTest` and `AquaticPoseAndTravelTest` coverage and expanded `AquaticContextTest` for feet/below target-water classification.
+
+### Düzeltilenler (Fixed)
+- `FollowModule` now routes aquatic goals through the bridge while retaining the current land/terrain/door/ladder pipeline. `CompanionPlayer` uses the new travel hooks.
+- `FollowPathEvaluator` uses `AquaticContext.Access` instead of the legacy water graph; `FollowTraversal` and `VanillaPathfinder` use shared target-water classification.
+- Applied the explicit 19-production/20-test legacy cleanup allowlist after the rewiring reference audit; the remaining-source legacy-reference scan is empty. Protected terrain, door/ladder, `DebugWorldRenderer`, `client/` and `build.gradle` files remain unchanged.
+
+### Doğrulama (Verification)
+- Java classes remain ≤250 lines and `CompanionPlayer` remains ≤150. Local compilation, tests, GameTest and runtime validation are not claimed; exact-head CI is the compile/unit-test gate. PR #14 remains draft and unmerged.
+
+## Unreleased aquatic phase 2 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added `AquaticMotionController` as the sole aquatic entity input/pose writer, with emergency precedence, stable surface swimming, supported shoreline exit/hop, deep-dive and ascent limits, strict sprint threshold and near/far horizontal caps.
+- Added `AquaticHazardAndAir` for oxygen and Water Breathing hysteresis, bounded air escape, magma/downward-bubble protection and nearest safe horizontal water escape intents.
+- Added focused `AquaticMotionControllerTest` and `AquaticHazardAndAirTest` coverage.
+
+### Düzeltilenler (Fixed)
+- Enforced `hazard/air → shoreline latch → normal motion` precedence and kept horizontal non-sprint caps independent from vertical dive/ascent limits; hazard and air policy classes return intents rather than writing entity inputs.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21, official Mojang mappings and `client/` isolation remain unchanged. Exactly two Phase 2 production files were added; FollowModule, legacy water/air/magma controllers, terrain, door/ladder, CompanionPlayer and build files were not modified, and no dependency was added.
+
+### Doğrulama (Verification)
+- Java line limits and static scope checks passed. Local build command: `gradlew.bat build`; exact-head CI for PR #14 will be reported separately. Phase 3 wiring, runtime validation and merging are not claimed.
+
+## v0.3.0 (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added the server-side `navigation.aquatic` Phase 1 context with swim, surface, shoreline, bubble, hazard and swim-box queries, approved 20-TPS movement costs and speed constants.
+- Added bounded unified aquatic A* with six-axis water, corner-safe diagonals, same-Y/Y+1 supported shore exits, direct routing, open-surface air escape and horizon-exterior partial fallback.
+
+### Düzeltilenler (Fixed)
+- Established one deterministic graph policy for water diagonals and shoreline transitions instead of adding another fragmented controller patch; legacy controllers remain unchanged for later phases.
+
+### Sürüm Uyumluluğu (Porting/API)
+- MC 1.21.1, Java 21 and `client/` isolation remain unchanged. FollowModule, legacy water, terrain, door/ladder and CompanionPlayer files were not modified; no dependency or build-file change was added.
+
+### Doğrulama (Verification)
+- Added `AquaticContextTest` and `AquaticAStarPathfinderTest`; Java line limits and static scope checks are reported separately, and exact-head CI will be reported without merging the open PR.
+
 ## Unreleased terrain phase 3 (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)

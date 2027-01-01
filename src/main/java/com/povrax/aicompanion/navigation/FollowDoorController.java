@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,11 +32,11 @@ final class FollowDoorController {
     private final Map<BlockPos, Boolean> openedBlocks = new HashMap<>();
 
     /** Ladder interactions retain their direct, close-range behavior. */
-    boolean tick(CompanionPlayer self, BlockPos next, Vec3 direction) {
+    boolean tick(CompanionPlayer self, BlockPos next, Vec3 direction) { CompanionDebugEvents.heartbeat("DOOR", "opened=" + openedBlocks.size());
         BlockPos pos = findInteraction(self, next, direction);
         long tick = self.serverLevel().getServer().getTickCount();
         if (pos == null || isRepeatedInteraction(pos, true, tick)) return false;
-        interact(self, pos);
+        interact(self, pos, true);
         markInteraction(pos, true, tick);
         return true;
     }
@@ -50,7 +51,7 @@ final class FollowDoorController {
     }
 
     /** Opens route blocks before entry and closes tracked blocks only after a safe exit. */
-    boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
+    boolean tickRoute(CompanionPlayer self, List<BlockPos> route, int nodeIndex) { CompanionDebugEvents.heartbeat("DOOR_ROUTE", "opened=" + openedBlocks.size());
         markEntered(self);
         if (tickClose(self)) return true;
         BlockPos pos = FollowTrapdoorScanner.find(self);
@@ -58,7 +59,7 @@ final class FollowDoorController {
         if (pos == null) return false;
         long tick = self.serverLevel().getServer().getTickCount();
         if (isRepeatedInteraction(pos, true, tick)) return false;
-        interact(self, pos);
+        interact(self, pos, true);
         markInteraction(pos, true, tick);
         if (isOpen(self.serverLevel().getBlockState(pos))) openedBlocks.put(pos.immutable(), false);
         return true;
@@ -95,7 +96,7 @@ final class FollowDoorController {
             if (!openedBlocks.get(pos) || !canCloseFrom(self.position(), self.getBoundingBox(), pos, door)
                     || !FollowBarrierClearance.hasRearClearance(self, level, pos)
                     || isRepeatedInteraction(pos, false, tick)) continue;
-            interact(self, pos);
+            interact(self, pos, false);
             markInteraction(pos, false, tick);
             if (!isOpen(level.getBlockState(pos))) openedBlocks.remove(pos);
             return true;
@@ -103,13 +104,14 @@ final class FollowDoorController {
         return false;
     }
 
-    private static void interact(CompanionPlayer self, BlockPos pos) {
+    private static void interact(CompanionPlayer self, BlockPos pos, boolean opening) {
         BlockState state = self.serverLevel().getBlockState(pos);
         Vec3 center = pos.getCenter();
         faceBlock(self, center);
         self.swing(InteractionHand.MAIN_HAND, true);
         Direction face = horizontalFace(center, self.position());
         state.useWithoutItem(self.serverLevel(), self, new BlockHitResult(center, face, pos, false));
+        CompanionDebugEvents.trace(opening ? "OPEN" : "CLOSE", "block=" + state.getBlock() + " pos=" + pos + " open=" + isOpen(self.serverLevel().getBlockState(pos)));
     }
 
     private static BlockPos findInteraction(CompanionPlayer self, BlockPos next, Vec3 direction) {

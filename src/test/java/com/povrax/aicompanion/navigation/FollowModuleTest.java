@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
@@ -78,6 +79,22 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void dryTargetHysteresisKeepsWaterRouteForTenTicks() {
+        assertTrue(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, false, 9), () -> false));
+        assertFalse(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, false, 10), () -> false));
+        assertTrue(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, true, 10), () -> false));
+    }
+
+    @Test
+    public void followRangeUsesSharedThousandBlockLimit() {
+        assertEquals(1000.0, FollowRangePolicy.MAX_RANGE, 0.0);
+        assertFalse(FollowModule.beyondFollowRange(32.0));
+        assertFalse(FollowModule.beyondFollowRange(1000.0));
+        assertTrue(FollowModule.beyondFollowRange(1000.01));
+        assertTrue(FollowModule.beyondFollowRange(Double.NaN));
+    }
+
+    @Test
     public void routeRecoveryConstantsRemainBounded() {
         assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
         assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
@@ -93,6 +110,29 @@ public class FollowModuleTest {
         assertTrue(FollowProximityController.nextHold(false, 1.2, 0.0, 0.5));
         assertFalse(FollowProximityController.nextHold(false, 1.21, 0.0, 0.5));
         assertTrue(FollowRotation.CLOSE_RANGE_YAW_STEP == 18.0F);
+    }
+
+    @Test
+    public void proximityHoldIsSuppressedUntilGroundedOutsideTerrainJump() {
+        boolean[] queried = {false};
+        assertFalse(FollowModule.shouldHoldProximity(false, false, () -> {
+            queried[0] = true; return true;
+        }));
+        assertFalse(queried[0]);
+        assertFalse(FollowModule.shouldHoldProximity(true, true, () -> {
+            queried[0] = true; return true;
+        }));
+        assertFalse(queried[0]);
+        assertTrue(FollowModule.shouldHoldProximity(true, false, () -> true));
+        assertFalse(FollowModule.shouldHoldProximity(true, false, () -> false));
+    }
+
+    @Test
+    public void stallTrackingRequiresFollowingAndNoProximityHold() {
+        assertTrue(FollowModule.shouldTrackStall(true, false));
+        assertFalse(FollowModule.shouldTrackStall(true, true));
+        assertFalse(FollowModule.shouldTrackStall(false, false));
+        assertFalse(FollowModule.shouldTrackStall(false, true));
     }
 
     @Test
@@ -157,6 +197,25 @@ public class FollowModuleTest {
         List<BlockPos> rising = List.of(new BlockPos(0, 64, 0), new BlockPos(1, 65, 0),
                 new BlockPos(2, 64, 0));
         assertEquals(rising.get(2), FollowSteering.selectTarget(rising, 0, 64.0, target -> true));
+    }
+
+    @Test
+    public void ladderEntryRequiresAnEmptyRouteAndRisingGoal() {
+        assertTrue(FollowModule.shouldStartLadderEntry(true, 64.51, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, 64.5, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(false, 65.0, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, Double.NaN, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, 65.0, Double.NaN));
+    }
+
+    @Test
+    public void ladderTopExitRequiresMissingHeadWalkableExitAndNearTop() {
+        assertTrue(FollowModule.shouldExitLadderTop(false, true, 68.7));
+        assertTrue(FollowModule.shouldExitLadderTop(false, true, 68.0));
+        assertFalse(FollowModule.shouldExitLadderTop(true, true, 68.7));
+        assertFalse(FollowModule.shouldExitLadderTop(false, false, 68.7));
+        assertFalse(FollowModule.shouldExitLadderTop(false, true, 67.9));
+        assertFalse(FollowModule.shouldExitLadderTop(false, true, Double.NaN));
     }
 
     @Test

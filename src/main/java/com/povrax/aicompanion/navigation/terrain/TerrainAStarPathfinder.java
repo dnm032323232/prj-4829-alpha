@@ -20,8 +20,28 @@ public final class TerrainAStarPathfinder {
     public static final int MAX_VISITED_NODES = 2500;
     public static final int HORIZON_RADIUS = 16;
     public static final int VERTICAL_RADIUS = 32;
+    public static final int UNREACHABLE_BACKOFF_TICKS = 60;
     private static final List<BlockPos> EMPTY = List.of();
     private final TerrainContext.Access access;
+
+    /** One companion searches on its own fourth-of-a-tick slot after the initial spawn search. */
+    public static boolean isSearchSlot(long serverTick, int entityId) {
+        return (serverTick + entityId) % 4 == 0;
+    }
+
+    public static boolean shouldSearch(long serverTick, int entityId, boolean initialSpawn) {
+        return initialSpawn || isSearchSlot(serverTick, entityId);
+    }
+
+    public static boolean isUnusableRoute(List<BlockPos> route) {
+        return route == null || route.size() <= 1;
+    }
+
+    /** The failure tick itself is included; a new attempt is allowed at failureTick + 60. */
+    public static boolean isBackoffActive(long tick, long failureTick) {
+        return failureTick != Long.MIN_VALUE && tick >= failureTick
+                && tick - failureTick < UNREACHABLE_BACKOFF_TICKS;
+    }
 
     public TerrainAStarPathfinder(TerrainContext context) {
         this(Objects.requireNonNull(context, "context").access());
@@ -45,16 +65,20 @@ public final class TerrainAStarPathfinder {
 
     public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal,
                                           boolean sprint) {
+        return findPath(access, start, goal, sprint, MAX_VISITED_NODES);
+    }
+
+    public static List<BlockPos> findPath(TerrainContext.Access access, BlockPos start, BlockPos goal,
+                                          boolean sprint, int expansionBudget) {
         Objects.requireNonNull(access, "access");
         BlockPos origin = Objects.requireNonNull(start, "start").immutable();
         BlockPos target = Objects.requireNonNull(goal, "goal").immutable();
         if (origin.equals(target)) return List.of(origin);
-        if (!TerrainContext.bodyClear(access, origin) || !TerrainContext.canWalkOn(access, origin.below())) {
-            return EMPTY;
-        }
+        if (expansionBudget <= 0) return EMPTY;
+        int budget = Math.min(MAX_VISITED_NODES, expansionBudget);
+        if (!TerrainContext.canStand(access, origin)) return EMPTY;
         boolean goalInside = withinHorizon(origin, target);
-        if (goalInside && (!TerrainContext.bodyClear(access, target)
-                || !TerrainContext.canWalkOn(access, target.below()))) return EMPTY;
+        if (goalInside && !TerrainContext.canStand(access, target)) return EMPTY;
 
         Map<BlockPos, Double> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
@@ -67,7 +91,7 @@ public final class TerrainAStarPathfinder {
         open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0));
         long order = 1;
         int count = 0;
-        while (!open.isEmpty() && count < MAX_VISITED_NODES) {
+        while (!open.isEmpty() && count < budget) {
             QueueEntry current = open.poll();
             if (current.g > costs.getOrDefault(current.pos, Double.POSITIVE_INFINITY)) continue;
             if (!closed.add(current.pos)) continue;
@@ -76,7 +100,8 @@ public final class TerrainAStarPathfinder {
             if (current.pos.equals(target)) return reconstruct(parents, origin, target);
             for (Edge edge : edges(access, current.pos, sprint)) {
                 BlockPos next = edge.to().immutable();
-                if (!withinHorizon(origin, next) || closed.contains(next)) continue;
+                if (!withinHorizon(origin, next) || closed.contains(next) || !TerrainContext.canStand(access, next)
+                        || !next.equals(target) && TerrainContext.isStairSupport(access, next)) continue;
                 double tentative = current.g + edge.cost();
                 if (!Double.isFinite(tentative)
                         || tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
@@ -94,14 +119,54 @@ public final class TerrainAStarPathfinder {
 
     private static List<Edge> edges(TerrainContext.Access access, BlockPos from, boolean sprint) {
         Map<BlockPos, Edge> unique = new LinkedHashMap<>();
-        for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint)) put(unique, edge);
-        for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) put(unique, edge);
+        for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint))
+            if (TerrainContext.canDiagonalStep(access, edge.from(), edge.to())) put(unique, edge);
+        for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) if (!isCardinalStep(edge)) put(unique, edge);
+        for (int dx : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, dx, 0, dy, sprint);
+        for (int dz : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, 0, dz, dy, sprint);
         return new ArrayList<>(unique.values());
     }
 
+    private static boolean isCardinalStep(Edge edge) {
+        int dx = edge.to().getX() - edge.from().getX(), dz = edge.to().getZ() - edge.from().getZ();
+        return Math.abs(dx) + Math.abs(dz) == 1;
+    }
+
+    private static void addCardinal(Map<BlockPos, Edge> edges, TerrainContext.Access access, BlockPos from,
+                                    int dx, int dz, int dy, boolean sprint) {
+        BlockPos to = from.offset(dx, dy, dz).immutable();
+        if (!TerrainContext.canStep(access, from, to)) return;
+        Edge standard = StepAndParkourEvaluator.traverse(access, from, dx, dz, dy, sprint);
+        double cost = standard == null ? cardinalCost(access, from, to, sprint) : standard.cost();
+        put(edges, new Edge(from.immutable(), to, cost));
+    }
+
+    private static double cardinalCost(TerrainContext.Access access, BlockPos from, BlockPos to, boolean sprint) {
+        int dy = to.getY() - from.getY();
+        double cost = (sprint ? TerrainContext.SPRINT_ONE_BLOCK_COST : TerrainContext.WALK_ONE_BLOCK_COST)
+                * Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ()) + TerrainContext.avoidanceCost(access, to);
+        if (dy > 0) cost += TerrainContext.JUMP_ONE_BLOCK_COST;
+        if (dy < 0) cost += Math.max(TerrainContext.FALL_N_BLOCKS_COST[Math.abs(dy)], TerrainContext.CENTER_AFTER_FALL_COST);
+        return cost;
+    }
+
+    static boolean isAscendingGap(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
+        return dy >= 1 && Math.max(Math.abs(dx), Math.abs(dz)) > 2;
+    }
+
+    /** Reject only multi-block diagonal gaps; cardinal gaps and (2,1) diagonals remain valid. */
+    public static boolean isRejectedGap(int dx, int dz) {
+        return dx != 0 && dz != 0 && Math.abs(dx) + Math.abs(dz) > 3;
+    }
+
+    static boolean isRejectedGap(BlockPos from, BlockPos to) {
+        return isRejectedGap(to.getX() - from.getX(), to.getZ() - from.getZ());
+    }
+
     private static void put(Map<BlockPos, Edge> edges, Edge edge) {
-        if (edge == null || edge.cost() <= 0.0 || !Double.isFinite(edge.cost())
-                || edge.cost() >= TerrainContext.COST_INF) return;
+        if (edge == null || isAscendingGap(edge.from(), edge.to()) || isRejectedGap(edge.from(), edge.to())
+                || edge.cost() <= 0.0 || !Double.isFinite(edge.cost()) || edge.cost() >= TerrainContext.COST_INF) return;
         edges.merge(edge.to(), edge, (first, second) -> first.cost() <= second.cost() ? first : second);
     }
 

@@ -4,6 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 /**
  * Per-companion shared state. Every {@link CompanionModule} reads and writes this board
  * instead of calling sibling modules, which prevents behaviour collisions.
@@ -44,6 +48,8 @@ public final class CompanionBlackboard {
     public boolean waterBreathingSurfacing = false;
     /** Limits only the active upward ascent/deep-dive/vertical-sprint travel path. */
     public boolean aiControlledAscent = false;
+    /** Keeps the crouching magma stand lock out of normal surface/underwater travel caps. */
+    public boolean aiMagmaLock = false;
     /** Direction of the active ascent input, used for current-voxel horizontal centering. */
     public Vec3 aiAscentDirection = Vec3.ZERO;
     /** Next open water node used for ceiling slide-out steering. */
@@ -71,6 +77,48 @@ public final class CompanionBlackboard {
     // ---- Lifecycle ----
     /** AI pipeline stops the instant this becomes false (death / removal). */
     public boolean alive = true;
+
+    /** Immutable values of the fourteen state fields captured around each module tick. */
+    public record Snapshot(ServerPlayer followTarget, boolean aiSwimming, boolean aiStandingUnderwater,
+                           boolean aiTunnelSwimming, boolean aiSurfaceSwimming, int aiSurfacePoseLockTicks,
+                           boolean aiSurfacePoseInitialized, boolean aiShoreExitActive, boolean airSurfacing,
+                           boolean waterBreathingSurfacing, boolean aiControlledAscent, boolean aiMagmaLock,
+                           Vec3 aiAscentDirection, BlockPos aiAscentTarget) {
+    }
+
+    public Snapshot snapshot() {
+        return new Snapshot(followTarget, aiSwimming, aiStandingUnderwater, aiTunnelSwimming,
+                aiSurfaceSwimming, aiSurfacePoseLockTicks, aiSurfacePoseInitialized, aiShoreExitActive,
+                airSurfacing, waterBreathingSurfacing, aiControlledAscent, aiMagmaLock,
+                aiAscentDirection, aiAscentTarget);
+    }
+
+    /** Return one stable record for each changed field, in declaration order. */
+    public List<String> diff(Snapshot before, Snapshot after, String module) {
+        List<String> changes = new ArrayList<>();
+        compare(changes, module, "followTarget", before.followTarget, after.followTarget);
+        compare(changes, module, "aiSwimming", before.aiSwimming, after.aiSwimming);
+        compare(changes, module, "aiStandingUnderwater", before.aiStandingUnderwater, after.aiStandingUnderwater);
+        compare(changes, module, "aiTunnelSwimming", before.aiTunnelSwimming, after.aiTunnelSwimming);
+        compare(changes, module, "aiSurfaceSwimming", before.aiSurfaceSwimming, after.aiSurfaceSwimming);
+        compare(changes, module, "aiSurfacePoseLockTicks", before.aiSurfacePoseLockTicks, after.aiSurfacePoseLockTicks);
+        compare(changes, module, "aiSurfacePoseInitialized", before.aiSurfacePoseInitialized, after.aiSurfacePoseInitialized);
+        compare(changes, module, "aiShoreExitActive", before.aiShoreExitActive, after.aiShoreExitActive);
+        compare(changes, module, "airSurfacing", before.airSurfacing, after.airSurfacing);
+        compare(changes, module, "waterBreathingSurfacing", before.waterBreathingSurfacing, after.waterBreathingSurfacing);
+        compare(changes, module, "aiControlledAscent", before.aiControlledAscent, after.aiControlledAscent);
+        compare(changes, module, "aiMagmaLock", before.aiMagmaLock, after.aiMagmaLock);
+        compare(changes, module, "aiAscentDirection", before.aiAscentDirection, after.aiAscentDirection);
+        compare(changes, module, "aiAscentTarget", before.aiAscentTarget, after.aiAscentTarget);
+        return changes;
+    }
+
+    private static void compare(List<String> changes, String module, String field, Object oldValue, Object newValue) {
+        if (!Objects.equals(oldValue, newValue)) {
+            changes.add("[BLACKBOARD_DIFF] module=" + module + " " + field + ": "
+                    + oldValue + " -> " + newValue);
+        }
+    }
 
     public void recordKnockback(Vec3 velocity) {
         knockbackVelocity = velocity == null ? Vec3.ZERO : velocity;
@@ -108,6 +156,7 @@ public final class CompanionBlackboard {
         airSurfacing = false;
         waterBreathingSurfacing = false;
         aiControlledAscent = false;
+        aiMagmaLock = false;
         aiAscentDirection = Vec3.ZERO;
         aiAscentTarget = null;
         knockbackVelocity = Vec3.ZERO;

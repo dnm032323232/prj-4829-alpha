@@ -1,12 +1,19 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -16,6 +23,20 @@ import static org.junit.Assert.fail;
 
 public class VanillaPathfinderTest {
     private static final Vec3 ORIGIN = new Vec3(0, 64, 0);
+
+    @BeforeClass public static void bootstrapBlocks() { SharedConstants.tryDetectVersion(); Bootstrap.bootStrap(); }
+    @Test public void fallbackStateRejectsIronDoorwaysAndTransparentWalls() {
+        BlockState ironDoor = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, false);
+        assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(ironDoor));
+        assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.GLASS.defaultBlockState()));
+        assertEquals(Blocks.OAK_DOOR.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.OAK_DOOR.defaultBlockState()));
+    }
+    @Test public void fallbackValidationPreservesExteriorDetour() {
+        BlockPos start = new BlockPos(0, 64, -2), goal = new BlockPos(0, 64, 2);
+        List<BlockPos> detour = List.of(new BlockPos(1,64,-2), new BlockPos(1,64,0), new BlockPos(1,64,2), goal);
+        assertTrue(start.distSqr(goal) < detour.get(0).distSqr(goal));
+        assertTrue(VanillaPathfinder.validFallbackRoute(detour, start, pos -> true, pos -> true));
+    }
 
     @Test
     public void refreshesForNewTargetMovedTargetOrFifteenTicks() {
@@ -129,6 +150,50 @@ public class VanillaPathfinderTest {
     public void emptyRouteIsSharedImmutableEmptyList() {
         assertTrue(VanillaPathfinder.immutableRoute(null).isEmpty());
         assertTrue(VanillaPathfinder.immutableRoute(List.of()).isEmpty());
+    }
+
+    @Test
+    public void fallbackValidationRejectsWallCrossingsAndKeepsDoorwayDetours() {
+        BlockPos start = new BlockPos(0, 64, 0), wall = start.east(), behind = wall.east();
+        BlockPos doorway = start.north(), detour = doorway.east(), detour2 = detour.east();
+        Function<BlockPos, Boolean> passable = pos -> !pos.equals(wall), supported = pos -> true;
+        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(behind), start, passable, supported));
+        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(wall, behind), start, passable, supported));
+        assertTrue(VanillaPathfinder.validFallbackRoute(List.of(doorway, detour, detour2, behind), start, passable, supported));
+    }
+
+    @Test
+    public void partialRoutesHaveFortyEightNodeBoundaryWithoutTruncatingCompleteRoutes() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        for (int size : new int[]{47, 48, 49}) {
+            List<BlockPos> nodes = new ArrayList<>();
+            for (int i = 0; i < size; i++) nodes.add(start.offset(i, 0, 0));
+            List<BlockPos> partial = VanillaPathfinder.emittedRoute(nodes, false);
+            assertEquals(Math.min(size, 48), partial.size());
+            assertEquals(nodes.get(partial.size() - 1), partial.get(partial.size() - 1));
+            assertEquals(size, VanillaPathfinder.emittedRoute(nodes, true).size());
+        }
+        assertEquals(48, VanillaPathfinder.MAX_PARTIAL_ROUTE_NODES);
+    }
+
+    @Test
+    public void incompleteDoorwayDetourKeepsLongUturnPrefix() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, -8), wall = start.north();
+        List<BlockPos> nodes = new ArrayList<>();
+        BlockPos cursor = start;
+        nodes.add(cursor);
+        for (int i = 0; i < 6; i++) { cursor = cursor.east(); nodes.add(cursor); }
+        for (int i = 0; i < 6; i++) { cursor = cursor.north(); nodes.add(cursor); }
+        for (int i = 0; i < 6; i++) { cursor = cursor.west(); nodes.add(cursor); }
+        for (int i = 0; i < 12; i++) { cursor = cursor.east(); nodes.add(cursor); }
+        List<BlockPos> emitted = VanillaPathfinder.emittedRoute(nodes, false);
+        assertTrue(nodes.size() > 20);
+        assertTrue(nodes.contains(start.offset(0, 0, -6)));
+        assertTrue(start.distSqr(goal) < start.east().distSqr(goal));
+        assertEquals(nodes, emitted);
+        assertEquals(cursor, emitted.get(emitted.size() - 1));
+        Function<BlockPos, Boolean> passable = pos -> !pos.equals(wall), supported = pos -> true;
+        assertTrue(VanillaPathfinder.validFallbackRoute(nodes, start, passable, supported));
     }
 
     @Test

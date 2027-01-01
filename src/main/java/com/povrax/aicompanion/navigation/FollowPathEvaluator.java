@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.function.Predicate;
 
 /** Vanilla walk evaluation with explicit hand-openable closed-block handling. */
-final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWaterGraph.Access, FollowParkour.Access {
+final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticContext.Access, FollowParkour.Access {
     @Override
     public PathType getPathType(PathfindingContext context, int x, int y, int z) {
         PathType type = super.getPathType(context, x, y, z);
@@ -71,7 +72,6 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
             }
         }
         count = FollowLadderGraph.addNeighbors(this, neighbors, count, node);
-        count = FollowWaterGraph.addNeighbors(this, neighbors, count, node);
         count = addDryTunnelNeighbors(neighbors, count, node);
         BlockPos from = node.asBlockPos();
         boolean inWater = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING)
@@ -116,7 +116,6 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements FollowWater
         return clear.test(to) && !clear.test(to.above()) && solid.test(to.below());
     }
 
-    @Override
     public boolean isFloatAllowed() {
         return canFloat();
     }

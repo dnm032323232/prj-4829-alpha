@@ -1,11 +1,9 @@
 package com.povrax.aicompanion.navigation;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,17 +12,18 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 /** Bounded coarse surface scout and hysteretic macro waypoint selector. */
 public final class MacroHorizonPlanner {
     public static final double NEAR_DISTANCE = 18.0;
-    public static final double MAX_DISTANCE = 128.0;
+    public static final double MAX_DISTANCE = FollowRangePolicy.MAX_RANGE;
     public static final int GRID_STRIDE = 4;
     public static final int MAX_COARSE_NODES = 256;
-    public static final double WAYPOINT_DISTANCE = 16.0;
+    public static final double WAYPOINT_DISTANCE = FollowRangePolicy.MIN_WAYPOINT_DISTANCE;
+    public static final double MIN_WAYPOINT_DISTANCE = FollowRangePolicy.MIN_WAYPOINT_DISTANCE, MAX_WAYPOINT_DISTANCE = FollowRangePolicy.MAX_WAYPOINT_DISTANCE;
     public static final double HOLD_DISTANCE = 3.5;
     public static final int HOLD_TICKS = 40;
     static final int INVALID_Y = Integer.MIN_VALUE;
+    private static final double LOCK_ANGLE_COS = Math.cos(Math.toRadians(45.0));
 
     /** Returns a safe feet Y, or INVALID_Y for a void, wall, water, or lava column. */
     public interface Access {
@@ -38,11 +37,17 @@ public final class MacroHorizonPlanner {
     /** Selects a direct near goal or a locked far macro waypoint. */
     public BlockPos update(BlockPos start, BlockPos target, long tick, Access access) {
         double distance = horizontalDistance(start, target);
-        if (distance <= NEAR_DISTANCE || distance > MAX_DISTANCE) {
+        if (distance <= NEAR_DISTANCE || !FollowRangePolicy.withinRange(distance)) {
             reset();
-            return target;
+            return distance <= NEAR_DISTANCE ? target : start;
         }
-        if (lockedGoal != null && shouldHold(start, lockedGoal, lockStarted, tick)) return lockedGoal;
+        if (lockedGoal != null && (!isForward(start, target, lockedGoal, false)
+                || !shouldHold(start, lockedGoal, lockStarted, tick))) {
+            lockedGoal = null; lockStarted = Long.MIN_VALUE;
+        }
+        if (lockedGoal != null) return lockedGoal;
+        if (access == null || access.surfaceY(start, start.getY()) == INVALID_Y
+                || access.surfaceY(target, target.getY()) == INVALID_Y) { reset(); return start; }
         List<BlockPos> line = scout(start, target, access);
         BlockPos waypoint = chooseWaypoint(start, target, line, access);
         lockedGoal = waypoint;
@@ -87,7 +92,7 @@ public final class MacroHorizonPlanner {
                 BlockPos next = current.offset(dx * GRID_STRIDE, 0, dz * GRID_STRIDE);
                 if (visited.contains(next)) continue;
                 int y = access.surfaceY(next, current.getY());
-                if (y == INVALID_Y || Math.abs(y - current.getY()) > 2) continue;
+                if (y == INVALID_Y || !FollowRangePolicy.validHeightStep(current.getY(), y)) continue;
                 BlockPos surface = new BlockPos(next.getX(), y, next.getZ());
                 if (visited.contains(surface)) continue;
                 visited.add(surface);
@@ -102,7 +107,7 @@ public final class MacroHorizonPlanner {
     private static BlockPos targetSurface(BlockPos current, BlockPos target, Access access) {
         if (horizontalDistance(current, target) > GRID_STRIDE * 1.5) return null;
         int y = access.surfaceY(target, current.getY());
-        if (y == INVALID_Y || Math.abs(y - current.getY()) > 2) return null;
+        if (y == INVALID_Y || !FollowRangePolicy.validHeightStep(current.getY(), y)) return null;
         return new BlockPos(target.getX(), y, target.getZ());
     }
 
@@ -119,17 +124,9 @@ public final class MacroHorizonPlanner {
 
     private static BlockPos chooseWaypoint(BlockPos start, BlockPos target, List<BlockPos> line,
                                            Access access) {
-        if (line.size() > 1) {
-            double travelled = 0.0;
-            BlockPos previous = line.get(0);
-            for (int index = 1; index < line.size(); index++) {
-                BlockPos node = line.get(index);
-                travelled += horizontalDistance(previous, node);
-                if (travelled >= WAYPOINT_DISTANCE) return node;
-                previous = node;
-            }
-            BlockPos end = line.get(line.size() - 1);
-            if (!end.equals(start)) return end;
+        for (int index = 1; index < line.size(); index++) {
+            BlockPos node = line.get(index);
+            if (isForwardWaypoint(start, target, node)) return node;
         }
         return fallbackWaypoint(start, target, access);
     }
@@ -140,12 +137,34 @@ public final class MacroHorizonPlanner {
         double dz = target.getZ() - (double) start.getZ();
         double distance = Math.hypot(dx, dz);
         if (distance <= 1.0E-6) return target;
-        double scale = Math.min(1.0, WAYPOINT_DISTANCE / distance);
-        BlockPos candidate = start.offset((int) Math.round(dx * scale),
-                (int) Math.round(dy * scale), (int) Math.round(dz * scale));
-        int y = access.surfaceY(candidate, start.getY());
-        if (y == INVALID_Y || Math.abs(y - start.getY()) > 2) return start;
-        return new BlockPos(candidate.getX(), y, candidate.getZ());
+        for (double horizon : new double[]{MIN_WAYPOINT_DISTANCE, (MIN_WAYPOINT_DISTANCE + MAX_WAYPOINT_DISTANCE) / 2.0, MAX_WAYPOINT_DISTANCE}) {
+            double scale = Math.min(1.0, horizon / distance);
+            BlockPos candidate = start.offset((int) Math.round(dx * scale),
+                    (int) Math.round(dy * scale), (int) Math.round(dz * scale));
+            int y = access.surfaceY(candidate, start.getY());
+            if (y == INVALID_Y || !FollowRangePolicy.validHeightStep(start.getY(), y)) continue;
+            BlockPos resolved = new BlockPos(candidate.getX(), y, candidate.getZ());
+            if (isForwardWaypoint(start, target, resolved)) return resolved;
+        }
+        return start;
+    }
+
+    public static boolean isForwardWaypoint(BlockPos start, BlockPos target, BlockPos candidate) {
+        return isForward(start, target, candidate, true);
+    }
+
+    private static boolean isForward(BlockPos start, BlockPos target, BlockPos candidate, boolean bounded) {
+        if (start == null || target == null || candidate == null || candidate.equals(start)) return false;
+        double horizontal = horizontalDistance(start, candidate);
+        if (!FollowRangePolicy.validHeightStep(start.getY(), candidate.getY())) return false;
+        if (bounded && !FollowRangePolicy.isWaypointDistance(horizontal)) return false;
+        double targetHorizontal = horizontalDistance(start, target);
+        if (horizontal <= 1.0E-6 || targetHorizontal <= 1.0E-6) return false;
+        double forward = (candidate.getX() - (double) start.getX()) * (target.getX() - (double) start.getX())
+                + (candidate.getZ() - (double) start.getZ()) * (target.getZ() - (double) start.getZ());
+        if (forward + 1.0E-9 < horizontal * targetHorizontal * LOCK_ANGLE_COS) return false;
+        return horizontalDistance(candidate, target) < horizontalDistance(start, target)
+                && distanceSquared(candidate, target) < distanceSquared(start, target);
     }
 
     /** Selects the frontier node nearest the requested local goal. */
@@ -199,10 +218,9 @@ public final class MacroHorizonPlanner {
     }
 
     private static int surfaceY(ServerLevel level, BlockPos column, int previousY) {
-        for (int dy = 2; dy >= -2; dy--) {
-            BlockPos feet = new BlockPos(column.getX(), previousY + dy, column.getZ());
-            if (safeFeet(level, feet) && solidSupport(level, feet.below())) return feet.getY();
-        }
+        for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = previousY + offset;
+            BlockPos feet = new BlockPos(column.getX(), y, column.getZ());
+            if (safeFeet(level, feet) && solidSupport(level, feet.below())) return y; }
         return INVALID_Y;
     }
 

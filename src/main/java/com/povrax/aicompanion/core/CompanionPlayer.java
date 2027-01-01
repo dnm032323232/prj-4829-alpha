@@ -1,6 +1,6 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
-import com.povrax.aicompanion.navigation.FollowAscentPolicy;
+import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -22,7 +22,7 @@ public class CompanionPlayer extends ServerPlayer {
     private final CompanionLifeCycle lifeCycle = new CompanionLifeCycle(this);
     private final CompanionDamageController damage = new CompanionDamageController(this);
     private final CompanionFallController fall = new CompanionFallController();
-    private final FollowAscentPolicy ascent = new FollowAscentPolicy();
+    private final AquaticTravelController aquaticTravel = new AquaticTravelController();
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
@@ -43,11 +43,12 @@ public class CompanionPlayer extends ServerPlayer {
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         restoreKnockback();
-        for (CompanionModule module : modules) module.tick(blackboard, this);
+        for (CompanionModule module : modules) CompanionSystemLog.moduleTick(module, blackboard, this);
         blackboard.tickKnockback();
     }
     public void tickCompanionDeath() { lifeCycle.tick(); }
     public boolean isDying() { return lifeCycle.isDying(); }
+    public boolean companionJumping() { return jumping; }
     public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
     @Override
     protected void markHurt() {
@@ -73,7 +74,9 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        if (hurt) CompanionSystemLog.hurt(this, source, amount);
+        return hurt;
     }
     @Override
     public void knockback(double strength, double x, double z) {
@@ -120,8 +123,8 @@ public class CompanionPlayer extends ServerPlayer {
     public boolean isControlledByLocalInstance() { return true; }
     private void travelVanilla(Vec3 movement) {
         fall.beforeTravel(this);
-        ascent.beforeTravel(this);
-        try { super.travel(movement); } finally { ascent.afterTravel(this); fall.afterTravel(this); }
+        aquaticTravel.beforeTravel(this);
+        try { super.travel(movement); } finally { aquaticTravel.afterTravel(this); fall.afterTravel(this); }
     }
     @Override
     public void travel(Vec3 movement) {
