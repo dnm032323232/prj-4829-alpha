@@ -89,8 +89,7 @@ public final class TerrainContext {
         return state.getValue(FenceGateBlock.OPEN);
     }
     private static boolean noRouteCollision(Access access, BlockPos pos) {
-        return isTraversableDoorway(access.stateAt(pos)) || isTraversableDoorway(access.stateAt(pos.above()))
-                || access.noCollision(bodyBox(pos));
+        return isTraversableDoorway(access.stateAt(pos)) || access.noCollision(bodyBox(pos));
     }
     public static boolean bodyClear(Access access, BlockPos pos) {
         return canWalkThrough(access, pos) && canWalkThrough(access, pos.above()) && noRouteCollision(access, pos);
@@ -125,8 +124,6 @@ public final class TerrainContext {
         if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return false;
         BlockPos sideX = new BlockPos(current.getX() + dx, current.getY(), current.getZ());
         BlockPos sideZ = new BlockPos(current.getX(), current.getY(), current.getZ() + dz);
-        if ((isDoorwayBlock(access.stateAt(sideX)) && !isOpenDoorway(access.stateAt(sideX)))
-                || (isDoorwayBlock(access.stateAt(sideZ)) && !isOpenDoorway(access.stateAt(sideZ)))) return false;
         return passableColumn(access, sideX, current.getY(), next.getY())
                 && passableColumn(access, sideZ, current.getY(), next.getY());
     }
@@ -147,6 +144,8 @@ public final class TerrainContext {
         int low = Math.min(fromY, toY), high = Math.max(fromY, toY);
         for (int y = low; y <= high; y++) {
             BlockPos feet = new BlockPos(pos.getX(), y, pos.getZ());
+            if (isDoorwayBlock(access.stateAt(feet)) && !isOpenDoorway(access.stateAt(feet))
+                    || isDoorwayBlock(access.stateAt(feet.above())) && !isOpenDoorway(access.stateAt(feet.above()))) return false;
             if (!fullyPassable(access, feet) || !fullyPassable(access, feet.above()) || !noRouteCollision(access, feet)) return false;
         }
         return true;
