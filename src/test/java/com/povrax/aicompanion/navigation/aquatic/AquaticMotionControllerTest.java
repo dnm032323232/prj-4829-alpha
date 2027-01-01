@@ -198,13 +198,14 @@ public class AquaticMotionControllerTest {
         assertEquals(0.0, velocity.x, 0.0); assertEquals(0.0, velocity.z, 0.0);
         assertEquals(0.16, velocity.y, 0.000001);
     }
-    @Test public void openingVelocityAndDryCaveRangeAreBounded() {
+    @Test public void openingVelocityAndSupportedShoreExitDistanceAreValidated() {
         Vec3 rising = new Vec3(0.1, 0.16, 0.2);
         assertEquals(new Vec3(0.1, 0.0, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, rising)); assertEquals(rising, AquaticMotionController.clampOpeningVelocity(64.12, 64.0, rising));
         assertEquals(new Vec3(0.1, -0.1, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, new Vec3(0.1, -0.1, 0.2)));
         assertTrue(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5, true));
-        assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5001, true)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, true, true, 1.0, true));
-        assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 1.0, false)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, -0.01, true));
+        assertTrue(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5001, true)); assertTrue(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 3.5001, true)); assertTrue(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 4.0, true));
+        assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 4.0, false)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, Double.NaN, true)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, Double.POSITIVE_INFINITY, true));
+        assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, true, true, 1.0, true)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, -0.01, true));
     }
     @Test public void shoreLatchCanBeArmedAndReset() {
         AquaticMotionController controller = new AquaticMotionController();

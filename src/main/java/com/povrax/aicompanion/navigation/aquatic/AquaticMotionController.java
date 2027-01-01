@@ -131,7 +131,7 @@ public final class AquaticMotionController {
     public static boolean shouldArmDryCaveShore(boolean selfInWater, boolean targetInWater, boolean targetOnGround,
                                                  double horizontalDistance, boolean supportedExit) {
         return selfInWater && !targetInWater && targetOnGround && supportedExit
-                && Double.isFinite(horizontalDistance) && horizontalDistance >= 0.0 && horizontalDistance <= 2.5;
+                && Double.isFinite(horizontalDistance) && horizontalDistance >= 0.0;
     }
     private static boolean isShallowShore(AquaticContext.Access access, BlockPos feet) {
         return hasShoreWater(access, feet) && !access.waterAt(feet.above()) && access.solidAt(feet.below());
