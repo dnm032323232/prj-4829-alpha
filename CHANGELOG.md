@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026-12-27 — Glass-cell doorway recovery and long-gap sprint jumps
+### Düzeltilenler (Fixed)
+- Batch 1 allows collision-free open door, trapdoor and fence-gate detours while preserving glass, solid-wall and closed-door rejection. Diagonal fallback checks retain corner safety, and backoff decisions now account for deferred detour attempts and nonempty routes rather than holding every empty route unconditionally.
+- Batch 2 adds scheduler/context regressions for open and closed doorway states, a synthetic 19-node glass-room detour toward `{x=-43, y=63, z=67}` through a one-block open doorway, and the 59/60-tick backoff boundary. The original live failing transition was not independently reproduced.
+- Batch 3 gives active `TERRAIN_GAP` edges with `gapSize >= 2` (two or three empty blocks) a sprinting approach with `zza = 1.0`. Grounded flat and `dy = +1` takeoff uses the inclusive `distanceToTakeoffEdge <= 1.25` approach window, with boundary tests for grounding, height, rejected gaps and short gaps.
+
+### Doğrulama (Verification)
+- Batch 1 head `d5e632ffc14182f4d384b8fdee245b904cf3b56b` passed PR #14 run `53175462226` / job `164666935009`.
+- Batch 2 head `465b8a8cd9f600eea6b290659b23501aa1296f77` passed run `53180267874` / job `164682159706`.
+- Batch 3 head `fe50839f90140a623dfea25bab4c9f7bc5dd11db` passed run `53180511048` / job `164682926877`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; head `e51df05fd368ffee1da7119e4cb0f85e13231de7` passed run `53180690545` / job `164683511091`. Batch 5 changes only this `CHANGELOG.md`; its exact-head CI is checked separately.
+- Every Java class remains at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, protected paths and `client/` isolation are unchanged, and no external navigation library or dependency was added.
+- These are remote Gradle compile/unit-test results only. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged.
+
 ## 2026-12-27 — Bounded doorway detours and validated fallback prefixes
 ### Düzeltilenler (Fixed)
 - Batch 1 added the walled glass-room/front-door U-turn regression for exact goal `{x=-45, y=63, z=69}`, requiring more than 15 nodes, at least 20 transitions and wall-safe steps. The existing A* expansion budget remains `2500`; no unsupported budget increase was made.
