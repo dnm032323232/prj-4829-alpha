@@ -8,64 +8,55 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 public class AquaticMotionControllerTest {
-    @Test
-    public void diveSpeedScalesAndClamps() {
+    @Test public void diveSpeedScalesAndClamps() {
         assertEquals(0.12, AquaticMotionController.divingVerticalSpeed(1.0), 0.000001);
         assertEquals(-0.12, AquaticMotionController.divingVerticalSpeed(-1.0), 0.000001);
         assertEquals(0.22, AquaticMotionController.divingVerticalSpeed(10.0), 0.000001);
         assertEquals(-0.22, AquaticMotionController.divingVerticalSpeed(-10.0), 0.000001);
         assertEquals(0.0, AquaticMotionController.divingVerticalSpeed(Double.NaN), 0.0);
     }
-    @Test
-    public void ascentCapLimitsOnlyUpwardMotion() {
+    @Test public void ascentCapLimitsOnlyUpwardMotion() {
         assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.22), 0.000001);
         assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.16), 0.000001);
         assertEquals(-0.22, AquaticMotionController.upwardAscentCap(-0.22), 0.000001);
     }
-    @Test
-    public void sprintThresholdIsStrict() {
+    @Test public void sprintThresholdIsStrict() {
         assertFalse(AquaticMotionController.shouldSprintSwim(5.5, 3.0));
         assertTrue(AquaticMotionController.shouldSprintSwim(5.5001, 3.0));
     }
-    @Test
-    public void nearFarSpeedCapsUseApprovedConvention() {
+    @Test public void nearFarSpeedCapsUseApprovedConvention() {
         assertEquals(0.06, AquaticMotionController.horizontalSpeedLimit(4.5, 3.0), 0.0);
         assertEquals(0.09, AquaticMotionController.horizontalSpeedLimit(4.5001, 3.0), 0.0);
         assertEquals(0.06, AquaticMotionController.horizontalSpeedLimit(0.0, 3.0), 0.0);
     }
-    @Test
-    public void horizontalCapPreservesVerticalComponent() {
+    @Test public void horizontalCapPreservesVerticalComponent() {
         Vec3 capped = AquaticMotionController.capHorizontal(new Vec3(1.0, -0.22, 0.0), 0.09);
         assertEquals(0.09, capped.x, 0.000001);
         assertEquals(-0.22, capped.y, 0.000001);
         assertEquals(0.0, capped.z, 0.000001);
         assertEquals(Vec3.ZERO, AquaticMotionController.capHorizontal(Vec3.ZERO, 0.09));
     }
-    @Test
-    public void full3DCapScalesTheWholeVector() {
+    @Test public void full3DCapScalesTheWholeVector() {
         Vec3 capped = AquaticMotionController.cap3D(new Vec3(0.3, 0.4, 0.0), 0.25);
         assertEquals(0.25, capped.length(), 0.000001);
         assertEquals(0.15, capped.x, 0.000001);
         assertEquals(0.2, capped.y, 0.000001);
         assertEquals(Vec3.ZERO, AquaticMotionController.cap3D(Vec3.ZERO, 0.25));
     }
-    @Test
-    public void sprintSwimCapIncludesVerticalAndRetainedVelocity() {
+    @Test public void sprintSwimCapIncludesVerticalAndRetainedVelocity() {
         Vec3 velocity = AquaticMotionController.steeringVelocity(
                 new Vec3(1.0, 0.0, 0.4), new Vec3(1.0, 0.0, 0.0), 0.16, 0.06, true);
         assertEquals(0.18, velocity.length(), 0.000001);
         assertTrue(velocity.horizontalDistance() <= 0.18);
     }
-    @Test
-    public void magmaLockVelocityIsAlwaysDownward() {
+    @Test public void magmaLockVelocityIsAlwaysDownward() {
         assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.2).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(0.0).y, 0.0); assertEquals(-0.06, AquaticMotionController.magmaLockVelocity(-0.2).y, 0.0);
         Vec3 locked = AquaticMotionController.magmaLockVelocity(0.2);
         assertEquals(locked, AquaticMotionController.capHorizontal(locked, 0.06));
         assertEquals(-0.06, AquaticMotionController.upwardAscentCap(locked.y), 0.0);
         assertEquals(locked, AquaticMotionController.cap3D(locked, 0.18));
     }
-    @Test
-    public void surfaceBobbingUsesDepthAndInclusiveSixBlockRange() {
+    @Test public void surfaceBobbingUsesDepthAndInclusiveSixBlockRange() {
         assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 0.0, 6.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 2.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, Double.NaN, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, -0.01, 1.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 1.0, 6.0001)); assertTrue(AquaticMotionController.shouldSurfaceBob(false, true, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, false, 1.0, 1.0));
@@ -75,8 +66,7 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.shouldReleaseMagma(true, new AquaticHazardAndAir.EmergencyIntent(AquaticHazardAndAir.Kind.MAGMA_COOP, null, false, true, false)));
         assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_OXYGEN)); assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_COOP)); assertFalse(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.HAZARD));
     }
-    @Test
-    public void magmaLockUsesHorizontalCenterAndPreservesHeight() {
+    @Test public void magmaLockUsesHorizontalCenterAndPreservesHeight() {
         BlockPos stand = new BlockPos(0, 65, 0);
         Vec3 position = new Vec3(0.6, 64.0, 0.3);
         Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand);
@@ -99,12 +89,10 @@ public class AquaticMotionControllerTest {
         assertTrue(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, false)); assertFalse(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, true));
         assertFalse(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_COOP, false));
     }
-    @Test
-    public void bobbingVelocityPreservesUnclampedJumpAscent() {
+    @Test public void bobbingVelocityPreservesUnclampedJumpAscent() {
         assertEquals(new Vec3(0.1, 0.42, 0.2), AquaticMotionController.bobbingVelocity(new Vec3(0.1, -0.02, 0.2), 0.42));
     }
-    @Test
-    public void surfaceClampAndShoreHopAreExplicit() {
+    @Test public void surfaceClampAndShoreHopAreExplicit() {
         assertEquals(0.02, AquaticMotionController.clampSurfaceVy(0.2), 0.000001);
         assertEquals(-0.02, AquaticMotionController.clampSurfaceVy(-0.2), 0.000001);
         assertEquals(0.01, AquaticMotionController.clampSurfaceVy(0.01), 0.000001);
@@ -112,10 +100,17 @@ public class AquaticMotionControllerTest {
         assertEquals(0.1, hop.x, 0.000001);
         assertEquals(0.42, hop.y, 0.000001);
         assertEquals(0.2, hop.z, 0.000001);
-        assertEquals(0.5, AquaticMotionController.shoreHopVelocity(new Vec3(0.0, 0.5, 0.0)).y, 0.000001);
+        assertEquals(0.42, AquaticMotionController.shoreHopVelocity(new Vec3(0.0, 0.5, 0.0)).y, 0.000001);
     }
-    @Test
-    public void underwaterVerticalSpeedIsProportionalAndClamped() {
+    @Test public void shoreHopDoesNotStackWithJumpOrRisingVelocity() {
+        assertTrue(AquaticMotionController.shouldShoreHop(new Vec3(0.0, 0.15, 0.0), true));
+        assertFalse(AquaticMotionController.shouldShoreHop(new Vec3(0.0, 0.1501, 0.0), true));
+        assertFalse(AquaticMotionController.shouldShoreHop(new Vec3(0.0, 0.0, 0.0), false));
+        assertEquals(0.42, AquaticMotionController.capShoreExitVelocity(new Vec3(0.0, 0.8, 0.0)).y, 0.000001);
+        assertEquals(-0.2, AquaticMotionController.capShoreExitVelocity(new Vec3(0.0, -0.2, 0.0)).y, 0.000001);
+        assertEquals(Vec3.ZERO, AquaticMotionController.capShoreExitVelocity(null));
+    }
+    @Test public void underwaterVerticalSpeedIsProportionalAndClamped() {
         assertEquals(0.07, AquaticMotionController.underwaterVerticalSpeed(0.5), 0.000001);
         assertEquals(0.14, AquaticMotionController.underwaterVerticalSpeed(1.0), 0.000001);
         assertEquals(-0.14, AquaticMotionController.underwaterVerticalSpeed(-1.0), 0.000001);
@@ -123,8 +118,7 @@ public class AquaticMotionControllerTest {
         assertEquals(-0.16, AquaticMotionController.underwaterVerticalSpeed(-10.0), 0.000001);
         assertEquals(0.0, AquaticMotionController.underwaterVerticalSpeed(Double.NaN), 0.0);
     }
-    @Test
-    public void steeringVelocityUsesNormalized3DDirectionAndDampsLateralDrift() {
+    @Test public void steeringVelocityUsesNormalized3DDirectionAndDampsLateralDrift() {
         Vec3 normalized = AquaticMotionController.steeringVelocity(Vec3.ZERO,
                 new Vec3(0.5, 2.0, 0.0), 0.0, 0.6, false);
         assertEquals(0.6 * 0.5 / Math.sqrt(4.25), normalized.x, 0.000001);
@@ -137,15 +131,13 @@ public class AquaticMotionControllerTest {
         assertEquals(Vec3.ZERO, AquaticMotionController.steeringVelocity(
                 new Vec3(0.2, 0.0, 0.1), Vec3.ZERO, 0.0, 0.06, false));
     }
-    @Test
-    public void underwaterMotionContinuesDuringAscentButDryTargetUsesSurface() {
+    @Test public void underwaterMotionContinuesDuringAscentButDryTargetUsesSurface() {
         assertTrue(AquaticMotionController.isUnderwaterMotion(true, false, false));
         assertTrue(AquaticMotionController.isUnderwaterMotion(false, true, false));
         assertFalse(AquaticMotionController.isUnderwaterMotion(false, true, true));
         assertFalse(AquaticMotionController.isUnderwaterMotion(false, false, false));
     }
-    @Test
-    public void surfaceRecognitionRequiresWaterAtFeetAndNoWaterAbove() {
+    @Test public void surfaceRecognitionRequiresWaterAtFeetAndNoWaterAbove() {
         BlockPos feet = new BlockPos(0, 64, 0);
         FakeAccess access = new FakeAccess();
         access.water.add(feet);
@@ -153,8 +145,7 @@ public class AquaticMotionControllerTest {
         access.water.add(feet.above());
         assertFalse(AquaticMotionController.isTopWater(access, feet));
     }
-    @Test
-    public void narrowDetectionRequiresWaterAndCorridorGeometry() {
+    @Test public void narrowDetectionRequiresWaterAndCorridorGeometry() {
         BlockPos feet = new BlockPos(0, 64, 0);
         FakeAccess corridor = new FakeAccess();
         corridor.water.add(feet); corridor.solid.add(feet.north()); corridor.solid.add(feet.south());
@@ -168,8 +159,7 @@ public class AquaticMotionControllerTest {
         FakeAccess dry = new FakeAccess(); dry.blocked.add(feet.above());
         assertFalse(AquaticMotionController.isNarrow(dry, feet));
     }
-    @Test
-    public void centerPullIsSmoothAndDoesNotStopAtVoxelCenter() {
+    @Test public void centerPullIsSmoothAndDoesNotStopAtVoxelCenter() {
         Vec3 velocity = new Vec3(0.06, 0.16, -0.02), position = new Vec3(0.2, 64.2, 0.8);
         Vec3 pulled = AquaticMotionController.centerPull(velocity, new Vec3(0.5, 64.5, 0.5), position);
         assertEquals(0.105, pulled.x, 0.000001);
@@ -178,8 +168,7 @@ public class AquaticMotionControllerTest {
         Vec3 centered = AquaticMotionController.centerPull(velocity, position, position);
         assertEquals(velocity.x, centered.x, 0.0); assertEquals(velocity.y, centered.y, 0.0); assertEquals(velocity.z, centered.z, 0.0);
     }
-    @Test
-    public void centerPullAndTunnelHandoffCoverOpenWaterAndDryTunnels() {
+    @Test public void centerPullAndTunnelHandoffCoverOpenWaterAndDryTunnels() {
         BlockPos feet = new BlockPos(0, 64, 0);
         FakeAccess open = new FakeAccess(); open.water.add(feet);
         assertTrue(AquaticMotionController.shouldCenterPull(open, feet));
@@ -190,8 +179,7 @@ public class AquaticMotionControllerTest {
         FakeAccess wetTunnel = new FakeAccess(); wetTunnel.water.add(feet); wetTunnel.blocked.add(feet.above());
         assertTrue(AquaticMotionController.isTunnelHandoff(wetTunnel, feet));
     }
-    @Test
-    public void facingHelpersUseBoundedSmoothRotation() {
+    @Test public void facingHelpersUseBoundedSmoothRotation() {
         assertEquals(12.0F, AquaticMotionController.smoothYaw(0.0F, 90.0F, 12.0F), 0.0F);
         assertEquals(-12.0F, AquaticMotionController.smoothYaw(0.0F, -90.0F, 12.0F), 0.0F);
         assertEquals(-179.0F, AquaticMotionController.smoothYaw(179.0F, -179.0F, 12.0F), 0.0F);
@@ -201,8 +189,7 @@ public class AquaticMotionControllerTest {
         assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, null), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, Vec3.ZERO), 0.0F); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, new Vec3(0.0, 1.0, 0.0)), 0.0F);
         assertEquals(49.0F, AquaticMotionController.targetYaw(37.0F, new Vec3(-1.0, 0.0, 0.0)), 0.0F);
     }
-    @Test
-    public void verticalColumnFreezesYawAndKeepsVerticalSteering() {
+    @Test public void verticalColumnFreezesYawAndKeepsVerticalSteering() {
         Vec3 up = new Vec3(0.2, 1.0, -0.1);
         assertTrue(AquaticMotionController.isVerticalColumn(up)); assertEquals(37.0F, AquaticMotionController.targetYaw(37.0F, up), 0.0F);
         assertEquals(0.16, AquaticMotionController.verticalColumnSpeed(up), 0.000001); assertEquals(-0.16, AquaticMotionController.verticalColumnSpeed(new Vec3(0.2, -1.0, -0.1)), 0.000001);
@@ -211,8 +198,7 @@ public class AquaticMotionControllerTest {
         assertEquals(0.0, velocity.x, 0.0); assertEquals(0.0, velocity.z, 0.0);
         assertEquals(0.16, velocity.y, 0.000001);
     }
-    @Test
-    public void openingVelocityAndDryCaveRangeAreBounded() {
+    @Test public void openingVelocityAndDryCaveRangeAreBounded() {
         Vec3 rising = new Vec3(0.1, 0.16, 0.2);
         assertEquals(new Vec3(0.1, 0.0, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, rising)); assertEquals(rising, AquaticMotionController.clampOpeningVelocity(64.12, 64.0, rising));
         assertEquals(new Vec3(0.1, -0.1, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, new Vec3(0.1, -0.1, 0.2)));
@@ -220,8 +206,7 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5001, true)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, true, true, 1.0, true));
         assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 1.0, false)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, -0.01, true));
     }
-    @Test
-    public void shoreLatchCanBeArmedAndReset() {
+    @Test public void shoreLatchCanBeArmedAndReset() {
         AquaticMotionController controller = new AquaticMotionController();
         assertFalse(controller.isShoreExitActive());
         controller.armShoreExit();
@@ -229,8 +214,7 @@ public class AquaticMotionControllerTest {
         controller.reset();
         assertFalse(controller.isShoreExitActive());
     }
-    @Test
-    public void shoreReleaseRequiresDryGroundOrTargetCancellation() {
+    @Test public void shoreReleaseRequiresDryGroundOrTargetCancellation() {
         assertTrue(AquaticMotionController.shouldClearShore(false, true, false, false, false));
         assertFalse(AquaticMotionController.shouldClearShore(true, true, false, false, false));
         assertFalse(AquaticMotionController.shouldClearShore(false, true, false, false, true));

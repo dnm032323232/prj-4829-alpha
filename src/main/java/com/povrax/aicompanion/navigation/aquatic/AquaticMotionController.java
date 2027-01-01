@@ -10,12 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
-/** Single-authority server-side aquatic movement and pose policy. */
 public final class AquaticMotionController {
     private static final double ASCENT_CAP = AquaticContext.VERTICAL_SWIM_SPEED;
     public static final double MAGMA_CENTER_DISTANCE = 0.55;
     public static final double SURFACE_BOB_DISTANCE = 6.0;
-    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, LATERAL_DAMPING = 0.2;
+    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, SHORE_RISING = 0.15, LATERAL_DAMPING = 0.2;
     private static final double CENTER_PULL = 0.15;
     private final AquaticContext context;
     private boolean shoreExitActive, emergencyActive, magmaActive;
@@ -53,7 +52,6 @@ public final class AquaticMotionController {
         writeVelocity(self, direction, vertical, shouldSprintSwim(distance, followDistance), horizontalSpeedLimit(distance, followDistance), surface); if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self)));
         markAscent(self, direction, underwater); return true;
     }
-    /** Bobbing has its own writer: horizontal caps remain, vertical damping does not. */
     private boolean surfaceBob(CompanionPlayer self, ServerPlayer target, Vec3 destination, double followDistance) {
         CompanionBlackboard board = self.getBlackboard(); board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false; board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null; AquaticPoseAndTravel.clearInputs(self); self.setSwimming(false); self.setPose(Pose.STANDING);
         if (target != null) face(self, target.getEyePosition().subtract(self.getEyePosition()), false); Vec3 direction = destination.subtract(self.position()); double vertical = AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y); double maxSpeed = horizontalSpeedLimit(self.position().distanceTo(destination), followDistance);
@@ -65,10 +63,11 @@ public final class AquaticMotionController {
         shoreExitActive = true; AquaticPoseAndTravel.clearInputs(self); CompanionBlackboard board = self.getBlackboard();
         if (isTunnelHandoff(context(self).access(), self.blockPosition()) && AquaticPoseAndTravel.retainTunnel(self, context(self).access().clearAt(self.blockPosition().above()))) { shoreExitActive = false; board.aiShoreExitActive = false; return normal(self, target, targetPos, targetPos, board.followDistance); }
         board.aiShoreExitActive = true; board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
-        self.setSwimming(false); self.setPose(Pose.STANDING); self.setXRot(0.0F); self.setJumping(true); self.zza = 1.0F;
+        Vec3 velocity = self.getDeltaMovement(); boolean hop = shouldShoreHop(velocity, self.horizontalCollision);
+        self.setSwimming(false); self.setPose(Pose.STANDING); self.setXRot(0.0F); self.setJumping(!hop && velocity.y <= SHORE_RISING); self.zza = 1.0F;
         Vec3 destination = targetPos != null ? targetPos : target == null ? self.position() : target.position();
         face(self, destination.subtract(self.position()), false);
-        if (self.horizontalCollision) self.setDeltaMovement(shoreHopVelocity(self.getDeltaMovement())); CompanionSystemLog.aquatic(self, "SHORE_ACTIVE", "destination=" + destination);
+        self.setDeltaMovement(hop ? shoreHopVelocity(velocity) : capShoreExitVelocity(velocity)); CompanionSystemLog.aquatic(self, "SHORE_ACTIVE", "destination=" + destination);
         return true;
     }
     private boolean emergency(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, EmergencyIntent intent, double followDistance, Vec3 movementTarget) {
@@ -86,7 +85,6 @@ public final class AquaticMotionController {
         markAscent(self, direction, swimming);
         return true;
     }
-    /** One magma state machine for oxygen and cooperative intents. */
     private boolean magma(CompanionPlayer self, ServerPlayer target, EmergencyIntent intent, double followDistance) {
         BlockPos stand = intent.escape(); if (stand == null) return false;
         Vec3 center = magmaDestination(stand);
@@ -245,5 +243,7 @@ public final class AquaticMotionController {
         double length = velocity.length(); return length <= maxSpeed || length < 1.0E-6 ? velocity : velocity.scale(maxSpeed / length);
     }
     public static double clampSurfaceVy(double vy) { return Math.max(-SURFACE_VY, Math.min(SURFACE_VY, vy)); }
-    public static Vec3 shoreHopVelocity(Vec3 velocity) { return new Vec3(velocity.x, Math.max(velocity.y, SHORE_HOP), velocity.z); }
+    public static boolean shouldShoreHop(Vec3 velocity, boolean horizontalCollision) { return horizontalCollision && velocity != null && Double.isFinite(velocity.y) && velocity.y <= SHORE_RISING; }
+    public static Vec3 capShoreExitVelocity(Vec3 velocity) { return velocity == null ? Vec3.ZERO : new Vec3(velocity.x, Double.isFinite(velocity.y) ? Math.min(velocity.y, SHORE_HOP) : 0.0, velocity.z); }
+    public static Vec3 shoreHopVelocity(Vec3 velocity) { return velocity == null ? Vec3.ZERO : new Vec3(velocity.x, SHORE_HOP, velocity.z); }
 }
