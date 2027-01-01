@@ -77,8 +77,12 @@ public final class CombatDefenseAndWeapon {
         if (self == null || target == null) return Float.NaN;
         double dx = target.getEyePosition().x - self.getEyePosition().x;
         double dz = target.getEyePosition().z - self.getEyePosition().z;
+        return yawDelta(self.getYRot(), dx, dz);
+    }
+
+    public static float yawDelta(float currentYaw, double dx, double dz) {
         float desired = (float) Math.toDegrees(Math.atan2(-dx, dz));
-        return Mth.wrapDegrees(desired - self.getYRot());
+        return Mth.wrapDegrees(desired - currentYaw);
     }
 
     /** Attacks are locked until both the 25-degree facing gate and vanilla LOS pass. */
