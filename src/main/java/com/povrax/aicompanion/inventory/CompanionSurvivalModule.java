@@ -65,7 +65,7 @@ public final class CompanionSurvivalModule implements CompanionModule {
     }
 
     /** Food is always consumed from MAIN_HAND, including an off-hand selection. */
-    private static int prepareMainHand(Inventory inventory, int slot) {
+    static int prepareMainHand(Inventory inventory, int slot) {
         if (slot == OFF_HAND) {
             int selected = inventory.selected;
             ItemStack current = inventory.getItem(selected);

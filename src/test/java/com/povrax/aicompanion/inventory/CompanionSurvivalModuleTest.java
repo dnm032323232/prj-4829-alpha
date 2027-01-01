@@ -39,6 +39,17 @@ public class CompanionSurvivalModuleTest {
     }
 
     @Test
+    public void offhandFoodIsPreparedInMainHandForVanillaUse() {
+        Inventory inventory = new Inventory(null);
+        inventory.setItem(0, new ItemStack(Items.STICK));
+        inventory.setItem(40, new ItemStack(Items.APPLE));
+        int selected = CompanionSurvivalModule.prepareMainHand(inventory, 40);
+        assertEquals(0, selected);
+        assertTrue(inventory.getItem(0).is(Items.APPLE));
+        assertTrue(inventory.getItem(40).is(Items.STICK));
+    }
+
+    @Test
     public void consolidationStacksEmptyBowlsWithoutLosingItems() {
         Inventory inventory = new Inventory(null);
         inventory.setItem(0, new ItemStack(Items.BOWL, 1));
