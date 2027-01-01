@@ -215,7 +215,7 @@ public class AquaticMotionControllerTest {
     public void openingVelocityAndDryCaveRangeAreBounded() {
         Vec3 rising = new Vec3(0.1, 0.16, 0.2);
         assertEquals(new Vec3(0.1, 0.0, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, rising)); assertEquals(rising, AquaticMotionController.clampOpeningVelocity(64.12, 64.0, rising));
-        assertEquals(rising, AquaticMotionController.clampOpeningVelocity(64.13, 64.0, new Vec3(0.1, -0.1, 0.2)));
+        assertEquals(new Vec3(0.1, -0.1, 0.2), AquaticMotionController.clampOpeningVelocity(64.13, 64.0, new Vec3(0.1, -0.1, 0.2)));
         assertTrue(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5, true));
         assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 2.5001, true)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, true, true, 1.0, true));
         assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, 1.0, false)); assertFalse(AquaticMotionController.shouldArmDryCaveShore(true, false, true, -0.01, true));
