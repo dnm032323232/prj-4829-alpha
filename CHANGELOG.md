@@ -1,11 +1,23 @@
 # CHANGELOG
 
+## Unreleased follow continuity and safe navigation (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- `FollowModule` now uses `FollowRangePolicy.MAX_RANGE` (`1000.0`) for its range gate, including non-finite-distance rejection without changing the existing water exception.
+- `TerrainRouteBridge` preserves pending async work across small goal changes and accepts completed routes when `goal.distSqr(result.goal()) <= 36.0` (`6.0` blocks). Larger goal changes cancel the request, and stale results trigger a fresh search instead of leaving the companion waiting.
+- Ordinary step/collision jumps require block-backed solid support or obstacle evidence and body clearance; entity-only horizontal collisions never qualify. Intentional gap takeoff retains its separate policy and limits.
+- `MacroHorizonPlanner` keeps valid horizon locks only within an inclusive `45°` cone of the current player direction while preserving strict progress, arrival and `40`-tick checks.
+- `AsyncTerrainPlanner` is the sole owner of the four-snapshot-per-tick budget. `TerrainRouteBridge` uses a round-robin four-UUID cursor without a second authoritative counter. This section supersedes conflicting earlier exact-goal and one-snapshot entries below.
+
+### Doğrulama (Verification)
+- Added focused range, async-goal, jump, horizon-lock, 74-companion scheduler and cross-layer budget regression tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no local test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Unreleased fair companion snapshots and long-range macro horizon (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
-- Replaced first-come snapshot starvation in `TerrainRouteBridge` with an ordered UUID registry, persistent cyclic two-UUID cursor and at most two snapshots per server tick. Added focused tests for 74-companion rotation, duplicate/per-tick limits, skipped requests, cancellation and tick rollback while preserving async polling, fallback restrictions and `60`-tick backoff.
+- Replaced first-come snapshot starvation in `TerrainRouteBridge` with an ordered UUID registry and persistent cyclic four-UUID cursor. `AsyncTerrainPlanner` owns the single budget of at most four snapshot claims per server tick. Added focused tests for 74-companion rotation, duplicate/per-tick limits, skipped requests, cancellation and tick rollback while preserving async polling, fallback restrictions and `60`-tick backoff.
 - Expanded `TerrainVoxelSnapshot` to `64x32x64` with documented asymmetric inclusive bounds, explicit origin coverage and conservative unloaded/out-of-volume/collision behavior, including AABBs that cross a snapshot boundary.
-- Added `FollowRangePolicy` for `1000.0`-block range, `16–20` waypoints, nearest-first `±4` surface scanning and the separate two-block maximum single-step height rule. `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict horizontal/3D progress, loop rejection and safe out-of-range/unloaded holds. This section supersedes conflicting earlier snapshot-size, range and waypoint entries below.
+- Added `FollowRangePolicy` for `1000.0`-block range, `16–20` waypoints, nearest-first `±4` surface scanning and the separate two-block maximum single-step height rule. `FollowModule`, `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict horizontal/3D progress, loop rejection and safe out-of-range/unloaded holds. This section supersedes conflicting earlier snapshot-size, range and waypoint entries below.
 
 ### Doğrulama (Verification)
 - Added focused policy, 74-companion scheduler, snapshot-boundary and `256/1000`-block macro-horizon/ground-snap tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no new runtime, GameTest or measured-TPS claim is made.
