@@ -24,12 +24,12 @@ public class CompanionAttitudeTest {
         CompanionBlackboard board = new CompanionBlackboard();
         UUID owner = UUID.randomUUID(), viewer = UUID.randomUUID(), other = UUID.randomUUID();
         board.ownerUuid = owner;
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.state);
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.playerState);
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.state);
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.playerState);
         board.playerState = CompanionBlackboard.Attitude.NEUTRAL;
-        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.ENEMY);
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.attitudeToward(owner));
-        assertEquals(CompanionBlackboard.Attitude.ENEMY, board.attitudeToward(viewer));
+        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.AGGRESSIVE);
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.attitudeToward(owner));
+        assertEquals(CompanionBlackboard.Attitude.AGGRESSIVE, board.attitudeToward(viewer));
         assertEquals(CompanionBlackboard.Attitude.NEUTRAL, board.attitudeToward(other));
     }
 
@@ -39,10 +39,10 @@ public class CompanionAttitudeTest {
         UUID owner = UUID.randomUUID();
         board.ownerUuid = owner;
         board.forcedAttackViewer = owner;
-        assertEquals(CompanionBlackboard.Attitude.ENEMY, board.attitudeToward(owner));
+        assertEquals(CompanionBlackboard.Attitude.AGGRESSIVE, board.attitudeToward(owner));
         board.tickAttitude();
         assertNull(board.forcedAttackViewer);
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.attitudeToward(owner));
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.attitudeToward(owner));
     }
 
     @Test
@@ -59,14 +59,14 @@ public class CompanionAttitudeTest {
     public void stopRestoresAllyBaseline() {
         CompanionBlackboard board = new CompanionBlackboard();
         UUID viewer = UUID.randomUUID();
-        board.state = CompanionBlackboard.Attitude.ENEMY;
-        board.playerState = CompanionBlackboard.Attitude.ENEMY;
-        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.ENEMY);
+        board.state = CompanionBlackboard.Attitude.AGGRESSIVE;
+        board.playerState = CompanionBlackboard.Attitude.AGGRESSIVE;
+        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.AGGRESSIVE);
         board.busyWithCombat = true;
         board.stopCombat();
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.state);
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.playerState);
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.state);
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.playerState);
         assertTrue(board.perPlayerAttitudes.isEmpty());
-        assertEquals(CompanionBlackboard.Attitude.ALLY, board.attitudeToward(viewer));
+        assertEquals(CompanionBlackboard.Attitude.PASSIVE, board.attitudeToward(viewer));
     }
 }

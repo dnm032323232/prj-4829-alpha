@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.ChatFormatting;
 import org.junit.Test;
 
 import java.util.List;
@@ -16,9 +17,9 @@ import static org.junit.Assert.assertTrue;
 public class CompanionAttitudeCommandTest {
     @Test
     public void viewerColorsMatchAttitudeGroups() {
-        assertEquals("§c", CompanionTargets.color(CompanionBlackboard.Attitude.ENEMY));
-        assertEquals("§e", CompanionTargets.color(CompanionBlackboard.Attitude.NEUTRAL));
-        assertEquals("§a", CompanionTargets.color(CompanionBlackboard.Attitude.ALLY));
+        assertEquals(ChatFormatting.RED, CompanionTargets.color(CompanionBlackboard.Attitude.AGGRESSIVE));
+        assertEquals(ChatFormatting.YELLOW, CompanionTargets.color(CompanionBlackboard.Attitude.NEUTRAL));
+        assertEquals(ChatFormatting.GREEN, CompanionTargets.color(CompanionBlackboard.Attitude.PASSIVE));
     }
 
     @Test
@@ -27,7 +28,7 @@ public class CompanionAttitudeCommandTest {
         CompanionCommand.register(dispatcher);
         CommandNode<CommandSourceStack> companion = dispatcher.getRoot().getChild("companion");
         assertNotNull(companion);
-        for (String name : List.of("sit", "stand", "state", "playerstate", "attack", "stop")) {
+        for (String name : List.of("sit", "stand", "follow", "state", "playerstate", "attack", "stop")) {
             assertNotNull(name, companion.getChild(name));
         }
         assertNotNull(companion.getChild("sit").getChild("@a"));
@@ -42,7 +43,7 @@ public class CompanionAttitudeCommandTest {
         board.sitting = false;
         board.busyWithCombat = true;
         board.forcedAttackViewer = viewer;
-        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.ENEMY);
+        board.perPlayerAttitudes.put(viewer, CompanionBlackboard.Attitude.AGGRESSIVE);
         board.stopCombat();
         assertTrue(!board.sitting);
         assertTrue(!board.busyWithCombat);
