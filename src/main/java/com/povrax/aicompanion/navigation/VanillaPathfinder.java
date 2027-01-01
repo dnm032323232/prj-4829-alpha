@@ -22,8 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
-/** Synchronous bounded local pathfinding with a coarse macro-goal tier. */
+import java.util.function.Function; /** Synchronous bounded local pathfinding with a coarse macro-goal tier. */
 public final class VanillaPathfinder {
     public static final int REFRESH_INTERVAL_TICKS = 15;
     public static final int LOCAL_HORIZONTAL_RADIUS = 16;
@@ -202,8 +201,7 @@ public final class VanillaPathfinder {
     public static boolean validFallbackRoute(List<BlockPos> route, BlockPos start, Function<BlockPos, Boolean> passable,
                                               Function<BlockPos, Boolean> supported) {
         if (route == null || start == null || passable == null || supported == null) return false;
-        BlockPos previous = start;
-        for (BlockPos node : route) {
+        BlockPos previous = start; for (BlockPos node : route) {
             if (node == null || !passable.apply(node) || !passable.apply(node.above()) || !supported.apply(node.below())) return false;
             if (!validFallbackStep(previous, node, passable)) return false;
             previous = node;
