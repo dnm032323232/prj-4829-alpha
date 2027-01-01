@@ -124,10 +124,9 @@ final class CompanionTargets {
     /** Resolve a real player or any live companion for an explicit attack order. */
     static List<LivingEntity> resolveAttackTargets(CommandContext<CommandSourceStack> context, String targetArg)
             throws CommandSyntaxException {
-        ServerPlayer source = context.getSource().getPlayerOrException();
         String normalized = cleanName(targetArg.replace("\"", "").trim());
         List<LivingEntity> candidates = attackCandidates(context);
-        if (normalized.startsWith("@")) return selectAttackTargets(normalized, candidates, source);
+        if (normalized.startsWith("@")) return selectWorldTargets(context, normalized);
         List<LivingEntity> result = new ArrayList<>();
         for (LivingEntity candidate : candidates) {
             if (entityName(candidate).equalsIgnoreCase(normalized)) result.add(candidate);
@@ -164,33 +163,17 @@ final class CompanionTargets {
         return cleanName(entity.getName().getString());
     }
 
-    private static List<LivingEntity> selectAttackTargets(String selector, List<LivingEntity> candidates,
-                                                           ServerPlayer source) {
-        if (candidates.isEmpty()) return List.of();
-        if ("@a".equals(selector) || "@e".equals(selector)) return List.copyOf(candidates);
-        if ("@s".equals(selector)) return List.of(source);
-        if ("@r".equals(selector)) {
-            return List.of(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
+    /** Use vanilla selectors so @e and named world mobs are valid explicit attack targets. */
+    private static List<LivingEntity> selectWorldTargets(CommandContext<CommandSourceStack> context,
+                                                          String selector) throws CommandSyntaxException {
+        net.minecraft.commands.arguments.selector.EntitySelector parsed =
+                new net.minecraft.commands.arguments.selector.EntitySelectorParser(
+                        new com.mojang.brigadier.StringReader(selector), true).parse();
+        List<LivingEntity> result = new ArrayList<>();
+        for (net.minecraft.world.entity.Entity entity : parsed.findEntities(context.getSource())) {
+            if (entity instanceof LivingEntity living && !containsUUID(result, living.getUUID())) result.add(living);
         }
-        if ("@p".equals(selector) || "@n".equals(selector)) {
-            LivingEntity nearest = nearestAttackTarget(candidates, source);
-            return nearest == null ? List.of() : List.of(nearest);
-        }
-        return List.of();
-    }
-
-    private static LivingEntity nearestAttackTarget(List<LivingEntity> candidates, ServerPlayer source) {
-        LivingEntity nearest = null;
-        double best = Double.MAX_VALUE;
-        for (LivingEntity candidate : candidates) {
-            if (candidate == source) continue;
-            double distance = source.distanceToSqr(candidate);
-            if (distance < best) {
-                nearest = candidate;
-                best = distance;
-            }
-        }
-        return nearest;
+        return result;
     }
 
     private static List<CompanionPlayer> nearest(List<CompanionPlayer> companions, ServerPlayer owner) {
