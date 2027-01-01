@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
+import com.povrax.aicompanion.inventory.CompanionSurvivalModule;
 import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.server.MinecraftServer;
@@ -32,7 +33,7 @@ public class CompanionPlayer extends ServerPlayer {
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
     }
-    private void registerDefaultModules() { addModule(new FollowModule()); }
+    private void registerDefaultModules() { addModule(new FollowModule()); addModule(new CompanionSurvivalModule()); }
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
