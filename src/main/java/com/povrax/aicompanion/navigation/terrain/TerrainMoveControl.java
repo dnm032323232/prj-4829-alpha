@@ -221,7 +221,7 @@ public final class TerrainMoveControl {
         BlockPos front = next == null ? current : current.offset(Integer.signum(next.getX() - current.getX()), 0, Integer.signum(next.getZ() - current.getZ()));
         DebugLogger.stallXray(new DebugLogger.StallXray(self.getUUID().toString(), self.position(), next, goal, branch,
                 blockId(self, front), blockId(self, current.below()), blockId(self, current.above()), self.horizontalCollision,
-                self.onGround(), self.zza, self.xxa, self.isJumping(), self.isSprinting()));
+                self.onGround(), self.zza, self.xxa, self.companionJumping(), self.isSprinting()));
     }
 
     private static String blockId(CompanionPlayer self, BlockPos pos) {
