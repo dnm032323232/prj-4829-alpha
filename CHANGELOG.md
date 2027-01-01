@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-27 — Milestone 2 Phase 2A: companion inventory, survival and equipment
+### Düzeltilenler (Fixed)
+- Added a server-authoritative companion inventory menu bound to the real 36-slot inventory, four armor slots, `OFF_HAND` and the owner's 36 slots, with the approved two-page layout, live read-only Health/Armor strip, duplication-safe transfers, and `/companion inv`/`/companion inventory` ownership-checked commands with tab completion.
+- Enabled vanilla food ticking and natural regeneration, best-item consumption via `ItemStack.finishUsingItem` (native nutrition, saturation, sounds, container returns and status effects), and main-inventory stacking including empty bowls, without changing the no-socket `CompanionPacketListener`.
+- Added universal `ItemAttributeModifiers`/`ArmorItem`/`ShieldItem`/`DataComponents` gear scoring for damage, attack speed, reach, armor and durability, best melee/off-hand equipment, and idle-only six-block drop pickup guarded by combat, sitting, air-surfacing and hostile-mob safety checks.
+- Added focused tests for zero-duplication transfers, best-food selection, bowl stacking, native food contracts, universal attribute scoring, durability/off-hand choices and idle safety flags.
+
+### Doğrulama (Verification)
+- Batch heads: 1A `34462b4` run `53202154425`; 2A `00f7710` run `53201660916`; 3A `9170f06` run `53201931142`; 4A `e9de2a3` run `53202445146`; 4B `86b1719` run `53202762910`; 4C documentation `7b639e3` run `53202900804`. All succeeded on PR #15 except any later head reported separately.
+- This Batch 4D changes only `CHANGELOG.md`; its exact-head CI is checked separately. Remote Gradle compile/unit-test CI only — no independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. All Java classes remain ≤250 lines, `CompanionPlayer.java` ≤150 lines, `client/`, `build.gradle` and navigation classes are untouched. PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Closed doorway routing and exterior enclosure detours
 ### Düzeltilenler (Fixed)
 - Closed and open hand-openable wooden doors (`door.type().canOpenByHand()`), non-iron trapdoors and fence gates are now traversable route nodes. Iron doors/trapdoors, transparent blocks and iron bars remain blocked, along with solid stone, cobblestone, wood and glass crossings. Conservative support, headroom, collision and diagonal checks are retained.
