@@ -3,12 +3,12 @@
 ## 2026-12-27 — Closed doorway routing and exterior enclosure detours
 ### Düzeltilenler (Fixed)
 - Closed and open hand-openable wooden doors (`door.type().canOpenByHand()`), non-iron trapdoors and fence gates are now traversable route nodes. Iron doors/trapdoors, transparent blocks and iron bars remain blocked, along with solid stone, cobblestone, wood and glass crossings. Conservative support, headroom, collision and diagonal checks are retained.
-- Fallback routing preserves eligible doorway states, maps iron/transparent states to solid stone, and accepts wall-safe exterior detours. Prefix validation keeps its bounded windows, minimum progress and backtracking guards while allowing valid U-turns whose initial steps temporarily increase distance to the player.
-- Focused tests cover eligible doors/gates, rejected iron doorways and walls, the closed-door 19-node glass room, and a complete back-wall enclosure route around the exterior and through the front closed wooden door, including A* and iron-door rejection.
+- Fallback routing preserves eligible doorway states, maps iron/transparent states to solid stone, and accepts wall-safe exterior detours. Prefix validation uses complete two-node windows with lookahead waypoints, strict progress, the four-node minimum, safe truncation, and prefix backtracking guards while allowing valid U-turns whose initial steps temporarily increase distance to the player.
+- Async snapshots retain exact captured block metadata, including iron/open/upper door state. Doorway collision exemptions are limited to eligible doorway blocks without bypassing headroom or other collision checks. Focused tests cover eligible doors/gates, rejected iron doorways and walls, the closed-door 19-node glass room, a complete back-wall enclosure route, unique-node backtracking truncation, and A* iron-door rejection.
 
 ### Doğrulama (Verification)
-- Code/test head `06bbd8c20b010f45fff04f57cea4d0dae025d6b3` passed PR #14 CI run `53185816012` / job `164699691219`. These are remote Gradle compile/unit-test results only.
-- Batch 3A updated only `ARCHITECTURE.md` and `TASKS.md` at `91723f1`; this Batch 3B changes only `CHANGELOG.md`. Final documentation-head exact-head CI is checked separately.
+- Final code/test head `4bdd983dc1ce9f8671dfafd2900126d296d6ee90` passed PR #14 CI run `53187500165` / job `164705009686`. These are remote Gradle compile/unit-test results only.
+- Documentation head `98e65cd6310de72d3d38df269fdf97e9af808d0e` (`ARCHITECTURE.md` and `TASKS.md`) passed run `53187718902` / job `164705700068`; this Batch 3B changes only `CHANGELOG.md`. Final documentation-head exact-head CI is checked separately.
 - Every Java class remains at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, `client/` isolation is unchanged, and no external dependency was added. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged.
 
 ## 2026-12-27 — Glass-cell doorway recovery and long-gap sprint jumps
