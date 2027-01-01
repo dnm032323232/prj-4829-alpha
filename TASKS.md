@@ -1112,3 +1112,17 @@ Resmî 1.21.1 server JAR ve mappings indirildi; SHA-1 değerleri resmî metadata
   standart hurt/knockback yolu ve word-based hedef çözümü eklendi. Gerekli komut `gradlew.bat build`;
   sandbox yerel çalıştıramıyor (exit 127), PR #5 Actions run `52176236328` başarılı. In-game/GameTest bekleniyor.
 - Önceki not: Milestone 1 planlandı; modid/paket/MVP/Mojang mappings kararları onaylandı. Build/runtime hâlâ bekleniyor.
+
+## Live-game specification follow-up — 2026-12-27
+- [x] Clean `§`-free companion suggestions with colored tooltip-only components.
+- [x] `PASSIVE/NEUTRAL/AGGRESSIVE` attitudes, passive spawn defaults, owner attack protection, and name/selector command support.
+- [x] `sit`/`stand`/`follow` stationary states, visible sitting pose, temporary combat stand, and automatic re-sit.
+- [x] Vertical parkour arrival guard and upward step/gap prefix preservation.
+- [x] Idle pickup distance thresholds and smooth drop looking.
+- [x] Full vanilla MAIN_HAND eating duration and finish ordering.
+- [x] Complete death inventory/armor/off-hand drops and vanilla death smoke event.
+- [x] Full-cooldown reach engagement, low-HP-only retreat, smooth aiming, facing/LOS attack lock, dedicated combat file logger.
+- [x] `LivingEntity` ground/aquatic adapters and `combatTarget` terrain/aquatic chase handoff.
+- [x] Focused JUnit regression batches and architecture/task/changelog updates.
+- [ ] In-game verification of parkour timing, sitting visibility, zero-hit combat, eating animation, death drops, and 3D chase.
+- [ ] PR #15 final exact-head CI result must be green; PR remains draft and unmerged.

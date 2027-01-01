@@ -977,3 +977,21 @@ ise yalnızca client `PlayerInfoMixin`'i kendi paketinde kaydeder.
   sharp-turn braking, cliff-edge/downhill suppression and recovery, configured follow range/distance, ceiling and
   stair/slab centering, vanilla door/trapdoor interaction, body/head tracking, long-range stair routes, continuous
   swim-enabled shore routing, soft pitch, hazard/drop avoidance ve async pathfinding.
+
+## Live-game specification follow-up — 2026-12-27
+
+### Attitude, stance and command architecture
+- `CompanionBlackboard.Attitude` is now `PASSIVE`, `NEUTRAL`, `AGGRESSIVE`; both mob and player baselines start at `PASSIVE` on spawn/reset.
+- `CompanionStance` owns the pure sit/stand/follow state transitions and the visible `Pose.SITTING`/upright combat-stand latch. Sitting remains latched while `busyWithCombat` temporarily stands the companion, then restores the sitting pose automatically.
+- `/companion sit`, `stand`, and `follow` accept companion names and unquoted `@a/@e/@p/@n/@r/@s` selectors. Owner attacks require an explicit `/companion attack` order; automatic target selection excludes the owner.
+- `CompanionTargets` inserts only formatting-free companion names. `ChatFormatting` is used solely for the Brigadier tooltip `Component`, never in the suggested/inserted string.
+
+### Navigation and combat architecture
+- `FollowRouteSafety` suppresses proximity arrival whenever `abs(targetY-selfY) >= 1.0`, including the aquatic route. `TerrainRoutePrefix` preserves validated `dy=+1` step/gap edges without disabling ordinary support/headroom checks.
+- `NavigationEntityTarget` and `AquaticEntityTarget` adapt ground/aquatic queries to `LivingEntity`; `FollowModule.tickCombat` routes `combatTarget`, not the owner, through terrain and aquatic controllers.
+- Combat uses full-cooldown/max-reach engagement above 7.0 HP, low-HP retreat only at `<=7.0`, smooth yaw/pitch aiming, a 25-degree facing gate plus line-of-sight, and dedicated `[COMBAT_XRAY]`/`[COMBAT_DECISION]` file telemetry.
+- Idle pickup uses smooth drop looking, sprint only beyond 4.0 blocks, and `zza=0.65`/no sprint at or below 4.0. Eating uses MAIN_HAND `startUsingItem`, the full vanilla use duration/remaining ticks, and vanilla finish only after completion. Death drops and clears main inventory, armor, and off-hand before broadcasting entity event 60.
+
+### Verification boundary
+- Focused JUnit tests cover deterministic attitude/stance, selector, parkour, pickup, eating preparation, death-drop, combat-policy, and logger contracts.
+- CI proves compilation and unit tests only. Zero-hit combat, exact parkour timing, live pose visibility, and full 3D chase still require in-game/server validation; no runtime success is claimed here.
