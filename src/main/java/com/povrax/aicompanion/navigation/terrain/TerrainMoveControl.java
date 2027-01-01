@@ -18,10 +18,14 @@ public final class TerrainMoveControl {
 
     /** Long gaps retain their sprint policy; short gaps sprint in the takeoff window and in air. */
     public static boolean shouldSprintGap(int dx, int dz, boolean airborne, double takeoffDistance) {
-        if (!TerrainRouteBridge.isGapEdge(dx, dz)) return false;
+        return shouldSprintGap(dx, dz, airborne, takeoffDistance, false);
+    }
+
+    public static boolean shouldSprintGap(int dx, int dz, boolean airborne, double takeoffDistance, boolean takeOff) {
+        if (TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)) return false;
         boolean approach = Double.isFinite(takeoffDistance) && takeoffDistance >= 0.0
                 && takeoffDistance <= TAKEOFF_SPRINT_DISTANCE;
-        return airborne || TerrainRouteBridge.edgeSprint(dx, dz) || approach;
+        return takeOff || airborne || TerrainRouteBridge.edgeSprint(dx, dz) || approach;
     }
 
     /** Damping is restricted to the landing-center volume, never to the gap interior. */
@@ -39,14 +43,16 @@ public final class TerrainMoveControl {
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
         int dz = next.getZ() - prev.getZ();
         CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
-        if (dy < 0 || !TerrainRouteBridge.isGapEdge(dx, dz) || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
+        if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
+                || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
         Vec3 delta = next.getBottomCenter().subtract(self.position());
         FollowModule.face(self, delta);
         if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
-        boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance);
+        boolean jump = grounded && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz);
+        boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance, jump);
         float approach = TerrainRouteBridge.gapThrottle(dx, dz, false), takeoff = TerrainRouteBridge.gapThrottle(dx, dz, true);
         if (!self.blockPosition().equals(prev)
                 && TerrainRouteBridge.shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
@@ -57,7 +63,6 @@ public final class TerrainMoveControl {
             FollowModule.walk(self, false, sprint, takeoff);
             return true;
         }
-        boolean jump = TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz);
         FollowModule.walk(self, jump, sprint, jump ? takeoff : approach);
         return true;
     }

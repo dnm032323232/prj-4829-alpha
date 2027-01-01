@@ -20,8 +20,28 @@ public final class TerrainAStarPathfinder {
     public static final int MAX_VISITED_NODES = 2500;
     public static final int HORIZON_RADIUS = 16;
     public static final int VERTICAL_RADIUS = 32;
+    public static final int UNREACHABLE_BACKOFF_TICKS = 30;
     private static final List<BlockPos> EMPTY = List.of();
     private final TerrainContext.Access access;
+
+    /** One companion searches on its own fourth-of-a-tick slot after the initial spawn search. */
+    public static boolean isSearchSlot(long serverTick, int entityId) {
+        return (serverTick + entityId) % 4 == 0;
+    }
+
+    public static boolean shouldSearch(long serverTick, int entityId, boolean initialSpawn) {
+        return initialSpawn || isSearchSlot(serverTick, entityId);
+    }
+
+    public static boolean isUnusableRoute(List<BlockPos> route) {
+        return route == null || route.size() <= 1;
+    }
+
+    /** The failure tick itself is included; a new attempt is allowed at failureTick + 30. */
+    public static boolean isBackoffActive(long tick, long failureTick) {
+        return failureTick != Long.MIN_VALUE && tick >= failureTick
+                && tick - failureTick < UNREACHABLE_BACKOFF_TICKS;
+    }
 
     public TerrainAStarPathfinder(TerrainContext context) {
         this(Objects.requireNonNull(context, "context").access());
@@ -111,9 +131,18 @@ public final class TerrainAStarPathfinder {
         return dy >= 1 && Math.max(Math.abs(dx), Math.abs(dz)) > 2;
     }
 
+    /** Reject only multi-block diagonal gaps; cardinal gaps and (2,1) diagonals remain valid. */
+    public static boolean isRejectedGap(int dx, int dz) {
+        return dx != 0 && dz != 0 && Math.abs(dx) + Math.abs(dz) > 3;
+    }
+
+    static boolean isRejectedGap(BlockPos from, BlockPos to) {
+        return isRejectedGap(to.getX() - from.getX(), to.getZ() - from.getZ());
+    }
+
     private static void put(Map<BlockPos, Edge> edges, Edge edge) {
-        if (edge == null || isAscendingGap(edge.from(), edge.to()) || edge.cost() <= 0.0 || !Double.isFinite(edge.cost())
-                || edge.cost() >= TerrainContext.COST_INF) return;
+        if (edge == null || isAscendingGap(edge.from(), edge.to()) || isRejectedGap(edge.from(), edge.to())
+                || edge.cost() <= 0.0 || !Double.isFinite(edge.cost()) || edge.cost() >= TerrainContext.COST_INF) return;
         edges.merge(edge.to(), edge, (first, second) -> first.cost() <= second.cost() ? first : second);
     }
 

@@ -110,6 +110,52 @@ public class TerrainAStarPathfinderTest {
         assertEquals(flat, route.get(route.size() - 1));
     }
 
+    @Test
+    public void searchSlotsArePerCompanionAndInitialSpawnIsExempt() {
+        for (int id = 0; id < 4; id++) {
+            int slots = 0;
+            for (long tick = 100; tick < 104; tick++) if (TerrainAStarPathfinder.isSearchSlot(tick, id)) slots++;
+            assertEquals(1, slots);
+        }
+        assertTrue(TerrainAStarPathfinder.isSearchSlot(100, 0));
+        assertFalse(TerrainAStarPathfinder.isSearchSlot(100, 1));
+        assertTrue(TerrainAStarPathfinder.isSearchSlot(101, 3));
+        assertTrue(TerrainAStarPathfinder.shouldSearch(101, 0, true));
+        assertFalse(TerrainAStarPathfinder.shouldSearch(101, 0, false));
+        assertTrue(TerrainAStarPathfinder.shouldSearch(100, 0, false));
+    }
+
+    @Test
+    public void unreachableRoutesAndThirtyTickBackoffHaveExplicitBoundaries() {
+        BlockPos node = new BlockPos(0, 64, 0);
+        assertTrue(TerrainAStarPathfinder.isUnusableRoute(null));
+        assertTrue(TerrainAStarPathfinder.isUnusableRoute(List.of()));
+        assertTrue(TerrainAStarPathfinder.isUnusableRoute(List.of(node)));
+        assertFalse(TerrainAStarPathfinder.isUnusableRoute(List.of(node, node.east())));
+        long failure = 1000;
+        assertTrue(TerrainAStarPathfinder.isBackoffActive(failure, failure));
+        assertTrue(TerrainAStarPathfinder.isBackoffActive(failure + 29, failure));
+        assertFalse(TerrainAStarPathfinder.isBackoffActive(failure + 30, failure));
+        assertFalse(TerrainAStarPathfinder.isBackoffActive(failure - 1, failure));
+        assertFalse(TerrainAStarPathfinder.isBackoffActive(failure, Long.MIN_VALUE));
+        assertEquals(30, TerrainAStarPathfinder.UNREACHABLE_BACKOFF_TICKS);
+    }
+
+    @Test
+    public void diagonalGapFilterRejectsOnlyManhattanDistanceAboveThree() {
+        assertTrue(TerrainAStarPathfinder.isRejectedGap(2, 2));
+        assertTrue(TerrainAStarPathfinder.isRejectedGap(3, 1));
+        assertTrue(TerrainAStarPathfinder.isRejectedGap(-2, 2));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(2, 0));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(3, 0));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(4, 0));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(2, 1));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(1, 1));
+        BlockPos start = new BlockPos(0, 64, 0);
+        assertTrue(TerrainAStarPathfinder.isRejectedGap(start, start.offset(2, 0, 2)));
+        assertFalse(TerrainAStarPathfinder.isRejectedGap(start, start.offset(2, 0, 1)));
+    }
+
     private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
                                                             int feetY) {
         List<BlockPos> supports = new ArrayList<>();

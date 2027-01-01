@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased terrain multi-companion stress fixes (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Staggered new terrain A* and fallback searches by companion ID and server tick, preserving only the initial empty-route spawn exception. Added a `30`-tick unreachable-target backoff for null, empty, or singleton results from both route sources without movement progress; goal changes, progress, and cancellation release the backoff.
+- Rejected diagonal gap jumps when both horizontal components are nonzero and `abs(dx) + abs(dz) > 3`, including `(2,0,2)`, while retaining `(2,0,0)`, `(3,0,0)`, `(2,0,1)`, and cardinal gaps.
+- Changed ledge takeoff to the inclusive `0.30`-block horizontal window before the directional leading edge and forced sprint for that takeoff without changing airborne or long-gap sprint policy.
+
+### Doğrulama (Verification)
+- Added focused terrain tests for tick slots, backoff boundaries, diagonal rejection, ledge takeoff, and sprint forcing. Touched Java classes remain at most 250 lines; `CompanionPlayer` remains untouched at 145 lines and protected paths are unchanged. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately. Local compilation/tests, runtime, GameTest, measured TPS, and merging are not claimed.
+
 ## Unreleased aquatic gameplay corrections (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)

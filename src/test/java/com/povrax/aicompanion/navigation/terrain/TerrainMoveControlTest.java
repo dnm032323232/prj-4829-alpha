@@ -29,6 +29,14 @@ public class TerrainMoveControlTest {
     }
 
     @Test
+    public void ledgeTakeoffForcesSprintButCannotReviveRejectedDiagonal() {
+        assertTrue(TerrainMoveControl.shouldSprintGap(2, 0, false, 10.0, true));
+        assertFalse(TerrainMoveControl.shouldSprintGap(2, 0, false, 10.0, false));
+        assertFalse(TerrainMoveControl.shouldSprintGap(2, 2, false, 0.0, true));
+        assertFalse(TerrainMoveControl.shouldSprintGap(3, 1, false, 0.0, true));
+    }
+
+    @Test
     public void landingDampingRequiresCenterAndMinimumHeight() {
         BlockPos landing = new BlockPos(2, 64, 0);
         Vec3 center = landing.getCenter();

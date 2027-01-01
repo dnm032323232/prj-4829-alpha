@@ -53,6 +53,9 @@ public class TerrainRouteBridgeTest {
         assertFalse(TerrainRouteBridge.isGapEdge(1, 1));
         assertTrue(TerrainRouteBridge.isGapEdge(2, 0));
         assertTrue(TerrainRouteBridge.isGapEdge(2, 1));
+        assertFalse(TerrainRouteBridge.isGapEdge(2, 2));
+        assertFalse(TerrainRouteBridge.isGapEdge(3, 1));
+        assertTrue(TerrainRouteBridge.isGapEdge(4, 0));
         assertEquals(1, TerrainRouteBridge.gapSize(2, 0));
         assertEquals(2, TerrainRouteBridge.gapSize(3, 0));
         assertEquals(3, TerrainRouteBridge.gapSize(4, 0));
@@ -64,26 +67,24 @@ public class TerrainRouteBridgeTest {
         assertTrue(TerrainRouteBridge.edgeSprint(4, 0));
         assertTrue(TerrainRouteBridge.edgeSprint(2, 1));
         assertTrue(TerrainRouteBridge.edgeSprint(1, 2));
-        assertTrue(TerrainRouteBridge.edgeSprint(2, 2));
+        assertFalse(TerrainRouteBridge.edgeSprint(2, 2));
         assertEquals(0.35, TerrainRouteBridge.takeOffLip(2, 1), 0.0);
         assertEquals(0.35, TerrainRouteBridge.takeOffLip(1, 2), 0.0);
         assertEquals(0.35, TerrainRouteBridge.takeOffLip(2, 2), 0.0);
     }
 
     @Test
-    public void takeOffUsesInclusiveTerrainThreshold() {
+    public void ledgeTakeOffUsesInclusiveLeadingEdgeWindow() {
         BlockPos previous = new BlockPos(0, 64, 0);
-        Vec3 center = previous.getBottomCenter();
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.319, 0.0, 0.0), previous, 2, 0));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.32, 0.0, 0.0), previous, 2, 0));
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.349, 0.0, 0.0), previous, 3, 0));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.35, 0.0, 0.0), previous, 3, 0));
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.419, 0.0, 0.0), previous, 4, 0));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.42, 0.0, 0.0), previous, 4, 0));
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.349, 0.0, 0.0), previous, 2, 1));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.35, 0.0, 0.0), previous, 2, 1));
-        assertFalse(TerrainRouteBridge.shouldTakeOff(center.add(0.349, 0.0, 0.0), previous, 2, 2));
-        assertTrue(TerrainRouteBridge.shouldTakeOff(center.add(0.35, 0.0, 0.0), previous, 2, 2));
+        Vec3 center = previous.getBottomCenter(), leadingEdge = center.add(0.5, 0.0, 0.0);
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center, previous, 2, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(leadingEdge.add(-0.3001, 0.0, 0.0), previous, 2, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(leadingEdge.add(-0.30, 0.0, 0.0), previous, 2, 0));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(leadingEdge, previous, 2, 0));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(leadingEdge.add(0.3001, 0.0, 0.0), previous, 2, 0));
+        Vec3 diagonalEdge = center.add(0.5, 0.0, 0.25);
+        assertTrue(TerrainRouteBridge.shouldTakeOff(diagonalEdge.add(-0.2, 0.0, -0.1), previous, 2, 0, 1));
+        assertFalse(TerrainRouteBridge.shouldTakeOff(center, previous, 0, 0));
     }
 
     @Test

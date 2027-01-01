@@ -24,60 +24,79 @@ import java.util.function.Predicate;
 public final class TerrainRouteBridge {
     private static final int REFRESH_TICKS = 15, FAR_REFRESH_TICKS = 16;
     private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0;
-    private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04;
+    private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
-    private TerrainContext.Access access;
-    private CompanionPlayer owner;
-    private ServerLevel level;
-    private List<BlockPos> route = List.of();
-    private BlockPos lastGoal;
+    private TerrainContext.Access access; private CompanionPlayer owner; private ServerLevel level;
+    private List<BlockPos> route = List.of(), lastAStarRoute = List.of();
+    private BlockPos lastGoal, unreachableGoal;
     private Vec3 lastTargetPosition, progressAnchor;
     private long lastRefreshTick = Long.MIN_VALUE, lastSearchTick = Long.MIN_VALUE, lastProgressTick = Long.MIN_VALUE;
-    private boolean fallbackMode, fallbackDeferred;
+    private long unreachableTick = Long.MIN_VALUE, searchProgressTick = Long.MIN_VALUE;
+    private boolean fallbackMode, fallbackDeferred, initialized;
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
         CompanionDebugEvents.heartbeat("TERRAIN_ROUTE", "update");
         if (target == null) { cancel(); return route; }
         ServerLevel currentLevel = self.serverLevel();
         TerrainContext.Access currentAccess = access(self);
         BlockPos goal = resolveGoal(self, target, currentAccess);
-        Vec3 targetPosition = target.position();
+        Vec3 targetPosition = target.position(), position = self.position();
         long tick = currentLevel.getServer().getTickCount();
+        boolean goalChanged = !goal.equals(lastGoal);
+        boolean recentProgress = progress(position, tick);
+        if (goalChanged) {
+            lastGoal = goal.immutable(); lastAStarRoute = List.of(); unreachableTick = Long.MIN_VALUE; unreachableGoal = null; fallbackMode = fallbackDeferred = false; searchProgressTick = lastProgressTick;
+        }
+        if (unreachableTick != Long.MIN_VALUE && (!goal.equals(unreachableGoal) || lastProgressTick > unreachableTick)) {
+            unreachableTick = Long.MIN_VALUE; unreachableGoal = null;
+        }
+        if (TerrainAStarPathfinder.isBackoffActive(tick, unreachableTick)) {
+            publish(self, target, route); CompanionDebugEvents.transition("terrain-route", "unreachable-backoff", "goal=" + goal); return route;
+        }
+        if (unreachableTick != Long.MIN_VALUE) { unreachableTick = Long.MIN_VALUE; unreachableGoal = null; }
+        boolean initialSpawn = !initialized && route.isEmpty();
+        initialized = true;
         boolean searched = lastSearchTick == tick;
         boolean moved = lastTargetPosition != null && targetPosition.distanceToSqr(lastTargetPosition) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD;
-        boolean valid = !route.isEmpty(), progressing = valid && progress(self.position(), tick);
-        boolean refresh = shouldRefreshRoute(!goal.equals(lastGoal), moved, valid, progressing,
-                self.position().distanceTo(targetPosition), lastRefreshTick, tick);
-        if (fallbackMode && fallbackDeferred && !shouldDeferFallback(searched, fallbackMode)) {
-            route = fallback.update(self, target, goal); fallbackDeferred = false; lastTargetPosition = targetPosition;
+        boolean valid = !route.isEmpty(), progressing = valid && recentProgress;
+        boolean refresh = shouldRefreshRoute(goalChanged, moved, valid, progressing, self.position().distanceTo(targetPosition), lastRefreshTick, tick);
+        boolean searchAllowed = TerrainAStarPathfinder.shouldSearch(tick, self.getId(), initialSpawn);
+        if (fallbackMode && fallbackDeferred && !searched && searchAllowed) {
+            fallbackRoute(fallback.update(self, target, goal), goal, tick); lastTargetPosition = targetPosition;
             CompanionDebugEvents.transition("terrain-route", "fallback", "goal=" + goal + " nodes=" + route.size()); return route;
         }
-        if (refresh && !searched) {
+        if (refresh && !searched && searchAllowed) {
             searched = true; lastSearchTick = tick;
-            List<BlockPos> candidate = TerrainAStarPathfinder.findPath(currentAccess, self.blockPosition(), goal,
-                    false, TerrainAStarPathfinder.MAX_VISITED_NODES);
+            List<BlockPos> candidate = TerrainAStarPathfinder.findPath(currentAccess, self.blockPosition(), goal, false, TerrainAStarPathfinder.MAX_VISITED_NODES);
+            lastAStarRoute = candidate == null ? List.of() : candidate; searchProgressTick = lastProgressTick;
             boolean parkour = isParkourRoute(candidate) || isElevatedParkour(self.blockPosition(), currentAccess);
-            fallbackMode = !shouldSuppressFallback(target.isInWater(), parkour)
-                    && (target.isInWater() || candidate.isEmpty() || requiresFallback(currentLevel, candidate));
-            fallbackDeferred = fallbackMode;
-            if (!candidate.isEmpty() && !fallbackMode) route = candidate;
-            lastGoal = goal.immutable(); lastTargetPosition = targetPosition; lastRefreshTick = tick;
+            fallbackMode = !shouldSuppressFallback(target.isInWater(), parkour) && (target.isInWater() || TerrainAStarPathfinder.isUnusableRoute(candidate) || requiresFallback(currentLevel, candidate));
+            fallbackDeferred = fallbackMode; if (candidate != null && !candidate.isEmpty() && !fallbackMode) route = candidate;
+            lastTargetPosition = targetPosition; lastRefreshTick = tick;
         }
         if (fallbackMode) {
-            if (shouldDeferFallback(searched, fallbackMode)) {
-                fallbackDeferred = true; publish(self, target, route);
-                CompanionDebugEvents.transition("terrain-route", "fallback-deferred", "goal=" + goal + " nodes=" + route.size()); return route;
+            if (searched || !searchAllowed) {
+                fallbackDeferred = true; publish(self, target, route); CompanionDebugEvents.transition("terrain-route", "fallback-deferred", "goal=" + goal + " nodes=" + route.size()); return route;
             }
-            route = fallback.update(self, target, goal); fallbackDeferred = false;
+            fallbackRoute(fallback.update(self, target, goal), goal, tick); lastTargetPosition = targetPosition;
         } else publish(self, target, route);
         CompanionDebugEvents.transition("terrain-route", fallbackMode ? "fallback" : "astar", "goal=" + goal + " nodes=" + route.size()); return route;
     }
-    private TerrainContext.Access access(CompanionPlayer self) {
-        if (owner != self || level != self.serverLevel()) {
-            owner = self; level = self.serverLevel(); access = new TerrainContext(self).access();
-            route = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
-            lastRefreshTick = lastSearchTick = lastProgressTick = Long.MIN_VALUE; fallbackMode = fallbackDeferred = false;
+    private void fallbackRoute(List<BlockPos> result, BlockPos goal, long tick) {
+        boolean progressed = lastProgressTick > searchProgressTick;
+        route = result == null ? List.of() : result; fallbackDeferred = false;
+        if (!progressed && TerrainAStarPathfinder.isUnusableRoute(lastAStarRoute) && TerrainAStarPathfinder.isUnusableRoute(route)) {
+            unreachableTick = tick; unreachableGoal = goal.immutable(); route = List.of();
         }
+        searchProgressTick = lastProgressTick;
+    }
+    private TerrainContext.Access access(CompanionPlayer self) {
+        if (owner != self || level != self.serverLevel()) { owner = self; level = self.serverLevel(); access = new TerrainContext(self).access(); resetRoute(); }
         return access;
+    }
+    private void resetRoute() {
+        route = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
+        lastRefreshTick = lastSearchTick = lastProgressTick = Long.MIN_VALUE; fallbackMode = fallbackDeferred = false;
+        unreachableTick = searchProgressTick = Long.MIN_VALUE; unreachableGoal = null; lastAStarRoute = List.of(); initialized = false;
     }
     private BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access) {
         BlockPos requested = target.blockPosition();
@@ -85,11 +104,7 @@ public final class TerrainRouteBridge {
         BlockPos resolved = resolveGoal(access, requested, groundColumns(requested, target.getBoundingBox()));
         return resolved.equals(requested) ? VanillaPathfinder.resolveGroundGoal(self.serverLevel(), target) : resolved;
     }
-    public void cancel() {
-        fallback.cancel(); route = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
-        lastRefreshTick = lastSearchTick = lastProgressTick = Long.MIN_VALUE; fallbackMode = fallbackDeferred = false;
-        owner = null; level = null; access = null;
-    }
+    public void cancel() { fallback.cancel(); resetRoute(); owner = null; level = null; access = null; }
     public boolean isFallback() { return fallbackMode && !fallbackDeferred; }
     private void publish(CompanionPlayer self, ServerPlayer target, List<BlockPos> route) {
         Vec3 eye = self.getEyePosition();
@@ -97,12 +112,8 @@ public final class TerrainRouteBridge {
                 self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
                 target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
-    public static int replanCooldown(double distance) {
-        return distance > FAR_TARGET_DISTANCE ? FAR_REFRESH_TICKS : REFRESH_TICKS;
-    }
-    public static boolean shouldDeferFallback(boolean searchAttemptedThisTick, boolean fallbackMode) {
-        return searchAttemptedThisTick && fallbackMode;
-    }
+    public static int replanCooldown(double distance) { return distance > FAR_TARGET_DISTANCE ? FAR_REFRESH_TICKS : REFRESH_TICKS; }
+    public static boolean shouldDeferFallback(boolean searchAttemptedThisTick, boolean fallbackMode) { return searchAttemptedThisTick && fallbackMode; }
     public static boolean shouldRefreshRoute(boolean goalChanged, boolean targetMoved, boolean routeValid,
                                              boolean progressing, double distance, long previousTick, long tick) {
         if (goalChanged || previousTick == Long.MIN_VALUE || tick < previousTick) return true;
@@ -115,9 +126,7 @@ public final class TerrainRouteBridge {
         }
         return tick - lastProgressTick < REFRESH_TICKS;
     }
-    public static boolean shouldSuppressFallback(boolean inWater, boolean parkour) {
-        return !inWater && parkour;
-    }
+    public static boolean shouldSuppressFallback(boolean inWater, boolean parkour) { return !inWater && parkour; }
     public static boolean isParkourRoute(List<BlockPos> route) {
         if (route == null) return false;
         for (int i = 1; i < route.size(); i++) {
@@ -179,7 +188,7 @@ public final class TerrainRouteBridge {
     }
     public static boolean isGapEdge(int dx, int dz) {
         int dist = Math.abs(dx) + Math.abs(dz);
-        return dist >= 2 && !(Math.abs(dx) == 1 && Math.abs(dz) == 1);
+        return dist >= 2 && !(Math.abs(dx) == 1 && Math.abs(dz) == 1) && !TerrainAStarPathfinder.isRejectedGap(dx, dz);
     }
     /** Distance two crosses one gap block; distance four crosses three. */
     public static int gapSize(int dx, int dz) {
@@ -197,10 +206,18 @@ public final class TerrainRouteBridge {
     }
     public static boolean edgeSprint(int dx, int dz) { return gapSize(dx, dz) >= 2; }
     public static boolean shouldTakeOff(Vec3 position, BlockPos previous, int dx, int dz) {
-        return position.subtract(previous.getBottomCenter()).horizontalDistance() + 1.0E-9 >= takeOffLip(dx, dz);
+        if (position == null || previous == null || (dx == 0 && dz == 0)) return false;
+        Vec3 center = previous.getBottomCenter();
+        double edgeScale = 0.5 / Math.max(Math.abs(dx), Math.abs(dz));
+        double edgeX = dx * edgeScale, edgeZ = dz * edgeScale;
+        double rx = position.x - center.x, rz = position.z - center.z;
+        double along = rx * edgeX + rz * edgeZ, edgeLengthSqr = edgeX * edgeX + edgeZ * edgeZ;
+        double distanceSqr = (rx - edgeX) * (rx - edgeX) + (rz - edgeZ) * (rz - edgeZ);
+        return along <= edgeLengthSqr + 1.0E-9
+                && distanceSqr <= LEDGE_TAKEOFF_DISTANCE * LEDGE_TAKEOFF_DISTANCE + 1.0E-9;
     }
     /** Ordinary rising steps stay on FollowModule's guarded step-up path. */
-    public static boolean isStepUp(int dx, int dy, int dz) { return dy == 1 && !isGapEdge(dx, dz); }
+    public static boolean isStepUp(int dx, int dy, int dz) { return dy == 1 && !isGapEdge(dx, dz) && !TerrainAStarPathfinder.isRejectedGap(dx, dz); }
     public static boolean shouldSuppressGapInput(BlockPos current, BlockPos prev, int dx, int dy, int dz) {
         return isGapEdge(dx, dz) && dy >= 0 && !current.equals(prev) && !isStepUp(dx, dy, dz);
     }

@@ -1,5 +1,11 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Terrain multi-companion stress fixes — 2026-12-27
+- `TerrainRouteBridge` paces new A* and fallback searches with the per-companion `(serverTick + entityId) % 4 == 0` slot; only the initial empty-route spawn search bypasses the slot. Null, empty, or singleton A* and fallback results activate a `30`-tick unreachable-target backoff only when no movement progress occurred; goal changes, progress, and cancellation release it.
+- `TerrainAStarPathfinder` rejects diagonal gap edges when both horizontal components are nonzero and `abs(dx) + abs(dz) > 3`; `(2,0,2)` is rejected while `(2,0,0)`, `(3,0,0)`, and `(2,0,1)` remain eligible. Cardinal gaps remain supported.
+- Ledge takeoff uses an inclusive `0.30`-block horizontal window before the directional leading edge. `TerrainMoveControl` forces sprint for that takeoff and retains the existing airborne and long-gap sprint policy.
+- Focused tests cover companion slots, backoff boundaries, diagonal filtering, and ledge/sprint boundaries. Touched Java classes remain at most 250 lines; `CompanionPlayer` remains untouched at 145 lines and client isolation is unchanged. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately. No local build, runtime, GameTest, measured TPS, or merge claim is made.
+
 ## Aquatic gameplay corrections — 2026-12-27
 - This section supersedes conflicting earlier surface-bob, underwater-node, vertical-facing and `+8` magma-refill entries below.
 - Surface bobbing is target-driven for finite open-surface depth in `[0.0, 2.0)` and horizontal distance `<=6.0`, including submerged and jump-apex companions. The bob writer forces `Pose.STANDING`, no swimming, `aiSwimming=false`, `aiStandingUnderwater=true` and `setJumping(true)`; standing/bob flags retain the state until a `>=2.0`-deep or dry-land target releases it.

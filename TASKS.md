@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Terrain multi-companion stress fixes — 2026-12-27
+- [x] **1 — Search pacing:** Added the per-companion `(serverTick + entityId) % 4 == 0` search slot for A* and fallback work, with only the initial empty-route spawn search exempted.
+- [x] **2 — Unreachable backoff:** Added a `30`-tick backoff when both route sources are null, empty, or singleton without movement progress; goal changes, progress, and cancellation reset it.
+- [x] **3 — Parkour geometry:** Rejected diagonal gaps with nonzero X/Z components and Manhattan distance greater than `3`, while retaining `(2,0,0)`, `(3,0,0)`, and `(2,0,1)`. Added the inclusive `0.30` leading-edge takeoff window with forced sprint.
+- [x] **4 — Tests and scope:** Added focused slot, backoff, diagonal, ledge, and sprint tests in terrain test sources only. Touched Java classes remain at most 250 lines; protected paths and client isolation are unchanged.
+- [x] **5 — Verification handoff:** Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately. No local build, runtime, GameTest, measured TPS, or merge claim is made.
+
 ## Aquatic gameplay corrections — 2026-12-27
 This section supersedes conflicting earlier aquatic surface-bob, cave-opening, vertical-facing and magma-refill entries below.
 - [x] **1 — Reliable surface bob:** Target-driven open-surface depth/range activation now covers submerged and jump-apex companions; standing/no-swimming flags and forced jumping are retained until a deep or dry-land target releases bobbing.
