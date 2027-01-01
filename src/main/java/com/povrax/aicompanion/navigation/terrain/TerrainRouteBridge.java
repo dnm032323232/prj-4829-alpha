@@ -3,7 +3,7 @@ import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicom
 import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock; import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
-    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8, MIN_PROGRESS_NODES = 4, PROGRESS_WINDOW = 2; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
+    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8, MIN_PROGRESS_NODES = 4; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
     private static final Set<UUID> SNAPSHOT_CLAIMED = new HashSet<>(); private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE;
     private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0; private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
@@ -125,14 +125,11 @@ public final class TerrainRouteBridge {
         return isValidQueuedStep(access, current, node) ? destination : from; }
     static List<BlockPos> selectFallbackRoute(TerrainContext.Access access, List<BlockPos> result, BlockPos start, BlockPos goal, boolean complete) { if (access == null || start == null || result == null || result.isEmpty()) return List.of(); if (complete) return validFallbackRoute(access, result, start) ? result : List.of(); return validatedProgressPrefix(access, result, start, goal); }
     static List<BlockPos> validatedProgressPrefix(TerrainContext.Access access, List<BlockPos> route, BlockPos start, BlockPos goal) { if (access == null || route == null || route.isEmpty() || start == null || goal == null) return List.of();
-        if (goal.equals(route.get(route.size() - 1)) && validFallbackRoute(access, route, start)) return route; boolean includesStart = start.equals(route.get(0)); int first = includesStart ? 1 : 0, accepted = 0;
-        List<BlockPos> prefix = new ArrayList<>(); if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
-        BlockPos previous = start; for (int index = first; index + PROGRESS_WINDOW <= route.size(); index += PROGRESS_WINDOW) {
-            BlockPos waypoint = route.get(index + PROGRESS_WINDOW - 1); for (int i = index; i < index + PROGRESS_WINDOW; i++) {
-                BlockPos node = route.get(i);
-                if (node == null || waypoint == null || !validFallbackRoute(access, List.of(node), previous)
-                        || node.distSqr(waypoint) >= previous.distSqr(waypoint) - 1.0E-9) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
-                prefix.add(node); previous = node; accepted++; } }
+        if (goal.equals(route.get(route.size() - 1)) && validFallbackRoute(access, route, start)) return route;
+        boolean includesStart = start.equals(route.get(0)); List<BlockPos> prefix = new ArrayList<>(); BlockPos previous = start; int accepted = 0; if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
+        for (int i = includesStart ? 1 : 0; i < route.size(); i++) { BlockPos node = route.get(i); if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous))
+                return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
+            prefix.add(node); previous = node; accepted++; }
         return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
     }
     static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { if (access == null || start == null) return false;
@@ -141,9 +138,10 @@ public final class TerrainRouteBridge {
     private static boolean validDiagonalFallback(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { BlockPos previous = start; for (BlockPos node : route) { if (Math.abs(node.getX() - previous.getX()) == 1 && Math.abs(node.getZ() - previous.getZ()) == 1) { BlockPos sideX = new BlockPos(node.getX(), previous.getY(), previous.getZ()), sideZ = new BlockPos(previous.getX(), previous.getY(), node.getZ()); if ((fallbackBarrier(access, sideX) || fallbackBarrier(access, sideZ)) && !TerrainContext.canDiagonalStep(access, previous, node)) return false; } previous = node; } return true; }
     private static boolean fallbackBarrier(TerrainContext.Access access, BlockPos pos) { BlockState state = access.stateAt(pos); return state != null && (TerrainContext.isDoorwayBlock(state) || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock || !access.clearAt(pos)); }
     private static boolean fallbackPassable(TerrainContext.Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
-        if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
-        if (TerrainContext.isDoorwayBlock(state)) return TerrainContext.isOpenDoorway(state) && access.clearAt(pos) && TerrainContext.canWalkThrough(access, pos);
-        return isSpecialBlock(state) || TerrainContext.canWalkThrough(access, pos) || state.getFluidState().getType() != Fluids.EMPTY;
+        if (state == null) return false;
+        if (TerrainContext.isDoorwayBlock(state)) return TerrainContext.isTraversableDoorway(state) && TerrainContext.canWalkThrough(access, pos);
+        if (state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
+        return isSpecialBlock(state) || TerrainContext.fullyPassable(access, pos) || state.getFluidState().getType() != Fluids.EMPTY;
     }
     private static boolean fallbackSupported(TerrainContext.Access access, BlockPos pos) {
         if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
@@ -153,7 +151,8 @@ public final class TerrainRouteBridge {
     private static boolean isValidQueuedStep(TerrainContext.Access access, BlockPos current, BlockPos node) {
         if (node == null || node.equals(current) || !access.isLoaded(node)) return false; int dx = Math.abs(node.getX() - current.getX()), dy = Math.abs(node.getY() - current.getY()), dz = Math.abs(node.getZ() - current.getZ()); BlockState state = access.stateAt(node);
         if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
-        return dx + dz <= 1 && dy <= 1 && dx + dz + dy > 0 && TerrainContext.canWalkOn(access, node.below()) && TerrainContext.canWalkThrough(access, node) && TerrainContext.bodyClear(access, node); }
+        return dx + dz <= 1 && dy <= 1 && dx + dz + dy > 0 && (!TerrainContext.isDoorwayBlock(state) || TerrainContext.isOpenDoorway(state))
+                && TerrainContext.canWalkOn(access, node.below()) && TerrainContext.canWalkThrough(access, node) && TerrainContext.bodyClear(access, node); }
     static boolean isAsyncRouteCurrent(BlockPos goal, BlockPos resultGoal) { return goal != null && resultGoal != null && goal.distSqr(resultGoal) <= 36.0; }
     static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ()); if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above())) return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; } return start; }
     static synchronized void registerSnapshot(UUID id) { if (id != null && !SNAPSHOT_LAST.containsKey(id)) SNAPSHOT_LAST.put(id, Long.MIN_VALUE); }
