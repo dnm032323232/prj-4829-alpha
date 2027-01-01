@@ -127,9 +127,13 @@ public class TerrainMoveControlTest {
         assertEquals(0.98F, TerrainMoveControl.stairLandingThrottle(true, true), 0.0F);
         assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(true, false), 0.0F);
         assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(false, true), 0.0F);
+        assertTrue(TerrainMoveControl.isStalled(0.003, 0.039));
         assertTrue(TerrainMoveControl.isStalled(0.01, 0.039));
+        assertTrue(TerrainMoveControl.isStalled(0.015, 0.039));
         assertTrue(TerrainMoveControl.isStalled(0.025, 0.039));
         assertTrue(TerrainMoveControl.isStalled(0.01, -0.1));
+        assertTrue(TerrainMoveControl.shouldWallSlide(true, false, TerrainMoveControl.isStalled(0.01, 0.039)));
+        assertFalse(TerrainMoveControl.shouldWallSlide(true, false, TerrainMoveControl.isStalled(0.01, 0.04)));
         assertFalse(TerrainMoveControl.isStalled(0.0251, 0.039));
         assertFalse(TerrainMoveControl.isStalled(0.01, 0.04));
         assertFalse(TerrainMoveControl.isStalled(Double.NaN, 0.0));

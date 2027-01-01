@@ -185,14 +185,10 @@ public class TerrainAStarPathfinderTest {
             access.solid(stair).state(stair, Blocks.OAK_STAIRS.defaultBlockState());
         }
         List<BlockPos> ascending = TerrainAStarPathfinder.findPath(access, start, goal);
-        assertFalse(ascending.isEmpty());
-        assertEquals(start, ascending.get(0)); assertEquals(goal, ascending.get(ascending.size() - 1));
-        assertTrue(ascending.contains(platform));
+        assertEquals(List.of(start, first, second, platform, platformEnd, third, goal), ascending);
         for (int i = 1; i < ascending.size() - 1; i++) assertFalse(TerrainContext.isStairSupport(access, ascending.get(i)));
         List<BlockPos> descending = TerrainAStarPathfinder.findPath(access, goal, start);
-        assertFalse(descending.isEmpty());
-        assertEquals(goal, descending.get(0)); assertEquals(start, descending.get(descending.size() - 1));
-        assertTrue(descending.contains(platform));
+        assertEquals(List.of(goal, third, platformEnd, platform, second, first, start), descending);
         for (int i = 1; i < descending.size() - 1; i++) assertFalse(TerrainContext.isStairSupport(access, descending.get(i)));
     }
 
