@@ -23,8 +23,7 @@ public class TerrainContextTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
-    @Test
-    public void tickCostsMatchFormulas() {
+    @Test public void tickCostsMatchFormulas() {
         assertEquals(20.0 / 4.317, TerrainContext.WALK_ONE_BLOCK_COST, 0.0);
         assertEquals(20.0 / 5.612, TerrainContext.SPRINT_ONE_BLOCK_COST, 0.0);
         assertEquals(3.1634, TerrainContext.JUMP_ONE_BLOCK_COST, 0.00001);
@@ -32,8 +31,7 @@ public class TerrainContextTest {
         assertEquals(0.0, TerrainContext.FALL_N_BLOCKS_COST[0], 0.0);
         assertTrue(TerrainContext.FALL_N_BLOCKS_COST[1] > 0.0);
     }
-    @Test
-    public void supportAndPassageAreConservative() {
+    @Test public void supportAndPassageAreConservative() {
         BlockPos ground = new BlockPos(0, 63, 0);
         BlockPos feet = ground.above();
         FakeAccess access = new FakeAccess().solid(ground);
@@ -49,25 +47,31 @@ public class TerrainContextTest {
         FakeAccess unloaded = new FakeAccess().notLoaded(feet);
         assertFalse(TerrainContext.canWalkThrough(unloaded, feet));
     }
-    @Test
-    public void openDoorwaysArePassableButClosedOrCollidingDoorwaysAreNot() {
+    @Test public void handOpenableDoorwaysAreRouteNodesButIronDoorwaysAreNot() {
         BlockPos door = new BlockPos(0, 64, 0);
-        FakeAccess access = new FakeAccess().solid(door.below())
-                .state(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
-        assertTrue(TerrainContext.isOpenDoorway(access.stateAt(door)));
-        assertTrue(TerrainContext.fullyPassable(access, door));
-        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        FakeAccess access = new FakeAccess().solid(door.below(), door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        BlockPos approach = door.west(); access.solid(approach.below());
+        assertTrue(TerrainContext.isTraversableDoorway(access.stateAt(door)));
         assertFalse(TerrainContext.isOpenDoorway(access.stateAt(door)));
-        assertFalse(TerrainContext.fullyPassable(access, door));
-        FakeAccess trapdoor = new FakeAccess().state(door, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true));
-        FakeAccess gate = new FakeAccess().state(door, Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.OPEN, true));
+        assertTrue(TerrainContext.fullyPassable(access, door));
+        assertTrue(TerrainContext.bodyClear(access, door));
+        assertTrue(TerrainContext.canStep(access, approach, door));
+        assertTrue(TerrainContext.canStep(access, door, approach));
+        assertFalse(TerrainContext.canStep(access.blocked(door.above()), approach, door));
+        access.state(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
+        assertTrue(TerrainContext.isOpenDoorway(access.stateAt(door)));
+        FakeAccess trapdoor = new FakeAccess().state(door, Blocks.OAK_TRAPDOOR.defaultBlockState());
+        FakeAccess gate = new FakeAccess().state(door, Blocks.OAK_FENCE_GATE.defaultBlockState());
         assertTrue(TerrainContext.fullyPassable(trapdoor, door));
         assertTrue(TerrainContext.fullyPassable(gate, door));
-        assertFalse(TerrainContext.fullyPassable(trapdoor.state(door, Blocks.OAK_TRAPDOOR.defaultBlockState()), door));
-        assertFalse(TerrainContext.fullyPassable(gate.state(door, Blocks.OAK_FENCE_GATE.defaultBlockState()), door));
+        assertFalse(TerrainContext.fullyPassable(new FakeAccess().state(door, Blocks.IRON_DOOR.defaultBlockState()), door));
+        assertFalse(TerrainContext.fullyPassable(new FakeAccess().state(door, Blocks.IRON_TRAPDOOR.defaultBlockState()), door));
+        for (BlockState wall : List.of(Blocks.STONE.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                Blocks.OAK_PLANKS.defaultBlockState(), Blocks.GLASS.defaultBlockState())) {
+            assertFalse(TerrainContext.fullyPassable(new FakeAccess().state(door, wall), door));
+        }
     }
-    @Test
-    public void stairsAndBottomSlabsArePartialWalkableSupport() {
+    @Test public void stairsAndBottomSlabsArePartialWalkableSupport() {
         BlockPos stair = new BlockPos(0, 64, 0), slab = new BlockPos(1, 64, 0), upper = new BlockPos(2, 64, 0);
         FakeAccess access = new FakeAccess()
                 .state(stair, Blocks.OAK_STAIRS.defaultBlockState())
@@ -117,6 +121,8 @@ public class TerrainContextTest {
         assertTrue(TerrainContext.canDiagonalStep(open, current, next)); assertTrue(TerrainContext.canStep(open, current, next));
         FakeAccess glass = new FakeAccess().solid(current.below(), next.below()).state(current.east(), Blocks.GLASS.defaultBlockState());
         assertFalse(TerrainContext.canDiagonalStep(glass, current, next)); assertFalse(TerrainContext.canStep(glass, current, next));
+        FakeAccess closedDoor = new FakeAccess().solid(current.below(), next.below()).state(current.east(), Blocks.OAK_DOOR.defaultBlockState());
+        assertFalse(TerrainContext.canDiagonalStep(closedDoor, current, next)); assertFalse(TerrainContext.canStep(closedDoor, current, next));
         FakeAccess blockedZ = new FakeAccess().solid(current.below(), next.below()).solid(current.offset(0, 0, 1));
         assertFalse(TerrainContext.canStep(blockedZ, current, next));
         BlockPos rising = next.above();
@@ -211,37 +217,30 @@ public class TerrainContextTest {
             notLoaded.addAll(List.of(positions));
             return this;
         }
-
         FakeAccess state(BlockPos pos, BlockState state) {
             states.put(pos, state);
             return this;
         }
-
         FakeAccess collisionFree(boolean value) {
             collisionFree = value;
             return this;
         }
-
         @Override public boolean isLoaded(BlockPos pos) {
             return !notLoaded.contains(pos);
         }
-
         @Override public BlockState stateAt(BlockPos pos) {
             BlockState state = states.get(pos);
             if (state != null) return state;
             return solid.contains(pos) || blocked.contains(pos)
                     ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
-
         @Override public boolean clearAt(BlockPos pos) {
             return isLoaded(pos) && !solid.contains(pos) && !blocked.contains(pos);
         }
-
         @Override public double supportHeight(BlockPos pos) {
             if (!isLoaded(pos)) return Double.NaN;
             return TerrainContext.isPartialSupport(stateAt(pos)) ? 0.5 : solid.contains(pos) ? 1.0 : 0.0;
         }
-
         @Override public boolean noCollision(AABB box) {
             return collisionFree;
         }

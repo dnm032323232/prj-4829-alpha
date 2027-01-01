@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.navigation.terrain;
-
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
@@ -7,14 +6,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import org.junit.BeforeClass;
 import org.junit.Test;
-
 import java.util.List;
 import java.util.UUID;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-
 /** Focused scheduler and asynchronous-route tests; no world or worker threads are required. */
 public class TerrainRouteBridgeSchedulerTest {
     @BeforeClass
@@ -22,7 +18,6 @@ public class TerrainRouteBridgeSchedulerTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
-
     @Test
     public void rotatesSeventyFourCompanionsWithoutStarvation() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -53,7 +48,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[12], 19));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-
     @Test
     public void asyncRouteAcceptsOnlyGoalDriftWithinSixBlocks() {
         BlockPos goal = new BlockPos(0, 64, 0);
@@ -65,7 +59,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.isAsyncRouteCurrent(goal, null));
         assertFalse(TerrainRouteBridge.isAsyncRouteCurrent(null, goal));
     }
-
     @Test
     public void plannerBudgetCannotBeBypassedByBridgeClaims() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -79,7 +72,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 31));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-
     @Test
     public void cancellationRemovesOrderedRegistryEntry() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -95,7 +87,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 0));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-
     @Test
     public void rollbackStartsFreshCyclicBudget() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -112,7 +103,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 6));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-
     @Test
     public void skippedRequestsDoNotBlockLaterTurns() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -126,7 +116,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertEquals(5, grants);
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-
     @Test
     public void backoffYieldsToDeferredDetoursAndValidRoutesAtSixtyTickBoundary() {
         long failure = 100;
@@ -141,9 +130,8 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.shouldEnterUnreachableBackoff(true, false, List.of(), List.of()));
         assertTrue(TerrainRouteBridge.shouldEnterUnreachableBackoff(false, false, List.of(), List.of()));
     }
-
     @Test
-    public void nineteenNodeGlassRoomDetourUsesOnlyTheOpenDoorway() {
+    public void nineteenNodeGlassRoomDetourUsesClosedWoodenDoorway() {
         BlockPos start = new BlockPos(-45, 63, 55), goal = new BlockPos(-43, 63, 67);
         BlockPos doorLane = start.offset(-2, 0, 0), landing = doorLane.offset(0, 0, 7), goalBase = landing.offset(4, 0, 0);
         BlockPos door = doorLane.offset(0, 0, 6);
@@ -160,14 +148,13 @@ public class TerrainRouteBridgeSchedulerTest {
             access.solid(glass, glass.above()).state(glass, Blocks.GLASS.defaultBlockState())
                     .state(glass.above(), Blocks.GLASS.defaultBlockState());
         }
-        access.state(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
+        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
         assertEquals(19, route.size());
         assertEquals(goal, route.get(route.size() - 1));
         assertTrue(TerrainRouteBridge.validFallbackRoute(access, route, start));
-        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        access.state(door, Blocks.IRON_DOOR.defaultBlockState());
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, route, start));
     }
-
     @Test
     public void fallbackRoutesRejectGlassAndSolidWallsButAllowDoorwayDetours() {
         BlockPos start = new BlockPos(0, 64, 0), glass = start.east(), behind = glass.east();
@@ -180,7 +167,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(solid), start));
         assertTrue(TerrainRouteBridge.validFallbackRoute(access, List.of(doorway, detour, detour2, behind), start));
     }
-
     @Test
     public void progressPrefixAllowsUturnTowardIntermediateWaypoint() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
@@ -193,7 +179,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertEquals(route, TerrainRouteBridge.selectFallbackRoute(access, route, start, goal, false));
         assertTrue(TerrainRouteBridge.selectFallbackRoute(access, route.subList(0, 4), start, goal, false).isEmpty());
     }
-
     @Test
     public void progressPrefixRejectsBacktrackingAndPreservesCompleteRoutes() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
@@ -207,7 +192,6 @@ public class TerrainRouteBridgeSchedulerTest {
         assertEquals(complete, TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, start.east(), true));
         assertTrue(TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, goal, false).isEmpty());
     }
-
     @Test
     public void progressPrefixRejectsGlassAndSolidWallCrossings() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8), glass = start.west();
@@ -220,5 +204,32 @@ public class TerrainRouteBridgeSchedulerTest {
         TerrainContextTest.FakeAccess solidAccess = new TerrainContextTest.FakeAccess().solid(wall).state(wall, Blocks.STONE.defaultBlockState());
         for (BlockPos node : solidRoute) solidAccess.solid(node.below());
         assertTrue(TerrainRouteBridge.selectFallbackRoute(solidAccess, solidRoute, start, goal, false).isEmpty());
+    }
+    @Test
+    public void backWallEnclosureRequiresExteriorDetourThroughClosedWoodenDoor() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = new BlockPos(0, 64, 3), door = new BlockPos(0, 64, 5);
+        List<BlockPos> route = new java.util.ArrayList<>(); route.add(start);
+        for (int x = 1; x <= 3; x++) route.add(start.offset(x, 0, 0));
+        for (int z = 1; z <= 6; z++) route.add(start.offset(3, 0, z));
+        route.add(new BlockPos(2, 64, 5)); route.add(new BlockPos(2, 64, 6));
+        route.add(new BlockPos(1, 64, 6)); route.add(new BlockPos(0, 64, 6));
+        route.add(door); route.add(new BlockPos(0, 64, 4)); route.add(goal);
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (int x = -4; x <= 4; x++) for (int z = -1; z <= 7; z++) access.solid(new BlockPos(x, 63, z));
+        for (int x = -1; x <= 1; x++) {
+            access.solid(new BlockPos(x, 64, 1), new BlockPos(x, 65, 1));
+            if (x != 0) access.solid(new BlockPos(x, 64, 5), new BlockPos(x, 65, 5));
+        }
+        for (int z = 1; z <= 5; z++) for (int x : new int[]{-1, 1}) access.solid(new BlockPos(x, 64, z), new BlockPos(x, 65, z));
+        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        assertTrue(TerrainRouteBridge.validFallbackRoute(access, route, start));
+        assertEquals(route, TerrainRouteBridge.selectFallbackRoute(access, route, start, goal, true));
+        List<BlockPos> partial = route.subList(0, route.size() - 2);
+        assertEquals(partial, TerrainRouteBridge.selectFallbackRoute(access, partial, start, goal, false));
+        List<BlockPos> astar = TerrainAStarPathfinder.findPath(access, start, goal);
+        assertFalse(astar.isEmpty()); assertTrue(astar.contains(door)); assertEquals(goal, astar.get(astar.size() - 1));
+        access.state(door, Blocks.IRON_DOOR.defaultBlockState());
+        assertFalse(TerrainRouteBridge.validFallbackRoute(access, route, start));
+        assertTrue(TerrainAStarPathfinder.findPath(access, start, goal).isEmpty());
     }
 }
