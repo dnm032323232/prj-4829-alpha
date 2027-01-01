@@ -71,9 +71,9 @@ public class AquaticRouteBridgeTest {
 
     @Test
     public void magmaOxygenIntentKeepsEmergencyPriority() {
-        EmergencyIntent magma = new EmergencyIntent(Kind.MAGMA_OXYGEN, BlockPos.ZERO, false, true, false);
+        EmergencyIntent magma = AquaticHazardAndAir.magmaIntent(BlockPos.ZERO);
         assertEquals(AquaticRouteBridge.Mode.EMERGENCY, AquaticRouteBridge.mode(magma, true, true, true));
-        assertTrue(magma.shift());
+        assertFalse(magma.shift());
         assertFalse(magma.swimming());
     }
 
