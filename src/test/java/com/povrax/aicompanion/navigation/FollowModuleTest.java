@@ -78,11 +78,12 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void followRangeCeilingHonorsConfiguredDistanceAndPolicyCap() {
-        assertEquals(1000.0, FollowModule.followRangeCeiling(64.0, 1000.0), 0.0);
-        assertEquals(1000.0, FollowModule.followRangeCeiling(64.0, 1200.0), 0.0);
-        assertEquals(64.0, FollowModule.followRangeCeiling(64.0, 32.0), 0.0);
-        assertEquals(32.0, FollowModule.followRangeCeiling(32.0, 16.0), 0.0);
+    public void followRangeUsesSharedThousandBlockLimit() {
+        assertEquals(1000.0, FollowRangePolicy.MAX_RANGE, 0.0);
+        assertFalse(FollowModule.beyondFollowRange(32.0));
+        assertFalse(FollowModule.beyondFollowRange(1000.0));
+        assertTrue(FollowModule.beyondFollowRange(1000.01));
+        assertTrue(FollowModule.beyondFollowRange(Double.NaN));
     }
 
     @Test

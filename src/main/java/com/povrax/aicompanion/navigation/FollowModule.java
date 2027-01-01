@@ -54,7 +54,7 @@ public class FollowModule implements CompanionModule {
         }
         double distance = self.position().distanceTo(targetPos);
         boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
-        if (distance > followRangeCeiling(board.followRange, board.followDistance) && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
+        if (beyondFollowRange(distance) && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
         boolean terrainJump = activeTerrainJump(self);
         if (shouldHoldProximity(self.onGround(), terrainJump,
                 () -> proximity.tick(self, targetPos, board.followDistance))) {
@@ -122,7 +122,7 @@ public class FollowModule implements CompanionModule {
         boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), next.getY(), nextHorizontal);
         boolean jump = TerrainMoveControl.canJump(allowJump(downhill, (currentJump || risingAhead || preJump || forcedRisingStep)
                 && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()))),
-                TerrainMoveControl.hasSolidStepOrCollision(self, next), activeTerrainJump(self));
+                TerrainMoveControl.hasSolidStepOrCollision(self, next));
         if (routeState.isRecovering()) {
             CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
@@ -238,7 +238,7 @@ public class FollowModule implements CompanionModule {
         return horizontalDistance > threshold && onGround && !inWater && !horizontalCollision
                 && Math.abs(verticalDifference) <= 0.1;
     }
-    static double followRangeCeiling(double configuredRange, double followDistance) { return Math.min(Math.max(configuredRange, followDistance), FollowRangePolicy.MAX_RANGE); }
+    static boolean beyondFollowRange(double distance) { return !Double.isFinite(distance) || distance > FollowRangePolicy.MAX_RANGE; }
     private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) { return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected() && target.serverLevel() == self.serverLevel(); }
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
         UUID ownerUuid = self.getOwner();
