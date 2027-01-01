@@ -1,5 +1,17 @@
 # TASKS.md — AI Companion Mod
 
+## Milestone 2 Phase 2B — attitudes and acrobatic combat — 2026-12-27
+- [x] **Batch 1A — attitude model and damage guard:** `CompanionBlackboard.java` + `CompanionDamageController.java`; head `c4bb95b` passed run `53204474927` / job `164758880477`.
+- [x] **Batch 1B — commands and viewer suggestions:** `CompanionTargets.java` + `CompanionAttitudeCommands.java`; head `d49c95b` passed run `53204677205` / job `164759509691`.
+- [x] **Batch 1C — registration and outgoing guard:** `CompanionCommand.java` + `CompanionPlayer.java`; head `446a138` passed run `53204790203` / job `164759866086`.
+- [x] **Batch 2A — universal weapon and shield timing:** `combat/CombatDefenseAndWeapon.java`; head `1d9954e` passed run `53204954234` / job `164760378356`.
+- [x] **Batch 3A — sector planner and combat module:** `combat/CombatMovementPlanner.java` + `combat/CombatModule.java`; head `6ac63ee` passed run `53205138527` / job `164760966526`.
+- [x] **Batch 3B — module registration and follow suspension:** `CompanionPlayer.java` (149 lines); head `f929a37` passed run `53205256990` / job `164761353582`.
+- [x] **Batch 4A — attitude/command tests:** `CompanionAttitudeTest.java` + `CompanionAttitudeCommandTest.java`; head `a0c5388` passed run `53205406662` / job `164761840531`.
+- [x] **Batch 4B — combat tests:** `CombatDefenseAndWeapon.java` + `CombatDefenseAndWeaponTest.java` (`7324949`, run `53205540619`), then `CombatMovementPlannerTest.java` alone (`4a7a720`, run `53205659577`) to preserve the two-file limit.
+- [x] **Batch 4C — documentation:** Updated only `ARCHITECTURE.md` and this file. Batch 4D updates only `CHANGELOG.md`; final exact-head PR #15 CI is checked separately without merging.
+- [ ] **Runtime validation:** Remote Gradle compile/unit-test CI is not runtime, GameTest, measured-TPS, live-game or zero-hit validation. `client/`, `build.gradle` and navigation/pathfinding classes remain untouched; PR #15 remains open, draft and unmerged.
+
 ## Milestone 2 Phase 2A — companion inventory, survival and equipment — 2026-12-27
 - [x] **Batch 1A — server inventory menu and commands:** `CompanionInventoryMenu.java` + `CompanionCommand.java` implement the real companion inventory with armor/off-hand/owner slots, the approved two-page layout, ownership/permission checks, tab completion and duplication-safe transfers. Head `34462b4` passed PR #15 run `53202154425` / job `164751550788`.
 - [x] **Batch 2A — survival:** `CompanionSurvivalModule.java` + `CompanionPlayer.java` enable vanilla food ticking/regeneration and native best-item consumption while preserving the no-socket `CompanionPacketListener`. Head `00f7710` passed PR #15 run `53201660916` / job `164749966131`.
