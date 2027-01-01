@@ -75,8 +75,10 @@ public class MacroHorizonPlannerTest {
     public void horizonWaypointsAreForwardBoundedAndStrictlyProgressing() {
         BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
         assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 0, 0)));
-        assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(22, 0, 0)));
+        assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(20, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(15, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(21, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(22, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(23, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(-16, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(0, 0, 16)));
@@ -86,7 +88,7 @@ public class MacroHorizonPlannerTest {
     @Test
     public void longRangeScoutAlwaysChoosesForwardSixteenBlockWaypoint() {
         BlockPos start = new BlockPos(0, 64, 0);
-        for (int distance : new int[]{30, 64}) {
+        for (int distance : new int[]{30, 64, 256, 1000}) {
             BlockPos target = start.offset(distance, 0, 0);
             MacroHorizonPlanner planner = new MacroHorizonPlanner();
             BlockPos waypoint = planner.update(start, target, 0, flatLine(distance));
@@ -116,6 +118,24 @@ public class MacroHorizonPlannerTest {
         List<BlockPos> route = MacroHorizonPlanner.bestSoFarRoute(nodes, goal);
         assertEquals(new BlockPos(12, 64, 0), route.get(route.size() - 1));
         assertTrue(MacroHorizonPlanner.bestSoFarRoute(List.of(), goal).isEmpty());
+    }
+
+    @Test
+    public void rangeCeilingHaltsBeyondOneThousandBlocks() {
+        BlockPos start = new BlockPos(0, 64, 0), target = start.offset(1001, 0, 0);
+        FakeAccess access = flatLine(1001);
+        MacroHorizonPlanner planner = new MacroHorizonPlanner();
+        assertEquals(start, planner.update(start, target, 0, access));
+        assertEquals(0, access.queries);
+    }
+
+    @Test
+    public void fallbackSnapsToWalkableSurfaceWithoutAllowingLargeStep() {
+        BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
+        MacroHorizonPlanner planner = new MacroHorizonPlanner();
+        assertEquals(new BlockPos(16, 66, 0), planner.update(start, target, 0, new FakeAccess().surface(16, 66, 0)));
+        MacroHorizonPlanner rejected = new MacroHorizonPlanner();
+        assertEquals(start, rejected.update(start, target, 0, new FakeAccess().surface(16, 68, 0)));
     }
 
     private static FakeAccess flatLine(int length) {
