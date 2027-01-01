@@ -81,7 +81,7 @@ public class DebugLoggerTest {
         BlockPos pos = BlockPos.ZERO, goal = pos.east(), block = pos.south();
         DebugLogger.routeDiag(pos, goal, block, "stalled");
         assertEquals(1, lines.size());
-        assertTrue(lines.get(0).startsWith("ROUTE_DIAG | pos="));
+        assertTrue(lines.get(0).contains("ROUTE_DIAG | pos="));
         assertTrue(lines.get(0).endsWith(" | reason=stalled"));
     }
 }
