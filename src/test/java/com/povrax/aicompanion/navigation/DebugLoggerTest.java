@@ -88,10 +88,10 @@ public class DebugLoggerTest {
 
     @Test public void stallXrayFormatContainsEveryDiagnosticField() {
         BlockPos next = new BlockPos(2, 64, 2), goal = new BlockPos(4, 65, 2);
-        DebugLogger.StallXray snapshot = new DebugLogger.StallXray("companion-1", new Vec3(1, 64, 2), next, goal,
+        DebugLogger.StallXray snapshot = new DebugLogger.StallXray("companion-1", new Vec3(1.23456, 64.25, 2.98765), next, goal,
                 "wallSlide", "minecraft:glass", "minecraft:stone", "minecraft:air", true, false, 0.85F, 0.0F, false, true);
         String line = DebugLogger.formatStallXray(snapshot);
-        assertTrue(line.startsWith("companion=companion-1 | pos=1.000,64.000,2.000"));
+        assertTrue(line.startsWith("companion=companion-1 | pos=1.23456,64.25,2.98765"));
         assertTrue(line.contains("nextNode=" + next)); assertTrue(line.contains("goal=" + goal));
         assertTrue(line.contains("branch=wallSlide")); assertTrue(line.contains("frontBlock=minecraft:glass"));
         assertTrue(line.contains("belowBlock=minecraft:stone")); assertTrue(line.contains("headBlock=minecraft:air"));

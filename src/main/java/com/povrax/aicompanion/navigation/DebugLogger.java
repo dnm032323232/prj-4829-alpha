@@ -121,7 +121,7 @@ public final class DebugLogger {
     }
 
     private static String vector(Vec3 pos) {
-        return pos == null ? "null" : String.format(Locale.ROOT, "%.3f,%.3f,%.3f", pos.x, pos.y, pos.z);
+        return pos == null ? "null" : pos.x + "," + pos.y + "," + pos.z;
     }
 
     public static void reset() {
