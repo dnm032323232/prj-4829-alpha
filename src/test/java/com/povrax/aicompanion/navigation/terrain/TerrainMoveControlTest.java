@@ -116,17 +116,24 @@ public class TerrainMoveControlTest {
     }
 
     @Test
-    public void stallOnlyWallSlideUsesAnOpenSide() {
+    public void crowdedWallSlideUsesForwardStallAndOpenSide() {
         assertTrue(TerrainMoveControl.shouldWallSlide(true, false, true));
         assertFalse(TerrainMoveControl.shouldWallSlide(false, false, true));
         assertFalse(TerrainMoveControl.shouldWallSlide(true, true, true));
         assertFalse(TerrainMoveControl.shouldWallSlide(true, false, false));
-        assertEquals(0.75F, TerrainMoveControl.wallSlideX(true, false), 0.0F);
-        assertEquals(-0.75F, TerrainMoveControl.wallSlideX(false, true), 0.0F);
+        assertEquals(0.85F, TerrainMoveControl.wallSlideX(true, false), 0.0F);
+        assertEquals(-0.85F, TerrainMoveControl.wallSlideX(false, true), 0.0F);
         assertEquals(0.0F, TerrainMoveControl.wallSlideX(false, false), 0.0F);
         assertEquals(0.98F, TerrainMoveControl.stairLandingThrottle(true, true), 0.0F);
         assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(true, false), 0.0F);
         assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(false, true), 0.0F);
+        assertTrue(TerrainMoveControl.isStalled(0.01, 0.039));
+        assertTrue(TerrainMoveControl.isStalled(0.025, 0.039));
+        assertTrue(TerrainMoveControl.isStalled(0.01, -0.1));
+        assertFalse(TerrainMoveControl.isStalled(0.0251, 0.039));
+        assertFalse(TerrainMoveControl.isStalled(0.01, 0.04));
+        assertFalse(TerrainMoveControl.isStalled(Double.NaN, 0.0));
+        assertFalse(TerrainMoveControl.isStalled(0.01, Double.NaN));
     }
 
     @Test

@@ -14,8 +14,8 @@ public final class TerrainMoveControl {
     public static final double TAKEOFF_SPRINT_DISTANCE = 0.9;
     public static final double LANDING_CENTER_DISTANCE = 0.45;
     public static final double LANDING_Y_TOLERANCE = 0.15, TARGET_BOB_BAND = 0.55;
-    public static final float WALL_SLIDE_THROTTLE = 0.75F, STAIR_LANDING_THROTTLE = 0.98F;
-    private static final double STALL_SPEED_SQR = 0.0025;
+    public static final float WALL_SLIDE_THROTTLE = 0.85F, STAIR_LANDING_THROTTLE = 0.98F;
+    private static final double STALL_SPEED_SQR = 0.025, FORWARD_PROGRESS_STALL = 0.04;
 
     private TerrainMoveControl() {}
 
@@ -151,24 +151,29 @@ public final class TerrainMoveControl {
     private static boolean wallSlide(CompanionPlayer self, BlockPos prev, BlockPos next, Vec3 delta, TerrainContext.Access access) {
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY(), dz = next.getZ() - prev.getZ();
         if (dy < 0 || dx == 0 && dz == 0 || TerrainRouteBridge.isGapEdge(dx, dz) || self.blockPosition().equals(next)) return false;
-        boolean jump = canJump(dy > 0, TerrainContext.canStep(access, prev, next));
-        if (!shouldWallSlide(self.horizontalCollision, jump, isStalled(self))) return false;
         Vec3 direction = new Vec3(delta.x, 0.0, delta.z);
         if (direction.lengthSqr() < 1.0E-6) return false;
-        direction = direction.normalize(); Vec3 left = new Vec3(direction.z, 0.0, -direction.x);
+        direction = direction.normalize();
+        boolean jump = canJump(dy > 0, TerrainContext.canStep(access, prev, next));
+        if (!shouldWallSlide(self.horizontalCollision, jump, isStalled(self, direction))) return false;
+        Vec3 left = new Vec3(direction.z, 0.0, -direction.x);
         float xxa = wallSlideX(sideOpen(self, left), sideOpen(self, left.scale(-1.0)));
         if (xxa == 0.0F) return false;
         FollowModule.face(self, delta); self.zza = 0.0F; self.xxa = xxa; self.yya = 0.0F;
         self.setJumping(false); self.setSprinting(false); return true;
     }
 
-    private static boolean isStalled(CompanionPlayer self) {
-        double speed = self.getDeltaMovement().horizontalDistanceSqr();
-        return Double.isFinite(speed) && speed <= STALL_SPEED_SQR;
+    static boolean isStalled(double speedSquared, double forwardProgress) {
+        return Double.isFinite(speedSquared) && Double.isFinite(forwardProgress)
+                && speedSquared <= STALL_SPEED_SQR && forwardProgress < FORWARD_PROGRESS_STALL;
+    }
+    private static boolean isStalled(CompanionPlayer self, Vec3 direction) {
+        Vec3 velocity = self.getDeltaMovement();
+        return isStalled(velocity.horizontalDistanceSqr(), velocity.x * direction.x + velocity.z * direction.z);
     }
 
     private static boolean sideOpen(CompanionPlayer self, Vec3 direction) {
-        Vec3 offset = direction.scale(0.75);
+        Vec3 offset = direction.scale(WALL_SLIDE_THROTTLE);
         return self.serverLevel().noCollision(self.getBoundingBox().move(offset.x, offset.y, offset.z));
     }
 
