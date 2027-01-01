@@ -158,6 +158,7 @@ public final class CompanionBlackboard {
 
     /** The owner is never an automatic target; only an explicit attack order permits it. */
     public boolean friendlyFireAllowed(UUID viewer, boolean forced) {
+        if (viewer == null) return false;
         if (viewer.equals(ownerUuid) && !forced) return false;
         return forced || attitudeToward(viewer) != Attitude.PASSIVE;
     }
