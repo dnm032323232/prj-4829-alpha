@@ -1,5 +1,5 @@
 package com.povrax.aicompanion.navigation.aquatic;
-import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.core.CompanionSystemLog; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowProximityController; import com.povrax.aicompanion.navigation.VanillaPathfinder; import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent; import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind; import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.LivingEntity; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.List; import java.util.Set; import java.util.UUID; import java.util.function.BooleanSupplier; import java.util.function.Predicate;
+import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.core.CompanionSystemLog; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowProximityController; import com.povrax.aicompanion.navigation.FollowRouteSafety; import com.povrax.aicompanion.navigation.VanillaPathfinder; import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent; import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind; import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.LivingEntity; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.List; import java.util.Set; import java.util.UUID; import java.util.function.BooleanSupplier; import java.util.function.Predicate;
 /** Single aquatic entry point for goals, bounded routes and emergency-first motion. */
 public final class AquaticRouteBridge {
     public static final int REFRESH_INTERVAL_TICKS = 15, FAILED_ROUTE_REFRESH_TICKS = 10, ACTIVE_ROUTE_REFRESH_TICKS = 12, SEARCH_SLOTS = 4;
@@ -24,6 +24,8 @@ public final class AquaticRouteBridge {
         EmergencyIntent emergency = hazardAndAir.tick(self, target, targetPos);
         if (emergency == null) motion.prepareShoreExit(self, target);
         boolean bobCandidate = AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access());
+        boolean verticalMismatch = targetPos != null && FollowRouteSafety.verticalMismatch(self.getY(), targetPos.y);
+        if (verticalMismatch) { proximity.reset(); bobCandidate = false; }
         Mode mode = mode(emergency, motion.isShoreExitActive(), isAquatic(self), target != null);
         if (mode == Mode.NONE && bobCandidate) mode = Mode.NORMAL;
         CompanionDebugEvents.transition("aquatic-mode", mode.name(), "emergency=" + emergency + " shore=" + motion.isShoreExitActive());
@@ -36,7 +38,7 @@ public final class AquaticRouteBridge {
         boolean surfaceBob = mode == Mode.NORMAL && bobCandidate;
         boolean verticalColumn = targetPos != null && AquaticMotionController.isVerticalColumn(targetPos.subtract(self.position()));
         boolean dryTarget = target != null && AquaticContext.isTargetOnDryLand(self.serverLevel(), target);
-        if (shouldUseProximityHold(mode == Mode.NORMAL && !verticalColumn, surfaceBob, targetPos != null,
+        if (!verticalMismatch && shouldUseProximityHold(mode == Mode.NORMAL && !verticalColumn, surfaceBob, targetPos != null,
                 isAquatic(self), dryTarget, () -> proximity.shouldHold(self, targetPos, board.followDistance))) {
             boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
                     AquaticContext.isTargetUnderwater(self.serverLevel(), target));
