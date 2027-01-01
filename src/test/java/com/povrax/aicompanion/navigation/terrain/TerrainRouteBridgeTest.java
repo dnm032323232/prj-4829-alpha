@@ -231,16 +231,16 @@ public class TerrainRouteBridgeTest {
         assertTrue(TerrainRouteBridge.requiresFallback(List.of(node), pos -> pos.equals(node.above())));
         assertFalse(TerrainRouteBridge.requiresFallback(List.of(node), pos -> false));
     }
-    @Test
-    public void routeLoadedRejectsUnloadedStartOrTarget() {
-        BlockPos start = new BlockPos(0, 64, 0), target = start.east(); TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
-        assertTrue(TerrainRouteBridge.routeLoaded(access, start, target)); access.notLoaded(start);
-        assertFalse(TerrainRouteBridge.routeLoaded(access, start, target));
-        assertFalse(TerrainRouteBridge.routeLoaded(new TerrainContextTest.FakeAccess().notLoaded(target), start, target));
+    @Test public void queuedStepsRequireSafeImmediateDestinations() {
+        BlockPos start = new BlockPos(0, 64, 0), next = start.east(), goal = start.offset(4, 0, 0); TerrainContextTest.FakeAccess valid = new TerrainContextTest.FakeAccess().solid(start.below()).state(next.below(), Blocks.OAK_STAIRS.defaultBlockState());
+        assertEquals(next.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), valid)); assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), new TerrainContextTest.FakeAccess().solid(start.below())));
+        TerrainContextTest.FakeAccess glass = new TerrainContextTest.FakeAccess().solid(start.below(), next.below()).state(next, Blocks.GLASS.defaultBlockState());
+        assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), glass)); assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), new TerrainContextTest.FakeAccess().solid(start.below(), next.below()).notLoaded(goal)));
+        assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), start.getCenter(), valid)); assertEquals(start.getCenter(), TerrainRouteBridge.queuedStepTarget(start.getCenter(), start.offset(1, 0, 1).getCenter(), valid));
+        assertTrue(TerrainRouteBridge.routeLoaded(valid, start, goal)); assertFalse(TerrainRouteBridge.routeLoaded(new TerrainContextTest.FakeAccess().notLoaded(start), start, goal)); assertTrue(TerrainRouteBridge.shouldUseQueuedStep(List.of(), true)); assertFalse(TerrainRouteBridge.shouldUseQueuedStep(List.of(start), true)); assertFalse(TerrainRouteBridge.shouldUseQueuedStep(List.of(start, next), true)); assertFalse(TerrainRouteBridge.shouldUseQueuedStep(List.of(), false));
     }
 
-    @Test
-    public void initialSurfaceUsesNearestWalkableAndRejectsLargeStep() {
+    @Test public void initialSurfaceUsesNearestWalkableAndRejectsLargeStep() {
         BlockPos start = new BlockPos(0, 64, 0);
         TerrainContextTest.FakeAccess near = new TerrainContextTest.FakeAccess().solid(start);
         assertEquals(start.above(), TerrainRouteBridge.surfaceStart(near, start));

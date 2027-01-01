@@ -12,7 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -67,9 +67,9 @@ public final class TerrainRouteBridge {
                     asyncGoal = asyncPending ? goal.immutable() : null;
                 } catch (RuntimeException ignored) { asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null; }
             }
-            publish(self, target, route);
-            CompanionDebugEvents.transition("terrain-route", fallbackMode ? "fallback" : asyncPending ? "async" : "astar", "goal=" + goal + " nodes=" + route.size());
-            return route;
+            List<BlockPos> output = queuedOutput(self, target, currentAccess, route); publish(self, target, output);
+            CompanionDebugEvents.transition("terrain-route", fallbackMode ? "fallback" : asyncPending ? "async" : "astar", "goal=" + goal + " nodes=" + output.size());
+            return output;
         } finally { DebugLogger.terrain(terrainStarted); }
     }
     private void pollAsync(CompanionPlayer self, BlockPos goal, TerrainContext.Access currentAccess, long tick) {
@@ -124,6 +124,7 @@ public final class TerrainRouteBridge {
     }
     public void cancel() { fallback.cancel(); if (owner != null) unregisterSnapshot(owner.getUUID()); resetRoute(); owner = null; level = null; access = null; }
     public boolean isFallback() { return fallbackMode && !fallbackDeferred; }
+    private List<BlockPos> queuedOutput(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access, List<BlockPos> route) { if (!shouldUseQueuedStep(route, asyncPending)) return route; Vec3 queued = queuedStepTarget(self.position(), target.position(), access); return queued == null || queued.equals(self.position()) ? route : List.of(BlockPos.containing(queued)); }
     private void publish(CompanionPlayer self, ServerPlayer target, List<BlockPos> route) {
         Vec3 eye = self.getEyePosition();
         CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
@@ -131,12 +132,19 @@ public final class TerrainRouteBridge {
                 target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
     static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); }
+    static boolean shouldUseQueuedStep(List<BlockPos> route, boolean queued) { return queued && route.isEmpty(); }
+    static Vec3 queuedStepTarget(Vec3 from, Vec3 target, TerrainContext.Access access) {
+        if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length();
+        if (!Double.isFinite(distance) || distance <= 1.0E-6) return from; BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target);
+        if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination);
+        return isValidQueuedStep(access, current, node) ? destination : from; }
+    private static boolean isValidQueuedStep(TerrainContext.Access access, BlockPos current, BlockPos node) {
+        if (node == null || node.equals(current) || !access.isLoaded(node)) return false; int dx = Math.abs(node.getX() - current.getX()), dy = Math.abs(node.getY() - current.getY()), dz = Math.abs(node.getZ() - current.getZ()); BlockState state = access.stateAt(node);
+        if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
+        return dx + dz <= 1 && dy <= 1 && dx + dz + dy > 0 && TerrainContext.canWalkOn(access, node.below()) && TerrainContext.canWalkThrough(access, node) && TerrainContext.bodyClear(access, node); }
     static boolean isAsyncRouteCurrent(BlockPos goal, BlockPos resultGoal) { return goal != null && resultGoal != null && goal.distSqr(resultGoal) <= 36.0; }
-    static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ());
-            if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above()))
-                return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; }
-        return start;
-    }
+    static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ()); if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above())) return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; }
+        return start; }
     static synchronized void registerSnapshot(UUID id) { if (id != null && !SNAPSHOT_LAST.containsKey(id)) SNAPSHOT_LAST.put(id, Long.MIN_VALUE); }
     static synchronized void unregisterSnapshot(UUID id) { if (id == null) return;
         int index = new ArrayList<>(SNAPSHOT_LAST.keySet()).indexOf(id); if (index < 0) return;
@@ -163,13 +171,8 @@ public final class TerrainRouteBridge {
     public static boolean canUseFallback(boolean asyncEmpty, boolean parkour, boolean elevated, boolean backoffActive) {
         return asyncEmpty && !parkour && !elevated && !backoffActive;
     }
-    public static boolean brokenRouteSupport(TerrainContext.Access access, List<BlockPos> route, int currentIndex) {
-        if (access == null || route == null || route.isEmpty()) return false;
-        int first = currentIndex < 0 ? 0 : currentIndex + 1;
-        for (int i = first; i < Math.min(route.size(), first + 2); i++) { BlockPos node = route.get(i);
-            if (node != null && !TerrainContext.canWalkOn(access, node.below())) return true; }
-        return false;
-    }
+    public static boolean brokenRouteSupport(TerrainContext.Access access, List<BlockPos> route, int currentIndex) { if (access == null || route == null || route.isEmpty()) return false; int first = currentIndex < 0 ? 0 : currentIndex + 1; for (int i = first; i < Math.min(route.size(), first + 2); i++) { BlockPos node = route.get(i); if (node != null && !TerrainContext.canWalkOn(access, node.below())) return true; }
+        return false; }
     public static boolean shouldRefreshRoute(boolean goalChanged, boolean targetMoved, boolean routeValid, boolean progressing, double distance, long previousTick, long tick) {
         if (goalChanged || previousTick == Long.MIN_VALUE || tick < previousTick) return true;
         long elapsed = tick - previousTick; if (elapsed < REFRESH_TICKS) return false;
@@ -196,12 +199,9 @@ public final class TerrainRouteBridge {
         return drops >= 2;
     }
     /** Center and four horizontal hitbox corners are independent support columns. */
-    public static List<BlockPos> groundColumns(BlockPos target, AABB box) {
-        List<BlockPos> columns = new ArrayList<>(); columns.add(target.immutable());
-        addGroundColumn(columns, target.getY(), box.minX, box.minZ); addGroundColumn(columns, target.getY(), box.minX, box.maxZ);
-        addGroundColumn(columns, target.getY(), box.maxX, box.minZ); addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
-        return List.copyOf(columns);
-    }
+    public static List<BlockPos> groundColumns(BlockPos target, AABB box) { List<BlockPos> columns = new ArrayList<>(); columns.add(target.immutable());
+        addGroundColumn(columns, target.getY(), box.minX, box.minZ); addGroundColumn(columns, target.getY(), box.minX, box.maxZ); addGroundColumn(columns, target.getY(), box.maxX, box.minZ); addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
+        return List.copyOf(columns); }
     private static void addGroundColumn(List<BlockPos> columns, int y, double x, double z) { BlockPos pos = BlockPos.containing(x, y, z); if (!columns.contains(pos)) columns.add(pos); }
     /** Resolve only the requested immediate support depths, zero and one. */
     public static BlockPos resolveGoal(TerrainContext.Access access, BlockPos target, List<BlockPos> columns) {
