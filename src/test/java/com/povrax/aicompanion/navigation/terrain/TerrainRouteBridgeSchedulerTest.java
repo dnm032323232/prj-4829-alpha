@@ -131,7 +131,7 @@ public class TerrainRouteBridgeSchedulerTest {
         BlockPos start = new BlockPos(0, 64, 0), glass = start.east(), behind = glass.east();
         BlockPos doorway = start.north(), detour = doorway.east(), detour2 = detour.east(), solid = start.south();
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
-                .solid(start.below(), glass.below(), behind.below(), doorway.below(), detour.below(), detour2.below(), solid.below())
+                .solid(start.below(), glass.below(), behind.below(), doorway.below(), detour.below(), detour2.below(), solid.below(), solid)
                 .state(glass, Blocks.GLASS.defaultBlockState()).state(solid, Blocks.STONE.defaultBlockState());
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(behind), start));
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(glass, behind), start));
