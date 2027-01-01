@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026-12-27 — Milestone 2 Phase 2B: attitudes and acrobatic combat
+### Düzeltilenler (Fixed)
+- Added `ALLY`/`NEUTRAL`/`ENEMY` attitudes, per-player UUID overrides, forced attack targets and owner-safe resolution. Added sit/stand/state/playerstate/attack/stop commands with selector support and viewer-specific `§c`/`§e`/`§a` chat suggestions.
+- Added incoming and outgoing ALLY friendly-fire guards without changing companion ownership. Explicit `/companion attack` orders remain the exception and `/companion stop` restores the ALLY baseline.
+- Added universal weapon attribute inspection, full-cooldown and `reach - 0.15` attack rules, critical-opening detection, and shield strike/counter timing.
+- Added priority-8 combat with ENEMY auto-aggro, NEUTRAL retaliation, eight-sector 360° threat scanning, terrain-safe escape selection, kiting and low-health retreat. `FollowModule` is suspended through the core tick pipeline during combat; navigation files were not modified.
+- Added focused attitude, command, weapon, shield, sector and fake-terrain tests.
+
+### Doğrulama (Verification)
+- Production heads: 1A `c4bb95b` run `53204474927`; 1B `d49c95b` run `53204677205`; 1C `446a138` run `53204790203`; 2A `1d9954e` run `53204954234`; 3A `6ac63ee` run `53205138527`; 3B `f929a37` run `53205256990`.
+- Test heads: 4A `a0c5388` run `53205406662`; 4B `7324949` run `53205540619`; planner test `4a7a720` run `53205659577`. All succeeded on PR #15. The planner test was a separate one-file commit to preserve the two-file limit.
+- This Batch 4D changes only `CHANGELOG.md`; its exact-head CI is checked separately. Remote Gradle compile/unit-test CI only — no independent local Java/Gradle execution, runtime, GameTest, measured-TPS, live-game or zero-hit validation is claimed. All Java classes remain ≤250 lines, `CompanionPlayer.java` is 149 lines, and `client/`, `build.gradle` and navigation classes are untouched. PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Milestone 2 Phase 2A: companion inventory, survival and equipment
 ### Düzeltilenler (Fixed)
 - Added a server-authoritative companion inventory menu bound to the real 36-slot inventory, four armor slots, `OFF_HAND` and the owner's 36 slots, with the approved two-page layout, live read-only Health/Armor strip, duplication-safe transfers, and `/companion inv`/`/companion inventory` ownership-checked commands with tab completion.
