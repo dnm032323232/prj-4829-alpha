@@ -3,7 +3,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.BushBlock; import net.minecraft.world.level.block.SlabBlock; import net.minecraft.world.level.block.StairBlock; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.block.state.properties.SlabType; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import net.minecraft.world.phys.shapes.VoxelShape;
-import java.util.Objects;
+import java.util.Objects; import java.util.List;
 /** Server-side terrain queries and tick-based movement costs. */
 public final class TerrainContext {
     public static final double WALK_ONE_BLOCK_COST = 20.0 / 4.317;
@@ -89,7 +89,7 @@ public final class TerrainContext {
         return state.getValue(FenceGateBlock.OPEN);
     }
     private static boolean noRouteCollision(Access access, BlockPos pos) {
-        return isTraversableDoorway(access.stateAt(pos)) || access.noCollision(bodyBox(pos));
+        return isTraversableDoorway(access.stateAt(pos)) ? access.noCollisionExcept(bodyBox(pos), pos, pos.above()) : access.noCollision(bodyBox(pos));
     }
     public static boolean bodyClear(Access access, BlockPos pos) {
         return canWalkThrough(access, pos) && canWalkThrough(access, pos.above()) && noRouteCollision(access, pos);
@@ -139,7 +139,6 @@ public final class TerrainContext {
     }
     private static BlockPos supportPos(Access access, BlockPos pos) { return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below(); }
     private static BlockPos feetPos(Access access, BlockPos pos) { return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos.above() : pos; }
-
     private static boolean passableColumn(Access access, BlockPos pos, int fromY, int toY) {
         int low = Math.min(fromY, toY), high = Math.max(fromY, toY);
         for (int y = low; y <= high; y++) {
@@ -150,22 +149,18 @@ public final class TerrainContext {
         }
         return true;
     }
-
     private static boolean isStairBlock(BlockState state) {
         return state != null && state.getBlock() instanceof StairBlock;
     }
-
     private static boolean isFullSupport(BlockState state) {
         return state != null && !state.isAir() && !isPartialSupport(state) && !isHazard(state) && state.getFluidState().isEmpty();
     }
-
     public static AABB bodyBox(BlockPos pos) {
         double minX = pos.getX() + (1.0 - BODY_WIDTH) / 2.0;
         double minZ = pos.getZ() + (1.0 - BODY_WIDTH) / 2.0;
         return new AABB(minX, pos.getY(), minZ,
                 minX + BODY_WIDTH, pos.getY() + BODY_HEIGHT, minZ + BODY_WIDTH);
     }
-
     public static double avoidanceCost(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return COST_INF;
         BlockState state = access.stateAt(pos);
@@ -181,30 +176,24 @@ public final class TerrainContext {
         }
         return result;
     }
-
     public static double landingDamping(double speed) {
         return speed * LANDING_DAMPING;
     }
-
     public static double edgeLip(double requested) {
         return Math.max(MIN_EDGE_LIP, Math.min(MAX_EDGE_LIP, requested));
     }
-
     public static boolean isHazard(BlockState state) {
         return state.is(Blocks.LAVA) || state.is(Blocks.FIRE) || state.is(Blocks.MAGMA_BLOCK)
                 || state.is(Blocks.CACTUS);
     }
-
     private static double[] generateFallCosts() {
         double[] costs = new double[4097];
         for (int i = 0; i < costs.length; i++) costs[i] = distanceToTicks(i);
         return costs;
     }
-
     private static double velocity(int ticks) {
         return (Math.pow(0.98, ticks) - 1.0) * -3.92;
     }
-
     private static double distanceToTicks(double distance) {
         if (distance == 0.0) return 0.0;
         double remaining = distance;
@@ -216,14 +205,11 @@ public final class TerrainContext {
             ticks++;
         }
     }
-
     private static final class ServerAccess implements Access {
         private final ServerLevel level;
-
         private ServerAccess(ServerLevel level) {
             this.level = level;
         }
-
         @Override public boolean isLoaded(BlockPos pos) { return level.isLoaded(pos); }
         @Override public BlockState stateAt(BlockPos pos) { return level.getBlockState(pos); }
         @Override public boolean clearAt(BlockPos pos) {
@@ -235,13 +221,26 @@ public final class TerrainContext {
             return shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y);
         }
         @Override public boolean noCollision(AABB box) { return level.noCollision(box); }
+        @Override public boolean noCollisionExcept(AABB box, BlockPos... ignored) {
+            if (level.noCollision(box)) return true;
+            if (!level.getEntityCollisions(null, box).isEmpty() || !level.getWorldBorder().isInside(box)) return false;
+            List<BlockPos> ignoredPositions = java.util.Arrays.asList(ignored);
+            for (int x = (int) Math.floor(box.minX) - 1; x <= (int) Math.floor(box.maxX) + 1; x++)
+                for (int y = (int) Math.floor(box.minY) - 1; y <= (int) Math.floor(box.maxY) + 1; y++)
+                    for (int z = (int) Math.floor(box.minZ) - 1; z <= (int) Math.floor(box.maxZ) + 1; z++) {
+                        BlockPos pos = new BlockPos(x, y, z); BlockState state = level.getBlockState(pos);
+                        if (isTraversableDoorway(state) && ignoredPositions.contains(pos)) continue;
+                        for (AABB collision : state.getCollisionShape(level, pos).toAabbs()) if (collision.intersects(box)) return false;
+                    }
+            return true;
+        }
     }
-
     public interface Access {
         boolean isLoaded(BlockPos pos);
         BlockState stateAt(BlockPos pos);
         boolean clearAt(BlockPos pos);
         double supportHeight(BlockPos pos);
         boolean noCollision(AABB box);
+        default boolean noCollisionExcept(AABB box, BlockPos... ignored) { return noCollision(box); }
     }
 }

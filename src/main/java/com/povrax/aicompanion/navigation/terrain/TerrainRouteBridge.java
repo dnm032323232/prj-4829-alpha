@@ -126,14 +126,14 @@ public final class TerrainRouteBridge {
         return isValidQueuedStep(access, current, node) ? destination : from; }
     static List<BlockPos> selectFallbackRoute(TerrainContext.Access access, List<BlockPos> result, BlockPos start, BlockPos goal, boolean complete) { if (access == null || start == null || result == null || result.isEmpty()) return List.of(); if (complete) return validFallbackRoute(access, result, start) ? result : List.of(); return validatedProgressPrefix(access, result, start, goal); }
     static List<BlockPos> validatedProgressPrefix(TerrainContext.Access access, List<BlockPos> route, BlockPos start, BlockPos goal) { if (access == null || route == null || route.isEmpty() || start == null || goal == null) return List.of();
-        if (goal.equals(route.get(route.size() - 1)) && validFallbackRoute(access, route, start)) return route;
-        boolean includesStart = start.equals(route.get(0)); int first = includesStart ? 1 : 0, accepted = 0;
+        boolean includesStart = start.equals(route.get(0)); int first = includesStart ? 1 : 0, accepted = 0, end = route.size() - (route.size() - first) % 2;
         List<BlockPos> prefix = new ArrayList<>(); BlockPos previous = start; if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
-        for (int index = first; index + 2 <= route.size(); index += 2) for (int i = index; i < index + 2; i++) { BlockPos node = route.get(i);
-            if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous)) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
-            prefix.add(node); previous = node; accepted++; }
-        return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
-    }
+        for (int index = first; index < end; index += 2) { boolean progressing = false;
+            for (int candidate = index + 1; candidate < end && !progressing; candidate++) { BlockPos waypoint = route.get(candidate), firstNode = route.get(index), secondNode = route.get(index + 1);
+                progressing = waypoint != null && firstNode != null && secondNode != null && firstNode.distSqr(waypoint) < previous.distSqr(waypoint) - 1.0E-9 && secondNode.distSqr(waypoint) < firstNode.distSqr(waypoint) - 1.0E-9; }
+            if (!progressing) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); for (int i = index; i < index + 2; i++) { BlockPos node = route.get(i);
+                if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous)) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); prefix.add(node); previous = node; accepted++; } }
+        return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); }
     static boolean hasForbiddenBarrier(TerrainContext.Access access, List<BlockPos> route) { if (route == null) return false; for (BlockPos node : route) for (BlockPos pos : new BlockPos[]{node, node.above(), node.below()}) { BlockState state = access.stateAt(pos);
         if (state != null && (TerrainContext.isDoorwayBlock(state) && !TerrainContext.isTraversableDoorway(state) || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock)) return true; } return false; }
     static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { if (access == null || start == null) return false; return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos)) && validDiagonalFallback(access, route, start); }

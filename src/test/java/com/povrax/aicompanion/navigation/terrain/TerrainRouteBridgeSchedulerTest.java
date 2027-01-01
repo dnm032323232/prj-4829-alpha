@@ -99,8 +99,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 6));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-    @Test
-    public void skippedRequestsDoNotBlockLaterTurns() {
+    @Test public void skippedRequestsDoNotBlockLaterTurns() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[5];
         for (int i = 0; i < ids.length; i++) {
@@ -112,8 +111,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertEquals(5, grants);
         TerrainRouteBridge.resetSnapshotScheduler();
     }
-    @Test
-    public void backoffYieldsToDeferredDetoursAndValidRoutesAtSixtyTickBoundary() {
+    @Test public void backoffYieldsToDeferredDetoursAndValidRoutesAtSixtyTickBoundary() {
         long failure = 100;
         assertTrue(TerrainRouteBridge.shouldHoldForBackoff(false, true, failure, failure));
         assertTrue(TerrainRouteBridge.shouldHoldForBackoff(false, true, failure + 59, failure));
@@ -126,8 +124,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.shouldEnterUnreachableBackoff(true, false, List.of(), List.of()));
         assertTrue(TerrainRouteBridge.shouldEnterUnreachableBackoff(false, false, List.of(), List.of()));
     }
-    @Test
-    public void nineteenNodeGlassRoomDetourUsesClosedWoodenDoorway() {
+    @Test public void nineteenNodeGlassRoomDetourUsesClosedWoodenDoorway() {
         BlockPos start = new BlockPos(-45, 63, 55), goal = new BlockPos(-43, 63, 67);
         BlockPos doorLane = start.offset(-2, 0, 0), landing = doorLane.offset(0, 0, 7), goalBase = landing.offset(4, 0, 0);
         BlockPos door = doorLane.offset(0, 0, 6);
@@ -151,8 +148,7 @@ public class TerrainRouteBridgeSchedulerTest {
         access.state(door, Blocks.IRON_DOOR.defaultBlockState());
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, route, start));
     }
-    @Test
-    public void fallbackRoutesRejectGlassAndSolidWallsButAllowDoorwayDetours() {
+    @Test public void fallbackRoutesRejectGlassAndSolidWallsButAllowDoorwayDetours() {
         BlockPos start = new BlockPos(0, 64, 0), glass = start.east(), behind = glass.east();
         BlockPos doorway = start.north(), detour = doorway.east(), detour2 = detour.east(), solid = start.south();
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
@@ -163,8 +159,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(solid), start));
         assertTrue(TerrainRouteBridge.validFallbackRoute(access, List.of(doorway, detour, detour2, behind), start));
     }
-    @Test
-    public void progressPrefixAllowsUturnTowardIntermediateWaypoint() {
+    @Test public void progressPrefixAllowsUturnTowardIntermediateWaypoint() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
         List<BlockPos> route = List.of(start, start.offset(-1, 0, 0), start.offset(-2, 0, 0),
                 start.offset(-2, 0, 1), start.offset(-2, 0, 2), start.offset(-2, 0, 3),
@@ -175,8 +170,7 @@ public class TerrainRouteBridgeSchedulerTest {
         assertEquals(route, TerrainRouteBridge.selectFallbackRoute(access, route, start, goal, false));
         assertTrue(TerrainRouteBridge.selectFallbackRoute(access, route.subList(0, 4), start, goal, false).isEmpty());
     }
-    @Test
-    public void progressPrefixRejectsBacktrackingAndPreservesCompleteRoutes() {
+    @Test public void progressPrefixRejectsBacktrackingAndPreservesCompleteRoutes() {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
         List<BlockPos> zigzag = List.of(start, start.east(), start, start.east().east(), start.offset(3, 0, 0));
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
@@ -187,6 +181,14 @@ public class TerrainRouteBridgeSchedulerTest {
         for (BlockPos node : complete) completeAccess.solid(node.below());
         assertEquals(complete, TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, start.east(), true));
         assertTrue(TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, goal, false).isEmpty());
+    }
+    @Test public void progressPrefixRejectsUniqueNodeBacktrackingAfterSafePrefix() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
+        List<BlockPos> backtrack = List.of(start, start.east(), start.east().east(), start.offset(3, 0, 0),
+                start.offset(4, 0, 0), start.offset(5, 0, 0), start.offset(4, 0, 1), start.offset(5, 0, 1));
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (BlockPos node : backtrack) access.solid(node.below());
+        assertEquals(backtrack.subList(0, 5), TerrainRouteBridge.selectFallbackRoute(access, backtrack, start, goal, false));
     }
     @Test
     public void progressPrefixRejectsGlassAndSolidWallCrossings() {

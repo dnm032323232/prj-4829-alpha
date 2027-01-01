@@ -20,6 +20,7 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
     private static final int HAZARD = 1 << 4, AIR = 1 << 5, COLLISION = 1 << 6, SPECIAL = 1 << 7;
     private final BlockPos origin;
     private final byte[] flags, support;
+    private final BlockState[] states;
     private final long capturedTick;
 
     private TerrainVoxelSnapshot(BlockPos origin, long capturedTick) {
@@ -27,6 +28,7 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
         this.capturedTick = capturedTick;
         this.flags = new byte[WIDTH * HEIGHT * DEPTH];
         this.support = new byte[flags.length];
+        this.states = new BlockState[flags.length];
     }
 
     /** Must be called on the server thread. The returned object retains no Access reference. */
@@ -41,6 +43,7 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
             BlockState state = access.stateAt(pos);
             if (state == null) continue;
             int index = snapshot.index(pos), mask = LOADED;
+            snapshot.states[index] = state;
             boolean hazard = TerrainContext.isHazard(state), water = !state.getFluidState().isEmpty();
             boolean clear = access.clearAt(pos);
             double top = access.supportHeight(pos);
@@ -76,11 +79,7 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
 
     @Override public BlockState stateAt(BlockPos pos) {
         int index = index(pos);
-        if (!loaded(index)) return null;
-        if ((flags[index] & HAZARD) != 0) return Blocks.LAVA.defaultBlockState();
-        if ((flags[index] & WATER) != 0) return Blocks.WATER.defaultBlockState();
-        if ((flags[index] & SPECIAL) != 0) return Blocks.OAK_DOOR.defaultBlockState();
-        return (flags[index] & AIR) != 0 ? Blocks.AIR.defaultBlockState() : Blocks.STONE.defaultBlockState();
+        return loaded(index) ? states[index] : null;
     }
 
     @Override public boolean clearAt(BlockPos pos) {
@@ -93,7 +92,8 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
         return loaded(index) ? (support[index] & 255) / 255.0 : Double.NaN;
     }
 
-    @Override public boolean noCollision(AABB box) {
+    @Override public boolean noCollision(AABB box) { return noCollisionExcept(box); }
+    @Override public boolean noCollisionExcept(AABB box, BlockPos... ignored) {
         if (box == null) return false;
         int minX = (int) Math.floor(box.minX), maxX = (int) Math.floor(box.maxX);
         int minY = (int) Math.floor(box.minY), maxY = (int) Math.floor(box.maxY);
@@ -102,9 +102,11 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
         if (minX < origin.getX() || maxX >= origin.getX() + WIDTH
                 || minY < origin.getY() || maxY >= origin.getY() + HEIGHT
                 || minZ < origin.getZ() || maxZ >= origin.getZ() + DEPTH) return false;
+        java.util.List<BlockPos> ignoredPositions = java.util.Arrays.asList(ignored);
         for (int y = minY; y <= maxY; y++) for (int z = minZ; z <= maxZ; z++) for (int x = minX; x <= maxX; x++) {
-            int index = index(new BlockPos(x, y, z));
-            if (!loaded(index) || (flags[index] & COLLISION) != 0) return false;
+            BlockPos pos = new BlockPos(x, y, z); int index = index(pos);
+            boolean ignoredDoor = TerrainContext.isTraversableDoorway(stateAt(pos)) && ignoredPositions.contains(pos);
+            if (!loaded(index) || (flags[index] & COLLISION) != 0 && !ignoredDoor) return false;
         }
         return true;
     }

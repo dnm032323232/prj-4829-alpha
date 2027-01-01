@@ -4,6 +4,9 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -55,6 +58,23 @@ public class TerrainVoxelSnapshotTest {
         assertFalse(TerrainContext.canWalkThrough(snapshot.access(), water));
         assertFalse(TerrainContext.canWalkThrough(snapshot.access(), hazard));
         assertTrue(TerrainRouteBridge.isSpecialBlock(snapshot.stateAt(door)));
+    }
+
+    @Test
+    public void capturePreservesDoorMetadataForAsyncPlanning() {
+        BlockPos start = new BlockPos(0, 64, 0), wooden = start.east(), iron = start.west(), open = start.north();
+        BlockState upper = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+        BlockState ironState = Blocks.IRON_DOOR.defaultBlockState();
+        TerrainContextTest.FakeAccess access = flat(start)
+                .state(wooden, Blocks.OAK_DOOR.defaultBlockState()).state(wooden.above(), upper)
+                .state(iron, ironState)
+                .state(open, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 104);
+        assertEquals(upper, snapshot.stateAt(wooden.above()));
+        assertEquals(ironState, snapshot.stateAt(iron));
+        assertTrue(TerrainContext.isOpenDoorway(snapshot.stateAt(open)));
+        assertFalse(TerrainContext.isTraversableDoorway(snapshot.stateAt(iron)));
+        assertTrue(TerrainAStarPathfinder.findPath(snapshot.access(), start, iron).isEmpty());
     }
 
     @Test

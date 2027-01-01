@@ -241,8 +241,9 @@ public class TerrainContextTest {
             if (!isLoaded(pos)) return Double.NaN;
             return TerrainContext.isPartialSupport(stateAt(pos)) ? 0.5 : solid.contains(pos) ? 1.0 : 0.0;
         }
-        @Override public boolean noCollision(AABB box) {
-            return collisionFree;
+        @Override public boolean noCollision(AABB box) { return collisionFree; }
+        @Override public boolean noCollisionExcept(AABB box, BlockPos... ignored) {
+            if (collisionFree) return true; for (BlockPos pos : ignored) if (TerrainContext.isTraversableDoorway(stateAt(pos))) return true; return false;
         }
     }
 }
