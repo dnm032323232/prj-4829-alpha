@@ -17,11 +17,11 @@ public final class TerrainMoveControl {
     private TerrainMoveControl() {}
 
     /** Ordinary step jumps need block-backed evidence; gap takeoff keeps its separate policy. */
-    static boolean canJump(boolean requested, boolean solidStep) {
+    public static boolean canJump(boolean requested, boolean solidStep) {
         return requested && solidStep;
     }
 
-    static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
+    public static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
         return self != null && hasSolidStepOrCollision(new TerrainContext(self).access(), self.blockPosition(), next);
     }
 
