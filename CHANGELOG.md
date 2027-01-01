@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-27 — Stall-gated wall slide and stair landing
+### Düzeltilenler (Fixed)
+- Added wall slide only when horizontal collision coincides with a stalled companion and no permitted jump. The movement controller probes both sides and selects `xxa = +0.75` or `xxa = -0.75` from the open side, with zero forward input and jump/sprint disabled for that tick.
+- Added a grounded cardinal stair-landing path with safe step/support validation and `zza = 0.98`, keeping forward input at `0.98` instead of applying the gap landing damping throttle. Other stair throttle cases retain `1.0`; route selection, aquatic control, and glass-wall corner-cutting guards are unchanged.
+
+### Doğrulama (Verification)
+- Batch 6 changed only `TerrainMoveControl.java` and `TerrainMoveControlTest.java`; Batch 7 updated `ARCHITECTURE.md` and `TASKS.md` separately, and this is the sole Batch 8 changelog edit. Focused tests cover the wall-slide gate, open-side signs, blocked-side result, and stair throttle boundaries.
+- Code/test head `77ce6a3` passed PR #14 Actions run `53154151750` / job `164599858466`; Batch 7 documentation head `09f8712` passed run `53154341963` / job `164600457437`. The final documentation head is checked separately without merging.
+- The earlier Batch C checks for `0.55` versus `0.5501`, blocked/crowded landings, and genuine rises remain open validation items. No runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
 ## 2026-12-27 — Four physical edge-case fixes
 ### Düzeltilenler (Fixed)
 - Prevented horizontal swimming poses in shallow shoreline pockets without two-block vertical fluid/open clearance and lateral head clearance, reducing wall-suffocation risk beside sand and stairs.
