@@ -1,7 +1,7 @@
 # TASKS.md — AI Companion Mod
 
 ## Fair snapshot rotation and long-range macro tracking — 2026-12-27
-- [x] **1 — Fair scheduling:** Replaced first-come snapshot claiming in `TerrainRouteBridge` with UUID registration and per-entity turn cooldowns, capped at two snapshots per server tick. Added a 74-companion rotation test proving every companion receives a turn and each tick stays within the cap.
+- [x] **1 — Fair scheduling:** Replaced first-come snapshot claiming in `TerrainRouteBridge` with an ordered UUID registry, persistent cyclic two-UUID cursor and at most two snapshots per server tick. Added focused tests for 74-companion rotation, per-tick/duplicate limits, skipped requests, cancellation and tick rollback.
 - [x] **2 — Expanded snapshots:** Changed `TerrainVoxelSnapshot` to `64x32x64` with origin `center + (-32,-16,-32)`, inclusive horizontal `[-32,+31]` and vertical `[-16,+15]` bounds. Updated volume, boundary, immutability and snapshot-only pathfinding tests.
 - [x] **3 — Range and surface policy:** Created `FollowRangePolicy` and tests for `1000.0` range, `16–20` waypoints, nearest-first `±4` surface offsets and the separate two-block step limit. `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict progress, loop rejection and safe unloaded/out-of-range holds.
 - [x] **4 — Scope and records:** Updated only the permitted production/test files and documents in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged.
