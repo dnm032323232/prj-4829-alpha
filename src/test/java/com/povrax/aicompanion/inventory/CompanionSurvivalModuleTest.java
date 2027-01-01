@@ -54,8 +54,8 @@ public class CompanionSurvivalModuleTest {
 
     @Test
     public void nativeFoodComponentsRetainEffectsAndContainerReturn() {
-        FoodProperties stew = Items.MUSHROOM_STEW.get(net.minecraft.core.component.DataComponents.FOOD);
-        FoodProperties goldenApple = Items.GOLDEN_APPLE.get(net.minecraft.core.component.DataComponents.FOOD);
+        FoodProperties stew = new ItemStack(Items.MUSHROOM_STEW).get(net.minecraft.core.component.DataComponents.FOOD);
+        FoodProperties goldenApple = new ItemStack(Items.GOLDEN_APPLE).get(net.minecraft.core.component.DataComponents.FOOD);
         assertNotNull(stew);
         assertNotNull(goldenApple);
         assertTrue(stew.usingConvertsTo().isPresent());
