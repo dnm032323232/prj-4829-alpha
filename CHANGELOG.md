@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## Unreleased long-range, backoff, shore-exit and PERF corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Prevented long-range horizon waypoints from moving sideways, backward or in loops: candidates must be `16–22` blocks ahead and strictly reduce both horizontal and 3D distance to the player, with lock revalidation and a safe non-looping fallback.
+- Preserved the full `30`-tick unreachable backoff across player goal movement `<4` blocks, preventing repeated A* and fallback searches. Active land routes now validate the next one or two nodes with `TerrainContext.canWalkOn` and replan immediately when bridge support is broken.
+- Prevented shore-hop velocity from stacking with jumping or rising velocity above `0.15`, capped `SHORE_EXIT` upward velocity at `0.42`, and bypassed aquatic proximity hold for dry-land targets without querying the hold supplier.
+
+### Eklenenler (Added)
+- Added automatic `System.nanoTime()` follow-tick telemetry for `totalMs`, `terrainMs`, `astarMs`, `vanillaMs`, `aquaticMs` and `companions`. The existing System Log listener receives the concise `PERF` record every 20 ticks and immediately when tick time exceeds `8.0 ms`.
+
+### Doğrulama (Verification)
+- Added focused horizon, backoff/support, shore-exit, dry-target and PERF tests. Changes were committed and pushed in batches of at most two files; every Java class remains ≤250 lines and `CompanionPlayer.java` remains untouched at 145 lines. Protected paths and `client/` isolation are unchanged. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately; no runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Unreleased terrain multi-companion stress fixes (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
