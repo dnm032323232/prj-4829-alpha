@@ -74,6 +74,39 @@ public class TerrainMoveControlTest {
     }
 
     @Test
+    public void stairEntryAndExitTransitionsUseSafeSteps() {
+        BlockPos full = new BlockPos(0, 64, 0), stair = full.east(), raised = stair.above();
+        TerrainContextTest.FakeAccess entry = new TerrainContextTest.FakeAccess().solid(full.below()).state(stair.below(), Blocks.OAK_STAIRS.defaultBlockState());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(entry, full, stair));
+        TerrainContextTest.FakeAccess exit = new TerrainContextTest.FakeAccess().state(full.below(), Blocks.OAK_STAIRS.defaultBlockState()).solid(stair.below());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(exit, full, stair));
+        TerrainContextTest.FakeAccess risingEntry = new TerrainContextTest.FakeAccess().solid(full.below()).state(raised.below(), Blocks.OAK_STAIRS.defaultBlockState());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(risingEntry, full, raised));
+        TerrainContextTest.FakeAccess risingExit = new TerrainContextTest.FakeAccess().state(full.below(), Blocks.OAK_STAIRS.defaultBlockState()).solid(raised.below());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(risingExit, full, raised));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(entry.blocked(stair.above()), full, stair));
+    }
+
+    @Test
+    public void diagonalMovementChecksBothCornerColumns() {
+        BlockPos current = new BlockPos(0, 64, 0), next = current.offset(1, 1, 1);
+        TerrainContextTest.FakeAccess open = new TerrainContextTest.FakeAccess().solid(next.below());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(open, current, next));
+        TerrainContextTest.FakeAccess glass = new TerrainContextTest.FakeAccess().solid(next.below()).state(current.east(), Blocks.GLASS.defaultBlockState());
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(glass, current, next));
+        TerrainContextTest.FakeAccess blockedZ = new TerrainContextTest.FakeAccess().solid(next.below()).solid(current.offset(0, 0, 1));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(blockedZ, current, next));
+    }
+
+    @Test
+    public void verticalBobbingThresholdIsInclusive() {
+        assertTrue(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 64.55));
+        assertTrue(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 63.45));
+        assertFalse(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 64.5501));
+        assertFalse(TerrainMoveControl.shouldIgnoreVerticalBobbing(Double.NaN, 64.0));
+    }
+
+    @Test
     public void landingDampingRequiresCenterAndMinimumHeight() {
         BlockPos landing = new BlockPos(2, 64, 0);
         Vec3 center = landing.getCenter();
