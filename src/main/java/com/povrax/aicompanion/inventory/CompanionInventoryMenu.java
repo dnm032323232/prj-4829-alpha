@@ -72,7 +72,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
             control(0, 0);
             control(1, 1);
             for (int i = 0; i < 4; i++) equipment(2 + i, 36 + i, ARMOR[i]);
-            equipment(6, 40, EquipmentSlot.OFF_HAND);
+            equipment(6, 40, EquipmentSlot.OFFHAND);
             control(7, 7);
             control(8, 8);
             controls.setItem(7, label(Items.ARROW, "Page 2", "Open full inventory"));
@@ -102,7 +102,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
     private void equipment(int menuIndex, int inventoryIndex, EquipmentSlot slot) {
         companionSlots[menuIndex] = inventoryIndex;
         slots.set(menuIndex, new EquipmentSlotAccess(companion.getInventory(), inventoryIndex,
-                xs[menuIndex], ys[menuIndex], slot));
+                xs[menuIndex], ys[menuIndex], slot, companion));
     }
     private void updateStatus() {
         int health = Math.round(companion.getHealth());
@@ -121,7 +121,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
     private static ItemStack label(Item item, String name, String detail) {
         ItemStack stack = new ItemStack(item);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-        stack.set(DataComponents.LORE, List.of(Component.literal(detail)));
+        stack.set(DataComponents.LORE, List.<Component>of(Component.literal(detail)));
         return stack;
     }
     private void setPage(int newPage) {
@@ -208,7 +208,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
         if (!changes.isEmpty()) CompanionEquipment.broadcast(companion, changes);
     }
     private static List<EquipmentSlot> equipmentSlots() {
-        return List.of(EquipmentSlot.MAIN_HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.FEET,
+        return List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET,
                 EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
     }
     private static final class ReadOnlySlot extends Slot {
@@ -221,15 +221,18 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
         @Override public ItemStack remove(int amount) { return ItemStack.EMPTY; }
     }
     private static final class EquipmentSlotAccess extends Slot {
+        private final LivingEntity entity;
         private final EquipmentSlot equipment;
-        private EquipmentSlotAccess(Container container, int index, int x, int y, EquipmentSlot equipment) {
+        private EquipmentSlotAccess(Container container, int index, int x, int y, EquipmentSlot equipment,
+                                    LivingEntity entity) {
             super(container, index, x, y);
             this.equipment = equipment;
+            this.entity = entity;
         }
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return stack.isEmpty() || equipment == EquipmentSlot.OFF_HAND
-                    || LivingEntity.getEquipmentSlotForItem(stack) == equipment;
+            return stack.isEmpty() || equipment == EquipmentSlot.OFFHAND
+                    || entity.getEquipmentSlotForItem(stack) == equipment;
         }
     }
 }
