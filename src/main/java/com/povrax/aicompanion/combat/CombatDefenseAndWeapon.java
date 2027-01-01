@@ -55,13 +55,28 @@ public final class CombatDefenseAndWeapon {
         return values;
     }
 
+    public static boolean cooldownReady(float attackStrengthScale) {
+        return attackStrengthScale >= 1.0F;
+    }
+
+    public static double attackReach(double reach) {
+        return Math.max(0.5, reach - 0.15);
+    }
+
+    public static boolean inAttackRange(double distance, double reach) {
+        return distance <= attackReach(reach);
+    }
+
+    public static boolean shieldStrikeInRange(double distance, boolean shield, boolean ready) {
+        return shield && ready && distance <= SHIELD_STRIKE_RANGE;
+    }
+
     /** Attack only with a full cooldown and inside the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
-        if (self.getAttackStrengthScale(0.5F) < 1.0F) return false;
+        if (!cooldownReady(self.getAttackStrengthScale(0.5F))) return false;
         if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) return false;
-        double attackReach = Math.max(0.5, inspect(self).reach() - 0.15);
-        return self.distanceTo(target) <= attackReach;
+        return inAttackRange(self.distanceTo(target), inspect(self).reach());
     }
 
     public static boolean criticalOpening(CompanionPlayer self) {
@@ -81,8 +96,8 @@ public final class CombatDefenseAndWeapon {
     }
 
     public static boolean shouldRaiseShield(CompanionPlayer self, LivingEntity attacker) {
-        return attacker != null && attacker.isAlive() && shieldHand(self) != null
-                && self.distanceTo(attacker) <= SHIELD_STRIKE_RANGE && attackReady(attacker);
+        return attacker != null && attacker.isAlive()
+                && shieldStrikeInRange(self.distanceTo(attacker), shieldHand(self) != null, attackReady(attacker));
     }
 
     /** A ready-to-not-ready transition opens the roughly one-second counter window. */
