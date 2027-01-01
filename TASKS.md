@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Asynchronous terrain worker and immutable snapshots — 2026-12-27
+- [x] **1 — Snapshot:** Added `TerrainVoxelSnapshot` and focused tests for the immutable `48x24x48` capture, packed flags, support/collision adapter, bounds and snapshot-only pathfinding. Capture is server-thread only and retains no live world access.
+- [x] **2 — Worker:** Added `AsyncTerrainPlanner` and tests for two named daemon workers, bounded submission, per-companion latest results, non-blocking polling, cancellation, empty results and global snapshot/fallback tick budgets.
+- [x] **3 — Bridge:** Wired `TerrainRouteBridge` to asynchronous submission/polling with stale-result rejection, support validation, active-route/stall checks, `12`-tick minimum refresh cooldown and `60`-tick preserved unreachable backoff. Fallback is restricted to successful empty async results, no parkour/elevated-parkour, no backoff and one global invocation per tick.
+- [x] **4 — Scope and records:** Updated only terrain sources/tests and these documents in ≤2-file batches. All Java classes remain ≤250 lines; `CompanionPlayer.java` remains untouched at 145 lines and protected paths/`client/` are unchanged.
+- [ ] **5 — Verification handoff:** Push the final head and report exact-head CI on PR #14 separately without merging. CI is not a measured-TPS, runtime, GameTest or merge guarantee.
+
 ## Long-range, backoff, shore-exit and PERF corrections — 2026-12-27
 - [x] **1 — Forward horizon:** Constrained macro waypoints to `16–22` blocks ahead with strict horizontal and 3D progress checks, lock revalidation and a non-looping safe fallback; added 30/64-block, sideways/backward, vertical-progress and reversed-target tests.
 - [x] **2 — Terrain backoff and support:** Preserved the original failed goal and full `30`-tick backoff for goal movement `<4`, without A* or fallback searches during the quiet window. Added next-two-node `TerrainContext.canWalkOn` validation and immediate invalidation/replanning for broken bridge support.
