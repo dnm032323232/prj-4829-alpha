@@ -197,15 +197,19 @@ public final class TerrainMoveControl {
 
     /** Five consecutive observations with less than 0.05 blocks of displacement; emits at most once per 10 ticks. */
     public static final class StallWindow {
-        private Vec3 anchor; private long tick = Long.MIN_VALUE, lastEmit = Long.MIN_VALUE; private int ticks;
+        private Vec3 anchor;
+        private long previousTick = Long.MIN_VALUE, lastEmit = Long.MIN_VALUE;
+        private int ticks;
         public boolean observe(long tick, Vec3 pos) {
-            if (pos == null) return false;
-            if (tick != this.tick) {
-                double distance = this.tick == Long.MIN_VALUE ? Double.POSITIVE_INFINITY : pos.distanceToSqr(anchor);
-                if (!Double.isFinite(distance) || distance >= 0.0025 || tick != this.tick + 1) { anchor = pos; this.tick = tick; ticks = 1; } else ticks++;
-                if (ticks >= 5 && (lastEmit == Long.MIN_VALUE || tick - lastEmit >= 10)) { lastEmit = tick; anchor = pos; this.tick = tick; ticks = 1; return true; }
-            }
-            return false;
+            if (pos == null) { anchor = null; previousTick = Long.MIN_VALUE; ticks = 0; return false; }
+            if (tick == previousTick) return false;
+            if (anchor == null || tick != previousTick + 1) { anchor = pos; previousTick = tick; ticks = 1; return false; }
+            double distance = pos.distanceToSqr(anchor);
+            if (!Double.isFinite(distance) || distance >= 0.0025) { anchor = pos; previousTick = tick; ticks = 1; return false; }
+            ticks++; previousTick = tick;
+            if (ticks < 5 || lastEmit != Long.MIN_VALUE && tick - lastEmit < 10) return false;
+            lastEmit = tick; anchor = pos; previousTick = tick; ticks = 1;
+            return true;
         }
     }
 
