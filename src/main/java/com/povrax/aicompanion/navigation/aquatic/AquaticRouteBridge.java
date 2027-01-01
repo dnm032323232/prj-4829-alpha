@@ -40,7 +40,9 @@ public final class AquaticRouteBridge {
         AquaticContext aquaticContext = context(self); boolean lifeVestReleased = hazardAndAir.isLifeVestActive();
         EmergencyIntent emergency = hazardAndAir.tick(self, target, targetPos);
         if (emergency == null) motion.prepareShoreExit(self, target);
+        boolean bobCandidate = AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access());
         Mode mode = mode(emergency, motion.isShoreExitActive(), isAquatic(self), target != null);
+        if (mode == Mode.NONE && bobCandidate) mode = Mode.NORMAL;
         CompanionDebugEvents.transition("aquatic-mode", mode.name(), "emergency=" + emergency + " shore=" + motion.isShoreExitActive());
         CompanionSystemLog.aquaticHeartbeat(self, "AQUATIC_ROUTE", "mode=" + mode);
         boolean surfaceTarget = AquaticMotionController.isSurfaceTarget(target, aquaticContext.access());
@@ -48,9 +50,9 @@ public final class AquaticRouteBridge {
             if (lifeVestReleased) AquaticPoseAndTravel.clearInputs(self);
             proximity.reset(); resetRoute(); syncAir(board); publish(self, targetPos != null ? targetPos : self.position()); return false;
         }
-        boolean surfaceBob = mode == Mode.NORMAL
-                && AquaticMotionController.shouldSurfaceBob(self, target, aquaticContext.access());
-        if (shouldUseProximityHold(mode == Mode.NORMAL, surfaceBob, targetPos != null,
+        boolean surfaceBob = mode == Mode.NORMAL && bobCandidate;
+        boolean verticalColumn = targetPos != null && AquaticMotionController.isVerticalColumn(targetPos.subtract(self.position()));
+        if (shouldUseProximityHold(mode == Mode.NORMAL && !verticalColumn, surfaceBob, targetPos != null,
                 () -> proximity.shouldHold(self, targetPos, board.followDistance))) {
             boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
                     AquaticContext.isTargetUnderwater(self.serverLevel(), target));
@@ -94,7 +96,8 @@ public final class AquaticRouteBridge {
                 AquaticContext.isTargetUnderwater(self.serverLevel(), target));
         boolean underwater = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
                 AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
-        if (underwater && !AquaticMotionController.shouldSurfaceBob(self, target, context.access())) return underwaterNodeCenter(context.access(), next);
+        if (underwater && !AquaticMotionController.shouldSurfaceBob(self, target, context.access()))
+            return finalWaterNodeTarget(context.access(), next, self.position(), nodeIndex + 1 >= route.size() || !context.access().waterAt(route.get(nodeIndex + 1)));
         return context.access().waterAt(self.blockPosition()) ? nodeCenter(context.access(), next)
                 : selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), next));
     }
@@ -148,13 +151,25 @@ public final class AquaticRouteBridge {
             nodeIndex++;
         }
     }
+    static boolean isLowOpening(AquaticContext.Access access, BlockPos pos) {
+        return access.waterAt(pos) && !access.clearAt(pos.above());
+    }
+    private static Vec3 lowOpeningCenter(BlockPos pos) { return pos.getBottomCenter().add(0.0, 0.06, 0.0); }
     private static Vec3 nodeCenter(AquaticContext.Access access, BlockPos pos) {
+        if (isLowOpening(access, pos)) return lowOpeningCenter(pos);
         return access.waterAt(pos) && !AquaticEmergencyPolicy.isMagmaStand(access, pos) ? pos.getCenter() : pos.getBottomCenter();
     }
     private static Vec3 nodeLineCenter(AquaticContext.Access access, BlockPos pos) {
+        if (isLowOpening(access, pos)) return lowOpeningCenter(pos);
         return access.waterAt(pos) ? pos.getCenter() : pos.getBottomCenter();
     }
     static Vec3 underwaterNodeCenter(AquaticContext.Access access, BlockPos next) { return nodeCenter(access, next); }
+    static Vec3 finalWaterNodeTarget(AquaticContext.Access access, BlockPos next, Vec3 from, boolean finalWaterNode) {
+        Vec3 center = underwaterNodeCenter(access, next);
+        if (!finalWaterNode || !access.waterAt(next) || from == null) return center;
+        return next.getCenter().subtract(from).horizontalDistanceSqr() <= 0.45 * 0.45
+                ? new Vec3(from.x, center.y, from.z) : center;
+    }
     static Vec3 selectSteeringTarget(AquaticContext.Access access, List<BlockPos> route, int nodeIndex, Vec3 from, Vec3 fallback) {
         if (route == null || route.isEmpty() || nodeIndex < 0 || nodeIndex >= route.size()) return fallback;
         BlockPos selected = route.get(nodeIndex); if (!access.waterAt(selected)) return nodeCenter(access, selected);

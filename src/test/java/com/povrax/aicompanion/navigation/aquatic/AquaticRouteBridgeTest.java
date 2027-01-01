@@ -193,6 +193,22 @@ public class AquaticRouteBridgeTest {
     }
 
     @Test
+    public void lowOpeningAndFinalWaterNodeUseSafeTargets() {
+        BlockPos water = new BlockPos(0, 64, 0);
+        FakeAccess access = new FakeAccess(water);
+        access.blocked.add(water.above());
+        Vec3 low = AquaticRouteBridge.underwaterNodeCenter(access, water);
+        assertTrue(AquaticRouteBridge.isLowOpening(access, water));
+        assertEquals(water.getY() + 0.06, low.y, 0.0);
+        Vec3 from = new Vec3(water.getX() + 0.94, low.y, water.getZ() + 0.5);
+        Vec3 held = AquaticRouteBridge.finalWaterNodeTarget(access, water, from, true);
+        assertEquals(from.x, held.x, 0.0); assertEquals(from.z, held.z, 0.0); assertEquals(low.y, held.y, 0.0);
+        Vec3 outside = new Vec3(water.getX() + 0.96, low.y, water.getZ() + 0.5);
+        assertEquals(low, AquaticRouteBridge.finalWaterNodeTarget(access, water, outside, true));
+        assertEquals(low, AquaticRouteBridge.finalWaterNodeTarget(access, water, from, false));
+    }
+
+    @Test
     public void proximityHoldIsNotQueriedDuringSurfaceBob() {
         boolean[] queried = {false};
         assertFalse(AquaticRouteBridge.shouldUseProximityHold(true, true, true, () -> {
