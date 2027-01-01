@@ -122,7 +122,7 @@ public class FollowModule implements CompanionModule {
         boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), next.getY(), nextHorizontal);
         boolean jump = TerrainMoveControl.canJump(allowJump(downhill, (currentJump || risingAhead || preJump || forcedRisingStep)
                 && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()))),
-                TerrainMoveControl.hasSolidStepOrCollision(self, next));
+                TerrainMoveControl.hasSolidStepOrCollision(self, next) || TerrainMoveControl.hasSolidStepOrCollision(self, steeringTarget));
         if (routeState.isRecovering()) {
             CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
