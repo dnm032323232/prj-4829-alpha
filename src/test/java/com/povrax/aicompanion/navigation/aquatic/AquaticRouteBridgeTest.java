@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.junit.Test;
 
-import java.util.List;
+import java.util.List; import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -220,6 +220,21 @@ public class AquaticRouteBridgeTest {
         assertFalse(AquaticMotionController.shouldClearShore(true, true, false, false, false));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, true, false, true));
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
+    }
+
+    @Test public void globalSearchBudgetRotatesAndActiveRouteCooldownIsTwelveTicks() {
+        AquaticRouteBridge.resetSearchScheduler(); UUID[] ids = {UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()}; int[] order = new int[4];
+        for (int tick = 0; tick < 4; tick++) { int grants = 0;
+            for (int i = 0; i < ids.length; i++) if (AquaticRouteBridge.claimSearch(ids[i], tick)) { grants++; order[tick] = i; }
+            assertEquals(1, grants);
+        }
+        assertEquals(0, order[0]); assertEquals(1, order[1]); assertEquals(2, order[2]); assertEquals(0, order[3]);
+        AquaticRouteBridge.resetSearchScheduler(); assertTrue(AquaticRouteBridge.claimSearch(ids[0], 10));
+        assertFalse(AquaticRouteBridge.claimSearch(ids[0], 10)); assertFalse(AquaticRouteBridge.claimSearch(ids[1], 10));
+        BlockPos start = BlockPos.ZERO, next = start.east();
+        assertTrue(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 21)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 22));
+        assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 2, false, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, true, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start), 0, false, 10, 11));
+        AquaticRouteBridge.resetSearchScheduler();
     }
 
     private static final class FakeAccess implements AquaticContext.Access {
