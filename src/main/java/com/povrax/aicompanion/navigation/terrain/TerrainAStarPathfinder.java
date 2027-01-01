@@ -20,7 +20,7 @@ public final class TerrainAStarPathfinder {
     public static final int MAX_VISITED_NODES = 2500;
     public static final int HORIZON_RADIUS = 16;
     public static final int VERTICAL_RADIUS = 32;
-    public static final int UNREACHABLE_BACKOFF_TICKS = 30;
+    public static final int UNREACHABLE_BACKOFF_TICKS = 60;
     private static final List<BlockPos> EMPTY = List.of();
     private final TerrainContext.Access access;
 
@@ -37,7 +37,7 @@ public final class TerrainAStarPathfinder {
         return route == null || route.size() <= 1;
     }
 
-    /** The failure tick itself is included; a new attempt is allowed at failureTick + 30. */
+    /** The failure tick itself is included; a new attempt is allowed at failureTick + 60. */
     public static boolean isBackoffActive(long tick, long failureTick) {
         return failureTick != Long.MIN_VALUE && tick >= failureTick
                 && tick - failureTick < UNREACHABLE_BACKOFF_TICKS;

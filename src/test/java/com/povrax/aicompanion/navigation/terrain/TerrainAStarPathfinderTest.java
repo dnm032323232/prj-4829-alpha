@@ -126,7 +126,7 @@ public class TerrainAStarPathfinderTest {
     }
 
     @Test
-    public void unreachableRoutesAndThirtyTickBackoffHaveExplicitBoundaries() {
+    public void unreachableRoutesAndSixtyTickBackoffHaveExplicitBoundaries() {
         BlockPos node = new BlockPos(0, 64, 0);
         assertTrue(TerrainAStarPathfinder.isUnusableRoute(null));
         assertTrue(TerrainAStarPathfinder.isUnusableRoute(List.of()));
@@ -134,11 +134,11 @@ public class TerrainAStarPathfinderTest {
         assertFalse(TerrainAStarPathfinder.isUnusableRoute(List.of(node, node.east())));
         long failure = 1000;
         assertTrue(TerrainAStarPathfinder.isBackoffActive(failure, failure));
-        assertTrue(TerrainAStarPathfinder.isBackoffActive(failure + 29, failure));
-        assertFalse(TerrainAStarPathfinder.isBackoffActive(failure + 30, failure));
+        assertTrue(TerrainAStarPathfinder.isBackoffActive(failure + 59, failure));
+        assertFalse(TerrainAStarPathfinder.isBackoffActive(failure + 60, failure));
         assertFalse(TerrainAStarPathfinder.isBackoffActive(failure - 1, failure));
         assertFalse(TerrainAStarPathfinder.isBackoffActive(failure, Long.MIN_VALUE));
-        assertEquals(30, TerrainAStarPathfinder.UNREACHABLE_BACKOFF_TICKS);
+        assertEquals(60, TerrainAStarPathfinder.UNREACHABLE_BACKOFF_TICKS);
     }
 
     @Test
