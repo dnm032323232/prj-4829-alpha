@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## Unreleased asynchronous terrain worker and voxel snapshots (MC 1.21.1) - 2026-12-27
+
+### Eklenenler (Added)
+- Added immutable `48x24x48` `TerrainVoxelSnapshot` captures with snapshot-only terrain access, plus a shared bounded two-daemon-worker `AsyncTerrainPlanner` and per-companion atomic latest-route polling. Global snapshot and fallback tick budgets allow at most one of each per server tick across all companions.
+
+### Düzeltilenler (Fixed)
+- Moved terrain A* execution off the server thread while retaining server-thread snapshot capture, goal/support checks and the explicitly restricted `VanillaPathfinder` fallback. Added stale-result rejection, active-route/stall validation, a `12`-tick minimum refresh cooldown and `60`-tick unreachable backoff preserved across `<4`-block goal shifts; backoff logging occurs only on entry.
+- Fallback now requires a successful empty asynchronous A* result, no parkour/elevated-parkour route and no active backoff. This section supersedes conflicting earlier synchronous-A* and `30`-tick-backoff entries below.
+
+### Doğrulama (Verification)
+- Added focused snapshot, worker, global-budget, route-activity, fallback-guard and backoff-boundary tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no measured-TPS, runtime, GameTest or merge claim is made.
+
 ## Unreleased long-range, backoff, shore-exit and PERF corrections (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
