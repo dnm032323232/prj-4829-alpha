@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## Aquatic pacing, bounded partial routes and shore exits — 2026-12-27
+- [x] **1 — Global aquatic budget:** Updated `AquaticRouteBridge.java` and `AquaticRouteBridgeTest.java` with ordered cyclic UUID ownership, one search per server tick, owner cleanup, and a 12-tick active-route cooldown; failed and exhausted routes retain distinct handling.
+- [x] **2 — Bounded A* fallback:** Updated `AquaticAStarPathfinder.java` and `AquaticAStarPathfinderTest.java` to cap normal and magma searches at 320 visited nodes and return the best discovered contiguous partial route, with wide-lake and river coverage.
+- [x] **3 — Supported shoreline exits:** Updated `AquaticMotionController.java` and `AquaticMotionControllerTest.java` to retain supported dry-land exits beyond 3.5 blocks while rejecting invalid distances and unsupported exits.
+- [x] **4 — Architecture and tasks:** Updated only `ARCHITECTURE.md` and `TASKS.md` in this two-file batch, superseding conflicting older aquatic limit entries.
+- [x] **5 — Changelog and scope:** The changelog records the same changes in a separate batch. Only the six approved aquatic Java/test files and three permitted records were changed in ≤2-file batches; touched classes remain ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged.
+- [ ] **6 — Live verification:** The target remains `aquaticMs < 1.0 ms` for 100 companions entering water together and still requires live verification. Push the final head and report exact-head PR #14 CI separately without merging; no local Java/Gradle test, runtime, GameTest or merge claim is made.
+
 ## Follow continuity and fair snapshot rotation — 2026-12-27
 - [x] **1 — Moving-player routes:** `FollowModule` uses `FollowRangePolicy.MAX_RANGE` (`1000.0`) for its range gate. `TerrainRouteBridge` retains pending async work across small goal changes and accepts completed results when `goal.distSqr(result.goal()) <= 36.0` (`6.0` blocks); larger changes cancel and stale results request a fresh search.
 - [x] **2 — Safe jumps and horizon locks:** Ordinary jumps require block-backed solid steps/obstacles and body clearance, never entity-only collisions. Intentional gap takeoff keeps its separate policy. `MacroHorizonPlanner` keeps valid locks only inside the inclusive `45°` player-direction cone while retaining strict progress, arrival and `40`-tick checks.

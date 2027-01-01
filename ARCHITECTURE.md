@@ -1,5 +1,14 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic global pacing and shoreline hardening — 2026-12-27
+- This section supersedes conflicting earlier aquatic search-budget, partial-route and shore-distance entries below.
+- `AquaticRouteBridge` keeps an ordered UUID owner registry and cyclic cursor. `claimSearch` permits at most one aquatic A* search per server tick across all companions; reset, no-mode and invalid-goal paths unregister owners, and a backward tick starts a fresh cycle.
+- A valid, unexhausted route for the current goal defers refresh for at least `12` ticks. Failed routes retain the `10`-tick failed-route refresh policy, and exhausted routes can continue toward the target subject to the same global budget. Goal changes bypass the active-route cooldown.
+- `AquaticAStarPathfinder` caps normal and magma searches at `320` visited nodes. On exhaustion it selects the best discovered node, including open nodes, and reconstructs a contiguous parent route toward the requested target.
+- `AquaticMotionController` retains supported dry-land `SHORE_EXIT` arming at finite nonnegative target distances greater than `3.5` blocks; water, grounding and supported-exit checks remain required, while invalid distances and unsupported exits are rejected.
+- Focused tests cover cyclic rotation, duplicate denial, the 12-tick boundary, wide-lake/river partial routes, and far supported shoreline exits. Touched Java classes remain ≤250 lines; `CompanionPlayer.java` remains untouched at 145 lines and protected paths/`client/` are unchanged.
+- The live target remains `aquaticMs < 1.0 ms` for 100 companions entering water together and requires live verification. Exact-head CI on PR #14 is the compile/test gate and its result is reported separately; no local Java/Gradle test, runtime, GameTest or merge claim is made.
+
 ## Follow continuity, safe jumps, and horizon locks — 2026-12-27
 - This section supersedes conflicting earlier exact-goal, one-snapshot-per-tick and two-UUID entries. `FollowModule` uses `FollowRangePolicy.MAX_RANGE` (`1000.0`) for its range gate and rejects non-finite distances while retaining the existing water exception.
 - `TerrainRouteBridge` keeps a pending async request across small resolved-goal changes only while its submitted goal remains within `6.0` blocks (`goal.distSqr(result.goal()) <= 36.0`). Larger changes cancel it; stale completed results force a fresh search instead of leaving the companion waiting.
