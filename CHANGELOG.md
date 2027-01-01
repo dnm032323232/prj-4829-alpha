@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 2026-12-27 — Bounded doorway detours and validated fallback prefixes
+### Düzeltilenler (Fixed)
+- Batch 1 added the walled glass-room/front-door U-turn regression for exact goal `{x=-45, y=63, z=69}`, requiring more than 15 nodes, at least 20 transitions and wall-safe steps. The existing A* expansion budget remains `2500`; no unsupported budget increase was made.
+- Batch 2 added `VanillaPathfinder.MAX_PARTIAL_ROUTE_NODES=48`, separate from the existing `2500` visited-node budget. Complete routes retain their full length; incomplete routes emit a bounded prefix instead of a best-so-far truncation. Tests cover 47/48/49 nodes and a synthetic doorway detour longer than 20 steps.
+- Batch 3 added explicit fallback selection and validated progress prefixes. Complete valid routes are preserved; incomplete routes require at least four post-start nodes in two-node waypoint windows, with every transition wall-safe and strictly progressing toward the current waypoint. A U-turn may temporarily increase final-goal distance while progressing toward the doorway/intermediate waypoint. Glass, solid-wall crossings, backtracking and insufficient prefixes are rejected.
+
+### Doğrulama (Verification)
+- Batch 1 head `c4f5effaf804ffc95cdefc361d1a7f4a57aa3938` passed PR #14 run `53172900256` / job `164658873004`.
+- Batch 2 head `991f58f84bc10b92d76cb33c1de814c42dcf5708` passed run `53173116257` / job `164659550866`.
+- Batch 3 head `07c11f2128fbe09ed59d6720d7619cd77841061e` passed run `53173484320` / job `164660713554`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; head `3c552c32cbc446f3d8c5e875e0063bda98a0ccd1` passed run `53173655031` / job `164661212136`. Batch 5 changes only this `CHANGELOG.md`; its exact-head CI is checked separately.
+- Touched Java classes remain at or below 250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and `client/` isolation is unchanged. No external routing dependency was added.
+- These are remote compile/unit-test results only. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS, live-game or merge claim is made. PR #14 remains open, draft and unmerged.
+
 ## 2026-12-27 — Ladder entry/exit and steady aquatic surface behavior
 ### Düzeltilenler (Fixed)
 - Batch 3 stabilizes `FollowModule` ladder entry for an empty route with a rising goal, using ladder-facing input, `zza = 0.98` and jump, and guards the missing-head top exit when a platform/leaves exit is walkable near the reported `y = 68.7` case.
