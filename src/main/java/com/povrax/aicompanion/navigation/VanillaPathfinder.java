@@ -12,6 +12,10 @@ import net.minecraft.world.level.PathNavigationRegion;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
@@ -29,7 +33,6 @@ public final class VanillaPathfinder {
     static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 3.5;
     private static final int REACH_RANGE = 1;
     private static final int GROUND_SEARCH_DEPTH = 32;
-    private static final int IMMEDIATE_DEPTH = 3;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
     /* Euclidean bound covers the local region, including its vertical corners. */
     private static final float LOCAL_PATH_DISTANCE = 48.0F;
@@ -45,18 +48,14 @@ public final class VanillaPathfinder {
     private BlockPos lastGoal;
     private Vec3 lastTargetPosition;
     private long lastRefreshTick = Long.MIN_VALUE;
-    public VanillaPathfinder() {
-        this(false);
-    }
+    public VanillaPathfinder() { this(false); }
     public VanillaPathfinder(boolean canFloat) {
         evaluator.setCanPassDoors(true);
         evaluator.setCanOpenDoors(false);
         evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
-    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
-        return update(self, target, null);
-    }
+    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) { return update(self, target, null); }
     public List<BlockPos> update(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
@@ -95,35 +94,19 @@ public final class VanillaPathfinder {
                 pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
     }
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
-        List<BlockPos> columns = new ArrayList<>();
-        columns.add(target);
-        addGroundColumn(columns, target.getY(), box.minX, box.minZ);
-        addGroundColumn(columns, target.getY(), box.minX, box.maxZ);
-        addGroundColumn(columns, target.getY(), box.maxX, box.minZ);
-        addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
+        List<BlockPos> columns = new ArrayList<>(); columns.add(target);
+        addGroundColumn(columns, target.getY(), box.minX, box.minZ); addGroundColumn(columns, target.getY(), box.minX, box.maxZ);
+        addGroundColumn(columns, target.getY(), box.maxX, box.minZ); addGroundColumn(columns, target.getY(), box.maxX, box.maxZ);
         return columns;
     }
     private static void addGroundColumn(List<BlockPos> columns, int y, double x, double z) {
-        BlockPos pos = BlockPos.containing(x, y, z);
-        if (!columns.contains(pos)) columns.add(pos);
+        BlockPos pos = BlockPos.containing(x, y, z); if (!columns.contains(pos)) columns.add(pos);
     }
-    static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) {
-        return resolveGroundGoal(target, List.of(target), airborne, solidGround);
-    }
-    static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne,
-                                      Function<BlockPos, Boolean> solidGround) {
+    static BlockPos resolveGroundGoal(BlockPos target, boolean airborne, Function<BlockPos, Boolean> solidGround) { return resolveGroundGoal(target, List.of(target), airborne, solidGround); }
+    static BlockPos resolveGroundGoal(BlockPos target, List<BlockPos> columns, boolean airborne, Function<BlockPos, Boolean> solidGround) {
         if (!airborne) return target;
-        for (int distance = 0; distance <= IMMEDIATE_DEPTH; distance++) {
-            for (BlockPos column : columns) {
-                BlockPos candidate = column.below(distance);
-                if (solidGround.apply(candidate)) return candidate.above();
-            }
-        }
-        for (int distance = IMMEDIATE_DEPTH + 1; distance <= GROUND_SEARCH_DEPTH; distance++) {
-            for (BlockPos column : columns) {
-                BlockPos candidate = column.below(distance);
-                if (solidGround.apply(candidate)) return candidate.above();
-            }
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) {
+            for (BlockPos column : columns) { BlockPos candidate = column.below(distance); if (solidGround.apply(candidate)) return candidate.above(); }
         }
         return target;
     }
@@ -133,7 +116,7 @@ public final class VanillaPathfinder {
         Mob mob = proxy(self, level);
         BlockPos start = mob.blockPosition();
         int radius = regionRadius(start, goal);
-        PathNavigationRegion region = new PathNavigationRegion(level,
+        PathNavigationRegion region = new FallbackRegion(level,
                 start.offset(-radius, -LOCAL_VERTICAL_RADIUS, -radius),
                 start.offset(radius, LOCAL_VERTICAL_RADIUS, radius));
         evaluator.setCanOpenDoors(true);
@@ -148,15 +131,20 @@ public final class VanillaPathfinder {
             evaluator.setCanOpenDoors(false);
         }
     }
+    /** Keeps transparent walls solid to the pathfinder while leaving open doors and air unchanged. */
+    private static final class FallbackRegion extends PathNavigationRegion {
+        FallbackRegion(ServerLevel level, BlockPos min, BlockPos max) { super(level, min, max); }
+        @Override public BlockState getBlockState(BlockPos pos) {
+            BlockState state = super.getBlockState(pos);
+            return state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock
+                    ? Blocks.STONE.defaultBlockState() : state;
+        }
+    }
     private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,
                 VISITED_NODES_MULTIPLIER);
-        if (path == null) {
-            routeReachable = false;
-            return List.of();
-        }
-        routeReachable = path.canReach();
-        List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
+        if (path == null) { routeReachable = false; return List.of(); }
+        routeReachable = path.canReach(); List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
         for (int i = 0; i < path.getNodeCount(); i++) nodes.add(path.getNodePos(i).immutable());
         return routeReachable ? immutableRoute(nodes) : immutableRoute(MacroHorizonPlanner.bestSoFarRoute(nodes, goal));
     }
@@ -208,9 +196,31 @@ public final class VanillaPathfinder {
         double distance = PARTIAL_ROUTE_REFRESH_DISTANCE;
         return selfPos.distanceToSqr(lastNode.getBottomCenter()) <= distance * distance;
     }
+    /** Validates fallback nodes, headroom, support, and every crossed transition. */
+    public static boolean validFallbackRoute(List<BlockPos> route, BlockPos start, Function<BlockPos, Boolean> passable,
+                                              Function<BlockPos, Boolean> supported) {
+        if (route == null || start == null || passable == null || supported == null) return false;
+        BlockPos previous = start;
+        for (BlockPos node : route) {
+            if (node == null || !passable.apply(node) || !passable.apply(node.above()) || !supported.apply(node.below())) return false;
+            if (!validFallbackStep(previous, node, passable)) return false;
+            previous = node;
+        }
+        return true;
+    }
+    private static boolean validFallbackStep(BlockPos from, BlockPos to, Function<BlockPos, Boolean> passable) {
+        int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ(), steps = Math.max(Math.abs(dx), Math.abs(dz));
+        for (int i = 1; i < steps; i++) {
+            BlockPos mid = new BlockPos(from.getX() + Math.round(dx * (double) i / steps), from.getY(),
+                    from.getZ() + Math.round(dz * (double) i / steps));
+            if (!passable.apply(mid) || !passable.apply(mid.above())) return false;
+        }
+        return Math.abs(dx) != 1 || Math.abs(dz) != 1
+                || passable.apply(new BlockPos(to.getX(), from.getY(), from.getZ()))
+                && passable.apply(new BlockPos(from.getX(), from.getY(), to.getZ()));
+    }
     static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
-        if (nodes == null || nodes.isEmpty()) return List.of();
-        List<BlockPos> copy = new ArrayList<>(nodes.size());
+        if (nodes == null || nodes.isEmpty()) return List.of(); List<BlockPos> copy = new ArrayList<>(nodes.size());
         for (BlockPos node : nodes) copy.add(node.immutable());
         return List.copyOf(copy);
     }

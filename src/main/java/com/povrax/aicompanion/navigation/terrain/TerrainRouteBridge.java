@@ -90,7 +90,7 @@ public final class TerrainRouteBridge {
     }
     private void fallbackRoute(List<BlockPos> result, BlockPos goal, long tick) {
         boolean progressed = lastProgressTick > searchProgressTick;
-        route = result == null ? List.of() : result; fallbackDeferred = false;
+        route = result == null || owner == null || !validFallbackRoute(access, result, owner.blockPosition()) ? List.of() : result; fallbackDeferred = false;
         if (!progressed && TerrainAStarPathfinder.isUnusableRoute(lastAStarRoute) && TerrainAStarPathfinder.isUnusableRoute(route)) {
             boolean entering = unreachableTick == Long.MIN_VALUE;
             unreachableTick = tick; unreachableGoal = goal.immutable(); route = List.of();
@@ -126,70 +126,68 @@ public final class TerrainRouteBridge {
     public boolean isFallback() { return fallbackMode && !fallbackDeferred; }
     private List<BlockPos> queuedOutput(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access, List<BlockPos> route) { if (!shouldUseQueuedStep(route, asyncPending)) return route; Vec3 queued = queuedStepTarget(self.position(), target.position(), access); return queued == null || queued.equals(self.position()) ? route : List.of(BlockPos.containing(queued)); }
     private void publish(CompanionPlayer self, ServerPlayer target, List<BlockPos> route) {
-        Vec3 eye = self.getEyePosition();
-        CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
-                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
-                target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
+        Vec3 eye = self.getEyePosition(); CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
+                self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(), target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
-    static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); }
-    static boolean shouldUseQueuedStep(List<BlockPos> route, boolean queued) { return queued && route.isEmpty(); }
+    static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); } static boolean shouldUseQueuedStep(List<BlockPos> route, boolean queued) { return queued && route.isEmpty(); }
     static Vec3 queuedStepTarget(Vec3 from, Vec3 target, TerrainContext.Access access) {
-        if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length();
-        if (!Double.isFinite(distance) || distance <= 1.0E-6) return from; BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target);
-        if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination);
+        if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length(); if (!Double.isFinite(distance) || distance <= 1.0E-6) return from;
+        BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target); if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination);
         return isValidQueuedStep(access, current, node) ? destination : from; }
+    static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) {
+        if (access == null || start == null) return false;
+        return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos));
+    }
+    private static boolean fallbackPassable(TerrainContext.Access access, BlockPos pos) {
+        if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
+        if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
+        return isSpecialBlock(state) || TerrainContext.canWalkThrough(access, pos) || state.getFluidState().getType() != Fluids.EMPTY;
+    }
+    private static boolean fallbackSupported(TerrainContext.Access access, BlockPos pos) {
+        if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
+        if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
+        return TerrainContext.canWalkOn(access, pos) || isSpecialBlock(access.stateAt(pos.above())) || state.getFluidState().getType() != Fluids.EMPTY;
+    }
     private static boolean isValidQueuedStep(TerrainContext.Access access, BlockPos current, BlockPos node) {
         if (node == null || node.equals(current) || !access.isLoaded(node)) return false; int dx = Math.abs(node.getX() - current.getX()), dy = Math.abs(node.getY() - current.getY()), dz = Math.abs(node.getZ() - current.getZ()); BlockState state = access.stateAt(node);
         if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
         return dx + dz <= 1 && dy <= 1 && dx + dz + dy > 0 && TerrainContext.canWalkOn(access, node.below()) && TerrainContext.canWalkThrough(access, node) && TerrainContext.bodyClear(access, node); }
     static boolean isAsyncRouteCurrent(BlockPos goal, BlockPos resultGoal) { return goal != null && resultGoal != null && goal.distSqr(resultGoal) <= 36.0; }
-    static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ()); if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above())) return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; }
-        return start; }
+    static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ()); if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above())) return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; } return start; }
     static synchronized void registerSnapshot(UUID id) { if (id != null && !SNAPSHOT_LAST.containsKey(id)) SNAPSHOT_LAST.put(id, Long.MIN_VALUE); }
-    static synchronized void unregisterSnapshot(UUID id) { if (id == null) return;
-        int index = new ArrayList<>(SNAPSHOT_LAST.keySet()).indexOf(id); if (index < 0) return;
+    static synchronized void unregisterSnapshot(UUID id) { if (id == null) return; int index = new ArrayList<>(SNAPSHOT_LAST.keySet()).indexOf(id); if (index < 0) return;
         SNAPSHOT_LAST.remove(id); SNAPSHOT_CLAIMED.remove(id); if (index < snapshotCursor) snapshotCursor--;
         snapshotCursor = SNAPSHOT_LAST.isEmpty() ? 0 : Math.floorMod(snapshotCursor, SNAPSHOT_LAST.size()); }
     static synchronized void resetSnapshotScheduler() { SNAPSHOT_LAST.clear(); SNAPSHOT_CLAIMED.clear(); snapshotCursor = 0; snapshotTick = Long.MIN_VALUE; AsyncTerrainPlanner.resetSnapshotBudget(); }
     private static void beginSnapshotTick(long tick) { if (tick == snapshotTick) return; int size = SNAPSHOT_LAST.size();
-        if (snapshotTick == Long.MIN_VALUE || tick < snapshotTick) { snapshotCursor = 0; if (tick < snapshotTick) AsyncTerrainPlanner.resetSnapshotBudget(); }
-        else if (size > 0) { long elapsed = tick - snapshotTick; snapshotCursor = (int) ((snapshotCursor + AsyncTerrainPlanner.SNAPSHOT_SLOTS * (elapsed % size)) % size); }
+        if (snapshotTick == Long.MIN_VALUE || tick < snapshotTick) { snapshotCursor = 0; if (tick < snapshotTick) AsyncTerrainPlanner.resetSnapshotBudget(); } else if (size > 0) { long elapsed = tick - snapshotTick; snapshotCursor = (int) ((snapshotCursor + AsyncTerrainPlanner.SNAPSHOT_SLOTS * (elapsed % size)) % size); }
         snapshotTick = tick; SNAPSHOT_CLAIMED.clear(); }
     /** Grants only UUIDs in the eight-slot cyclic turn; the planner owns the global tick budget. */
     static synchronized boolean claimSnapshot(UUID id, long tick) { if (id == null || !SNAPSHOT_LAST.containsKey(id)) return false;
-        beginSnapshotTick(tick); int size = SNAPSHOT_LAST.size();
-        if (size == 0 || SNAPSHOT_CLAIMED.contains(id)) return false;
+        beginSnapshotTick(tick); int size = SNAPSHOT_LAST.size(); if (size == 0 || SNAPSHOT_CLAIMED.contains(id)) return false;
         snapshotCursor = Math.floorMod(snapshotCursor, size); List<UUID> ids = new ArrayList<>(SNAPSHOT_LAST.keySet());
         for (int offset = 0; offset < AsyncTerrainPlanner.SNAPSHOT_SLOTS && offset < size; offset++) if (id.equals(ids.get((snapshotCursor + offset) % size))) {
-            if (!AsyncTerrainPlanner.claimSnapshot(tick)) return false;
-            SNAPSHOT_LAST.put(id, tick); SNAPSHOT_CLAIMED.add(id); return true; }
+            if (!AsyncTerrainPlanner.claimSnapshot(tick)) return false; SNAPSHOT_LAST.put(id, tick); SNAPSHOT_CLAIMED.add(id); return true; }
         return false; }
     public static int replanCooldown(double distance) { return distance > FAR_TARGET_DISTANCE ? FAR_REFRESH_TICKS : REFRESH_TICKS; }
     public static boolean shouldDeferFallback(boolean searchAttemptedThisTick, boolean fallbackMode) { return searchAttemptedThisTick && fallbackMode; }
     public static boolean shouldPreserveBackoff(BlockPos goal, BlockPos failedGoal) { return goal != null && failedGoal != null && goal.distManhattan(failedGoal) < 4; }
     public static boolean isRouteActive(List<BlockPos> route, int stallTicks) { return route != null && route.size() >= 2 && stallTicks >= 0 && stallTicks < MAX_STALL_TICKS; }
-    public static boolean canUseFallback(boolean asyncEmpty, boolean parkour, boolean elevated, boolean backoffActive) {
-        return asyncEmpty && !parkour && !elevated && !backoffActive;
-    }
-    public static boolean brokenRouteSupport(TerrainContext.Access access, List<BlockPos> route, int currentIndex) { if (access == null || route == null || route.isEmpty()) return false; int first = currentIndex < 0 ? 0 : currentIndex + 1; for (int i = first; i < Math.min(route.size(), first + 2); i++) { BlockPos node = route.get(i); if (node != null && !TerrainContext.canWalkOn(access, node.below())) return true; }
-        return false; }
-    public static boolean shouldRefreshRoute(boolean goalChanged, boolean targetMoved, boolean routeValid, boolean progressing, double distance, long previousTick, long tick) {
-        if (goalChanged || previousTick == Long.MIN_VALUE || tick < previousTick) return true;
+    public static boolean canUseFallback(boolean asyncEmpty, boolean parkour, boolean elevated, boolean backoffActive) { return asyncEmpty && !parkour && !elevated && !backoffActive; }
+    public static boolean brokenRouteSupport(TerrainContext.Access access, List<BlockPos> route, int currentIndex) { if (access == null || route == null || route.isEmpty()) return false; int first = currentIndex < 0 ? 0 : currentIndex + 1; for (int i = first; i < Math.min(route.size(), first + 2); i++) { BlockPos node = route.get(i); if (node != null && !TerrainContext.canWalkOn(access, node.below())) return true; } return false; }
+    public static boolean shouldRefreshRoute(boolean goalChanged, boolean targetMoved, boolean routeValid, boolean progressing, double distance, long previousTick, long tick) { if (goalChanged || previousTick == Long.MIN_VALUE || tick < previousTick) return true;
         long elapsed = tick - previousTick; if (elapsed < REFRESH_TICKS) return false;
-        if (elapsed >= replanCooldown(distance)) return true;
-        return targetMoved && (!routeValid || !progressing || distance <= FAR_TARGET_DISTANCE);
+        if (elapsed >= replanCooldown(distance)) return true; return targetMoved && (!routeValid || !progressing || distance <= FAR_TARGET_DISTANCE);
     }
     private boolean progress(Vec3 position, long tick) {
         if (progressAnchor == null || position.distanceToSqr(progressAnchor) >= PROGRESS_DISTANCE_SQR) { progressAnchor = position; lastProgressTick = tick; return true; }
         return tick - lastProgressTick < REFRESH_TICKS;
     }
     public static boolean shouldSuppressFallback(boolean inWater, boolean parkour) { return !inWater && parkour; }
-    public static boolean isParkourRoute(List<BlockPos> route) {
-        if (route == null) return false;
+    public static boolean isParkourRoute(List<BlockPos> route) { if (route == null) return false;
         for (int i = 1; i < route.size(); i++) { BlockPos prev = route.get(i - 1), next = route.get(i);
             if (isGapEdge(next.getX() - prev.getX(), next.getZ() - prev.getZ())) return true; }
-        return false;
-    }
+        return false; }
     public static boolean isElevatedParkour(BlockPos feet, TerrainContext.Access access) {
         if (feet == null || access == null || !TerrainContext.canWalkOn(access, feet.below())) return false;
         int drops = 0;
