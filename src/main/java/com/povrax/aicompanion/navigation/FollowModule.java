@@ -51,7 +51,7 @@ public class FollowModule implements CompanionModule {
             CompanionDebugEvents.transition("follow-main", "elytra", "reason=elytra");
             resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
-        tickRoute(board, self, target);
+        tickRoute(board, self, target); TerrainMoveControl.trackStall(self, target.blockPosition(), route, nodeIndex, TerrainMoveControl.branch());
     } finally { DebugLogger.end(perfStarted); }
     }
     static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) {
@@ -81,18 +81,18 @@ public class FollowModule implements CompanionModule {
                 nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
             }
         }
-        if (ladderStep(self, route, nodeIndex)) { CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder"); return; }
+        if (ladderStep(self, route, nodeIndex)) { TerrainMoveControl.branch(null); CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder"); return; }
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
         if (terrainRoute.tickEdge(self, route, nodeIndex)
                 || terrainRoute.isFallback() && FollowTraversal.tickEdgeJump(self, route, nodeIndex)) {
-            CompanionDebugEvents.transition("follow-route", "terrain-edge", "reason=terrain");
+            if (TerrainMoveControl.branch() == null) TerrainMoveControl.branch("terrainGap"); CompanionDebugEvents.transition("follow-route", "terrain-edge", "reason=terrain");
             airControl.cancel(board);
             return;
         }
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) {
-            CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
+            TerrainMoveControl.branch("routeEmpty"); CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
         }
@@ -119,7 +119,7 @@ public class FollowModule implements CompanionModule {
                 && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()))),
                 TerrainMoveControl.hasSolidStepOrCollision(self, next) || TerrainMoveControl.hasSolidStepOrCollision(self, steeringTarget));
         if (routeState.isRecovering()) {
-            CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
+            TerrainMoveControl.branch("recovery"); CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
                 recoverForward(self, next, allowJump(downhill, true), safeDownhill);
             } else {
@@ -127,7 +127,7 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { CompanionDebugEvents.transition("follow-route", "hold", "reason=node"); clearInputs(self); resetStuck(); return; }
+        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { TerrainMoveControl.branch("followWalk"); CompanionDebugEvents.transition("follow-route", "hold", "reason=node"); clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
@@ -136,7 +136,7 @@ public class FollowModule implements CompanionModule {
                         next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
                 && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
-        walk(self, jump, sprint);
+        TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint);
         if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement())); updateStuck(self);
     }
     private boolean ladderStep(CompanionPlayer self, List<BlockPos> route, int index) {
@@ -205,7 +205,7 @@ public class FollowModule implements CompanionModule {
         terrainRoute.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); aquaticRoute.reset(self); waterTarget = null; waterTargetInWater = targetRawWater = targetWater = false; waterDryTicks = 0; waterTick = Long.MIN_VALUE; proximity.reset(); FollowTunnelController.reset(self); airControl.cancel(self.getBlackboard()); clearInputs(self); AquaticPoseAndTravel.capIfNotSprinting(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); aquaticRoute.reset(self); waterTarget = null; waterTargetInWater = targetRawWater = targetWater = false; waterDryTicks = 0; waterTick = Long.MIN_VALUE; proximity.reset(); FollowTunnelController.reset(self); airControl.cancel(self.getBlackboard()); clearInputs(self); AquaticPoseAndTravel.capIfNotSprinting(self); TerrainMoveControl.resetStall(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);

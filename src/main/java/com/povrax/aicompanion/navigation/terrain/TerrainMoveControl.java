@@ -1,13 +1,13 @@
 package com.povrax.aicompanion.navigation.terrain;
 
-import com.povrax.aicompanion.core.CompanionDebugEvents;
+import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.navigation.DebugLogger;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos; import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
+import java.util.HashMap; import java.util.List; import java.util.Map; import java.util.UUID;
 
 /** Gap-edge movement policy kept separate from route selection and replanning. */
 public final class TerrainMoveControl {
@@ -16,8 +16,14 @@ public final class TerrainMoveControl {
     public static final double LANDING_Y_TOLERANCE = 0.15, TARGET_BOB_BAND = 0.55;
     public static final float WALL_SLIDE_THROTTLE = 0.85F, STAIR_LANDING_THROTTLE = 0.98F;
     private static final double STALL_SPEED_SQR = 0.025, FORWARD_PROGRESS_STALL = 0.04;
+    private static final ThreadLocal<String> BRANCH = new ThreadLocal<>();
+    private static final Map<UUID, StallWindow> STALLS = new HashMap<>();
 
     private TerrainMoveControl() {}
+
+    public static void branch(String value) { if (value == null) BRANCH.remove(); else BRANCH.set(value); }
+    public static String branch() { return BRANCH.get(); }
+    public static void resetStall(CompanionPlayer self) { if (self != null) STALLS.remove(self.getUUID()); BRANCH.remove(); }
 
     /** Ordinary step jumps need block-backed evidence; gap takeoff keeps its separate policy. */
     public static boolean canJump(boolean requested, boolean solidStep) {
@@ -113,19 +119,21 @@ public final class TerrainMoveControl {
     }
 
     public static boolean tickEdge(CompanionPlayer self, List<BlockPos> route, int index, boolean fallbackMode) {
+        branch(null);
         if (fallbackMode || self.isInWater() || route == null || index < 0 || index >= route.size()) return false;
         BlockPos prev = index > 0 ? route.get(index - 1) : self.blockPosition();
         BlockPos next = route.get(index);
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
         int dz = next.getZ() - prev.getZ(); TerrainContext.Access access = new TerrainContext(self).access();
         Vec3 delta = next.getBottomCenter().subtract(self.position());
-        if (stairStep(self, prev, next, access) || wallSlide(self, prev, next, delta, access)) return true;
+        if (stairStep(self, prev, next, access)) { branch("stairStep"); return true; }
+        if (wallSlide(self, prev, next, delta, access)) { branch("wallSlide"); return true; }
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
         CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
-        FollowModule.face(self, delta);
+        branch("terrainGap"); FollowModule.face(self, delta);
         if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
         boolean stairTransition = TerrainContext.isStairTransition(access, prev, next);
@@ -185,6 +193,39 @@ public final class TerrainMoveControl {
     private static boolean sideOpen(CompanionPlayer self, Vec3 direction) {
         Vec3 offset = direction.scale(WALL_SLIDE_THROTTLE);
         return self.serverLevel().noCollision(self.getBoundingBox().move(offset.x, offset.y, offset.z));
+    }
+
+    /** Five consecutive observations with less than 0.05 blocks of displacement; emits at most once per 10 ticks. */
+    public static final class StallWindow {
+        private Vec3 anchor; private long tick = Long.MIN_VALUE, lastEmit = Long.MIN_VALUE; private int ticks;
+        public boolean observe(long tick, Vec3 pos) {
+            if (pos == null) return false;
+            if (tick != this.tick) {
+                double distance = this.tick == Long.MIN_VALUE ? Double.POSITIVE_INFINITY : pos.distanceToSqr(anchor);
+                if (!Double.isFinite(distance) || distance >= 0.0025 || tick != this.tick + 1) { anchor = pos; this.tick = tick; ticks = 1; } else ticks++;
+                if (ticks >= 5 && (lastEmit == Long.MIN_VALUE || tick - lastEmit >= 10)) { lastEmit = tick; anchor = pos; this.tick = tick; ticks = 1; return true; }
+            }
+            return false;
+        }
+    }
+
+    public static void trackStall(CompanionPlayer self, BlockPos goal, List<BlockPos> route, int index, String branch) {
+        if (self == null || goal == null || branch == null) return;
+        StallWindow window = STALLS.computeIfAbsent(self.getUUID(), key -> new StallWindow());
+        if (window.observe(self.serverLevel().getServer().getTickCount(), self.position())) emitStall(self, goal, route, index, branch);
+    }
+
+    private static void emitStall(CompanionPlayer self, BlockPos goal, List<BlockPos> route, int index, String branch) {
+        BlockPos next = route != null && index >= 0 && index < route.size() ? route.get(index) : null;
+        BlockPos current = self.blockPosition();
+        BlockPos front = next == null ? current : current.offset(Integer.signum(next.getX() - current.getX()), 0, Integer.signum(next.getZ() - current.getZ()));
+        DebugLogger.stallXray(new DebugLogger.StallXray(self.getUUID().toString(), self.position(), next, goal, branch,
+                blockId(self, front), blockId(self, current.below()), blockId(self, current.above()), self.horizontalCollision,
+                self.onGround(), self.zza, self.xxa, self.isJumping(), self.isSprinting()));
+    }
+
+    private static String blockId(CompanionPlayer self, BlockPos pos) {
+        return self.serverLevel().isLoaded(pos) ? BuiltInRegistries.BLOCK.getKey(self.serverLevel().getBlockState(pos).getBlock()).toString() : "unloaded";
     }
 
     private static boolean dampLanding(CompanionPlayer self) {
