@@ -16,20 +16,18 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID;
-import java.util.List; import java.util.Set; import java.util.function.Predicate;
+import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
-    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8;
-    private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
+    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
     private static final Set<UUID> SNAPSHOT_CLAIMED = new HashSet<>();
-    private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE; private static int snapshotClaims;
+    private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE;
     private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0;
     private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
     private TerrainContext.Access access; private CompanionPlayer owner; private ServerLevel level;
     private List<BlockPos> route = List.of(), lastAStarRoute = List.of();
-    private BlockPos lastGoal, unreachableGoal;
+    private BlockPos lastGoal, unreachableGoal, asyncGoal;
     private Vec3 lastTargetPosition, progressAnchor;
     private long lastRefreshTick = Long.MIN_VALUE, lastSearchTick = Long.MIN_VALUE, lastProgressTick = Long.MIN_VALUE;
     private long unreachableTick = Long.MIN_VALUE, searchProgressTick = Long.MIN_VALUE, asyncRequest = Long.MIN_VALUE;
@@ -44,7 +42,7 @@ public final class TerrainRouteBridge {
             BlockPos goal = resolveGoal(self, target, currentAccess);
             if (brokenRouteSupport(currentAccess, route, route.indexOf(self.blockPosition()))) resetRoute();
             boolean goalChanged = !goal.equals(lastGoal);
-            if (goalChanged) cancelAsync();
+            if (goalChanged && (!asyncPending || !isAsyncRouteCurrent(goal, asyncGoal))) cancelAsync();
             boolean preserveBackoff = unreachableTick != Long.MIN_VALUE && unreachableGoal != null && shouldPreserveBackoff(goal, unreachableGoal);
             boolean recentProgress = progress(position, tick);
             if (goalChanged) { lastGoal = goal.immutable(); lastAStarRoute = List.of(); searchProgressTick = lastProgressTick; if (!preserveBackoff) clearUnreachable(); fallbackMode = fallbackDeferred = false; }
@@ -66,7 +64,8 @@ public final class TerrainRouteBridge {
                     long request = AsyncTerrainPlanner.submit(self.getUUID(), snapshot, start, goal, false, TerrainAStarPathfinder.MAX_VISITED_NODES);
                     lastSearchTick = tick; lastRefreshTick = tick; searchProgressTick = lastProgressTick;
                     lastTargetPosition = targetPosition; asyncPending = request != Long.MIN_VALUE; asyncRequest = asyncPending ? request : Long.MIN_VALUE;
-                } catch (RuntimeException ignored) { asyncPending = false; asyncRequest = Long.MIN_VALUE; }
+                    asyncGoal = asyncPending ? goal.immutable() : null;
+                } catch (RuntimeException ignored) { asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null; }
             }
             publish(self, target, route);
             CompanionDebugEvents.transition("terrain-route", fallbackMode ? "fallback" : asyncPending ? "async" : "astar", "goal=" + goal + " nodes=" + route.size());
@@ -77,8 +76,9 @@ public final class TerrainRouteBridge {
         if (!asyncPending) return;
         AsyncTerrainPlanner.Result result = AsyncTerrainPlanner.poll(self.getUUID());
         if (result == null || result.requestId() != asyncRequest) return;
-        asyncPending = false; asyncRequest = Long.MIN_VALUE; lastRefreshTick = tick;
-        if (result.failed() || !goal.equals(result.goal())) { fallbackDeferred = false; return; }
+        asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null; lastRefreshTick = tick;
+        if (result.failed()) { fallbackDeferred = false; return; }
+        if (!isAsyncRouteCurrent(goal, result.goal())) { fallbackDeferred = false; lastRefreshTick = Long.MIN_VALUE; return; }
         lastAStarRoute = result.route(); searchProgressTick = lastProgressTick;
         if (result.route().isEmpty()) { fallbackDeferred = true; fallbackMode = false; return; }
         if (brokenRouteSupport(currentAccess, result.route(), result.route().indexOf(self.blockPosition()))) { route = List.of(); fallbackDeferred = false; return; }
@@ -107,16 +107,14 @@ public final class TerrainRouteBridge {
         return access;
     }
     private void cancelAsync() { if (owner != null) AsyncTerrainPlanner.cancel(owner.getUUID());
-        asyncPending = false; asyncRequest = Long.MIN_VALUE;
+        asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null;
     }
-    private void clearUnreachable() { unreachableTick = Long.MIN_VALUE; unreachableGoal = null; }
-    private void resetRoute() {
+    private void clearUnreachable() { unreachableTick = Long.MIN_VALUE; unreachableGoal = null; } private void resetRoute() {
         cancelAsync(); route = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
         lastRefreshTick = lastSearchTick = lastProgressTick = Long.MIN_VALUE; fallbackMode = fallbackDeferred = false;
         unreachableTick = searchProgressTick = Long.MIN_VALUE; unreachableGoal = null; lastAStarRoute = List.of(); initialized = false;
     }
-    private int stallTicks(long tick) { if (route.isEmpty() || lastProgressTick == Long.MIN_VALUE) return 0;
-        return (int) Math.max(0, Math.min(MAX_STALL_TICKS, tick - lastProgressTick));
+    private int stallTicks(long tick) { if (route.isEmpty() || lastProgressTick == Long.MIN_VALUE) return 0; return (int) Math.max(0, Math.min(MAX_STALL_TICKS, tick - lastProgressTick));
     }
     private BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access) {
         BlockPos requested = target.blockPosition();
@@ -133,6 +131,7 @@ public final class TerrainRouteBridge {
                 target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
     static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); }
+    static boolean isAsyncRouteCurrent(BlockPos goal, BlockPos resultGoal) { return goal != null && resultGoal != null && goal.distSqr(resultGoal) <= 36.0; }
     static BlockPos surfaceStart(TerrainContext.Access access, BlockPos start) { for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = start.getY() + offset; BlockPos feet = new BlockPos(start.getX(), y, start.getZ());
             if (TerrainContext.canWalkOn(access, feet.below()) && TerrainContext.canWalkThrough(access, feet) && TerrainContext.canWalkThrough(access, feet.above()))
                 return FollowRangePolicy.validHeightStep(start.getY(), y) ? feet : start; }
@@ -143,19 +142,20 @@ public final class TerrainRouteBridge {
         int index = new ArrayList<>(SNAPSHOT_LAST.keySet()).indexOf(id); if (index < 0) return;
         SNAPSHOT_LAST.remove(id); if (index < snapshotCursor) snapshotCursor--;
         snapshotCursor = SNAPSHOT_LAST.isEmpty() ? 0 : Math.floorMod(snapshotCursor, SNAPSHOT_LAST.size()); }
-    static synchronized void resetSnapshotScheduler() { SNAPSHOT_LAST.clear(); SNAPSHOT_CLAIMED.clear(); snapshotCursor = 0; snapshotTick = Long.MIN_VALUE; snapshotClaims = 0; }
+    static synchronized void resetSnapshotScheduler() { SNAPSHOT_LAST.clear(); SNAPSHOT_CLAIMED.clear(); snapshotCursor = 0; snapshotTick = Long.MIN_VALUE; AsyncTerrainPlanner.resetSnapshotBudget(); }
     private static void beginSnapshotTick(long tick) { if (tick == snapshotTick) return; int size = SNAPSHOT_LAST.size();
-        if (snapshotTick == Long.MIN_VALUE || tick < snapshotTick) snapshotCursor = 0;
-        else if (size > 0) { long elapsed = tick - snapshotTick; snapshotCursor = (int) ((snapshotCursor + 2 * (elapsed % size)) % size); }
-        snapshotTick = tick; snapshotClaims = 0; SNAPSHOT_CLAIMED.clear(); }
-    /** Grants only the two UUIDs at the persistent cursor; skipped turns never block later ticks. */
+        if (snapshotTick == Long.MIN_VALUE || tick < snapshotTick) { snapshotCursor = 0; if (tick < snapshotTick) AsyncTerrainPlanner.resetSnapshotBudget(); }
+        else if (size > 0) { long elapsed = tick - snapshotTick; snapshotCursor = (int) ((snapshotCursor + AsyncTerrainPlanner.SNAPSHOT_SLOTS * (elapsed % size)) % size); }
+        snapshotTick = tick; SNAPSHOT_CLAIMED.clear(); }
+    /** Grants only UUIDs in the four-slot cyclic turn; the planner owns the global tick budget. */
     static synchronized boolean claimSnapshot(UUID id, long tick) { if (id == null) return false;
         beginSnapshotTick(tick); registerSnapshot(id); int size = SNAPSHOT_LAST.size();
-        if (size == 0 || snapshotClaims >= 2 || SNAPSHOT_CLAIMED.contains(id)) return false;
+        if (size == 0 || SNAPSHOT_CLAIMED.contains(id)) return false;
         snapshotCursor = Math.floorMod(snapshotCursor, size); List<UUID> ids = new ArrayList<>(SNAPSHOT_LAST.keySet());
-        UUID first = ids.get(snapshotCursor), second = ids.get((snapshotCursor + 1) % size);
-        if (!id.equals(first) && !id.equals(second)) return false;
-        SNAPSHOT_LAST.put(id, tick); SNAPSHOT_CLAIMED.add(id); snapshotClaims++; return true; }
+        for (int offset = 0; offset < AsyncTerrainPlanner.SNAPSHOT_SLOTS; offset++) if (id.equals(ids.get((snapshotCursor + offset) % size))) {
+            if (!AsyncTerrainPlanner.claimSnapshot(tick)) return false;
+            SNAPSHOT_LAST.put(id, tick); SNAPSHOT_CLAIMED.add(id); return true; }
+        return false; }
     public static int replanCooldown(double distance) { return distance > FAR_TARGET_DISTANCE ? FAR_REFRESH_TICKS : REFRESH_TICKS; }
     public static boolean shouldDeferFallback(boolean searchAttemptedThisTick, boolean fallbackMode) { return searchAttemptedThisTick && fallbackMode; }
     public static boolean shouldPreserveBackoff(BlockPos goal, BlockPos failedGoal) { return goal != null && failedGoal != null && goal.distManhattan(failedGoal) < 4; }
