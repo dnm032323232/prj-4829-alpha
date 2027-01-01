@@ -1784,3 +1784,19 @@ This entry supersedes conflicting earlier terrain movement records below.
 
 ### Sürüm Uyumluluğu (Porting/API)
 - Hedef: MC 1.21.1, Java 21, tek modül Fabric. Mojang mappings ile yazıldı.
+
+## Live-game specification follow-up — 2026-12-27
+
+### Added
+- LivingEntity-compatible terrain/aquatic combat navigation with vertical arrival guards and upward parkour prefix retention.
+- Dedicated `[COMBAT_XRAY]` and `[COMBAT_DECISION]` file diagnostics during targeting and combat decisions.
+- Focused attitude, stance, command parsing, parkour, pickup, eating, death-drop, combat-policy, and logger regression tests.
+
+### Fixed
+- Replaced `ALLY/NEUTRAL/ENEMY` with `PASSIVE/NEUTRAL/AGGRESSIVE`; passive spawn defaults and explicit-only owner attacks.
+- Clean command insertion with zero `§` characters; colors are tooltip-only.
+- Sitting/standing/follow state handling, including visible sitting pose, temporary combat stand, and automatic re-sit.
+- Distance-aware idle pickup, full vanilla eating duration, complete death drops/smoke, and facing/LOS-locked smooth combat aiming.
+
+### Verification
+- Exact-head GitHub Actions build/unit-test CI is required for the final pushed head; in-game zero-hit combat and runtime traversal remain unverified until separately tested.
