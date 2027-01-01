@@ -42,6 +42,7 @@ public final class CompanionCommand {
                 .then(targetedCommand("kill"))
                 .then(CompanionAttitudeCommands.sit())
                 .then(CompanionAttitudeCommands.stand())
+                .then(CompanionAttitudeCommands.follow())
                 .then(CompanionAttitudeCommands.state())
                 .then(CompanionAttitudeCommands.playerstate())
                 .then(CompanionAttitudeCommands.attackCommand())

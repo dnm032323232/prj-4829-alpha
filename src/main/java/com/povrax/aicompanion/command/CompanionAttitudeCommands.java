@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionStance;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -18,13 +19,14 @@ import java.util.Locale;
 
 /** Command handlers kept separate so CompanionCommand remains below its line budget. */
 final class CompanionAttitudeCommands {
-    private static final List<String> VALUES = List.of("ally", "neutral", "enemy");
+    private static final List<String> VALUES = List.of("passive", "neutral", "aggressive");
 
     private CompanionAttitudeCommands() {
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> sit() { return command("sit"); }
     static LiteralArgumentBuilder<CommandSourceStack> stand() { return command("stand"); }
+    static LiteralArgumentBuilder<CommandSourceStack> follow() { return command("follow"); }
     static LiteralArgumentBuilder<CommandSourceStack> state() { return command("state"); }
     static LiteralArgumentBuilder<CommandSourceStack> playerstate() { return command("playerstate"); }
     static LiteralArgumentBuilder<CommandSourceStack> attackCommand() { return command("attack"); }
@@ -32,6 +34,9 @@ final class CompanionAttitudeCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> command(String name) {
         LiteralArgumentBuilder<CommandSourceStack> literal = Commands.literal(name);
+        if (name.equals("sit") || name.equals("stand") || name.equals("follow")) {
+            literal.executes(ctx -> simple(ctx, "@a", name));
+        }
         ArgumentBuilder<CommandSourceStack, ?> targets = Commands.argument("targets", StringArgumentType.string())
                 .suggests(CompanionTargets.suggestions());
         addTail(targets, name, null);
@@ -46,28 +51,14 @@ final class CompanionAttitudeCommands {
 
     private static void addTail(ArgumentBuilder<CommandSourceStack, ?> node, String command, String selector) {
         switch (command) {
-            case "sit":
-                node.executes(ctx -> simple(ctx, selector, true));
-                break;
-            case "stand":
-                node.executes(ctx -> simple(ctx, selector, false));
-                break;
-            case "stop":
-                node.executes(ctx -> stop(ctx, selector));
-                break;
-            case "state":
-                attitudeValues(node, selector, false, false);
-                break;
-            case "playerstate":
-                playerStateValues(node, selector);
-                break;
-            case "attack":
-                node.then(Commands.argument("target", StringArgumentType.string())
-                        .suggests(CompanionTargets.attackSuggestions())
-                        .executes(ctx -> attack(ctx, selector)));
-                break;
-            default:
-                throw new IllegalArgumentException(command);
+            case "sit", "stand", "follow" -> node.executes(ctx -> simple(ctx, selector, command));
+            case "stop" -> node.executes(ctx -> stop(ctx, selector));
+            case "state" -> attitudeValues(node, selector, false, false);
+            case "playerstate" -> playerStateValues(node, selector);
+            case "attack" -> node.then(Commands.argument("target", StringArgumentType.string())
+                    .suggests(CompanionTargets.attackSuggestions())
+                    .executes(ctx -> attack(ctx, selector)));
+            default -> throw new IllegalArgumentException(command);
         }
     }
 
@@ -87,15 +78,20 @@ final class CompanionAttitudeCommands {
         }
     }
 
-    private static int simple(CommandContext<CommandSourceStack> ctx, String selector, boolean sitting)
+    private static int simple(CommandContext<CommandSourceStack> ctx, String selector, String mode)
             throws CommandSyntaxException {
         List<CompanionPlayer> targets = resolve(ctx, selector);
         if (targets.isEmpty()) return noTargets(ctx);
         for (CompanionPlayer companion : targets) {
-            companion.getBlackboard().sitting = sitting;
-            if (sitting) companion.stopCompanionMotion();
+            switch (mode) {
+                case "sit" -> CompanionStance.sit(companion);
+                case "stand" -> CompanionStance.stand(companion);
+                case "follow" -> CompanionStance.follow(companion);
+                default -> throw new IllegalArgumentException(mode);
+            }
         }
-        message(ctx, (sitting ? "Sit" : "Stand") + " updated for " + targets.size() + " companion(s).");
+        message(ctx, mode.substring(0, 1).toUpperCase(Locale.ROOT) + mode.substring(1)
+                + " updated for " + targets.size() + " companion(s).");
         return targets.size();
     }
 
