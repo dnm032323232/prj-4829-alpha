@@ -13,6 +13,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
@@ -56,7 +57,7 @@ public final class FollowTraversal {
         return targetPos.subtract(lookAhead);
     }
     /** Detect a low, collision-backed shoreline in the dominant forward column. */
-    public static boolean canWaterExit(CompanionPlayer self, ServerPlayer target) {
+    public static boolean canWaterExit(CompanionPlayer self, LivingEntity target) {
         if (!self.isInWater() || AquaticContext.isTargetInWater(self.serverLevel(), target)) {
             return false;
         }
@@ -224,7 +225,7 @@ public final class FollowTraversal {
                 || distance >= 0.32 - 1.0E-9 || !flatThree && !current.equals(prev);
     }
     /** Starts gliding only for a distant target with a usable chest elytra and open sky. */
-    public static boolean tryStartElytra(CompanionPlayer self, ServerPlayer target, double distance) {
+    public static boolean tryStartElytra(CompanionPlayer self, LivingEntity target, double distance) {
         if (self.onGround() || self.isFallFlying() || self.isInWater()
                 || AquaticContext.isTargetInWater(self.serverLevel(), target)) {
             return false;
@@ -235,7 +236,7 @@ public final class FollowTraversal {
         self.startFallFlying();
         return true;
     }
-    private static boolean openSky(CompanionPlayer self, ServerPlayer target) {
+    private static boolean openSky(CompanionPlayer self, LivingEntity target) {
         return self.serverLevel().canSeeSky(self.blockPosition())
                 && self.serverLevel().canSeeSky(target.blockPosition());
     }
