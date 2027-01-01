@@ -57,6 +57,20 @@ public class TerrainRouteBridgeSchedulerTest {
     }
 
     @Test
+    public void plannerBudgetCannotBeBypassedByBridgeClaims() {
+        TerrainRouteBridge.resetSnapshotScheduler();
+        UUID[] ids = new UUID[5];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = UUID.randomUUID();
+            TerrainRouteBridge.registerSnapshot(ids[i]);
+        }
+        for (int i = 0; i < AsyncTerrainPlanner.SNAPSHOT_SLOTS; i++) assertTrue(AsyncTerrainPlanner.claimSnapshot(30));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 30));
+        assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 31));
+        TerrainRouteBridge.resetSnapshotScheduler();
+    }
+
+    @Test
     public void cancellationRemovesOrderedRegistryEntry() {
         TerrainRouteBridge.resetSnapshotScheduler();
         UUID[] ids = new UUID[5];
