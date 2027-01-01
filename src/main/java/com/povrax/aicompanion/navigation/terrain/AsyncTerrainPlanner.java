@@ -19,9 +19,11 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Shared bounded worker pool; all world access happens before submission. */
 public final class AsyncTerrainPlanner {
     private static final int WORKERS = 2, QUEUE_CAPACITY = 64;
+    static final int SNAPSHOT_SLOTS = 4;
     private static final ThreadPoolExecutor EXECUTOR = createExecutor();
     private static final ConcurrentMap<UUID, Slot> SLOTS = new ConcurrentHashMap<>();
     private static long globalSnapshotTick = Long.MIN_VALUE, globalFallbackTick = Long.MIN_VALUE;
+    private static int globalSnapshotClaims;
 
     private AsyncTerrainPlanner() {
     }
@@ -79,10 +81,12 @@ public final class AsyncTerrainPlanner {
         if (owner != null) SLOTS.remove(owner);
     }
 
-    /** Global server-tick budgets; a later tick invalidates earlier claims. */
+    /** Global server-tick budgets; snapshot claims are capped at four per tick. */
     public static synchronized boolean claimSnapshot(long tick) {
-        if (tick <= globalSnapshotTick) return false;
-        globalSnapshotTick = tick;
+        if (tick < globalSnapshotTick) return false;
+        if (tick != globalSnapshotTick) { globalSnapshotTick = tick; globalSnapshotClaims = 0; }
+        if (globalSnapshotClaims >= SNAPSHOT_SLOTS) return false;
+        globalSnapshotClaims++;
         return true;
     }
 
@@ -92,9 +96,9 @@ public final class AsyncTerrainPlanner {
         return true;
     }
 
+    static synchronized void resetSnapshotBudget() { globalSnapshotTick = Long.MIN_VALUE; globalSnapshotClaims = 0; }
     static synchronized void resetGlobalBudgets() {
-        globalSnapshotTick = Long.MIN_VALUE;
-        globalFallbackTick = Long.MIN_VALUE;
+        resetSnapshotBudget(); globalFallbackTick = Long.MIN_VALUE;
     }
 
     private static final class Slot {

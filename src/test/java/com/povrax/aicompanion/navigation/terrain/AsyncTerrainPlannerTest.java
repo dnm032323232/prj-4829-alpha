@@ -29,14 +29,22 @@ public class AsyncTerrainPlannerTest {
     }
 
     @Test
-    public void globalBudgetsAllowOnlyOneClaimPerTick() {
-        assertTrue(AsyncTerrainPlanner.claimSnapshot(100));
+    public void globalSnapshotBudgetAllowsFourClaimsPerTick() {
+        for (int i = 0; i < AsyncTerrainPlanner.SNAPSHOT_SLOTS; i++) assertTrue(AsyncTerrainPlanner.claimSnapshot(100));
         assertFalse(AsyncTerrainPlanner.claimSnapshot(100));
         assertFalse(AsyncTerrainPlanner.claimSnapshot(99));
         assertTrue(AsyncTerrainPlanner.claimSnapshot(101));
         assertTrue(AsyncTerrainPlanner.claimFallback(100));
         assertFalse(AsyncTerrainPlanner.claimFallback(100));
         assertTrue(AsyncTerrainPlanner.claimFallback(101));
+    }
+
+    @Test
+    public void snapshotBudgetResetStartsANewEpoch() {
+        for (int i = 0; i < AsyncTerrainPlanner.SNAPSHOT_SLOTS; i++) assertTrue(AsyncTerrainPlanner.claimSnapshot(100));
+        assertFalse(AsyncTerrainPlanner.claimSnapshot(100));
+        AsyncTerrainPlanner.resetSnapshotBudget();
+        assertTrue(AsyncTerrainPlanner.claimSnapshot(100));
     }
 
     @Test
