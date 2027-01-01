@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## Unreleased multi-companion pacing and active aquatic diving (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Raised the shared aquatic scheduler to at most `4` searches per server tick with cyclic four-UUID rotation and per-tick duplicate denial. Denied searches are queued, with a guarded one-block steering fallback only for empty/exhausted routes and loaded/clearance validation.
+- Raised the authoritative terrain snapshot budget to `8` claims per server tick and matched the bridge's cyclic eight-UUID window while preserving owner cleanup, per-companion four-tick search slots and `60`-tick unreachable backoff.
+- Submerged targets and downward active steering now bypass surface bob and use underwater pose plus bounded vertical motion; dry-land motion remains guarded and underwater players are no longer treated as shallow surface targets.
+
+### Doğrulama (Verification)
+- Added focused scheduler, queued-step and active-dive regression sources. Parser, whitespace, client-isolation and 250-line checks pass across all `132` Java sources; `CompanionPlayer.java` remains `145` lines and protected paths/`client/` are unchanged.
+- Exact-head PR #14 CI is the compile/unit-test gate and will be reported separately without merging. No local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Unreleased aquatic global pacing and shoreline hardening (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
