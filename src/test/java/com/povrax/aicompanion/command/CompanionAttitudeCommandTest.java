@@ -4,7 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.tree.CommandNode;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.ChatFormatting;
+import net.minecraft.ChatFormatting;
 import org.junit.Test;
 
 import java.util.List;

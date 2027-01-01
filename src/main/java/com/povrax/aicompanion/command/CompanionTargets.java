@@ -7,7 +7,7 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.network.chat.ChatFormatting;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
