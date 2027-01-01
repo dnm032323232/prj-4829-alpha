@@ -4,6 +4,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -124,6 +125,47 @@ public class TerrainRouteBridgeSchedulerTest {
         for (int tick = 0; tick < 5; tick++) if (TerrainRouteBridge.claimSnapshot(ids[4], tick)) grants++;
         assertEquals(5, grants);
         TerrainRouteBridge.resetSnapshotScheduler();
+    }
+
+    @Test
+    public void backoffYieldsToDeferredDetoursAndValidRoutesAtSixtyTickBoundary() {
+        long failure = 100;
+        assertTrue(TerrainRouteBridge.shouldHoldForBackoff(false, true, failure, failure));
+        assertTrue(TerrainRouteBridge.shouldHoldForBackoff(false, true, failure + 59, failure));
+        assertFalse(TerrainRouteBridge.shouldHoldForBackoff(false, true, failure + 60, failure));
+        assertFalse(TerrainRouteBridge.shouldHoldForBackoff(true, true, failure + 1, failure));
+        assertFalse(TerrainRouteBridge.shouldHoldForBackoff(false, false, failure + 1, failure));
+        BlockPos start = new BlockPos(0, 64, 0);
+        assertFalse(TerrainRouteBridge.shouldEnterUnreachableBackoff(false, true, List.of(), List.of()));
+        assertFalse(TerrainRouteBridge.shouldEnterUnreachableBackoff(false, false, List.of(), List.of(start, start.east())));
+        assertFalse(TerrainRouteBridge.shouldEnterUnreachableBackoff(true, false, List.of(), List.of()));
+        assertTrue(TerrainRouteBridge.shouldEnterUnreachableBackoff(false, false, List.of(), List.of()));
+    }
+
+    @Test
+    public void nineteenNodeGlassRoomDetourUsesOnlyTheOpenDoorway() {
+        BlockPos start = new BlockPos(-45, 63, 55), goal = new BlockPos(-43, 63, 67);
+        BlockPos doorLane = start.offset(-2, 0, 0), landing = doorLane.offset(0, 0, 7), goalBase = landing.offset(4, 0, 0);
+        BlockPos door = doorLane.offset(0, 0, 6);
+        List<BlockPos> route = List.of(start, start.west(), doorLane,
+                doorLane.offset(0, 0, 1), doorLane.offset(0, 0, 2), doorLane.offset(0, 0, 3),
+                doorLane.offset(0, 0, 4), doorLane.offset(0, 0, 5), door, landing,
+                landing.east(), landing.offset(2, 0, 0), landing.offset(3, 0, 0), goalBase,
+                goalBase.offset(0, 0, 1), goalBase.offset(0, 0, 2), goalBase.offset(0, 0, 3),
+                goalBase.offset(0, 0, 4), goal);
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (BlockPos node : route) access.solid(node.below());
+        for (int x = -46; x <= -42; x++) {
+            BlockPos glass = new BlockPos(x, 63, 61);
+            access.solid(glass, glass.above()).state(glass, Blocks.GLASS.defaultBlockState())
+                    .state(glass.above(), Blocks.GLASS.defaultBlockState());
+        }
+        access.state(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
+        assertEquals(19, route.size());
+        assertEquals(goal, route.get(route.size() - 1));
+        assertTrue(TerrainRouteBridge.validFallbackRoute(access, route, start));
+        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        assertFalse(TerrainRouteBridge.validFallbackRoute(access, route, start));
     }
 
     @Test

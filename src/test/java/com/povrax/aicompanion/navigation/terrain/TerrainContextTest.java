@@ -1,33 +1,28 @@
 package com.povrax.aicompanion.navigation.terrain;
-
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import org.junit.BeforeClass;
 import org.junit.Test;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-
 public class TerrainContextTest {
     @BeforeClass
     public static void bootstrapMinecraft() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
-
     @Test
     public void tickCostsMatchFormulas() {
         assertEquals(20.0 / 4.317, TerrainContext.WALK_ONE_BLOCK_COST, 0.0);
@@ -37,7 +32,6 @@ public class TerrainContextTest {
         assertEquals(0.0, TerrainContext.FALL_N_BLOCKS_COST[0], 0.0);
         assertTrue(TerrainContext.FALL_N_BLOCKS_COST[1] > 0.0);
     }
-
     @Test
     public void supportAndPassageAreConservative() {
         BlockPos ground = new BlockPos(0, 63, 0);
@@ -55,7 +49,23 @@ public class TerrainContextTest {
         FakeAccess unloaded = new FakeAccess().notLoaded(feet);
         assertFalse(TerrainContext.canWalkThrough(unloaded, feet));
     }
-
+    @Test
+    public void openDoorwaysArePassableButClosedOrCollidingDoorwaysAreNot() {
+        BlockPos door = new BlockPos(0, 64, 0);
+        FakeAccess access = new FakeAccess().solid(door.below())
+                .state(door, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, true));
+        assertTrue(TerrainContext.isOpenDoorway(access.stateAt(door)));
+        assertTrue(TerrainContext.fullyPassable(access, door));
+        access.solid(door).state(door, Blocks.OAK_DOOR.defaultBlockState());
+        assertFalse(TerrainContext.isOpenDoorway(access.stateAt(door)));
+        assertFalse(TerrainContext.fullyPassable(access, door));
+        FakeAccess trapdoor = new FakeAccess().state(door, Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.OPEN, true));
+        FakeAccess gate = new FakeAccess().state(door, Blocks.OAK_FENCE_GATE.defaultBlockState().setValue(FenceGateBlock.OPEN, true));
+        assertTrue(TerrainContext.fullyPassable(trapdoor, door));
+        assertTrue(TerrainContext.fullyPassable(gate, door));
+        assertFalse(TerrainContext.fullyPassable(trapdoor.state(door, Blocks.OAK_TRAPDOOR.defaultBlockState()), door));
+        assertFalse(TerrainContext.fullyPassable(gate.state(door, Blocks.OAK_FENCE_GATE.defaultBlockState()), door));
+    }
     @Test
     public void stairsAndBottomSlabsArePartialWalkableSupport() {
         BlockPos stair = new BlockPos(0, 64, 0), slab = new BlockPos(1, 64, 0), upper = new BlockPos(2, 64, 0);
@@ -68,7 +78,6 @@ public class TerrainContextTest {
         assertFalse(TerrainContext.canWalkOn(access, upper));
         assertFalse(TerrainContext.canWalkOn(access, stair.above()));
     }
-
     @Test
     public void plantsArePassableAirButLeavesRemainWalkableSupport() {
         BlockPos plant = new BlockPos(3, 64, 0), leaves = new BlockPos(4, 64, 0);
@@ -90,7 +99,6 @@ public class TerrainContextTest {
         assertFalse(TerrainContext.canWalkThrough(leafAccess, leaves));
         assertFalse(TerrainContext.fullyPassable(leafAccess, leaves));
     }
-
     @Test
     public void bodyClearanceChecksColumnsAndBox() {
         BlockPos feet = new BlockPos(2, 64, 3);
@@ -102,7 +110,6 @@ public class TerrainContextTest {
         assertEquals(2.8, box.maxX, 0.000001);
         assertEquals(65.8, box.maxY, 0.000001);
     }
-
     @Test
     public void diagonalStepsRequireBothOrthogonalColumns() {
         BlockPos current = new BlockPos(0, 64, 0), next = current.offset(1, 0, 1);
@@ -125,7 +132,6 @@ public class TerrainContextTest {
         FakeAccess signedGlass = new FakeAccess().solid(current.below(), signedNext.below()).state(current.north(), Blocks.GLASS.defaultBlockState());
         assertFalse(TerrainContext.canDiagonalStep(signedGlass, current, signedNext));
     }
-
     @Test
     public void stairEntryAndExitTransitionsAreWalkable() {
         BlockPos full = new BlockPos(0, 64, 0), stair = full.east(), raised = stair.above();
@@ -145,7 +151,6 @@ public class TerrainContextTest {
         assertTrue(TerrainContext.canStep(directExit, full, stair));
         assertFalse(TerrainContext.canStep(entry.blocked(stair.above()), full, stair));
     }
-
     @Test
     public void stairFlightsUseFeetHeightAndValidateHeadroom() {
         BlockPos start = new BlockPos(0, 64, 0), first = start.east().above(), second = first.east().above();
@@ -162,7 +167,6 @@ public class TerrainContextTest {
         assertTrue(TerrainContext.canStand(access, stairNode));
         assertFalse(TerrainContext.canStand(access.blocked(stairNode.above()), stairNode));
     }
-
     @Test
     public void stairPlatformTransitionsCoverFlatRiseAndDescent() {
         BlockPos full = new BlockPos(0, 64, 0), stair = full.east();
@@ -175,7 +179,6 @@ public class TerrainContextTest {
         assertTrue(TerrainContext.canStep(descending, high, lowStair)); assertTrue(TerrainContext.canStep(descending, lowStair, high));
         assertFalse(TerrainContext.canStep(descending.blocked(lowStair.above(3)), high, lowStair));
     }
-
     @Test
     public void avoidanceAndPhysicsHelpersHaveBoundaries() {
         BlockPos pos = new BlockPos(0, 64, 0);
@@ -190,24 +193,20 @@ public class TerrainContextTest {
         assertEquals(0.4, TerrainContext.edgeLip(0.4), 0.0);
         assertEquals(0.45, TerrainContext.edgeLip(0.9), 0.0);
     }
-
     static final class FakeAccess implements TerrainContext.Access {
         private final Map<BlockPos, BlockState> states = new HashMap<>();
         private final Set<BlockPos> solid = new HashSet<>();
         private final Set<BlockPos> blocked = new HashSet<>();
         private final Set<BlockPos> notLoaded = new HashSet<>();
         private boolean collisionFree = true;
-
         FakeAccess solid(BlockPos... positions) {
             solid.addAll(List.of(positions));
             return this;
         }
-
         FakeAccess blocked(BlockPos... positions) {
             blocked.addAll(List.of(positions));
             return this;
         }
-
         FakeAccess notLoaded(BlockPos... positions) {
             notLoaded.addAll(List.of(positions));
             return this;
