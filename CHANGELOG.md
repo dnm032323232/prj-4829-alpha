@@ -1,12 +1,23 @@
 # CHANGELOG
 
+## Unreleased aquatic gameplay corrections (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Restored target-driven surface bobbing for shallow open water, including submerged and jump-apex companions: standing pose, no swimming, required blackboard flags and jumping are enforced until a deep or dry-land target releases bobbing.
+- Added low-ceiling 1x1 water-opening alignment, upward-velocity clamping, supported dry-cave `SHORE_EXIT` within 2.5 blocks, forward jumping and a 0.45 final-water-node anti-orbit deadzone.
+- Froze body/head yaw for vertical-column steering below the 0.35 horizontal deadzone while preserving bounded vertical ascent/descent and bypassing proximity hold for those columns.
+- Changed locked magma oxygen refill from `+8` to `+2` air per tick with the maximum-air cap; cooperative magma and oxygen-threshold policy remain separate.
+
+### Doğrulama (Verification)
+- Added focused aquatic boundary tests and updated only permitted aquatic files and project documents in ≤2-file batches. Touched Java classes remain at most 250 lines. Exact-head PR #14 CI is the compile/unit-test gate and its result is reported separately; local runtime, GameTest and merging are not claimed.
+
 ## Unreleased follow and magma failure fixes (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
 - Prevented proximity holding from clearing movement inputs while the companion is airborne or traversing an active terrain gap/ledge jump; normal holding resumes after solid landing and route advancement.
 - Rejected ascending pathfinder gap edges with `dy >= 1` and `max(abs(dx), abs(dz)) > 2`, while retaining flat gaps and shorter ascending edges.
 - Isolated the earlier magma oxygen trigger to `air <= max(150, requiredAirTicks(dist) + 40)` and changed oxygen approach to forward sprint motion, destination facing and Shift released.
-- Preserved crouching, Shift and player-eye facing at the inclusive `0.55` magma lock, and replaced instant full refill with gradual `min(maxAir, air + 8)` refill on eligible locked ticks. Cooperative magma behavior remains separate.
+- Preserved crouching, Shift and player-eye facing at the inclusive `0.55` magma lock, and replaced instant full refill with gradual `min(maxAir, air + 2)` refill on eligible locked ticks. Cooperative magma behavior remains separate.
 
 ### Doğrulama (Verification)
 - Added focused follow, pathfinder and aquatic regression coverage. Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.

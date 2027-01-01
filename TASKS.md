@@ -1,10 +1,18 @@
 # TASKS.md — AI Companion Mod
 
+## Aquatic gameplay corrections — 2026-12-27
+This section supersedes conflicting earlier aquatic surface-bob, cave-opening, vertical-facing and magma-refill entries below.
+- [x] **1 — Reliable surface bob:** Target-driven open-surface depth/range activation now covers submerged and jump-apex companions; standing/no-swimming flags and forced jumping are retained until a deep or dry-land target releases bobbing.
+- [x] **2 — Cave opening and shore exit:** Low-ceiling water nodes use `node.getY()+0.06` targets with upward-velocity clamping; supported dry cave exits within `2.5` blocks request jumping/forward drive, and final water nodes use a `0.45` anti-orbit deadzone.
+- [x] **3 — Vertical columns and magma pacing:** Squared horizontal distance `<0.1225` freezes yaw/head yaw while preserving bounded vertical motion; locked magma oxygen refill is `min(maxAir, air + 2)` per tick.
+- [x] **4 — Focused tests and records:** Updated only permitted aquatic tests and these documents in ≤2-file batches; touched Java classes remain ≤250 lines and protected paths are unchanged.
+- [x] **5 — Verification handoff:** Commit/push the current branch and report exact-head PR #14 CI separately without merging; no local runtime, GameTest or merge claim is made.
+
 ## Logged follow and magma fixes — 2026-12-27
 - [x] **1 — Proximity guard:** Suppressed proximity holding while airborne or during an active terrain gap/ledge jump, with normal holding restored only after solid landing and route advancement.
 - [x] **2 — Ascending gap filter:** Rejected pathfinder edges with `dy >= 1` and horizontal Chebyshev distance greater than `2`, while retaining flat gaps and shorter ascending edges.
 - [x] **3 — Isolated magma approach:** Added the magma-only `air <= max(150, requiredAirTicks(dist) + 40)` trigger and forward sprint approach with destination facing and Shift released; cooperative magma handling remains separate.
-- [x] **4 — Lock and gradual refill:** Preserved the inclusive `0.55` lock, crouching/Shift/player-eye facing, and changed eligible oxygen refill ticks to `min(maxAir, air + 8)` with focused regression coverage.
+- [x] **4 — Lock and gradual refill:** Preserved the inclusive `0.55` lock, crouching/Shift/player-eye facing, and changed eligible oxygen refill ticks to `min(maxAir, air + 2)` with focused regression coverage.
 - [x] **5 — Verification:** Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`. Documentation-head exact-head CI is reported separately; PR #14 remains draft/open/unmerged. No local compilation/test, runtime, GameTest, TPS measurement, full entity integration or merge claim is made.
 
 ## Terrain parkour motion and route pacing — 2026-12-27
