@@ -117,6 +117,10 @@ public class CompanionPlayer extends ServerPlayer {
         super.aiStep();
     }
     @Override public void updateSwimming() {
+        if (blackboard.sitting || blackboard.standingHold || blackboard.combatStand) {
+            CompanionStance.sync(blackboard, this);
+            return;
+        }
         if (CompanionSwimmingPose.updateSwimming(this, blackboard.aiSwimming)) return;
         super.updateSwimming();
     }

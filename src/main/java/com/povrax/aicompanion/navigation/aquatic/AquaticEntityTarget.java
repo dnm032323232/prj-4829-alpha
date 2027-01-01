@@ -21,10 +21,11 @@ public final class AquaticEntityTarget {
     public static boolean underwater(ServerLevel level, LivingEntity target) {
         if (level == null || target == null) return false;
         if (target.isUnderWater()) return true;
-        if (target.isInWater()) return false;
         BlockPos feet = target.blockPosition();
-        return level.getFluidState(feet).is(FluidTags.WATER)
-                || level.getFluidState(feet.below()).is(FluidTags.WATER);
+        if (target.isInWater() || level.getFluidState(feet).is(FluidTags.WATER)) return false;
+        BlockPos below = BlockPos.containing(target.getX(), target.getY() - 0.6, target.getZ());
+        return level.getFluidState(feet.below()).is(FluidTags.WATER)
+                || level.getFluidState(below).is(FluidTags.WATER);
     }
 
     public static boolean dryLand(ServerLevel level, LivingEntity target) {
