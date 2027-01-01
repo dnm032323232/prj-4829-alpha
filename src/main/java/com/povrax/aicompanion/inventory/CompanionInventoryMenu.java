@@ -60,9 +60,6 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
     public CompanionInventoryMenu createMenu(int id, Inventory inventory, Player player) {
         return new CompanionInventoryMenu(id, owner, companion);
     }
-    public int page() {
-        return page;
-    }
     private void rebuildSlots() {
         Arrays.fill(companionSlots, -1);
         Arrays.fill(ownerSlots, -1);
@@ -88,17 +85,9 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
             for (int i = 0; i < 36; i++) companion(18 + i, i);
         }
     }
-    private void control(int menuIndex, int controlIndex) {
-        slots.set(menuIndex, new ReadOnlySlot(controls, controlIndex, xs[menuIndex], ys[menuIndex]));
-    }
-    private void companion(int menuIndex, int inventoryIndex) {
-        companionSlots[menuIndex] = inventoryIndex;
-        slots.set(menuIndex, new Slot(companion.getInventory(), inventoryIndex, xs[menuIndex], ys[menuIndex]));
-    }
-    private void owner(int menuIndex, int inventoryIndex) {
-        ownerSlots[menuIndex] = inventoryIndex;
-        slots.set(menuIndex, new Slot(owner.getInventory(), inventoryIndex, xs[menuIndex], ys[menuIndex]));
-    }
+    private void control(int menuIndex, int controlIndex) { slots.set(menuIndex, new ReadOnlySlot(controls, controlIndex, xs[menuIndex], ys[menuIndex])); }
+    private void companion(int menuIndex, int inventoryIndex) { companionSlots[menuIndex] = inventoryIndex; slots.set(menuIndex, new Slot(companion.getInventory(), inventoryIndex, xs[menuIndex], ys[menuIndex])); }
+    private void owner(int menuIndex, int inventoryIndex) { ownerSlots[menuIndex] = inventoryIndex; slots.set(menuIndex, new Slot(owner.getInventory(), inventoryIndex, xs[menuIndex], ys[menuIndex])); }
     private void equipment(int menuIndex, int inventoryIndex, EquipmentSlot slot) {
         companionSlots[menuIndex] = inventoryIndex;
         slots.set(menuIndex, new EquipmentSlotAccess(companion.getInventory(), inventoryIndex,
@@ -145,32 +134,56 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
     public ItemStack quickMoveStack(Player player, int index) {
         if (index < 0 || index >= SIZE || companionSlots[index] < 0 && ownerSlots[index] < 0) return ItemStack.EMPTY;
         Slot slot = getSlot(index);
-        ItemStack source = slot.getItem();
-        if (source.isEmpty() || !slot.mayPickup(player)) return ItemStack.EMPTY;
-        ItemStack original = source.copy();
+        if (slot.getItem().isEmpty() || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        ItemStack original = slot.getItem().copy();
         boolean moved;
         if (companionSlots[index] >= 0) {
-            moved = page == 1 ? moveItemStackTo(source, 18, SIZE, false) : moveItemStackTo(source, 9, 18, false);
+            moved = page == 1 ? moveRange(slot, 18, SIZE) : moveRange(slot, 9, 18);
         } else if (page == 1) {
-            moved = moveItemStackTo(source, 9, 18, false) || moveItemStackTo(source, 2, 7, false);
+            moved = moveRange(slot, 9, 18) || moveRange(slot, 2, 7);
         } else {
-            moved = moveItemStackTo(source, 18, SIZE, false);
+            moved = moveRange(slot, 18, SIZE);
         }
         if (!moved) return ItemStack.EMPTY;
-        if (source.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        ItemStack remaining = slot.getItem();
+        if (remaining.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
-        if (source.getCount() == original.getCount()) return ItemStack.EMPTY;
-        slot.onTake(player, source);
+        if (remaining.getCount() == original.getCount()) return ItemStack.EMPTY;
+        slot.onTake(player, remaining);
         return original;
+    }
+    private boolean moveRange(Slot source, int start, int end) {
+        boolean moved = false;
+        for (int i = start; i < end; i++) moved |= transfer(source, getSlot(i)) > 0;
+        return moved;
+    }
+    /** Move only the available count; source and destination can never both retain a copy. */
+    public static int transfer(Slot source, Slot destination) {
+        if (source == destination) return 0;
+        ItemStack incoming = source.getItem(), outgoing = destination.getItem();
+        if (incoming.isEmpty() || !destination.mayPlace(incoming)) return 0;
+        int maximum = Math.min(incoming.getMaxStackSize(), destination.getMaxStackSize());
+        if (outgoing.isEmpty()) {
+            int amount = Math.min(incoming.getCount(), maximum);
+            if (amount <= 0) return 0;
+            destination.set(incoming.split(amount));
+            source.setChanged();
+            return amount;
+        }
+        if (!ItemStack.isSameItemSameComponents(incoming, outgoing)) return 0;
+        int amount = Math.min(incoming.getCount(), maximum - outgoing.getCount());
+        if (amount <= 0) return 0;
+        outgoing.grow(amount);
+        incoming.shrink(amount);
+        destination.set(outgoing);
+        source.setChanged();
+        return amount;
     }
     @Override
     public boolean canDragTo(Slot slot) {
         return !(slot instanceof ReadOnlySlot) && slot.mayPlace(getCarried());
     }
-    @Override
-    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-        return !(slot instanceof ReadOnlySlot) && super.canTakeItemForPickAll(stack, slot);
-    }
+    @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return !(slot instanceof ReadOnlySlot) && super.canTakeItemForPickAll(stack, slot); }
     @Override
     public boolean stillValid(Player player) {
         return player == owner && companion.isAlive() && !companion.isRemoved()
@@ -206,10 +219,7 @@ public final class CompanionInventoryMenu extends ChestMenu implements MenuProvi
         }
         if (!changes.isEmpty()) CompanionEquipment.broadcast(companion, changes);
     }
-    private static List<EquipmentSlot> equipmentSlots() {
-        return List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET,
-                EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD);
-    }
+    private static List<EquipmentSlot> equipmentSlots() { return List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD); }
     private static final class ReadOnlySlot extends Slot {
         private ReadOnlySlot(Container container, int index, int x, int y) {
             super(container, index, x, y);
