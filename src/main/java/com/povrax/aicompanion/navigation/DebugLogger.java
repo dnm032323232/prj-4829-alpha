@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import net.minecraft.core.BlockPos;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -88,6 +89,15 @@ public final class DebugLogger {
         return String.format(Locale.ROOT,
                 "totalMs=%.3f | terrainMs=%.3f | astarMs=%.3f | vanillaMs=%.3f | aquaticMs=%.3f | companions=%d",
                 totalMs, terrainMs, astarMs, vanillaMs, aquaticMs, companions);
+    }
+
+    /** Compact route-stall diagnostic using deterministic block coordinates. */
+    public static String formatRouteDiag(BlockPos pos, BlockPos goal, BlockPos block, String reason) {
+        return "pos=" + pos + " | goal=" + goal + " | block=" + block + " | reason=" + reason;
+    }
+
+    public static void routeDiag(BlockPos pos, BlockPos goal, BlockPos block, String reason) {
+        CompanionDebugEvents.trace("ROUTE_DIAG", formatRouteDiag(pos, goal, block, reason));
     }
 
     public static void reset() {

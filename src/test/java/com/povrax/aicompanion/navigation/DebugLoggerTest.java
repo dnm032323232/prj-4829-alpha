@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionDebugEvents;
+import net.minecraft.core.BlockPos;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -68,5 +69,19 @@ public class DebugLoggerTest {
         DebugLogger.begin(21, "two");
         DebugLogger.begin(22, "three");
         assertEquals(1, lines.size());
+    }
+
+    @Test public void routeDiagFormatContainsCompactFields() {
+        BlockPos pos = new BlockPos(1, 64, 2), goal = new BlockPos(4, 65, 2), block = new BlockPos(2, 64, 2);
+        assertEquals("pos=" + pos + " | goal=" + goal + " | block=" + block + " | reason=empty-route",
+                DebugLogger.formatRouteDiag(pos, goal, block, "empty-route"));
+    }
+
+    @Test public void routeDiagEmitsCompactLine() {
+        BlockPos pos = BlockPos.ZERO, goal = pos.east(), block = pos.south();
+        DebugLogger.routeDiag(pos, goal, block, "stalled");
+        assertEquals(1, lines.size());
+        assertTrue(lines.get(0).startsWith("ROUTE_DIAG | pos="));
+        assertTrue(lines.get(0).endsWith(" | reason=stalled"));
     }
 }
