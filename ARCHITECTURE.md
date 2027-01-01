@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Stall-gated wall slide and stair landing — 2026-12-27
+- This section supplements the earlier terrain movement records without changing route selection, aquatic control, or the glass-wall corner-cutting prohibition.
+- `TerrainMoveControl` permits wall slide only with horizontal collision, no permitted jump, and stalled horizontal motion (`speedSquared <= 0.0025`). It probes both sides of the player bounding box and writes `xxa = +0.75` for an open left side or `xxa = -0.75` for an open right side; forward input is zero and jump/sprint are disabled on that tick.
+- For a grounded cardinal one-block stair rise that passes `TerrainContext.canStep` and the stair support/transition checks, `tickEdge` faces the next node and uses `FollowModule.walk` with `zza = 0.98`. The stair throttle helper returns `1.0` outside the grounded stair case, and the existing gap landing damping policy remains separate.
+- `TerrainMoveControlTest` covers the wall-slide gate, both open-side signs, the blocked-side result, and the `0.98`/`1.0` stair throttle boundaries. Code/test head `77ce6a3` passed PR #14 Actions run `53154151750` / job `164599858466`.
+- The earlier Batch C checks for `0.55` versus `0.5501`, blocked/crowded landings, and genuine rises remain open validation items. Batch 7 updates only this architecture record and `TASKS.md`; Batch 8 keeps `CHANGELOG.md` separate. No runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
 ## Four physical edge-case fixes — 2026-12-27
 - This section supersedes conflicting earlier shallow-water, surface-bob, stair-transition and diagonal-step entries below.
 - `AquaticMotionController` gates horizontal swimming in shallow pockets on two vertical fluid/open positions plus lateral head clearance. Target water/surface state uses a `0.55`-block deadband and three-sample confirmation so player bobbing cannot flicker swimming poses.

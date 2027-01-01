@@ -1,5 +1,11 @@
 # TASKS.md — AI Companion Mod
 
+## Batch 6 movement follow-up — 2026-12-27
+- [x] **1 — Code and focused tests:** Updated only `TerrainMoveControl.java` and `TerrainMoveControlTest.java`. Added stalled wall-slide gating with open-side `xxa = ±0.75` probes and grounded stair-landing forward throttle `zza = 0.98`; existing gap damping and route/aquatic policies remain separate.
+- [x] **2 — Architecture and task records:** Batch 7 updates only `ARCHITECTURE.md` and this file. `CHANGELOG.md` remains the separate Batch 8 record.
+- [x] **3 — Exact-head verification:** Code/test head `77ce6a3` passed PR #14 Actions run `53154151750` / job `164599858466`. The pull request remains open, draft, and unmerged; CI is compile/unit-test evidence only.
+- [ ] **4 — Runtime validation:** The earlier Batch C checks for `0.55` versus `0.5501`, blocked/crowded landings, and genuine rises remain open. Wall-slide side selection, actual stair-throttle behavior, FollowModule interaction, runtime, GameTest, measured-TPS, and live-game behavior are not claimed verified by this batch.
+
 ## Four physical edge-case fixes — 2026-12-27
 This section supersedes conflicting earlier shallow-water, surface-bob, stair-transition and diagonal-step entries below.
 - [x] **A — Aquatic clearance and hysteresis:** Shallow pockets require two vertical fluid/open positions and lateral head clearance before horizontal swimming. Target water/surface state uses a `0.55`-block deadband and three-sample confirmation to prevent bobbing pose flicker.
