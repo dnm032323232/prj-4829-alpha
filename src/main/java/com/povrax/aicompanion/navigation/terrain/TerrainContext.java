@@ -117,7 +117,8 @@ public final class TerrainContext {
         if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return false;
         BlockPos sideX = new BlockPos(current.getX() + dx, current.getY(), current.getZ());
         BlockPos sideZ = new BlockPos(current.getX(), current.getY(), current.getZ() + dz);
-        return passableColumn(access, sideX) && passableColumn(access, sideZ);
+        return passableColumn(access, sideX, current.getY(), next.getY())
+                && passableColumn(access, sideZ, current.getY(), next.getY());
     }
 
     /** Recognizes a cardinal full-block/stair support transition without making the stair block passable air. */
@@ -140,8 +141,13 @@ public final class TerrainContext {
         return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos.above() : pos;
     }
 
-    private static boolean passableColumn(Access access, BlockPos pos) {
-        return fullyPassable(access, pos) && fullyPassable(access, pos.above()) && access.noCollision(bodyBox(pos));
+    private static boolean passableColumn(Access access, BlockPos pos, int fromY, int toY) {
+        int low = Math.min(fromY, toY), high = Math.max(fromY, toY);
+        for (int y = low; y <= high; y++) {
+            BlockPos feet = new BlockPos(pos.getX(), y, pos.getZ());
+            if (!fullyPassable(access, feet) || !fullyPassable(access, feet.above()) || !access.noCollision(bodyBox(feet))) return false;
+        }
+        return true;
     }
 
     private static boolean isStairBlock(BlockState state) {

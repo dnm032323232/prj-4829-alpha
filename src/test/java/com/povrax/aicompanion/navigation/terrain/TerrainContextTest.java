@@ -112,6 +112,18 @@ public class TerrainContextTest {
         assertFalse(TerrainContext.canDiagonalStep(glass, current, next)); assertFalse(TerrainContext.canStep(glass, current, next));
         FakeAccess blockedZ = new FakeAccess().solid(current.below(), next.below()).solid(current.offset(0, 0, 1));
         assertFalse(TerrainContext.canStep(blockedZ, current, next));
+        BlockPos rising = next.above();
+        FakeAccess risingOpen = new FakeAccess().solid(current.below(), rising.below());
+        assertTrue(TerrainContext.canDiagonalStep(risingOpen, current, rising));
+        assertTrue(TerrainContext.canStep(risingOpen, current, rising));
+        FakeAccess risingHead = new FakeAccess().solid(current.below(), rising.below()).solid(current.east().above(2));
+        assertFalse(TerrainContext.canDiagonalStep(risingHead, current, rising));
+        assertFalse(TerrainContext.canStep(risingHead, current, rising));
+        BlockPos signedNext = current.offset(-1, 0, -1);
+        FakeAccess signedOpen = new FakeAccess().solid(current.below(), signedNext.below());
+        assertTrue(TerrainContext.canDiagonalStep(signedOpen, current, signedNext));
+        FakeAccess signedGlass = new FakeAccess().solid(current.below(), signedNext.below()).state(current.north(), Blocks.GLASS.defaultBlockState());
+        assertFalse(TerrainContext.canDiagonalStep(signedGlass, current, signedNext));
     }
 
     @Test
