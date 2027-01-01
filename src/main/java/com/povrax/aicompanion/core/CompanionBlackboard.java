@@ -92,7 +92,6 @@ public final class CompanionBlackboard {
     public boolean combatStand = false;
     /** When true a combat module is engaged; follow must yield. */
     public boolean busyWithCombat = false;
-
     // ---- Lifecycle ----
     /** AI pipeline stops the instant this becomes false (death / removal). */
     public boolean alive = true;
@@ -103,7 +102,6 @@ public final class CompanionBlackboard {
                            boolean waterBreathingSurfacing, boolean aiControlledAscent, boolean aiMagmaLock,
                            Vec3 aiAscentDirection, BlockPos aiAscentTarget) {
     }
-
     public Snapshot snapshot() {
         return new Snapshot(followTarget, aiSwimming, aiStandingUnderwater, aiTunnelSwimming,
                 aiSurfaceSwimming, aiSurfacePoseLockTicks, aiSurfacePoseInitialized, aiShoreExitActive,
@@ -211,10 +209,12 @@ public final class CompanionBlackboard {
         return knockbackTicks > 0;
     }
 
-    public boolean isFollowing() {
-        return followTarget != null && !sitting && !standingHold && !busyWithCombat && alive;
+    static boolean followingState(boolean hasTarget, boolean sitting, boolean standingHold, boolean busyWithCombat, boolean alive) {
+        return hasTarget && !sitting && !standingHold && !busyWithCombat && alive;
     }
-
+    public boolean isFollowing() {
+        return followingState(followTarget != null, sitting, standingHold, busyWithCombat, alive);
+    }
     /** Restore sensible defaults (used on (re)spawn). */
     public void reset() {
         followTarget = null;

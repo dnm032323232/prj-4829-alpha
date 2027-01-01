@@ -23,6 +23,10 @@ public class CompanionStanceTest {
         assertFalse(board.standingHold);
         assertFalse(board.combatStand);
         assertFalse(board.busyWithCombat);
+        assertTrue(CompanionBlackboard.followingState(true, board.sitting, board.standingHold,
+                board.busyWithCombat, board.alive));
+        assertFalse(CompanionBlackboard.followingState(false, board.sitting, board.standingHold,
+                board.busyWithCombat, board.alive));
     }
 
     @Test
