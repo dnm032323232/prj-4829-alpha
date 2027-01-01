@@ -17,6 +17,7 @@ public final class CombatDebugLogger {
     private static boolean failed;
     private static String lastBranch = "";
     private static String lastTarget = "";
+    private static String lastReason = "";
 
     private CombatDebugLogger() {
     }
@@ -26,10 +27,11 @@ public final class CombatDebugLogger {
                                          CompanionBlackboard board, String branch, String reason) {
         String targetId = target == null ? "none" : target.getUUID().toString();
         write("[COMBAT_XRAY]", format(self, target, board, branch, reason));
-        if (!branch.equals(lastBranch) || !targetId.equals(lastTarget)) {
+        if (!branch.equals(lastBranch) || !targetId.equals(lastTarget) || !reason.equals(lastReason)) {
             write("[COMBAT_DECISION]", format(self, target, board, branch, reason));
             lastBranch = branch;
             lastTarget = targetId;
+            lastReason = reason;
         }
     }
 
@@ -85,5 +87,6 @@ public final class CombatDebugLogger {
         failed = false;
         lastBranch = "";
         lastTarget = "";
+        lastReason = "";
     }
 }
