@@ -3,16 +3,18 @@ package com.povrax.aicompanion.command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves companion names/selectors from the manager and enforces ownership. */
@@ -27,25 +29,53 @@ final class CompanionTargets {
     }
 
     static SuggestionProvider<CommandSourceStack> suggestions() {
+        return suggestions(false);
+    }
+
+    static SuggestionProvider<CommandSourceStack> attackSuggestions() {
+        return suggestions(true);
+    }
+
+    private static SuggestionProvider<CommandSourceStack> suggestions(boolean includePlayers) {
         return (context, builder) -> {
             String remaining = builder.getRemaining();
             if (remaining.startsWith("@")) {
-                for (String selector : SELECTORS) {
-                    if (selector.startsWith(remaining)) {
-                        builder.suggest(selector);
-                    }
-                }
+                for (String selector : SELECTORS) if (selector.startsWith(remaining)) builder.suggest(selector);
                 return builder.buildFuture();
             }
-            ServerPlayer owner = context.getSource().getPlayer();
-            if (owner != null) {
+            ServerPlayer viewer = context.getSource().getPlayer();
+            if (viewer != null) {
                 boolean elevated = context.getSource().hasPermission(2);
-                for (CompanionPlayer companion : ownedForResolution(owner, elevated)) {
-                    builder.suggest(companion.getName().getString());
+                for (CompanionPlayer companion : ownedForResolution(viewer, elevated)) {
+                    String name = companion.getName().getString();
+                    CompanionBlackboard.Attitude attitude = companion.getBlackboard().attitudeToward(viewer);
+                    builder.suggest(color(attitude) + name);
+                }
+                if (includePlayers) {
+                    for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
+                        builder.suggest(player.getGameProfile().getName());
+                    }
                 }
             }
-            for (String selector : SELECTORS) {
-                builder.suggest(selector);
+            for (String selector : SELECTORS) builder.suggest(selector);
+            return builder.buildFuture();
+        };
+    }
+
+    static String color(CompanionBlackboard.Attitude attitude) {
+        return switch (attitude) {
+            case ENEMY -> "§c";
+            case NEUTRAL -> "§e";
+            case ALLY -> "§a";
+        };
+    }
+
+    static SuggestionProvider<CommandSourceStack> playerSuggestions() {
+        return (context, builder) -> {
+            String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
+            for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
+                String name = player.getGameProfile().getName();
+                if (name.toLowerCase(Locale.ROOT).startsWith(remaining)) builder.suggest(name);
             }
             return builder.buildFuture();
         };
@@ -65,24 +95,88 @@ final class CompanionTargets {
     private static List<CompanionPlayer> resolve(ServerPlayer owner, String targetArg, boolean elevated) {
         String normalizedTarget = targetArg.replace("\"", "").trim();
         List<CompanionPlayer> ownedList = ownedForResolution(owner, elevated);
-        if (ownedList.isEmpty()) {
-            return List.of();
-        }
-        if ("@a".equals(normalizedTarget) || "@e".equals(normalizedTarget)) {
-            return List.copyOf(ownedList);
-        }
-        if ("@p".equals(normalizedTarget) || "@n".equals(normalizedTarget)) {
-            return nearest(ownedList, owner);
-        }
+        if (ownedList.isEmpty()) return List.of();
+        if ("@a".equals(normalizedTarget) || "@e".equals(normalizedTarget)) return List.copyOf(ownedList);
+        if ("@p".equals(normalizedTarget) || "@n".equals(normalizedTarget)) return nearest(ownedList, owner);
         if ("@r".equals(normalizedTarget)) {
             return List.of(ownedList.get(ThreadLocalRandom.current().nextInt(ownedList.size())));
         }
-        if ("@s".equals(normalizedTarget)) {
-            return List.of(ownedList.get(0));
-        }
+        if ("@s".equals(normalizedTarget)) return List.of(ownedList.get(0));
         return ownedList.stream()
                 .filter(companion -> companion.getName().getString().equalsIgnoreCase(normalizedTarget))
                 .toList();
+    }
+
+    /** Resolve a real player or any live companion for an explicit attack order. */
+    static List<LivingEntity> resolveAttackTargets(CommandContext<CommandSourceStack> context, String targetArg)
+            throws CommandSyntaxException {
+        ServerPlayer source = context.getSource().getPlayerOrException();
+        String normalized = targetArg.replace("\"", "").trim();
+        List<LivingEntity> candidates = attackCandidates(context);
+        if (normalized.startsWith("@")) return selectAttackTargets(normalized, candidates, source);
+        List<LivingEntity> result = new ArrayList<>();
+        for (LivingEntity candidate : candidates) {
+            if (entityName(candidate).equalsIgnoreCase(normalized)) result.add(candidate);
+        }
+        return result;
+    }
+
+    static ServerPlayer resolvePlayer(CommandContext<CommandSourceStack> context, String name) {
+        for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
+            if (player.getGameProfile().getName().equalsIgnoreCase(name)) return player;
+        }
+        return null;
+    }
+
+    private static List<LivingEntity> attackCandidates(CommandContext<CommandSourceStack> context) {
+        List<LivingEntity> result = new ArrayList<>();
+        for (CompanionPlayer companion : CompanionManager.INSTANCE.all()) {
+            if (isLive(companion) && !containsUUID(result, companion.getUUID())) result.add(companion);
+        }
+        for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
+            if (!containsUUID(result, player.getUUID())) result.add(player);
+        }
+        return result;
+    }
+
+    private static boolean containsUUID(List<LivingEntity> entities, UUID id) {
+        for (LivingEntity entity : entities) if (entity.getUUID().equals(id)) return true;
+        return false;
+    }
+
+    private static String entityName(LivingEntity entity) {
+        if (entity instanceof CompanionPlayer companion) return companion.getName().getString();
+        if (entity instanceof ServerPlayer player) return player.getGameProfile().getName();
+        return entity.getName().getString();
+    }
+
+    private static List<LivingEntity> selectAttackTargets(String selector, List<LivingEntity> candidates,
+                                                           ServerPlayer source) {
+        if (candidates.isEmpty()) return List.of();
+        if ("@a".equals(selector) || "@e".equals(selector)) return List.copyOf(candidates);
+        if ("@s".equals(selector)) return List.of(source);
+        if ("@r".equals(selector)) {
+            return List.of(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
+        }
+        if ("@p".equals(selector) || "@n".equals(selector)) {
+            LivingEntity nearest = nearestAttackTarget(candidates, source);
+            return nearest == null ? List.of() : List.of(nearest);
+        }
+        return List.of();
+    }
+
+    private static LivingEntity nearestAttackTarget(List<LivingEntity> candidates, ServerPlayer source) {
+        LivingEntity nearest = null;
+        double best = Double.MAX_VALUE;
+        for (LivingEntity candidate : candidates) {
+            if (candidate == source) continue;
+            double distance = source.distanceToSqr(candidate);
+            if (distance < best) {
+                nearest = candidate;
+                best = distance;
+            }
+        }
+        return nearest;
     }
 
     private static List<CompanionPlayer> nearest(List<CompanionPlayer> companions, ServerPlayer owner) {
@@ -105,9 +199,7 @@ final class CompanionTargets {
     private static List<CompanionPlayer> ownedForResolution(ServerPlayer owner, boolean elevated) {
         List<CompanionPlayer> result = new ArrayList<>();
         for (CompanionPlayer companion : CompanionManager.INSTANCE.all()) {
-            if (isLive(companion) && (elevated || owner.getUUID().equals(companion.getOwner()))) {
-                result.add(companion);
-            }
+            if (isLive(companion) && (elevated || owner.getUUID().equals(companion.getOwner()))) result.add(companion);
         }
         result.sort(Comparator.comparing(CompanionTargets::nameKey));
         return result;
