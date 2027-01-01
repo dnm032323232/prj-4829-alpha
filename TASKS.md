@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Logged follow and magma fixes — 2026-12-27
+- [x] **1 — Proximity guard:** Suppressed proximity holding while airborne or during an active terrain gap/ledge jump, with normal holding restored only after solid landing and route advancement.
+- [x] **2 — Ascending gap filter:** Rejected pathfinder edges with `dy >= 1` and horizontal Chebyshev distance greater than `2`, while retaining flat gaps and shorter ascending edges.
+- [x] **3 — Isolated magma approach:** Added the magma-only `air <= max(150, requiredAirTicks(dist) + 40)` trigger and forward sprint approach with destination facing and Shift released; cooperative magma handling remains separate.
+- [x] **4 — Lock and gradual refill:** Preserved the inclusive `0.55` lock, crouching/Shift/player-eye facing, and changed eligible oxygen refill ticks to `min(maxAir, air + 8)` with focused regression coverage.
+- [x] **5 — Verification:** Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`. Documentation-head exact-head CI is reported separately; PR #14 remains draft/open/unmerged. No local compilation/test, runtime, GameTest, TPS measurement, full entity integration or merge claim is made.
+
 ## Terrain parkour motion and route pacing — 2026-12-27
 This section supersedes conflicting earlier terrain gap and fallback entries below.
 - [x] **1 — Gap movement:** Added `TerrainMoveControl` with full-sprint takeoff/air policy and landing-center-only `GAP_DAMPING` (`0.45` horizontal, `0.15` Y tolerance), preserving the existing bridge delegate.

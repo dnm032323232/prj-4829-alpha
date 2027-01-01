@@ -1,5 +1,13 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Follow and magma failure fixes — 2026-12-27
+- This section supersedes conflicting earlier proximity, ascending-gap and magma-oxygen entries below.
+- `FollowModule` invokes proximity hold only while grounded and outside an active terrain gap/ledge jump. The supplier is short-circuited while airborne or on an active gap, so inputs are not cleared until solid landing and route advancement.
+- `TerrainAStarPathfinder` rejects merged edges when `dy >= 1` and `max(abs(dx), abs(dz)) > 2`; flat gaps and shorter ascending edges remain eligible.
+- Magma-only oxygen selection uses `air <= max(150, requiredAirTicks(dist) + 40)` without changing ordinary surface/life-vest thresholds.
+- `MAGMA_OXYGEN` approaches the destination with forward sprint input, sprint-swim velocity limiting, destination facing and Shift released. The inclusive `0.55` lock restores crouching, Shift and player-eye facing; eligible locked ticks refill by `min(maxAir, air + 8)` instead of instant full refill. `MAGMA_COOP` remains separate.
+- Focused follow, pathfinder and aquatic tests cover the new boundaries. Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`; final documentation-head CI is checked separately. No local build, runtime, GameTest, full entity integration or merge is claimed.
+
 ## Terrain parkour motion and route pacing — 2026-12-27
 - This section supersedes conflicting earlier terrain gap and fallback entries below.
 - `TerrainMoveControl` owns gap-edge movement. Short gaps sprint in the `<=0.9` takeoff window and every gap edge sprints while airborne. `GAP_DAMPING` requires horizontal distance `<=0.45` from the landing node center and `y >= landingNode.getY() - 0.15`; gap-interior velocity is not damped.
