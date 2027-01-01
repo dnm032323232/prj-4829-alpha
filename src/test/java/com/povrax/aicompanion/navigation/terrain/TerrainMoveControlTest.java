@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -112,6 +113,20 @@ public class TerrainMoveControlTest {
         assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.5501, current, level));
         assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.55, current, rising));
         assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.0, null, level));
+    }
+
+    @Test
+    public void stallOnlyWallSlideUsesAnOpenSide() {
+        assertTrue(TerrainMoveControl.shouldWallSlide(true, false, true));
+        assertFalse(TerrainMoveControl.shouldWallSlide(false, false, true));
+        assertFalse(TerrainMoveControl.shouldWallSlide(true, true, true));
+        assertFalse(TerrainMoveControl.shouldWallSlide(true, false, false));
+        assertEquals(0.75F, TerrainMoveControl.wallSlideX(true, false), 0.0F);
+        assertEquals(-0.75F, TerrainMoveControl.wallSlideX(false, true), 0.0F);
+        assertEquals(0.0F, TerrainMoveControl.wallSlideX(false, false), 0.0F);
+        assertEquals(0.98F, TerrainMoveControl.stairLandingThrottle(true, true), 0.0F);
+        assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(true, false), 0.0F);
+        assertEquals(1.0F, TerrainMoveControl.stairLandingThrottle(false, true), 0.0F);
     }
 
     @Test

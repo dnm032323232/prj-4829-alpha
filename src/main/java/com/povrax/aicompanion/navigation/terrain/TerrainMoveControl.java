@@ -14,12 +14,26 @@ public final class TerrainMoveControl {
     public static final double TAKEOFF_SPRINT_DISTANCE = 0.9;
     public static final double LANDING_CENTER_DISTANCE = 0.45;
     public static final double LANDING_Y_TOLERANCE = 0.15, TARGET_BOB_BAND = 0.55;
+    public static final float WALL_SLIDE_THROTTLE = 0.75F, STAIR_LANDING_THROTTLE = 0.98F;
+    private static final double STALL_SPEED_SQR = 0.0025;
 
     private TerrainMoveControl() {}
 
     /** Ordinary step jumps need block-backed evidence; gap takeoff keeps its separate policy. */
     public static boolean canJump(boolean requested, boolean solidStep) {
         return requested && solidStep;
+    }
+
+    public static boolean shouldWallSlide(boolean horizontalCollision, boolean canJump, boolean stalled) {
+        return horizontalCollision && !canJump && stalled;
+    }
+
+    public static float wallSlideX(boolean leftOpen, boolean rightOpen) {
+        return leftOpen ? WALL_SLIDE_THROTTLE : rightOpen ? -WALL_SLIDE_THROTTLE : 0.0F;
+    }
+
+    public static float stairLandingThrottle(boolean stairRise, boolean grounded) {
+        return stairRise && grounded ? STAIR_LANDING_THROTTLE : 1.0F;
     }
 
     public static boolean shouldIgnoreVerticalBobbing(double previousY, double currentY) {
@@ -96,11 +110,12 @@ public final class TerrainMoveControl {
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
         int dz = next.getZ() - prev.getZ(); TerrainContext.Access access = new TerrainContext(self).access();
         CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
+        Vec3 delta = next.getBottomCenter().subtract(self.position());
+        if (stairLanding(self, prev, next, delta, access) || wallSlide(self, prev, next, delta, access)) return true;
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
-        Vec3 delta = next.getBottomCenter().subtract(self.position());
         FollowModule.face(self, delta);
         if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
@@ -120,6 +135,41 @@ public final class TerrainMoveControl {
         }
         FollowModule.walk(self, jump, sprint, jump ? takeoff : approach);
         return true;
+    }
+
+    private static boolean stairLanding(CompanionPlayer self, BlockPos prev, BlockPos next, Vec3 delta, TerrainContext.Access access) {
+        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY(), dz = next.getZ() - prev.getZ();
+        if (dy != 1 || Math.abs(dx) + Math.abs(dz) != 1 || !self.onGround() || self.blockPosition().equals(next)
+                || !TerrainContext.canStep(access, prev, next)) return false;
+        boolean stair = isStairSupport(access, next.below()) || TerrainContext.isStairTransition(access, prev, next);
+        if (!stair) return false;
+        FollowModule.face(self, delta);
+        FollowModule.walk(self, false, false, stairLandingThrottle(stair, self.onGround()));
+        return true;
+    }
+
+    private static boolean wallSlide(CompanionPlayer self, BlockPos prev, BlockPos next, Vec3 delta, TerrainContext.Access access) {
+        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY(), dz = next.getZ() - prev.getZ();
+        if (dy < 0 || dx == 0 && dz == 0 || TerrainRouteBridge.isGapEdge(dx, dz) || self.blockPosition().equals(next)) return false;
+        boolean jump = canJump(dy > 0, TerrainContext.canStep(access, prev, next));
+        if (!shouldWallSlide(self.horizontalCollision, jump, isStalled(self))) return false;
+        Vec3 direction = new Vec3(delta.x, 0.0, delta.z);
+        if (direction.lengthSqr() < 1.0E-6) return false;
+        direction = direction.normalize(); Vec3 left = new Vec3(direction.z, 0.0, -direction.x);
+        float xxa = wallSlideX(sideOpen(self, left), sideOpen(self, left.scale(-1.0)));
+        if (xxa == 0.0F) return false;
+        FollowModule.face(self, delta); self.zza = 0.0F; self.xxa = xxa; self.yya = 0.0F;
+        self.setJumping(false); self.setSprinting(false); return true;
+    }
+
+    private static boolean isStalled(CompanionPlayer self) {
+        double speed = self.getDeltaMovement().horizontalDistanceSqr();
+        return Double.isFinite(speed) && speed <= STALL_SPEED_SQR;
+    }
+
+    private static boolean sideOpen(CompanionPlayer self, Vec3 direction) {
+        Vec3 offset = direction.scale(0.75);
+        return self.serverLevel().noCollision(self.getBoundingBox().move(offset.x, offset.y, offset.z));
     }
 
     private static boolean dampLanding(CompanionPlayer self) {
