@@ -137,6 +137,31 @@ public class TerrainMoveControlTest {
     }
 
     @Test
+    public void stairPlatformStepsAreNonGapInBothDirections() {
+        BlockPos start = new BlockPos(0, 64, 0), first = start.east().above(), second = first.east().above();
+        BlockPos platform = second.east(), platformEnd = platform.east(), third = platformEnd.east().above(), goal = third.east().above();
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
+                .solid(start.below(), platform.below(), platformEnd.below());
+        for (BlockPos stair : new BlockPos[]{first.below(), second.below(), third.below(), goal.below()}) {
+            access.solid(stair).state(stair, Blocks.OAK_STAIRS.defaultBlockState());
+        }
+        BlockPos[] route = {start, first, second, platform, platformEnd, third, goal};
+        for (int i = 1; i < route.length; i++) {
+            BlockPos from = route[i - 1], to = route[i];
+            boolean stairEdge = i != 4;
+            assertEquals(stairEdge, TerrainMoveControl.isStairStep(access, from, to));
+            assertEquals(stairEdge, TerrainMoveControl.isStairStep(access, to, from));
+            assertFalse(TerrainRouteBridge.isGapEdge(to.getX() - from.getX(), to.getZ() - from.getZ()));
+            assertTrue(TerrainContext.canStep(access, from, to));
+            assertTrue(TerrainContext.canStep(access, to, from));
+        }
+        assertEquals(0.98F, TerrainMoveControl.STAIR_LANDING_THROTTLE, 0.0F);
+        access.blocked(goal.above(2));
+        assertFalse(TerrainMoveControl.isStairStep(access, third, goal));
+        assertFalse(TerrainMoveControl.isStairStep(access, goal, third));
+    }
+
+    @Test
     public void landingDampingRequiresCenterAndMinimumHeight() {
         BlockPos landing = new BlockPos(2, 64, 0);
         Vec3 center = landing.getCenter();

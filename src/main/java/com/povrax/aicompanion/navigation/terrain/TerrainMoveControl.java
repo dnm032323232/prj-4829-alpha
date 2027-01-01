@@ -67,6 +67,15 @@ public final class TerrainMoveControl {
         return access.isLoaded(next) && access.stateAt(next) != null && !access.clearAt(next);
     }
 
+    /** A cardinal stair/platform step is safe only when the shared step and headroom checks pass. */
+    public static boolean isStairStep(TerrainContext.Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null) return false;
+        int dx = next.getX() - current.getX(), dy = next.getY() - current.getY(), dz = next.getZ() - current.getZ();
+        return Math.abs(dx) + Math.abs(dz) == 1 && Math.abs(dy) <= 1
+                && (isStairSupport(access, next.below()) || TerrainContext.isStairTransition(access, current, next))
+                && TerrainContext.canStep(access, current, next);
+    }
+
     /** A stair hop is limited to one cardinal rise and must have takeoff/landing headroom. */
     public static boolean isConsecutiveStairRise(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
@@ -109,11 +118,11 @@ public final class TerrainMoveControl {
         BlockPos next = route.get(index);
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
         int dz = next.getZ() - prev.getZ(); TerrainContext.Access access = new TerrainContext(self).access();
-        CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
         Vec3 delta = next.getBottomCenter().subtract(self.position());
-        if (stairLanding(self, prev, next, delta, access) || wallSlide(self, prev, next, delta, access)) return true;
+        if (stairStep(self, prev, next, access) || wallSlide(self, prev, next, delta, access)) return true;
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
+        CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
         FollowModule.face(self, delta);
@@ -137,14 +146,15 @@ public final class TerrainMoveControl {
         return true;
     }
 
-    private static boolean stairLanding(CompanionPlayer self, BlockPos prev, BlockPos next, Vec3 delta, TerrainContext.Access access) {
-        int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY(), dz = next.getZ() - prev.getZ();
-        if (dy != 1 || Math.abs(dx) + Math.abs(dz) != 1 || !self.onGround() || self.blockPosition().equals(next)
-                || !TerrainContext.canStep(access, prev, next)) return false;
-        boolean stair = isStairSupport(access, next.below()) || TerrainContext.isStairTransition(access, prev, next);
-        if (!stair) return false;
+    private static boolean stairStep(CompanionPlayer self, BlockPos prev, BlockPos next, TerrainContext.Access access) {
+        int dy = next.getY() - prev.getY();
+        if (self.blockPosition().equals(next) || !isStairStep(access, prev, next)
+                || dy >= 0 && !self.onGround()) return false;
+        // Entering the next block releases this early return so FollowModule can advance normally.
+        Vec3 delta = next.getCenter().subtract(self.position());
         FollowModule.face(self, delta);
-        FollowModule.walk(self, false, false, stairLandingThrottle(stair, self.onGround()));
+        float throttle = dy == 1 ? stairLandingThrottle(true, self.onGround()) : STAIR_LANDING_THROTTLE;
+        FollowModule.walk(self, false, false, throttle);
         return true;
     }
 
