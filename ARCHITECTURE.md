@@ -1,11 +1,18 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Aquatic gameplay corrections — 2026-12-27
+- This section supersedes conflicting earlier surface-bob, underwater-node, vertical-facing and `+8` magma-refill entries below.
+- Surface bobbing is target-driven for finite open-surface depth in `[0.0, 2.0)` and horizontal distance `<=6.0`, including submerged and jump-apex companions. The bob writer forces `Pose.STANDING`, no swimming, `aiSwimming=false`, `aiStandingUnderwater=true` and `setJumping(true)`; standing/bob flags retain the state until a `>=2.0`-deep or dry-land target releases it.
+- A water node with a non-passable block above uses a floor-level `node.getY()+0.06` steering target. Upward velocity is clamped to zero above `node.getY()+0.12`; final water nodes use a `0.45` horizontal anti-orbit deadzone. Grounded dry cave targets within `2.5` blocks on a supported water exit arm `SHORE_EXIT` with jumping and forward drive.
+- Horizontal steering/look vectors with squared distance `<0.1225` freeze body/head yaw instead of recomputing an unstable horizontal angle, while vertical steering retains the bounded `±0.16` motion. Proximity hold is bypassed for these vertical columns.
+- Locked magma oxygen refill is now `min(maxAir, air + 2)` per tick. Focused aquatic tests cover the new boundaries; every touched Java class remains at most 250 lines. Exact-head CI on PR #14 is the compile/unit-test gate and its result is reported separately; no runtime, GameTest or merge claim is made.
+
 ## Follow and magma failure fixes — 2026-12-27
 - This section supersedes conflicting earlier proximity, ascending-gap and magma-oxygen entries below.
 - `FollowModule` invokes proximity hold only while grounded and outside an active terrain gap/ledge jump. The supplier is short-circuited while airborne or on an active gap, so inputs are not cleared until solid landing and route advancement.
 - `TerrainAStarPathfinder` rejects merged edges when `dy >= 1` and `max(abs(dx), abs(dz)) > 2`; flat gaps and shorter ascending edges remain eligible.
 - Magma-only oxygen selection uses `air <= max(150, requiredAirTicks(dist) + 40)` without changing ordinary surface/life-vest thresholds.
-- `MAGMA_OXYGEN` approaches the destination with forward sprint input, sprint-swim velocity limiting, destination facing and Shift released. The inclusive `0.55` lock restores crouching, Shift and player-eye facing; eligible locked ticks refill by `min(maxAir, air + 8)` instead of instant full refill. `MAGMA_COOP` remains separate.
+- `MAGMA_OXYGEN` approaches the destination with forward sprint input, sprint-swim velocity limiting, destination facing and Shift released. The inclusive `0.55` lock restores crouching, Shift and player-eye facing; eligible locked ticks refill by `min(maxAir, air + 2)` instead of instant full refill. `MAGMA_COOP` remains separate.
 - Focused follow, pathfinder and aquatic tests cover the new boundaries. Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`; final documentation-head CI is checked separately. No local build, runtime, GameTest, full entity integration or merge is claimed.
 
 ## Terrain parkour motion and route pacing — 2026-12-27

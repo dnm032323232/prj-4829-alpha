@@ -158,7 +158,13 @@ public final class AquaticPoseAndTravel {
             CompanionBlackboard board = self.getBlackboard();
             board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false;
             self.setSwimming(false); self.setPose(Pose.STANDING);
-            self.setJumping(shouldSurfaceBobJump(self));
+            self.setJumping(true);
+            return true;
+        }
+        Vec3 direction = target == null ? Vec3.ZERO : target.position().subtract(self.position());
+        if (underwater && target != null && AquaticMotionController.isVerticalColumn(direction)) {
+            syncUnderwaterPose(self, target);
+            self.setDeltaMovement(new Vec3(0.0, AquaticMotionController.verticalColumnSpeed(direction), 0.0));
             return true;
         }
         Vec3 velocity = self.getDeltaMovement();
