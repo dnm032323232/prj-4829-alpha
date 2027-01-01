@@ -1,0 +1,78 @@
+package com.povrax.aicompanion.navigation.terrain;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import org.junit.BeforeClass;
+import org.junit.Test;
+
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+public class TerrainVoxelSnapshotTest {
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    public void captureIsImmutableAndSupportsPathfinding() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        TerrainContextTest.FakeAccess access = flat(start);
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 100);
+        assertEquals(48 * 24 * 48, snapshot.volume());
+        assertEquals(100, snapshot.capturedTick());
+        assertTrue(snapshot.contains(start));
+        assertFalse(snapshot.contains(start.offset(24, 0, 0)));
+        assertTrue(snapshot.isWalkable(start.below()));
+        assertTrue(TerrainContext.canWalkOn(snapshot.access(), start.below()));
+        assertTrue(TerrainContext.canWalkThrough(snapshot.access(), start));
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(snapshot.access(), start, start.east().east());
+        assertFalse(route.isEmpty());
+        access.solid(start);
+        assertTrue(TerrainContext.canWalkThrough(snapshot.access(), start));
+    }
+
+    @Test
+    public void captureRetainsWaterHazardAndSpecialFlags() {
+        BlockPos start = new BlockPos(0, 64, 0), water = start.east(), hazard = start.west(), door = start.north();
+        TerrainContextTest.FakeAccess access = flat(start)
+                .state(water, Blocks.WATER.defaultBlockState())
+                .state(hazard, Blocks.LAVA.defaultBlockState())
+                .state(door, Blocks.OAK_DOOR.defaultBlockState());
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 101);
+        assertTrue(snapshot.isWater(water));
+        assertTrue(snapshot.isHazard(hazard));
+        assertTrue(snapshot.isSpecial(door));
+        assertFalse(TerrainContext.canWalkThrough(snapshot.access(), water));
+        assertFalse(TerrainContext.canWalkThrough(snapshot.access(), hazard));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(snapshot.stateAt(door)));
+    }
+
+    @Test
+    public void outsideVolumeIsUnloadedAndCollisionSafe() {
+        BlockPos start = new BlockPos(0, 64, 0), outside = start.offset(24, 0, 0);
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(flat(start), start, 102);
+        assertFalse(snapshot.isLoaded(outside));
+        assertNull(snapshot.stateAt(outside));
+        assertTrue(Double.isNaN(snapshot.supportHeight(outside)));
+        assertFalse(snapshot.clearAt(outside));
+        assertFalse(snapshot.noCollision(new AABB(outside.getX(), outside.getY(), outside.getZ(),
+                outside.getX() + 1, outside.getY() + 1, outside.getZ() + 1)));
+    }
+
+    private static TerrainContextTest.FakeAccess flat(BlockPos start) {
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (int x = -4; x <= 4; x++) for (int z = -1; z <= 1; z++) {
+            access.solid(new BlockPos(start.getX() + x, start.getY() - 1, start.getZ() + z));
+        }
+        return access;
+    }
+}
