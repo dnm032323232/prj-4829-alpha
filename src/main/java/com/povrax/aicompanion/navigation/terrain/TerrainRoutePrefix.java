@@ -46,7 +46,8 @@ public final class TerrainRoutePrefix {
             if (node == null) return false;
             boolean valid = isUpwardParkourStep(previous, node)
                     ? validUpwardStep(previous, node, passable, supported)
-                    : VanillaPathfinder.validFallbackRoute(List.of(node), previous, passable, supported);
+                    : VanillaPathfinder.validFallbackRoute(List.of(node), previous,
+                    pos -> passable.test(pos), pos -> supported.test(pos));
             if (!valid) return false;
             previous = node;
         }
