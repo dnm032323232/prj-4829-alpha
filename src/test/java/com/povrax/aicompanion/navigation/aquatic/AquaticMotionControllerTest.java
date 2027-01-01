@@ -66,7 +66,9 @@ public class AquaticMotionControllerTest {
         assertEquals(locked, AquaticMotionController.cap3D(locked, 0.18));
     }
     @Test public void surfaceBobbingUsesDepthAndInclusiveSixBlockRange() {
-        assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 0.0, 6.0));
+        assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(true, true, 0.0, 6.0)); assertEquals(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.targetState(true, false)); assertEquals(AquaticMotionController.TARGET_UNDERWATER, AquaticMotionController.targetState(true, true));
+        assertEquals(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.targetStateWithHysteresis(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.TARGET_DRY, 1, 64.0, 64.5)); assertEquals(AquaticMotionController.TARGET_DRY, AquaticMotionController.targetStateWithHysteresis(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.TARGET_DRY, 3, 64.0, 64.5)); assertEquals(AquaticMotionController.TARGET_DRY, AquaticMotionController.targetStateWithHysteresis(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.TARGET_DRY, 1, 64.0, 64.56));
+        assertEquals(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.targetStateWithHysteresis(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.TARGET_UNDERWATER, 1, 64.0, 64.5)); assertEquals(AquaticMotionController.TARGET_UNDERWATER, AquaticMotionController.targetStateWithHysteresis(AquaticMotionController.TARGET_SURFACE, AquaticMotionController.TARGET_UNDERWATER, 3, 64.0, 64.5));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 2.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, Double.NaN, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, -0.01, 1.0));
         assertFalse(AquaticMotionController.shouldSurfaceBob(true, true, 1.0, 6.0001)); assertTrue(AquaticMotionController.shouldSurfaceBob(false, true, 1.0, 1.0)); assertFalse(AquaticMotionController.shouldSurfaceBob(true, false, 1.0, 1.0));
         assertTrue(AquaticMotionController.shouldSurfaceBob(false, true, false, true, 1.99, 6.0)); assertTrue(AquaticMotionController.shouldSurfaceBob(false, false, true, true, 0.0, 6.0));
@@ -76,10 +78,8 @@ public class AquaticMotionControllerTest {
         assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_OXYGEN)); assertTrue(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.MAGMA_COOP)); assertFalse(AquaticMotionController.isMagmaIntent(AquaticHazardAndAir.Kind.HAZARD));
     }
     @Test public void magmaLockUsesHorizontalCenterAndPreservesHeight() {
-        BlockPos stand = new BlockPos(0, 65, 0);
-        Vec3 position = new Vec3(0.6, 64.0, 0.3);
-        Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand);
-        assertEquals(0.5, lock.x, 0.0); assertEquals(64.0, lock.y, 0.0); assertEquals(0.5, lock.z, 0.0);
+        BlockPos stand = new BlockPos(0, 65, 0); Vec3 position = new Vec3(0.6, 64.0, 0.3);
+        Vec3 lock = AquaticMotionController.magmaLockPosition(position, stand); assertEquals(0.5, lock.x, 0.0); assertEquals(64.0, lock.y, 0.0); assertEquals(0.5, lock.z, 0.0);
         assertTrue(AquaticMotionController.isMagmaHorizontalLock(position, stand)); assertFalse(AquaticMotionController.shouldLockMagma(position, stand));
         assertTrue(AquaticMotionController.shouldLockMagma(new Vec3(0.5, 65.0, 0.5), stand));
         assertTrue(AquaticMotionController.isMagmaHorizontalLock(lock.add(0.55, 0.0, 0.0), stand));
@@ -155,8 +155,8 @@ public class AquaticMotionControllerTest {
     }
     @Test public void surfaceRecognitionRequiresWaterAtFeetAndNoWaterAbove() {
         assertTrue(AquaticMotionController.isSurfaceTarget(true, false)); assertFalse(AquaticMotionController.isSurfaceTarget(true, true)); assertFalse(AquaticMotionController.isSurfaceTarget(false, false)); BlockPos feet = new BlockPos(0, 64, 0);
-        FakeAccess access = new FakeAccess();
-        access.water.add(feet);
+        FakeAccess access = new FakeAccess(); access.water.add(feet); access.solid.add(feet.below()); assertTrue(AquaticMotionController.canHorizontalSwim(access, feet)); access.solid.add(feet.east()); assertFalse(AquaticMotionController.canHorizontalSwim(access, feet));
+        FakeAccess stairWall = new FakeAccess(); stairWall.water.add(feet); stairWall.solid.add(feet.below()); stairWall.stairs.add(feet.east().above()); assertFalse(AquaticMotionController.canHorizontalSwim(stairWall, feet)); FakeAccess ceiling = new FakeAccess(); ceiling.water.add(feet); ceiling.solid.add(feet.below()); ceiling.blocked.add(feet.above()); assertFalse(AquaticMotionController.canHorizontalSwim(ceiling, feet));
         assertTrue(AquaticMotionController.isTopWater(access, feet));
         access.water.add(feet.above());
         assertFalse(AquaticMotionController.isTopWater(access, feet)); BlockPos bank = feet.east(); FakeAccess shore = new FakeAccess(); shore.water.add(feet); shore.solid.add(feet.below()); shore.solid.add(bank.below()); shore.plants.add(bank); shore.blocked.add(bank);
@@ -241,10 +241,10 @@ public class AquaticMotionControllerTest {
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
     }
     private static final class FakeAccess implements AquaticContext.Access {
-        private final Set<BlockPos> water = new HashSet<>(), solid = new HashSet<>(), blocked = new HashSet<>(), plants = new HashSet<>();
+        private final Set<BlockPos> water = new HashSet<>(), solid = new HashSet<>(), blocked = new HashSet<>(), plants = new HashSet<>(), stairs = new HashSet<>();
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
-        @Override public boolean solidAt(BlockPos pos) { return solid.contains(pos); }
+        @Override public boolean solidAt(BlockPos pos) { return solid.contains(pos) || stairs.contains(pos); }
         @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
-        @Override public BlockState stateAt(BlockPos pos) { return plants.contains(pos) ? Blocks.SHORT_GRASS.defaultBlockState() : solid.contains(pos) || blocked.contains(pos) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(); }
+        @Override public BlockState stateAt(BlockPos pos) { return stairs.contains(pos) ? Blocks.OAK_STAIRS.defaultBlockState() : plants.contains(pos) ? Blocks.SHORT_GRASS.defaultBlockState() : solid.contains(pos) || blocked.contains(pos) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(); }
     }
 }
