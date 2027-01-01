@@ -15,6 +15,16 @@ public class AquaticMotionControllerTest {
         assertEquals(-0.22, AquaticMotionController.divingVerticalSpeed(-10.0), 0.000001);
         assertEquals(0.0, AquaticMotionController.divingVerticalSpeed(Double.NaN), 0.0);
     }
+    @Test public void activeDiveOverridesSurfaceBobAndRejectsDryMotion() {
+        assertTrue(AquaticMotionController.shouldDive(new Vec3(0.0, -1.0, 0.0), false, false));
+        assertTrue(AquaticMotionController.shouldDive(Vec3.ZERO, true, false));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, 1.0, 0.0), false, false));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, -1.0, 0.0), false, true));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(Double.NaN, -1.0, 0.0), false, false));
+        Vec3 dive = AquaticMotionController.steeringVelocity(Vec3.ZERO, new Vec3(0.0, -1.0, 0.0),
+                AquaticMotionController.verticalColumnSpeed(new Vec3(0.0, -1.0, 0.0)), 0.06, false);
+        assertEquals(-0.16, dive.y, 0.000001);
+    }
     @Test public void ascentCapLimitsOnlyUpwardMotion() {
         assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.22), 0.000001);
         assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.16), 0.000001);

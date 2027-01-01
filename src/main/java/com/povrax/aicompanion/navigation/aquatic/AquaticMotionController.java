@@ -42,15 +42,15 @@ public final class AquaticMotionController {
     private boolean normal(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, Vec3 movementTarget, double followDistance) { return normal(self, target, targetPos, movementTarget, followDistance, false); }
     private boolean normal(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, Vec3 movementTarget, double followDistance, boolean releasedMagma) {
         Vec3 destination = targetPos != null ? targetPos : target == null ? self.position() : target.position(); AquaticContext.Access access = context(self).access();
-        boolean bobbing = !releasedMagma && !emergencyActive && shouldSurfaceBob(self, target, access); CompanionSystemLog.aquatic(self, "SURFACE_BOB", "active=" + bobbing + " destination=" + destination); if (bobbing) return surfaceBob(self, target, destination, followDistance);
-        if (!isAquatic(self)) return false; boolean surfaceTarget = isSurfaceTarget(target, access);
-        boolean dry = !releasedMagma && isDryTarget(self, target); boolean targetUnderwater = !releasedMagma && target != null && (target.isInWater() ? !surfaceTarget : AquaticContext.isTargetUnderwater(self.serverLevel(), target));
-        boolean underwater = releasedMagma || isUnderwaterMotion(targetUnderwater, self.isUnderWater(), dry); Vec3 steering = movementTarget != null ? movementTarget : underwater ? self.position() : destination;
-        Vec3 direction = steering.subtract(self.position()); double distance = self.position().distanceTo(destination); AquaticPoseAndTravel.clearInputs(self);
+        boolean surfaceTarget = isSurfaceTarget(target, access); boolean dry = !releasedMagma && isDryTarget(self, target); boolean targetUnderwater = !releasedMagma && target != null && (AquaticContext.isTargetUnderwater(self.serverLevel(), target) || target.isInWater() && !surfaceTarget);
+        Vec3 steering = movementTarget != null ? movementTarget : destination; Vec3 direction = steering.subtract(self.position()); boolean diving = shouldDive(direction, targetUnderwater, dry); boolean bobbing = !releasedMagma && !emergencyActive && !diving && shouldSurfaceBob(self, target, access);
+        CompanionSystemLog.aquatic(self, "SURFACE_BOB", "active=" + bobbing + " destination=" + destination); if (bobbing) return surfaceBob(self, target, destination, followDistance);
+        if (!isAquatic(self)) return false; boolean underwater = releasedMagma || isUnderwaterMotion(targetUnderwater, self.isUnderWater(), dry) || diving;
+        double distance = self.position().distanceTo(destination); AquaticPoseAndTravel.clearInputs(self);
         if (dry) AquaticPoseAndTravel.lockSurfaceSwimming(self); else if (underwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target); else AquaticPoseAndTravel.updateSurfacePose(self, Math.hypot(destination.x - self.getX(), destination.z - self.getZ())); double vertical = dry ? AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y) : underwater ? verticalColumnSpeed(direction) : AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y);
         boolean surface = dry && !self.isUnderWater(); face(self, direction, underwater);
-        writeVelocity(self, direction, vertical, shouldSprintSwim(distance, followDistance), horizontalSpeedLimit(distance, followDistance), surface); if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self)));
-        markAscent(self, direction, underwater); return true;
+        writeVelocity(self, direction, vertical, shouldSprintSwim(distance, followDistance), horizontalSpeedLimit(distance, followDistance), surface);
+        if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self))); markAscent(self, direction, underwater); return true;
     }
     private boolean surfaceBob(CompanionPlayer self, ServerPlayer target, Vec3 destination, double followDistance) {
         CompanionBlackboard board = self.getBlackboard(); board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false; board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null; AquaticPoseAndTravel.clearInputs(self); self.setSwimming(false); self.setPose(Pose.STANDING);
@@ -145,12 +145,13 @@ public final class AquaticMotionController {
     public static boolean isTopWater(AquaticContext.Access access, BlockPos feet) { return access.waterAt(feet) && !access.waterAt(feet.above()); }
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
     public static boolean isUnderwaterMotion(boolean targetUnderwater, boolean selfUnderwater, boolean dry) { return targetUnderwater || selfUnderwater && !dry; }
+    public static boolean shouldDive(Vec3 direction, boolean targetUnderwater, boolean dry) { return !dry && (targetUnderwater || direction != null && Double.isFinite(direction.lengthSqr()) && direction.y < 0.0); }
     public static boolean shouldSurfaceBob(CompanionPlayer self, ServerPlayer target) {
         return shouldSurfaceBob(self, target, new AquaticContext(self).access()); }
     public static boolean shouldSurfaceBob(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) {
-        if (target == null || !target.isInWater()) return false; double dx = target.getX() - self.getX(), dz = target.getZ() - self.getZ(); double depth = AquaticEmergencyPolicy.depth(target, access);
+        if (target == null || !target.isInWater() || target.isUnderWater()) return false; double dx = target.getX() - self.getX(), dz = target.getZ() - self.getZ(); double depth = AquaticEmergencyPolicy.depth(target, access);
         boolean retained = self.hasPose(Pose.STANDING) && self.getBlackboard().aiStandingUnderwater && !self.getBlackboard().aiSwimming; return shouldSurfaceBobDepth(depth) && (Math.hypot(dx, dz) <= SURFACE_BOB_DISTANCE || retained); }
-    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && target.isInWater() && shouldSurfaceBobDepth(AquaticEmergencyPolicy.depth(target, access)); }
+    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && target.isInWater() && !target.isUnderWater() && shouldSurfaceBobDepth(AquaticEmergencyPolicy.depth(target, access)); }
     public static boolean shouldSurfaceBobDepth(double targetDepth) { return Double.isFinite(targetDepth) && targetDepth >= 0.0 && targetDepth < 2.0; }
     public static boolean shouldSurfaceBob(boolean ignoredSelfInWater, boolean targetInWater, double targetDepth, double horizontalDistance) {
         return targetInWater && shouldSurfaceBobDepth(targetDepth) && horizontalDistance <= SURFACE_BOB_DISTANCE; }
