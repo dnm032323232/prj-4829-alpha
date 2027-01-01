@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Ladder and aquatic surface stabilization — 2026-12-27
+- [x] **1 — Ladder (Batch 3):** `FollowModule.java` and `FollowModuleTest.java` implement empty-route rising-goal ladder entry, `zza = 0.98` plus jump, and guarded missing-head top exit for a walkable platform/leaves exit near the reported `y = 68.7`. Exact-head `390e71935ce6348742d1d0c74e91fd40e7ab795f` passed PR #14 run `53168855508` / job `164646086859`.
+- [x] **2 — Aquatic surface policy (Batch 3B):** `AquaticMotionController.java` uses own-column depth and head-above-water state for normal surface motion. Depth `< 2` selects `STANDING`; `entity.getAirSupply() < 260` out of the standard `300` maximum is the near-surface fallback when depth is unavailable. Measured depth `>= 2` remains steady `SWIMMING`; active diving and the existing `< 140` breathing exception retain priority. Normal surface/bob paths no longer request jump every tick.
+- [x] **3 — Focused tests and scope:** `AquaticMotionControllerTest.java` covers `259`/`260`, depth `1.99`/`2.0`, head submersion, invalid depths and `< 140` breathing. Final code/test head `2b2678342a543efb584ad61c66620f433d66e498` passed PR #14 run `53169750540` / job `164648966012`. Only the approved Java pairs were changed; all 132 Java files remain ≤250 lines and `CompanionPlayer.java` remains 145 lines.
+- [ ] **4 — Documentation and final verification:** Batch 4 updates only `ARCHITECTURE.md` and this file; Batch 5 updates only `CHANGELOG.md`. Final documentation-head CI is checked separately. PR #14 remains open and unmerged.
+- [ ] **5 — Runtime validation:** No independent local test execution, runtime, GameTest, measured-TPS or live-game validation is claimed; those checks remain separate.
+
 ## Automatic stall x-ray telemetry — 2026-12-27
 This section supersedes conflicting earlier stall/diagnostic entries below; earlier terrain records remain as history.
 - [x] **1 — Diagnostics and emission:** `DebugLogger.java` and `DebugLoggerTest.java` define the immutable `STALL_XRAY` snapshot, compact formatter, `CompanionDebugEvents.trace` emission and field/listener tests. Exact fractional coordinates are preserved rather than rounded.
