@@ -39,6 +39,14 @@ public class CombatDefenseAndWeaponTest {
     }
 
     @Test
+    public void facingAngleUsesShortestArcAcrossWrapBoundary() {
+        double radians = Math.toRadians(10.0);
+        float delta = CombatDefenseAndWeapon.yawDelta(350.0F, -Math.sin(radians), Math.cos(radians));
+        assertEquals(20.0F, delta, 0.001F);
+        assertEquals(0.0F, CombatDefenseAndWeapon.yawDelta(0.0F, 0.0, 1.0), 0.001F);
+    }
+
+    @Test
     public void shieldTimingUsesStrikeRangeAndReadyTransition() {
         assertTrue(CombatDefenseAndWeapon.shieldStrikeInRange(1.65, true, true));
         assertFalse(CombatDefenseAndWeapon.shieldStrikeInRange(1.66, true, true));

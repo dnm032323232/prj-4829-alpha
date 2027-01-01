@@ -50,6 +50,15 @@ public class CombatMovementPlannerTest {
     }
 
     @Test
+    public void complexCombatTargetsRequireThreeDimensionalRouting() {
+        assertFalse(CombatMovementPlanner.needs3D(4.5, 0.0, false, false, true, false));
+        assertTrue(CombatMovementPlanner.needs3D(4.51, 0.0, false, false, true, false));
+        assertTrue(CombatMovementPlanner.needs3D(2.0, 1.0, false, false, true, false));
+        assertTrue(CombatMovementPlanner.needs3D(2.0, 0.0, true, false, true, false));
+        assertTrue(CombatMovementPlanner.needs3D(2.0, 0.0, false, false, true, true));
+    }
+
+    @Test
     public void terrainProbeRejectsPitsAndLowDeadEnds() {
         BlockPos pos = new BlockPos(0, 64, 0);
         BlockPos support = new BlockPos(0, 63, 0);
