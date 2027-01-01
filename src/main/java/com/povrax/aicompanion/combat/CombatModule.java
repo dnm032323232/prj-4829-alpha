@@ -3,9 +3,13 @@ package com.povrax.aicompanion.combat;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.core.CompanionStance;
 import com.povrax.aicompanion.navigation.FollowModule;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -15,6 +19,7 @@ import java.util.List;
 public final class CombatModule implements CompanionModule {
     private final CombatDefenseAndWeapon defense = new CombatDefenseAndWeapon();
     private final CombatMovementPlanner planner = new CombatMovementPlanner();
+    private final FollowModule navigation = new FollowModule();
 
     @Override
     public int priority() {
@@ -24,40 +29,70 @@ public final class CombatModule implements CompanionModule {
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         if (!board.alive || board.isKnockbackActive()) return;
-        if (board.sitting) {
-            FollowModule.clearInputs(self);
-            return;
-        }
         LivingEntity target = selectTarget(board, self);
-        if (target == null) {
-            if (board.busyWithCombat) {
-                board.busyWithCombat = false;
+        if (target == null || !validTarget(board, self, target)) {
+            if (board.busyWithCombat || board.combatTarget != null) {
+                CompanionStance.endCombat(board, self);
                 FollowModule.clearInputs(self);
             }
+            CombatDebugLogger.scan(self, board, "no-valid-target");
             return;
         }
+        CompanionStance.combat(board, self, target);
+        board.combatTarget = target;
         board.busyWithCombat = true;
+        aim(self, target);
         LivingEntity attacker = nearestAttacker(self, target);
         defense.tick(self, attacker == null ? target : attacker);
-        List<LivingEntity> threats = threats(self, target);
         double distance = self.distanceTo(target);
-        double desired = Math.max(0.5, CombatDefenseAndWeapon.inspect(self).reach() - 0.15);
-        if (CombatMovementPlanner.lowHealth(self.getHealth()) || threats.size() > 1 || distance < desired * 0.75) {
-            Vec3 escape = planner.chooseEscape(self, threats);
-            if (!escape.equals(Vec3.ZERO)) {
-                move(self, escape);
-                return;
-            }
+        double desired = CombatDefenseAndWeapon.attackReach(CombatDefenseAndWeapon.inspect(self).reach());
+        if (CombatMovementPlanner.lowHealth(self.getHealth())) {
+            retreatOrKite(board, self, target, distance, desired);
+            return;
+        }
+        if (attacker != null && defense.shouldRaiseShield(self, attacker)) {
             FollowModule.clearInputs(self);
+            log(self, target, board, "SHIELD_BLOCK", "shield-ready-and-in-range");
+            return;
+        }
+        if (CombatMovementPlanner.needs3D(self, target)) {
+            navigation.tickCombat(board, self, target);
+            log(self, target, board, "3D_CHASE_NAV", "route-combatTarget-through-terrain-or-aquatic");
             return;
         }
         if (CombatDefenseAndWeapon.canAttack(self, target)) {
-            // Vanilla Player.attack applies the critical hit when criticalOpening is true.
+            // Player.attack applies vanilla critical-hit physics after a full cooldown.
             self.attack(target);
+            log(self, target, board, "MAX_REACH_STRIKE", "full-cooldown-facing-LOS-reach");
             return;
         }
-        if (distance > desired) approach(self, target);
-        else FollowModule.clearInputs(self);
+        if (distance > desired) {
+            approach(self, target);
+            log(self, target, board, "ENGAGE_APPROACH", "advance-to-reach-minus-0.15");
+        } else {
+            FollowModule.clearInputs(self);
+            log(self, target, board, "ENGAGE_APPROACH", "waiting-for-cooldown-facing-or-LOS");
+        }
+    }
+
+    private void retreatOrKite(CompanionBlackboard board, CompanionPlayer self, LivingEntity target,
+                               double distance, double desired) {
+        if (distance < desired) {
+            FollowModule.face(self, target.position().subtract(self.position()));
+            FollowModule.walk(self, false, false);
+            self.zza = -0.65F;
+            self.setSprinting(false);
+            log(self, target, board, "KITE_BACKPEDAL", "low-HP-close-range-backpedal");
+            return;
+        }
+        Vec3 escape = planner.chooseEscape(self, threats(self, target));
+        if (!escape.equals(Vec3.ZERO)) {
+            move(self, escape);
+            log(self, target, board, "LOW_HP_RETREAT", "health-at-or-below-7.0-safe-sector");
+        } else {
+            FollowModule.clearInputs(self);
+            log(self, target, board, "LOW_HP_RETREAT", "health-at-or-below-7.0-no-safe-sector");
+        }
     }
 
     private static LivingEntity selectTarget(CompanionBlackboard board, CompanionPlayer self) {
@@ -67,16 +102,34 @@ public final class CombatModule implements CompanionModule {
             board.stopCombat();
             return null;
         }
-        if (board.state == CompanionBlackboard.Attitude.ENEMY) return nearestHostile(self, 16);
+        LivingEntity current = board.combatTarget;
+        if (current != null && validTarget(board, self, current)
+                && (board.state != CompanionBlackboard.Attitude.PASSIVE
+                || board.playerState != CompanionBlackboard.Attitude.PASSIVE)) return current;
+        if (board.state == CompanionBlackboard.Attitude.AGGRESSIVE) {
+            LivingEntity hostile = nearestHostile(self, 16);
+            if (hostile != null) return hostile;
+        }
         if (board.state == CompanionBlackboard.Attitude.NEUTRAL) {
             LivingEntity attacker = self.getLastHurtByMob();
-            if (attacker instanceof Monster && attacker.isAlive() && attacker.distanceTo(self) <= 16) return attacker;
+            if (validTarget(board, self, attacker) && attacker.distanceTo(self) <= 16) return attacker;
         }
+        if (board.playerState == CompanionBlackboard.Attitude.AGGRESSIVE) return nearestPlayer(self, 16);
         return null;
+    }
+
+    private static boolean validTarget(CompanionBlackboard board, CompanionPlayer self, LivingEntity target) {
+        if (target == null || target == self || !target.isAlive() || target.isRemoved()
+                || target.level() != self.level()) return false;
+        if (target instanceof Player player && player.getUUID().equals(board.ownerUuid)
+                && board.forcedAttackTarget != target) return false;
+        return true;
     }
 
     private static LivingEntity nearestAttacker(CompanionPlayer self, LivingEntity target) {
         LivingEntity nearest = nearestHostile(self, 4);
+        LivingEntity last = self.getLastHurtByMob();
+        if (nearest == null && validTarget(self.getBlackboard(), self, last)) nearest = last;
         if (nearest == null && target != null && self.distanceTo(target) <= 4) return target;
         return nearest;
     }
@@ -88,6 +141,21 @@ public final class CombatModule implements CompanionModule {
             double distance = mob.distanceToSqr(self);
             if (distance < best) {
                 nearest = mob;
+                best = distance;
+            }
+        }
+        return nearest;
+    }
+
+    private static ServerPlayer nearestPlayer(CompanionPlayer self, double radius) {
+        ServerPlayer nearest = null;
+        double best = radius * radius;
+        for (ServerPlayer player : self.getServer().getPlayerList().getPlayers()) {
+            if (player == self || player instanceof CompanionPlayer
+                    || player.getUUID().equals(self.getBlackboard().ownerUuid)) continue;
+            double distance = player.distanceToSqr(self);
+            if (distance < best && validTarget(self.getBlackboard(), self, player)) {
+                nearest = player;
                 best = distance;
             }
         }
@@ -107,13 +175,30 @@ public final class CombatModule implements CompanionModule {
     }
 
     private static void approach(CompanionPlayer self, LivingEntity target) {
-        Vec3 direction = target.position().subtract(self.position());
-        FollowModule.face(self, direction);
-        FollowModule.walk(self, self.onGround(), true);
+        FollowModule.face(self, target.position().subtract(self.position()));
+        FollowModule.walk(self, false, true);
     }
 
     private static void move(CompanionPlayer self, Vec3 direction) {
         FollowModule.face(self, direction);
-        FollowModule.walk(self, self.onGround(), true);
+        FollowModule.walk(self, false, true);
+    }
+
+    private static void aim(CompanionPlayer self, LivingEntity target) {
+        Vec3 delta = target.getEyePosition().subtract(self.getEyePosition());
+        double horizontal = Math.max(1.0E-6, Math.hypot(delta.x, delta.z));
+        float desiredYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+        float yaw = self.getYRot() + Mth.clamp(Mth.wrapDegrees(desiredYaw - self.getYRot()), -12.0F, 12.0F);
+        self.setYRot(yaw);
+        self.yBodyRot = yaw;
+        self.yHeadRot = yaw;
+        float desiredPitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
+        self.setXRot(self.getXRot() + Mth.clamp(desiredPitch - self.getXRot(), -8.0F, 8.0F));
+    }
+
+    private static void log(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
+                            String branch, String reason) {
+        aim(self, target);
+        CombatDebugLogger.tick(self, target, board, branch, reason);
     }
 }
