@@ -9,29 +9,41 @@ public final class CompanionStance {
     private CompanionStance() {
     }
 
-    public static void sit(CompanionPlayer self) {
-        CompanionBlackboard board = self.getBlackboard();
+    public static void sitState(CompanionBlackboard board) {
         board.sitting = true;
         board.standingHold = false;
         board.combatStand = false;
+    }
+
+    public static void standState(CompanionBlackboard board) {
+        board.sitting = false;
+        board.standingHold = true;
+        board.combatStand = false;
+    }
+
+    public static void followState(CompanionBlackboard board) {
+        board.sitting = false;
+        board.standingHold = false;
+        board.combatStand = false;
+    }
+
+    public static void sit(CompanionPlayer self) {
+        CompanionBlackboard board = self.getBlackboard();
+        sitState(board);
         self.stopCompanionMotion();
         apply(self, Pose.SITTING);
     }
 
     public static void stand(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
-        board.sitting = false;
-        board.standingHold = true;
-        board.combatStand = false;
+        standState(board);
         self.stopCompanionMotion();
         apply(self, Pose.STANDING);
     }
 
     public static void follow(CompanionPlayer self) {
         CompanionBlackboard board = self.getBlackboard();
-        board.sitting = false;
-        board.standingHold = false;
-        board.combatStand = false;
+        followState(board);
         if (board.followTarget == null && self.getOwner() != null && self.getServer() != null) {
             ServerPlayer owner = self.getServer().getPlayerList().getPlayer(self.getOwner());
             if (owner != null) board.followTarget = owner;
