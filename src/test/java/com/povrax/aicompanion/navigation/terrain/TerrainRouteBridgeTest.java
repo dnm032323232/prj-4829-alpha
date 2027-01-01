@@ -83,7 +83,7 @@ public class TerrainRouteBridgeTest {
         assertTrue(TerrainRouteBridge.shouldTakeOff(leadingEdge, previous, 2, 0));
         assertFalse(TerrainRouteBridge.shouldTakeOff(leadingEdge.add(0.3001, 0.0, 0.0), previous, 2, 0));
         Vec3 diagonalEdge = center.add(0.5, 0.0, 0.25);
-        assertTrue(TerrainRouteBridge.shouldTakeOff(diagonalEdge.add(-0.2, 0.0, -0.1), previous, 2, 0, 1));
+        assertTrue(TerrainRouteBridge.shouldTakeOff(diagonalEdge.add(-0.2, 0.0, -0.1), previous, 2, 1));
         assertFalse(TerrainRouteBridge.shouldTakeOff(center, previous, 0, 0));
     }
 
