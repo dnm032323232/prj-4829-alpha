@@ -156,7 +156,7 @@ public final class MacroHorizonPlanner {
     private static boolean isForward(BlockPos start, BlockPos target, BlockPos candidate, boolean bounded) {
         if (start == null || target == null || candidate == null || candidate.equals(start)) return false;
         double horizontal = horizontalDistance(start, candidate);
-        if (bounded && !FollowRangePolicy.isWaypointDistance(horizontal)) return false;
+        if (bounded && (!FollowRangePolicy.isWaypointDistance(horizontal) || !FollowRangePolicy.validHeightStep(start.getY(), candidate.getY()))) return false;
         double forward = (candidate.getX() - (double) start.getX()) * (target.getX() - (double) start.getX())
                 + (candidate.getZ() - (double) start.getZ()) * (target.getZ() - (double) start.getZ());
         return forward > 0.0 && horizontalDistance(candidate, target) < horizontalDistance(start, target)
@@ -216,7 +216,7 @@ public final class MacroHorizonPlanner {
     private static int surfaceY(ServerLevel level, BlockPos column, int previousY) {
         for (int offset : FollowRangePolicy.surfaceScanOffsets()) { int y = previousY + offset;
             BlockPos feet = new BlockPos(column.getX(), y, column.getZ());
-            if (FollowRangePolicy.validHeightStep(previousY, y) && safeFeet(level, feet) && solidSupport(level, feet.below())) return y; }
+            if (safeFeet(level, feet) && solidSupport(level, feet.below())) return y; }
         return INVALID_Y;
     }
 
