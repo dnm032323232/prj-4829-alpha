@@ -6,7 +6,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -60,17 +64,31 @@ public final class TerrainContext {
         BlockState state = access.stateAt(pos);
         if (state == null || state.isAir() || isHazard(state) || !state.getFluidState().isEmpty()) return false;
         double top = access.supportHeight(pos);
-        return !Double.isNaN(top) && top >= FULL_SUPPORT;
+        return !Double.isNaN(top) && (top >= FULL_SUPPORT || isPartialSupport(state) && top > 0.0);
+    }
+
+    /** Stairs and bottom slabs are valid partial supports; other geometry keeps the full-support threshold. */
+    public static boolean isPartialSupport(BlockState state) {
+        return state != null && (state.getBlock() instanceof StairBlock
+                || state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM);
     }
 
     public static boolean canWalkThrough(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return false;
         BlockState state = access.stateAt(pos);
-        return state != null && !isHazard(state) && state.getFluidState().isEmpty() && access.clearAt(pos);
+        if (state == null || isHazard(state) || !state.getFluidState().isEmpty()) return false;
+        return isPassablePlant(state) || access.clearAt(pos);
+    }
+
+    /** Plant blocks have no body collision and are traversable like air for route clearance. */
+    public static boolean isPassablePlant(BlockState state) {
+        return state != null && state.getBlock() instanceof BushBlock;
     }
 
     public static boolean fullyPassable(Access access, BlockPos pos) {
-        return canWalkThrough(access, pos) && access.stateAt(pos).isAir();
+        if (!access.isLoaded(pos)) return false;
+        BlockState state = access.stateAt(pos);
+        return state != null && (state.isAir() || isPassablePlant(state)) && canWalkThrough(access, pos);
     }
 
     public static boolean bodyClear(Access access, BlockPos pos) {

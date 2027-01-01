@@ -4,7 +4,9 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -52,6 +54,41 @@ public class TerrainContextTest {
         assertFalse(TerrainContext.canWalkOn(hazard, feet));
         FakeAccess unloaded = new FakeAccess().notLoaded(feet);
         assertFalse(TerrainContext.canWalkThrough(unloaded, feet));
+    }
+
+    @Test
+    public void stairsAndBottomSlabsArePartialWalkableSupport() {
+        BlockPos stair = new BlockPos(0, 64, 0), slab = new BlockPos(1, 64, 0), upper = new BlockPos(2, 64, 0);
+        FakeAccess access = new FakeAccess()
+                .state(stair, Blocks.OAK_STAIRS.defaultBlockState())
+                .state(slab, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM))
+                .state(upper, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        assertTrue(TerrainContext.canWalkOn(access, stair));
+        assertTrue(TerrainContext.canWalkOn(access, slab));
+        assertFalse(TerrainContext.canWalkOn(access, upper));
+        assertFalse(TerrainContext.canWalkOn(access, stair.above()));
+    }
+
+    @Test
+    public void plantsArePassableAirButLeavesRemainWalkableSupport() {
+        BlockPos plant = new BlockPos(3, 64, 0), leaves = new BlockPos(4, 64, 0);
+        FakeAccess access = new FakeAccess().blocked(plant);
+        for (BlockState state : List.of(Blocks.SHORT_GRASS.defaultBlockState(), Blocks.TALL_GRASS.defaultBlockState(),
+                Blocks.FERN.defaultBlockState(), Blocks.LARGE_FERN.defaultBlockState(),
+                Blocks.POPPY.defaultBlockState(), Blocks.DANDELION.defaultBlockState())) {
+            access.state(plant, state);
+            assertTrue(TerrainContext.canWalkThrough(access, plant));
+            assertTrue(TerrainContext.fullyPassable(access, plant));
+            assertTrue(TerrainContext.bodyClear(access, plant));
+        }
+        access.state(plant, Blocks.LAVA.defaultBlockState());
+        assertFalse(TerrainContext.canWalkThrough(access, plant));
+        access.state(plant, Blocks.WATER.defaultBlockState());
+        assertFalse(TerrainContext.canWalkThrough(access, plant));
+        FakeAccess leafAccess = new FakeAccess().solid(leaves).state(leaves, Blocks.OAK_LEAVES.defaultBlockState());
+        assertTrue(TerrainContext.canWalkOn(leafAccess, leaves));
+        assertFalse(TerrainContext.canWalkThrough(leafAccess, leaves));
+        assertFalse(TerrainContext.fullyPassable(leafAccess, leaves));
     }
 
     @Test
@@ -130,7 +167,7 @@ public class TerrainContextTest {
 
         @Override public double supportHeight(BlockPos pos) {
             if (!isLoaded(pos)) return Double.NaN;
-            return solid.contains(pos) ? 1.0 : 0.0;
+            return TerrainContext.isPartialSupport(stateAt(pos)) ? 0.5 : solid.contains(pos) ? 1.0 : 0.0;
         }
 
         @Override public boolean noCollision(AABB box) {
