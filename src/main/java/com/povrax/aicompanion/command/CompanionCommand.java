@@ -39,7 +39,13 @@ public final class CompanionCommand {
                 .then(targetedCommand("changemodel"))
                 .then(targetedCommand("inv"))
                 .then(targetedCommand("inventory"))
-                .then(targetedCommand("kill")));
+                .then(targetedCommand("kill"))
+                .then(CompanionAttitudeCommands.sit())
+                .then(CompanionAttitudeCommands.stand())
+                .then(CompanionAttitudeCommands.state())
+                .then(CompanionAttitudeCommands.playerstate())
+                .then(CompanionAttitudeCommands.attackCommand())
+                .then(CompanionAttitudeCommands.stop()));
     }
     private static LiteralArgumentBuilder<CommandSourceStack> followingCommand(boolean range) {
         String command = range ? "followrange" : "followdistance";

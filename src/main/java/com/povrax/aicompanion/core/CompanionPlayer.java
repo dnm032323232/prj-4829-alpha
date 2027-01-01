@@ -40,11 +40,12 @@ public class CompanionPlayer extends ServerPlayer {
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
     }
     public CompanionBlackboard getBlackboard() { return blackboard; }
-    public void setOwner(UUID owner) { ownerUuid = owner; }
+    public void setOwner(UUID owner) { ownerUuid = owner; blackboard.ownerUuid = owner; }
     public UUID getOwner() { return ownerUuid; }
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         restoreKnockback();
+        blackboard.tickAttitude();
         for (CompanionModule module : modules) CompanionSystemLog.moduleTick(module, blackboard, this);
         blackboard.tickKnockback();
     }
@@ -89,7 +90,7 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override
     public void attack(Entity target) {
-        if (isDying()) return;
+        if (isDying() || !damage.allowAttack(target)) return;
         super.attack(target);
         swing(InteractionHand.MAIN_HAND);
     }
