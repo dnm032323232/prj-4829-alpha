@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation.terrain;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -51,6 +52,28 @@ public class TerrainMoveControlTest {
     }
 
     @Test
+    public void consecutiveStairRisesNeedClearLandingAndTakeoff() {
+        BlockPos current = new BlockPos(0, 64, 0), first = current.east().above(), second = first.east().above();
+        TerrainContextTest.FakeAccess stairs = stairAccess(current.below(), first.below(), second.below());
+        assertTrue(TerrainMoveControl.isConsecutiveStairRise(stairs, current, first));
+        assertTrue(TerrainMoveControl.isConsecutiveStairRise(stairs, first, second));
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(stairs, current, first));
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(stairs, first, second));
+        TerrainContextTest.FakeAccess blocked = stairAccess(current.below(), first.below(), second.below()).blocked(second.above());
+        assertFalse(TerrainMoveControl.isConsecutiveStairRise(blocked, first, second));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(blocked, first, second));
+        TerrainContextTest.FakeAccess collision = stairAccess(current.below(), first.below()).collisionFree(false);
+        assertFalse(TerrainMoveControl.isConsecutiveStairRise(collision, current, first));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(collision, current, first));
+        BlockPos gap = current.east().east().above();
+        assertFalse(TerrainMoveControl.isConsecutiveStairRise(stairAccess(current.below(), gap.below()), current, gap));
+        BlockPos slabNext = current.east().above();
+        TerrainContextTest.FakeAccess slab = new TerrainContextTest.FakeAccess()
+                .state(slabNext.below(), Blocks.OAK_SLAB.defaultBlockState());
+        assertTrue(TerrainMoveControl.hasSolidStepOrCollision(slab, current, slabNext));
+    }
+
+    @Test
     public void landingDampingRequiresCenterAndMinimumHeight() {
         BlockPos landing = new BlockPos(2, 64, 0);
         Vec3 center = landing.getCenter();
@@ -64,5 +87,11 @@ public class TerrainMoveControlTest {
                 new Vec3(center.x, landing.getY() - 0.1501, center.z), landing));
         assertFalse(TerrainMoveControl.shouldDampLanding(null, landing));
         assertFalse(TerrainMoveControl.shouldDampLanding(center, null));
+    }
+
+    private static TerrainContextTest.FakeAccess stairAccess(BlockPos... supports) {
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (BlockPos support : supports) access.state(support, Blocks.OAK_STAIRS.defaultBlockState());
+        return access;
     }
 }

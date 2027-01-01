@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -27,10 +28,29 @@ public final class TerrainMoveControl {
 
     static boolean hasSolidStepOrCollision(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
+        int dx = next.getX() - current.getX(), dz = next.getZ() - current.getZ();
+        if (next.getY() == current.getY() + 1 && Math.abs(dx) + Math.abs(dz) == 1
+                && isStairSupport(access, next.below())) return isConsecutiveStairRise(access, current, next);
         if (next.getY() > current.getY() && TerrainContext.canWalkOn(access, next.below())
                 && TerrainContext.canWalkThrough(access, next) && TerrainContext.canWalkThrough(access, next.above())
                 && access.noCollision(TerrainContext.bodyBox(next))) return true;
         return access.isLoaded(next) && access.stateAt(next) != null && !access.clearAt(next);
+    }
+
+    /** A stair hop is limited to one cardinal rise and must have takeoff/landing headroom. */
+    public static boolean isConsecutiveStairRise(TerrainContext.Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null) return false;
+        int dx = next.getX() - current.getX(), dz = next.getZ() - current.getZ();
+        return next.getY() == current.getY() + 1 && Math.abs(dx) + Math.abs(dz) == 1
+                && isStairSupport(access, next.below()) && TerrainContext.canWalkOn(access, current.below())
+                && TerrainContext.bodyClear(access, current) && TerrainContext.bodyClear(access, next)
+                && TerrainContext.bodyClear(access, current.above(2)) && TerrainContext.bodyClear(access, next.above(2))
+                && access.noCollision(TerrainContext.bodyBox(next)) && access.noCollision(TerrainContext.bodyBox(next.above()));
+    }
+
+    private static boolean isStairSupport(TerrainContext.Access access, BlockPos pos) {
+        return access != null && pos != null && access.isLoaded(pos) && access.stateAt(pos) != null
+                && access.stateAt(pos).getBlock() instanceof StairBlock && TerrainContext.canWalkOn(access, pos);
     }
 
     /** Long gaps retain their sprint policy; short gaps sprint in the takeoff window and in air. */
