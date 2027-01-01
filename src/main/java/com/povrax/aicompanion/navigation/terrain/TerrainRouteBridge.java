@@ -140,19 +140,19 @@ public final class TerrainRouteBridge {
     static synchronized void registerSnapshot(UUID id) { if (id != null && !SNAPSHOT_LAST.containsKey(id)) SNAPSHOT_LAST.put(id, Long.MIN_VALUE); }
     static synchronized void unregisterSnapshot(UUID id) { if (id == null) return;
         int index = new ArrayList<>(SNAPSHOT_LAST.keySet()).indexOf(id); if (index < 0) return;
-        SNAPSHOT_LAST.remove(id); if (index < snapshotCursor) snapshotCursor--;
+        SNAPSHOT_LAST.remove(id); SNAPSHOT_CLAIMED.remove(id); if (index < snapshotCursor) snapshotCursor--;
         snapshotCursor = SNAPSHOT_LAST.isEmpty() ? 0 : Math.floorMod(snapshotCursor, SNAPSHOT_LAST.size()); }
     static synchronized void resetSnapshotScheduler() { SNAPSHOT_LAST.clear(); SNAPSHOT_CLAIMED.clear(); snapshotCursor = 0; snapshotTick = Long.MIN_VALUE; AsyncTerrainPlanner.resetSnapshotBudget(); }
     private static void beginSnapshotTick(long tick) { if (tick == snapshotTick) return; int size = SNAPSHOT_LAST.size();
         if (snapshotTick == Long.MIN_VALUE || tick < snapshotTick) { snapshotCursor = 0; if (tick < snapshotTick) AsyncTerrainPlanner.resetSnapshotBudget(); }
         else if (size > 0) { long elapsed = tick - snapshotTick; snapshotCursor = (int) ((snapshotCursor + AsyncTerrainPlanner.SNAPSHOT_SLOTS * (elapsed % size)) % size); }
         snapshotTick = tick; SNAPSHOT_CLAIMED.clear(); }
-    /** Grants only UUIDs in the four-slot cyclic turn; the planner owns the global tick budget. */
-    static synchronized boolean claimSnapshot(UUID id, long tick) { if (id == null) return false;
-        beginSnapshotTick(tick); registerSnapshot(id); int size = SNAPSHOT_LAST.size();
+    /** Grants only UUIDs in the eight-slot cyclic turn; the planner owns the global tick budget. */
+    static synchronized boolean claimSnapshot(UUID id, long tick) { if (id == null || !SNAPSHOT_LAST.containsKey(id)) return false;
+        beginSnapshotTick(tick); int size = SNAPSHOT_LAST.size();
         if (size == 0 || SNAPSHOT_CLAIMED.contains(id)) return false;
         snapshotCursor = Math.floorMod(snapshotCursor, size); List<UUID> ids = new ArrayList<>(SNAPSHOT_LAST.keySet());
-        for (int offset = 0; offset < AsyncTerrainPlanner.SNAPSHOT_SLOTS; offset++) if (id.equals(ids.get((snapshotCursor + offset) % size))) {
+        for (int offset = 0; offset < AsyncTerrainPlanner.SNAPSHOT_SLOTS && offset < size; offset++) if (id.equals(ids.get((snapshotCursor + offset) % size))) {
             if (!AsyncTerrainPlanner.claimSnapshot(tick)) return false;
             SNAPSHOT_LAST.put(id, tick); SNAPSHOT_CLAIMED.add(id); return true; }
         return false; }

@@ -27,20 +27,18 @@ public class TerrainRouteBridgeSchedulerTest {
                     perTick[tick]++;
                 }
             }
-            assertEquals(4, perTick[tick]);
+            assertEquals(8, perTick[tick]);
         }
         int total = 0;
         for (int count : claims) {
-            assertTrue(count >= 1 && count <= 2);
+            assertTrue(count >= 2 && count <= 3);
             total += count;
         }
-        assertEquals(76, total);
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[2], 19));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[2], 19));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[3], 19));
+        assertEquals(152, total);
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[4], 19));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[5], 19));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[6], 19));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 19));
+        for (int i = 5; i <= 11; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 19));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[12], 19));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
 
@@ -94,17 +92,12 @@ public class TerrainRouteBridgeSchedulerTest {
             ids[i] = UUID.randomUUID();
             TerrainRouteBridge.registerSnapshot(ids[i]);
         }
-        for (int i = 0; i < 4; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 5));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 5));
-        for (int i = 0; i < 4; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 4));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 4));
+        for (int i = 0; i < ids.length; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 5));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 5));
+        for (int i = 0; i < ids.length; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 4));
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 4));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[4], 6));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[3], 6));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 6));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[1], 6));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[2], 6));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 6));
+        for (int i = 0; i < ids.length; i++) assertTrue(TerrainRouteBridge.claimSnapshot(ids[i], 6));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 6));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
 
@@ -118,7 +111,7 @@ public class TerrainRouteBridgeSchedulerTest {
         }
         int grants = 0;
         for (int tick = 0; tick < 5; tick++) if (TerrainRouteBridge.claimSnapshot(ids[4], tick)) grants++;
-        assertEquals(4, grants);
+        assertEquals(5, grants);
         TerrainRouteBridge.resetSnapshotScheduler();
     }
 }
