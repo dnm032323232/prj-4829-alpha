@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## Unreleased aquatic global pacing and shoreline hardening (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Added a shared cyclic UUID scheduler for `AquaticRouteBridge`: at most one aquatic search per server tick across all companions, owner cleanup on reset or invalid routes, and a minimum 12-tick refresh wait for a valid active route. Failed and exhausted routes retain their separate refresh behavior.
+- Reduced normal and magma aquatic A* searches to at most 320 visited nodes. Exhaustion now selects the best discovered node, including open nodes, and returns a contiguous partial route toward the requested target, including wide-lake and river cases.
+- Removed the old 2.5-block upper bound from supported dry-land `SHORE_EXIT` arming, so supported shoreline exits work beyond 3.5 blocks while water, grounding, support and finite-distance checks remain enforced.
+
+### Doğrulama (Verification)
+- Added focused scheduler, cooldown, wide-lake/river partial-route and far-shoreline tests in ≤2-file batches. Touched Java classes remain ≤250 lines; `CompanionPlayer.java` remains untouched at 145 lines and protected paths/`client/` are unchanged.
+- The live target remains `aquaticMs < 1.0 ms` for 100 companions entering water together and requires live verification. Exact-head CI on PR #14 is the compile/test gate and its result is reported separately; no local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Unreleased follow continuity and safe navigation (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
