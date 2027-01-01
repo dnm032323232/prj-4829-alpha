@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.tree.CommandNode;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import net.minecraft.commands.CommandSourceStack;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -33,6 +35,17 @@ public class CompanionAttitudeCommandTest {
         }
         assertNotNull(companion.getChild("sit").getChild("@a"));
         assertNotNull(companion.getChild("attack").getChild("@s"));
+    }
+
+    @Test
+    public void stanceCommandsAcceptBareNamesAndUnquotedSelectors() {
+        CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+        CompanionCommand.register(dispatcher);
+        for (String command : List.of("companion sit", "companion stand @a", "companion follow @p",
+                "companion sit @r", "companion follow \"Alex\"")) {
+            ParseResults<CommandSourceStack> result = dispatcher.parse(command, null);
+            assertFalse(command + " was not fully parsed", result.getReader().canRead());
+        }
     }
 
     @Test
