@@ -15,7 +15,7 @@ import java.util.Objects;
 
 /** Immutable, main-thread terrain capture; workers receive no live world access. */
 public final class TerrainVoxelSnapshot implements TerrainContext.Access {
-    public static final int WIDTH = 48, HEIGHT = 24, DEPTH = 48;
+    public static final int WIDTH = 64, HEIGHT = 32, DEPTH = 64;
     private static final int LOADED = 1, WALKABLE = 1 << 1, PASSABLE = 1 << 2, WATER = 1 << 3;
     private static final int HAZARD = 1 << 4, AIR = 1 << 5, COLLISION = 1 << 6, SPECIAL = 1 << 7;
     private final BlockPos origin;

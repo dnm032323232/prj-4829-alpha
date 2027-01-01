@@ -27,10 +27,10 @@ public class TerrainVoxelSnapshotTest {
         BlockPos start = new BlockPos(0, 64, 0);
         TerrainContextTest.FakeAccess access = flat(start);
         TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 100);
-        assertEquals(48 * 24 * 48, snapshot.volume());
+        assertEquals(64 * 32 * 64, snapshot.volume());
         assertEquals(100, snapshot.capturedTick());
         assertTrue(snapshot.contains(start));
-        assertFalse(snapshot.contains(start.offset(24, 0, 0)));
+        assertFalse(snapshot.contains(start.offset(32, 0, 0)));
         assertTrue(snapshot.isWalkable(start.below()));
         assertTrue(TerrainContext.canWalkOn(snapshot.access(), start.below()));
         assertTrue(TerrainContext.canWalkThrough(snapshot.access(), start));
@@ -58,7 +58,7 @@ public class TerrainVoxelSnapshotTest {
 
     @Test
     public void outsideVolumeIsUnloadedAndCollisionSafe() {
-        BlockPos start = new BlockPos(0, 64, 0), outside = start.offset(24, 0, 0);
+        BlockPos start = new BlockPos(0, 64, 0), outside = start.offset(32, 0, 0);
         TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(flat(start), start, 102);
         assertFalse(snapshot.isLoaded(outside));
         assertNull(snapshot.stateAt(outside));
@@ -66,6 +66,18 @@ public class TerrainVoxelSnapshotTest {
         assertFalse(snapshot.clearAt(outside));
         assertFalse(snapshot.noCollision(new AABB(outside.getX(), outside.getY(), outside.getZ(),
                 outside.getX() + 1, outside.getY() + 1, outside.getZ() + 1)));
+    }
+
+    @Test
+    public void expandedVolumeUsesDocumentedInclusiveBounds() {
+        BlockPos center = new BlockPos(0, 64, 0);
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(flat(center), center, 103);
+        assertTrue(snapshot.contains(center.offset(-32, -16, -32)));
+        assertTrue(snapshot.contains(center.offset(31, 15, 31)));
+        assertFalse(snapshot.contains(center.offset(32, 0, 0)));
+        assertFalse(snapshot.contains(center.offset(-33, 0, 0)));
+        assertFalse(snapshot.contains(center.offset(0, 16, 0)));
+        assertFalse(snapshot.contains(center.offset(0, -17, 0)));
     }
 
     private static TerrainContextTest.FakeAccess flat(BlockPos start) {
