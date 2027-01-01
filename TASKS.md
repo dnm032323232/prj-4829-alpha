@@ -1,5 +1,14 @@
 # TASKS.md — AI Companion Mod
 
+## Milestone 2 Phase 2A — companion inventory, survival and equipment — 2026-12-27
+- [x] **Batch 1A — server inventory menu and commands:** `CompanionInventoryMenu.java` + `CompanionCommand.java` implement the real companion inventory with armor/off-hand/owner slots, the approved two-page layout, ownership/permission checks, tab completion and duplication-safe transfers. Head `34462b4` passed PR #15 run `53202154425` / job `164751550788`.
+- [x] **Batch 2A — survival:** `CompanionSurvivalModule.java` + `CompanionPlayer.java` enable vanilla food ticking/regeneration and native best-item consumption while preserving the no-socket `CompanionPacketListener`. Head `00f7710` passed PR #15 run `53201660916` / job `164749966131`.
+- [x] **Batch 3A — gear and idle pickup:** `CompanionGearManager.java` + `CompanionPlayer.java` implement universal attribute-based scoring, best melee/off-hand equipment and idle-only six-block drop pickup. Head `9170f06` passed PR #15 run `53201931142` / job `164750839751`.
+- [x] **Batch 4A — inventory/survival tests:** `CompanionInventoryMenuTest.java` + `CompanionSurvivalModuleTest.java` cover zero-duplication transfers, best-food selection, bowl stacking and native food contracts. Head `e9de2a3` passed PR #15 run `53202445146` / job `164752481601`.
+- [x] **Batch 4B — gear/command/safety tests:** `CompanionGearManager.java` + `CompanionGearManagerTest.java` expose package-private scoring/idle predicates and cover universal attributes, durability, off-hand choice and every idle safety flag. Head `86b1719` passed PR #15 run `53202762910` / job `164753453492`.
+- [x] **Batch 4C — documentation:** Updated only `ARCHITECTURE.md` and this file. Batch 4D updates only `CHANGELOG.md`; final exact-head PR #15 CI is checked separately without merging.
+- [ ] **Runtime validation:** No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. All Java classes remain ≤250 lines, `CompanionPlayer.java` ≤150 lines, `client/`/`build.gradle`/navigation classes are untouched, and PR #15 remains open, draft and unmerged.
+
 ## Closed doorway routing and exterior enclosure detours — 2026-12-27
 - [x] **1 — Batch 1A production routing:** `TerrainContext.java` and `TerrainRouteBridge.java` accept closed/open hand-openable wooden doors, non-iron trapdoors and fence gates as route nodes while retaining iron, transparent, solid-wall, support, headroom, collision and diagonal safety checks.
 - [x] **2 — Batch 1B fallback alignment:** `VanillaPathfinder.java` and `VanillaPathfinderTest.java` preserve eligible doorway states in the fallback region, map iron/transparent states to solid stone, and cover safe exterior detour validation.
