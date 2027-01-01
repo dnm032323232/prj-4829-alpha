@@ -1,11 +1,9 @@
 package com.povrax.aicompanion.navigation;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +12,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-
 /** Bounded coarse surface scout and hysteretic macro waypoint selector. */
 public final class MacroHorizonPlanner {
     public static final double NEAR_DISTANCE = 18.0;
@@ -26,6 +23,7 @@ public final class MacroHorizonPlanner {
     public static final double HOLD_DISTANCE = 3.5;
     public static final int HOLD_TICKS = 40;
     static final int INVALID_Y = Integer.MIN_VALUE;
+    private static final double LOCK_ANGLE_COS = Math.cos(Math.toRadians(45.0));
 
     /** Returns a safe feet Y, or INVALID_Y for a void, wall, water, or lava column. */
     public interface Access {
@@ -160,9 +158,12 @@ public final class MacroHorizonPlanner {
         double horizontal = horizontalDistance(start, candidate);
         if (!FollowRangePolicy.validHeightStep(start.getY(), candidate.getY())) return false;
         if (bounded && !FollowRangePolicy.isWaypointDistance(horizontal)) return false;
+        double targetHorizontal = horizontalDistance(start, target);
+        if (horizontal <= 1.0E-6 || targetHorizontal <= 1.0E-6) return false;
         double forward = (candidate.getX() - (double) start.getX()) * (target.getX() - (double) start.getX())
                 + (candidate.getZ() - (double) start.getZ()) * (target.getZ() - (double) start.getZ());
-        return forward > 0.0 && horizontalDistance(candidate, target) < horizontalDistance(start, target)
+        if (forward + 1.0E-9 < horizontal * targetHorizontal * LOCK_ANGLE_COS) return false;
+        return horizontalDistance(candidate, target) < horizontalDistance(start, target)
                 && distanceSquared(candidate, target) < distanceSquared(start, target);
     }
 

@@ -39,6 +39,17 @@ public class MacroHorizonPlannerTest {
     }
 
     @Test
+    public void lockUsesInclusiveFortyFiveDegreePlayerDirectionCone() {
+        FakeAccess access = flatLine(64);
+        MacroHorizonPlanner planner = new MacroHorizonPlanner();
+        BlockPos start = new BlockPos(0, 64, 0), target = new BlockPos(64, 64, 0);
+        BlockPos locked = planner.update(start, target, 100, access);
+        assertEquals(new BlockPos(16, 64, 0), locked);
+        assertEquals(locked, planner.update(start, new BlockPos(16, 64, 16), 101, access));
+        assertFalse(locked.equals(planner.update(start, new BlockPos(16, 64, 32), 102, access)));
+    }
+
+    @Test
     public void hysteresisReleasesAtArrivalOrFortyTicks() {
         BlockPos start = new BlockPos(0, 64, 0), goal = new BlockPos(16, 64, 0);
         assertTrue(MacroHorizonPlanner.shouldHold(start, goal, 100, 101));
@@ -76,6 +87,8 @@ public class MacroHorizonPlannerTest {
         BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
         assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 0, 0)));
         assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(20, 0, 0)));
+        assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(12, 0, 12)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(11, 0, 12)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(15, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(21, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(22, 0, 0)));
