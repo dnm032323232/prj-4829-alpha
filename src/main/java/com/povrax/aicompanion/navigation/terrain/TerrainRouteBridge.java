@@ -126,9 +126,10 @@ public final class TerrainRouteBridge {
     static List<BlockPos> selectFallbackRoute(TerrainContext.Access access, List<BlockPos> result, BlockPos start, BlockPos goal, boolean complete) { if (access == null || start == null || result == null || result.isEmpty()) return List.of(); if (complete) return validFallbackRoute(access, result, start) ? result : List.of(); return validatedProgressPrefix(access, result, start, goal); }
     static List<BlockPos> validatedProgressPrefix(TerrainContext.Access access, List<BlockPos> route, BlockPos start, BlockPos goal) { if (access == null || route == null || route.isEmpty() || start == null || goal == null) return List.of();
         if (goal.equals(route.get(route.size() - 1)) && validFallbackRoute(access, route, start)) return route;
-        boolean includesStart = start.equals(route.get(0)); List<BlockPos> prefix = new ArrayList<>(); BlockPos previous = start; int accepted = 0; if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
-        for (int i = includesStart ? 1 : 0; i < route.size(); i++) { BlockPos node = route.get(i); if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous))
-                return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
+        boolean includesStart = start.equals(route.get(0)); int first = includesStart ? 1 : 0, accepted = 0;
+        List<BlockPos> prefix = new ArrayList<>(); BlockPos previous = start; if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
+        for (int index = first; index + 2 <= route.size(); index += 2) for (int i = index; i < index + 2; i++) { BlockPos node = route.get(i);
+            if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous)) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
             prefix.add(node); previous = node; accepted++; }
         return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
     }
