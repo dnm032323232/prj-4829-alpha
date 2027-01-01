@@ -12,20 +12,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
-import java.util.ArrayList; import java.util.LinkedHashMap; import java.util.List; import java.util.UUID;
+import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.List; import java.util.Set; import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 /** Single aquatic entry point for goals, bounded routes and emergency-first motion. */
 public final class AquaticRouteBridge {
-    public static final int REFRESH_INTERVAL_TICKS = 15, FAILED_ROUTE_REFRESH_TICKS = 10, ACTIVE_ROUTE_REFRESH_TICKS = 12;
+    public static final int REFRESH_INTERVAL_TICKS = 15, FAILED_ROUTE_REFRESH_TICKS = 10, ACTIVE_ROUTE_REFRESH_TICKS = 12, SEARCH_SLOTS = 4;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     private static final double PROGRESS_DISTANCE_SQR = 0.04;
-    private static final LinkedHashMap<UUID, Long> SEARCH_OWNERS = new LinkedHashMap<>(); private static int searchCursor, searchClaims; private static long searchTick = Long.MIN_VALUE;
+    private static final LinkedHashMap<UUID, Long> SEARCH_OWNERS = new LinkedHashMap<>(); private static final Set<UUID> SEARCH_CLAIMED = new HashSet<>(); private static int searchCursor, searchClaims; private static long searchTick = Long.MIN_VALUE;
     private final AquaticContext context;
     private final AquaticHazardAndAir hazardAndAir;
     private final AquaticMotionController motion;
     private final FollowProximityController proximity = new FollowProximityController();
-    private List<BlockPos> route = List.of(); private UUID searchOwner;
+    private List<BlockPos> route = List.of(); private UUID searchOwner; private boolean searchQueued;
     private int nodeIndex;
     private BlockPos lastGoal, lastRouteGoal;
     private Vec3 lastTargetPosition, progressAnchor;
@@ -71,27 +71,25 @@ public final class AquaticRouteBridge {
         AquaticPoseAndTravel.resetSurfacePose(self); AquaticPoseAndTravel.resetSwimming(self, context(self).access().clearAt(self.blockPosition().above())); syncAir(board);
     }
     public void resetRoute() {
-        route = List.of(); nodeIndex = 0; lastGoal = null; lastRouteGoal = null; lastTargetPosition = null; progressAnchor = null; lastRefreshTick = Long.MIN_VALUE; lastProgressTick = Long.MIN_VALUE;
+        route = List.of(); nodeIndex = 0; lastGoal = null; lastRouteGoal = null; lastTargetPosition = null; progressAnchor = null; lastRefreshTick = Long.MIN_VALUE; lastProgressTick = Long.MIN_VALUE; searchQueued = false;
     }
     private AquaticContext context(CompanionPlayer self) { return context != null ? context : new AquaticContext(self); }
     private Vec3 updateRoute(CompanionPlayer self, ServerPlayer target, AquaticContext context) {
-        if (target == null) return self.position(); UUID id = self.getUUID(); if (!id.equals(searchOwner)) { if (searchOwner != null) unregisterSearchOwner(searchOwner); searchOwner = id; } registerSearchOwner(id);
-        boolean surfaceTarget = AquaticMotionController.isSurfaceTarget(target, context.access());
-        BlockPos requestedGoal = resolveGoal(self, target, context.access(), surfaceTarget); if (requestedGoal == null) { if (searchOwner != null) unregisterSearchOwner(searchOwner); searchOwner = null; resetRoute(); return self.position(); }
-        long tick = self.serverLevel().getServer().getTickCount(); boolean failed = isFailedRoute(route, lastRouteGoal);
+        if (target == null) { searchQueued = false; return self.position(); } UUID id = self.getUUID(); if (!id.equals(searchOwner)) { if (searchOwner != null) unregisterSearchOwner(searchOwner); searchOwner = id; } registerSearchOwner(id); if (!context.access().isLoaded(self.blockPosition()) || !context.access().isLoaded(target.blockPosition())) { searchQueued = false; return self.position(); }
+        boolean surfaceTarget = AquaticMotionController.isSurfaceTarget(target, context.access()); BlockPos requestedGoal = resolveGoal(self, target, context.access(), surfaceTarget); if (requestedGoal == null) { if (searchOwner != null) unregisterSearchOwner(searchOwner); searchOwner = null; resetRoute(); return self.position(); } long tick = self.serverLevel().getServer().getTickCount(); boolean failed = isFailedRoute(route, lastRouteGoal), goalChanged = !requestedGoal.equals(lastGoal); if (goalChanged) searchQueued = false;
         boolean refresh = failed ? shouldRefreshFailedRoute(lastTargetPosition, target.position(), lastRefreshTick, tick)
-                : !requestedGoal.equals(lastGoal) || shouldRefresh(lastTargetPosition, target.position(), lastRefreshTick, tick) || shouldRefreshStalled(progressAnchor, self.position(), lastProgressTick, tick);
-        boolean activeCooldown = requestedGoal.equals(lastGoal) && shouldDeferActiveRouteRefresh(route, nodeIndex, failed, lastRefreshTick, tick); if (activeCooldown) refresh = false; if (refresh) recalculate(self, target, context, requestedGoal, tick, surfaceTarget);
+                : goalChanged || shouldRefresh(lastTargetPosition, target.position(), lastRefreshTick, tick) || shouldRefreshStalled(progressAnchor, self.position(), lastProgressTick, tick);
+        boolean activeCooldown = !goalChanged && shouldDeferActiveRouteRefresh(route, nodeIndex, failed, lastRefreshTick, tick); if (activeCooldown) refresh = false; if (refresh) recalculate(self, target, context, requestedGoal, tick, surfaceTarget);
         advance(self, context.access()); BlockPos currentStart = start(self, context.access(), surfaceTarget);
         if (!refresh && !activeCooldown && shouldRecalculateExhaustedRoute(route, nodeIndex, currentStart, requestedGoal)
                 && (!failed || shouldRefreshFailedRoute(lastTargetPosition, target.position(), lastRefreshTick, tick))) recalculate(self, target, context, requestedGoal, tick, surfaceTarget);
+        if (shouldUseQueuedStep(route, nodeIndex, searchQueued)) { Vec3 queued = queuedStepTarget(self.position(), target.position(), context.access()); if (queued != null && !queued.equals(self.position())) return queued; }
         CompanionDebugEvents.transition("aquatic-route", requestedGoal + ":" + nodeIndex, "route=" + route.size() + " depth=" + AquaticEmergencyPolicy.depth(target, context.access()));
         if (route.isEmpty() || nodeIndex >= route.size()) return self.position();
         BlockPos next = route.get(nodeIndex);
         self.getBlackboard().aiAscentTarget = (context.access().waterAt(next) || AquaticAStarPathfinder.isSurfaceAirNode(context.access(), next))
                 && next.getY() > self.blockPosition().getY() ? next : null;
-        boolean targetUnderwater = target != null && isUnderwaterTarget(target.isInWater(), surfaceTarget,
-                AquaticContext.isTargetUnderwater(self.serverLevel(), target));
+        boolean targetUnderwater = target != null && (AquaticContext.isTargetUnderwater(self.serverLevel(), target) || isUnderwaterTarget(target.isInWater(), surfaceTarget, AquaticContext.isTargetUnderwater(self.serverLevel(), target)));
         boolean underwater = AquaticMotionController.isUnderwaterMotion(targetUnderwater, self.isUnderWater(),
                 AquaticContext.isTargetOnDryLand(self.serverLevel(), target));
         if (underwater && !AquaticMotionController.shouldSurfaceBob(self, target, context.access()))
@@ -100,7 +98,7 @@ public final class AquaticRouteBridge {
                 : selectSteeringTarget(context.access(), route, nodeIndex, self.position(), nodeCenter(context.access(), next));
     }
     private void recalculate(CompanionPlayer self, ServerPlayer target, AquaticContext context, BlockPos requestedGoal, long tick, boolean surfaceTarget) {
-        if (!claimSearch(self.getUUID(), tick)) return; BlockPos start = start(self, context.access(), surfaceTarget);
+        if (!claimSearch(self.getUUID(), tick)) { searchQueued = true; return; } searchQueued = false; BlockPos start = start(self, context.access(), surfaceTarget);
         BlockPos goal = AquaticAStarPathfinder.projectFollowGoal(start, requestedGoal), routeGoal = AquaticAStarPathfinder.projectGoal(start, goal);
         long astarStarted = System.nanoTime();
         route = AquaticAStarPathfinder.immutableRoute(surfaceTarget ? AquaticAStarPathfinder.findSurfacePath(context.access(), start, goal)
@@ -110,12 +108,14 @@ public final class AquaticRouteBridge {
         lastGoal = requestedGoal.immutable(); lastRouteGoal = routeGoal; lastTargetPosition = target.position(); lastRefreshTick = tick;
         progressAnchor = self.position(); lastProgressTick = tick;
     }
-    private static synchronized void registerSearchOwner(UUID id) { if (id != null && !SEARCH_OWNERS.containsKey(id)) SEARCH_OWNERS.put(id, Long.MIN_VALUE); }
-    private static synchronized void unregisterSearchOwner(UUID id) { if (id == null) return; int index = new ArrayList<>(SEARCH_OWNERS.keySet()).indexOf(id); if (index < 0) return; SEARCH_OWNERS.remove(id); if (index < searchCursor) searchCursor--; searchCursor = SEARCH_OWNERS.isEmpty() ? 0 : Math.floorMod(searchCursor, SEARCH_OWNERS.size()); }
-    static synchronized void resetSearchScheduler() { SEARCH_OWNERS.clear(); searchCursor = 0; searchClaims = 0; searchTick = Long.MIN_VALUE; }
-    private static void beginSearchTick(long tick) { if (tick == searchTick) return; int size = SEARCH_OWNERS.size(); if (searchTick == Long.MIN_VALUE || tick < searchTick) searchCursor = 0; else if (size > 0) searchCursor = (int) ((searchCursor + tick - searchTick) % size); searchTick = tick; searchClaims = 0; }
-    static synchronized boolean claimSearch(UUID id, long tick) { if (id == null) return false; beginSearchTick(tick); registerSearchOwner(id); int size = SEARCH_OWNERS.size(); if (size == 0 || searchClaims >= 1) return false; searchCursor = Math.floorMod(searchCursor, size); List<UUID> ids = new ArrayList<>(SEARCH_OWNERS.keySet()); if (!id.equals(ids.get(searchCursor))) return false; SEARCH_OWNERS.put(id, tick); searchClaims++; return true; }
+    static synchronized void registerSearchOwner(UUID id) { if (id != null && !SEARCH_OWNERS.containsKey(id)) SEARCH_OWNERS.put(id, Long.MIN_VALUE); }
+    private static synchronized void unregisterSearchOwner(UUID id) { if (id == null) return; int index = new ArrayList<>(SEARCH_OWNERS.keySet()).indexOf(id); if (index < 0) return; SEARCH_OWNERS.remove(id); SEARCH_CLAIMED.remove(id); if (index < searchCursor) searchCursor--; searchCursor = SEARCH_OWNERS.isEmpty() ? 0 : Math.floorMod(searchCursor, SEARCH_OWNERS.size()); }
+    static synchronized void resetSearchScheduler() { SEARCH_OWNERS.clear(); SEARCH_CLAIMED.clear(); searchCursor = 0; searchClaims = 0; searchTick = Long.MIN_VALUE; }
+    private static void beginSearchTick(long tick) { if (tick == searchTick) return; int size = SEARCH_OWNERS.size(); if (searchTick == Long.MIN_VALUE || tick < searchTick) searchCursor = 0; else if (size > 0) { long elapsed = tick - searchTick; searchCursor = (int) ((searchCursor + SEARCH_SLOTS * (elapsed % size)) % size); } searchTick = tick; searchClaims = 0; SEARCH_CLAIMED.clear(); }
+    static synchronized boolean claimSearch(UUID id, long tick) { if (id == null) return false; registerSearchOwner(id); beginSearchTick(tick); int size = SEARCH_OWNERS.size(); if (size == 0 || searchClaims >= SEARCH_SLOTS || SEARCH_CLAIMED.contains(id)) return false; searchCursor = Math.floorMod(searchCursor, size); List<UUID> ids = new ArrayList<>(SEARCH_OWNERS.keySet()); for (int offset = 0; offset < SEARCH_SLOTS && offset < size; offset++) if (id.equals(ids.get((searchCursor + offset) % size))) { SEARCH_OWNERS.put(id, tick); SEARCH_CLAIMED.add(id); searchClaims++; return true; } return false; }
     static boolean shouldDeferActiveRouteRefresh(List<BlockPos> route, int nodeIndex, boolean failed, long lastRefreshTick, long tick) { return !failed && route != null && route.size() >= 2 && nodeIndex >= 0 && nodeIndex < route.size() && lastRefreshTick != Long.MIN_VALUE && tick >= lastRefreshTick && tick - lastRefreshTick < ACTIVE_ROUTE_REFRESH_TICKS; }
+    static boolean shouldUseQueuedStep(List<BlockPos> route, int nodeIndex, boolean queued) { return queued && (route == null || route.size() < 2 || nodeIndex < 0 || nodeIndex >= route.size()); }
+    static Vec3 queuedStepTarget(Vec3 from, Vec3 target, AquaticContext.Access access) { if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length(); if (!Double.isFinite(distance) || distance <= 1.0E-6) return from; BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target); if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination); boolean water = access.waterAt(current) && access.waterAt(goal); if (!access.isLoaded(node) || !AquaticAStarPathfinder.isNode(access, node) && !AquaticAStarPathfinder.isSurfaceAirNode(access, node)) return from; return (water ? AquaticAStarPathfinder.clearLine(access, from, destination) : AquaticAStarPathfinder.directLine(access, from, destination)) ? destination : from; }
     private static BlockPos start(CompanionPlayer self, AquaticContext.Access access, boolean surfaceTarget) {
         BlockPos feet = self.blockPosition(), eye = BlockPos.containing(self.getX(), self.getEyeY(), self.getZ());
         for (BlockPos candidate : new BlockPos[]{feet, eye, feet.below(), feet.above()})

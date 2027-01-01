@@ -222,26 +222,26 @@ public class AquaticRouteBridgeTest {
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
     }
 
-    @Test public void globalSearchBudgetRotatesAndActiveRouteCooldownIsTwelveTicks() {
-        AquaticRouteBridge.resetSearchScheduler(); UUID[] ids = {UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()}; int[] order = new int[4];
-        for (int tick = 0; tick < 4; tick++) { int grants = 0;
-            for (int i = 0; i < ids.length; i++) if (AquaticRouteBridge.claimSearch(ids[i], tick)) { grants++; order[tick] = i; }
-            assertEquals(1, grants);
-        }
-        assertEquals(0, order[0]); assertEquals(1, order[1]); assertEquals(2, order[2]); assertEquals(0, order[3]);
-        AquaticRouteBridge.resetSearchScheduler(); assertTrue(AquaticRouteBridge.claimSearch(ids[0], 10));
-        assertFalse(AquaticRouteBridge.claimSearch(ids[0], 10)); assertFalse(AquaticRouteBridge.claimSearch(ids[1], 10));
-        BlockPos start = BlockPos.ZERO, next = start.east();
-        assertTrue(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 21)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 22));
-        assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 2, false, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, true, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start), 0, false, 10, 11));
-        AquaticRouteBridge.resetSearchScheduler();
-    }
-
+    @Test public void globalSearchBudgetRotatesFourOwnersAndQueuedStepIsSafe() {
+        AquaticRouteBridge.resetSearchScheduler(); UUID[] ids = new UUID[8]; int[] first = new int[4]; for (int i = 0; i < ids.length; i++) { ids[i] = UUID.randomUUID(); AquaticRouteBridge.registerSearchOwner(ids[i]); }
+        for (int tick = 0; tick < 4; tick++) { int grants = 0; for (int i = 0; i < ids.length; i++) if (AquaticRouteBridge.claimSearch(ids[i], tick)) { grants++; if (grants == 1) first[tick] = i; }
+            assertEquals(4, grants); }
+        assertEquals(0, first[0]); assertEquals(4, first[1]); assertEquals(0, first[2]); assertEquals(4, first[3]);
+        AquaticRouteBridge.resetSearchScheduler(); for (int i = 0; i < 4; i++) assertTrue(AquaticRouteBridge.claimSearch(ids[i], 10));
+        assertFalse(AquaticRouteBridge.claimSearch(ids[0], 10)); assertFalse(AquaticRouteBridge.claimSearch(ids[4], 10));
+        BlockPos start = BlockPos.ZERO, next = start.east(), goal = start.offset(4, 0, 0); FakeAccess access = new FakeAccess(start, next);
+        assertTrue(AquaticRouteBridge.shouldUseQueuedStep(List.of(), 0, true)); assertTrue(AquaticRouteBridge.shouldUseQueuedStep(List.of(start, next), 2, true)); assertFalse(AquaticRouteBridge.shouldUseQueuedStep(List.of(start, next), 0, true)); assertFalse(AquaticRouteBridge.shouldUseQueuedStep(List.of(), 0, false));
+        assertTrue(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 21)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, false, 10, 22)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 2, false, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start, next), 0, true, 10, 11)); assertFalse(AquaticRouteBridge.shouldDeferActiveRouteRefresh(List.of(start), 0, false, 10, 11));
+        assertEquals(next.getCenter(), AquaticRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), access)); access.blocked.add(next); assertEquals(start.getCenter(), AquaticRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), access)); access.blocked.remove(next); access.unloaded.add(goal);
+        assertEquals(start.getCenter(), AquaticRouteBridge.queuedStepTarget(start.getCenter(), goal.getCenter(), access)); access.unloaded.remove(goal);
+        FakeAccess diving = new FakeAccess(start, start.below()); assertEquals(start.below().getCenter(), AquaticRouteBridge.queuedStepTarget(start.getCenter(), start.below().getCenter(), diving));
+        AquaticRouteBridge.resetSearchScheduler(); }
     private static final class FakeAccess implements AquaticContext.Access {
-        private final Set<BlockPos> water = new HashSet<>(), blocked = new HashSet<>(), bubbles = new HashSet<>(), magma = new HashSet<>();
+        private final Set<BlockPos> water = new HashSet<>(), blocked = new HashSet<>(), bubbles = new HashSet<>(), magma = new HashSet<>(), unloaded = new HashSet<>();
         private FakeAccess(BlockPos... nodes) {
             for (BlockPos pos : nodes) water.add(pos);
         }
+        @Override public boolean isLoaded(BlockPos pos) { return !unloaded.contains(pos); }
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
         @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
         @Override public boolean downwardBubbleAt(BlockPos pos) { return bubbles.contains(pos); }
