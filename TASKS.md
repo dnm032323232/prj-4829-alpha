@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Long-range, backoff, shore-exit and PERF corrections — 2026-12-27
+- [x] **1 — Forward horizon:** Constrained macro waypoints to `16–22` blocks ahead with strict horizontal and 3D progress checks, lock revalidation and a non-looping safe fallback; added 30/64-block, sideways/backward, vertical-progress and reversed-target tests.
+- [x] **2 — Terrain backoff and support:** Preserved the original failed goal and full `30`-tick backoff for goal movement `<4`, without A* or fallback searches during the quiet window. Added next-two-node `TerrainContext.canWalkOn` validation and immediate invalidation/replanning for broken bridge support.
+- [x] **3 — Shore exit and cave handoff:** Prevented jump/hop stacking and rising-velocity hops, capped `SHORE_EXIT` upward velocity at `0.42`, and made aquatic-plus-dry-target proximity hold return `false` without invoking its supplier.
+- [x] **4 — Automatic PERF telemetry:** Added `DebugLogger` and `FollowModule` tick instrumentation for `totalMs`, `terrainMs`, `astarMs`, `vanillaMs`, `aquaticMs` and distinct `companions`, using the existing System Log listener every 20 ticks and immediately above `8.0 ms`.
+- [x] **5 — Tests, scope and handoff:** Added focused `*Test.java` coverage and updated only the permitted files in batches of at most two. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Commit/push is on `arena/3ae411d9-prj-4829-alpha`; exact-head CI on PR #14 is reported separately without merging. No local runtime, GameTest or measured-TPS claim is made.
+
 ## Terrain multi-companion stress fixes — 2026-12-27
 - [x] **1 — Search pacing:** Added the per-companion `(serverTick + entityId) % 4 == 0` search slot for A* and fallback work, with only the initial empty-route spawn search exempted.
 - [x] **2 — Unreachable backoff:** Added a `30`-tick backoff when both route sources are null, empty, or singleton without movement progress; goal changes, progress, and cancellation reset it.
