@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,7 +24,21 @@ final class CompanionDamageController {
         this.player = player;
     }
 
+    /** Outgoing attack gate used by CompanionPlayer.attack. */
+    boolean allowAttack(Entity target) {
+        return !(target instanceof Player other) || other == player || !friendlyFire(other);
+    }
+
+    private boolean friendlyFire(Player attacker) {
+        if (attacker == player) return false;
+        CompanionBlackboard board = player.getBlackboard();
+        return !board.friendlyFireAllowed(attacker.getUUID(), board.isForcedAttackTarget(attacker));
+    }
+
     boolean hurt(DamageSource source, float amount, Supplier<Boolean> vanillaHurt) {
+        Entity attacker = source.getEntity();
+        if (!(attacker instanceof Player)) attacker = source.getDirectEntity();
+        if (attacker instanceof Player other && friendlyFire(other)) return false;
         ThrowableItemProjectile projectile = source.getDirectEntity()
                 instanceof ThrowableItemProjectile thrown ? thrown : null;
         int previousInvulnerableTime = player.invulnerableTime;

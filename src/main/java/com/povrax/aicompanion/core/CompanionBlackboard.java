@@ -2,11 +2,16 @@ package com.povrax.aicompanion.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Per-companion shared state. Every {@link CompanionModule} reads and writes this board
@@ -18,8 +23,8 @@ public final class CompanionBlackboard {
 
     public static final int KNOCKBACK_DURATION = 8;
 
-    /** Attitude toward hostile mobs. */
-    public enum State { PASSIVE, NEUTRAL, AGGRESSIVE }
+    /** Viewer- and mob-relative attitude. */
+    public enum Attitude { ALLY, NEUTRAL, ENEMY }
 
     // ---- Movement / follow ----
     /** The real player (or null) this companion is following. */
@@ -65,10 +70,18 @@ public final class CompanionBlackboard {
     public float airLockedYaw = 0.0F;
 
     // ---- Behaviour ----
+    /** Owner used for the unconditional ALLY exception. */
+    public UUID ownerUuid;
     /** Attitude toward mobs. */
-    public State state = State.PASSIVE;
-    /** Attitude toward real players (kept separate from {@link #state}). */
-    public State playerState = State.PASSIVE;
+    public Attitude state = Attitude.ALLY;
+    /** Default attitude toward real players (kept separate from {@link #state}). */
+    public Attitude playerState = Attitude.ALLY;
+    /** Explicit viewer overrides; keys are player UUIDs. */
+    public Map<UUID, Attitude> perPlayerAttitudes = new HashMap<>();
+    /** Explicit attack order; ownership is never changed by this field. */
+    public LivingEntity forcedAttackTarget = null;
+    /** Player target whose viewer must see ENEMY while the forced attack is active. */
+    public UUID forcedAttackViewer = null;
     /** When true the companion sits and the follow module pauses. */
     public boolean sitting = false;
     /** When true a combat module is engaged; follow must yield. */
@@ -120,6 +133,55 @@ public final class CompanionBlackboard {
         }
     }
 
+    /** Resolve the viewer-relative attitude, including an active forced player target. */
+    public Attitude attitudeToward(Player viewer) {
+        if (viewer == null) return playerState;
+        if (forcedAttackTarget != null && forcedAttackTarget.isAlive()
+                && viewer.getUUID().equals(forcedAttackTarget.getUUID())) return Attitude.ENEMY;
+        if (forcedAttackTarget != null && (!forcedAttackTarget.isAlive() || forcedAttackTarget.isRemoved())) tickAttitude();
+        return attitudeToward(viewer.getUUID());
+    }
+
+    /** UUID form keeps attitude resolution deterministic and independently testable. */
+    public Attitude attitudeToward(UUID viewer) {
+        if (viewer == null) return playerState;
+        if (viewer.equals(forcedAttackViewer)) return Attitude.ENEMY;
+        if (viewer.equals(ownerUuid)) return Attitude.ALLY;
+        Attitude override = perPlayerAttitudes.get(viewer);
+        return override == null ? playerState : override;
+    }
+
+    /** ALLY friendly fire is denied unless this exact attacker is the explicit attack target. */
+    public boolean friendlyFireAllowed(UUID viewer, boolean forced) {
+        return forced || attitudeToward(viewer) != Attitude.ALLY;
+    }
+
+    public boolean isForcedAttackTarget(LivingEntity target) {
+        return target != null && forcedAttackTarget == target && target.isAlive();
+    }
+
+    public void setForcedAttack(LivingEntity target) {
+        forcedAttackTarget = target;
+        forcedAttackViewer = target instanceof Player player ? player.getUUID() : null;
+        busyWithCombat = target != null;
+    }
+
+    /** Stop combat and restore the ALLY baseline without changing ownership. */
+    public void stopCombat() {
+        forcedAttackTarget = null;
+        forcedAttackViewer = null;
+        busyWithCombat = false;
+        state = Attitude.ALLY;
+        playerState = Attitude.ALLY;
+        perPlayerAttitudes.clear();
+    }
+
+    /** A dead or removed forced target must not leave a permanent ENEMY viewer state. */
+    public void tickAttitude() {
+        if (forcedAttackTarget != null && (!forcedAttackTarget.isAlive() || forcedAttackTarget.isRemoved())
+                || forcedAttackTarget == null && forcedAttackViewer != null) stopCombat();
+    }
+
     public void recordKnockback(Vec3 velocity) {
         knockbackVelocity = velocity == null ? Vec3.ZERO : velocity;
         knockbackTicks = KNOCKBACK_DURATION;
@@ -163,8 +225,11 @@ public final class CompanionBlackboard {
         knockbackTicks = 0;
         airLocked = false;
         airLockedYaw = 0.0F;
-        state = State.PASSIVE;
-        playerState = State.PASSIVE;
+        state = Attitude.ALLY;
+        playerState = Attitude.ALLY;
+        perPlayerAttitudes.clear();
+        forcedAttackTarget = null;
+        forcedAttackViewer = null;
         sitting = false;
         busyWithCombat = false;
         alive = true;
