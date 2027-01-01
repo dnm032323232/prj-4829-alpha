@@ -4,18 +4,15 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.DebugLogger;
 import com.povrax.aicompanion.navigation.FollowRangePolicy;
 import com.povrax.aicompanion.navigation.VanillaPathfinder;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.core.BlockPos; import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags; import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
@@ -118,10 +115,13 @@ public final class TerrainRouteBridge {
     }
     private BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access) {
         BlockPos requested = target.blockPosition();
-        if (target.isInWater()) return requested;
+        if (isWaterTarget(target, access)) return stabilizeWaterGoal(requested, target.getY(), true);
         BlockPos resolved = resolveGoal(access, requested, groundColumns(requested, target.getBoundingBox()));
         return resolved.equals(requested) ? VanillaPathfinder.resolveGroundGoal(self.serverLevel(), target) : resolved;
     }
+    static BlockPos stabilizeWaterGoal(BlockPos requested, double y, boolean water) { return requested == null || !water || !Double.isFinite(y) ? requested : new BlockPos(requested.getX(), (int) Math.floor(y - 0.5), requested.getZ()); }
+    static boolean waterAt(TerrainContext.Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos); return state != null && state.getFluidState().is(FluidTags.WATER); }
+    private static boolean isWaterTarget(ServerPlayer target, TerrainContext.Access access) { return target != null && (target.isInWater() || waterAt(access, target.blockPosition()) || waterAt(access, BlockPos.containing(target.getX(), target.getY() - 0.6, target.getZ()))); }
     public void cancel() { fallback.cancel(); if (owner != null) unregisterSnapshot(owner.getUUID()); resetRoute(); owner = null; level = null; access = null; }
     public boolean isFallback() { return fallbackMode && !fallbackDeferred; }
     private List<BlockPos> queuedOutput(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access, List<BlockPos> route) { if (!shouldUseQueuedStep(route, asyncPending)) return route; Vec3 queued = queuedStepTarget(self.position(), target.position(), access); return queued == null || queued.equals(self.position()) ? route : List.of(BlockPos.containing(queued)); }

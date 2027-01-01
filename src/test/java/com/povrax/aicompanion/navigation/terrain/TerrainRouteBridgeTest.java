@@ -24,27 +24,26 @@ public class TerrainRouteBridgeTest {
 
     @Test
     public void goalResolverChecksCornerSupportAtDepthOne() {
-        BlockPos target = new BlockPos(4, 66, 4);
-        AABB box = new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1);
-        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target, box);
-        assertEquals(5, columns.size());
-        BlockPos corner = columns.get(1);
+        BlockPos target = new BlockPos(4, 66, 4); AABB box = new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1);
+        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target, box); assertEquals(5, columns.size()); BlockPos corner = columns.get(1);
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess().solid(corner.below());
-        assertEquals(corner, TerrainRouteBridge.resolveGoal(access, target, columns));
-        assertEquals(target, TerrainRouteBridge.resolveGoal(new TerrainContextTest.FakeAccess()
-                .solid(corner.below(2)), target, columns));
+        assertEquals(corner, TerrainRouteBridge.resolveGoal(access, target, columns)); assertEquals(target, TerrainRouteBridge.resolveGoal(new TerrainContextTest.FakeAccess().solid(corner.below(2)), target, columns));
     }
 
     @Test
     public void goalResolverRejectsHazardAndPreservesMissingGoal() {
         BlockPos target = new BlockPos(4, 66, 4);
-        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target,
-                new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1));
-        BlockPos support = columns.get(1).below();
-        TerrainContextTest.FakeAccess hazard = new TerrainContextTest.FakeAccess().solid(support)
-                .state(support, Blocks.LAVA.defaultBlockState());
+        List<BlockPos> columns = TerrainRouteBridge.groundColumns(target, new AABB(3.9, 66.0, 3.9, 5.1, 67.8, 5.1)); BlockPos support = columns.get(1).below();
+        TerrainContextTest.FakeAccess hazard = new TerrainContextTest.FakeAccess().solid(support).state(support, Blocks.LAVA.defaultBlockState());
         assertEquals(target, TerrainRouteBridge.resolveGoal(hazard, target, columns));
         assertEquals(target, TerrainRouteBridge.resolveGoal(new TerrainContextTest.FakeAccess(), target, columns));
+        BlockPos lower = new BlockPos(4, 62, 4), upper = lower.above();
+        assertEquals(lower, TerrainRouteBridge.stabilizeWaterGoal(upper, 62.6, true));
+        assertEquals(lower, TerrainRouteBridge.stabilizeWaterGoal(upper, 63.1, true));
+        assertEquals(upper, TerrainRouteBridge.stabilizeWaterGoal(upper, 63.1, false));
+        TerrainContextTest.FakeAccess water = new TerrainContextTest.FakeAccess().state(lower, Blocks.WATER.defaultBlockState());
+        assertTrue(TerrainRouteBridge.waterAt(water, lower));
+        assertFalse(TerrainRouteBridge.waterAt(water, upper));
     }
 
     @Test
