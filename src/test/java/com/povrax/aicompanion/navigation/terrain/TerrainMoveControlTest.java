@@ -85,6 +85,9 @@ public class TerrainMoveControlTest {
         TerrainContextTest.FakeAccess risingExit = new TerrainContextTest.FakeAccess().state(full.below(), Blocks.OAK_STAIRS.defaultBlockState()).solid(raised.below());
         assertTrue(TerrainMoveControl.hasSolidStepOrCollision(risingExit, full, raised));
         assertFalse(TerrainMoveControl.hasSolidStepOrCollision(entry.blocked(stair.above()), full, stair));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(entry.collisionFree(false), full, stair));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(risingEntry.blocked(raised.above()), full, raised));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(risingExit.collisionFree(false), full, raised));
     }
 
     @Test
@@ -99,11 +102,16 @@ public class TerrainMoveControlTest {
     }
 
     @Test
-    public void verticalBobbingThresholdIsInclusive() {
+    public void verticalBobbingThresholdIsInclusiveAndDoesNotHideRealRises() {
+        BlockPos current = new BlockPos(0, 64, 0), level = current.east(), rising = level.above();
         assertTrue(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 64.55));
         assertTrue(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 63.45));
         assertFalse(TerrainMoveControl.shouldIgnoreVerticalBobbing(64.0, 64.5501));
         assertFalse(TerrainMoveControl.shouldIgnoreVerticalBobbing(Double.NaN, 64.0));
+        assertTrue(TerrainMoveControl.isVerticalBobbingStep(64.55, current, level));
+        assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.5501, current, level));
+        assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.55, current, rising));
+        assertFalse(TerrainMoveControl.isVerticalBobbingStep(64.0, null, level));
     }
 
     @Test

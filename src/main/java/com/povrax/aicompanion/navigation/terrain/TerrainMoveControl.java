@@ -26,10 +26,16 @@ public final class TerrainMoveControl {
         return Double.isFinite(previousY) && Double.isFinite(currentY) && Math.abs(currentY - previousY) <= TARGET_BOB_BAND;
     }
 
+    /** Only same-level targets can be bobbing; a one-block rise remains a real elevation change. */
+    public static boolean isVerticalBobbingStep(double selfY, BlockPos current, BlockPos next) {
+        return current != null && next != null && next.getY() == current.getY()
+                && shouldIgnoreVerticalBobbing(selfY, next.getBottomCenter().y);
+    }
+
     public static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
         if (self == null) return false;
         BlockPos current = self.blockPosition(); TerrainContext.Access access = new TerrainContext(self).access();
-        if (next != null && next.getY() > current.getY() && shouldIgnoreVerticalBobbing(self.getY(), next.getBottomCenter().y)
+        if (next != null && isVerticalBobbingStep(self.getY(), current, next)
                 && !TerrainContext.isStairTransition(access, current, next)) return false;
         return hasSolidStepOrCollision(access, current, next);
     }
@@ -37,7 +43,7 @@ public final class TerrainMoveControl {
     static boolean hasSolidStepOrCollision(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
         int dx = next.getX() - current.getX(), dz = next.getZ() - current.getZ();
-        if (dx != 0 && dz != 0 && !TerrainContext.canDiagonalStep(access, current, next)) return false;
+        if (Math.abs(dx) == 1 && Math.abs(dz) == 1 && !TerrainContext.canDiagonalStep(access, current, next)) return false;
         if (TerrainContext.isStairTransition(access, current, next)) return TerrainContext.canStep(access, current, next);
         if (next.getY() == current.getY() + 1 && Math.abs(dx) + Math.abs(dz) == 1
                 && isStairSupport(access, next.below())) return isConsecutiveStairRise(access, current, next);
@@ -89,7 +95,6 @@ public final class TerrainMoveControl {
         BlockPos next = route.get(index);
         int dx = next.getX() - prev.getX(), dy = next.getY() - prev.getY();
         int dz = next.getZ() - prev.getZ(); TerrainContext.Access access = new TerrainContext(self).access();
-        if (dx != 0 && dz != 0 && !TerrainContext.canDiagonalStep(access, prev, next)) return false;
         CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
@@ -100,7 +105,7 @@ public final class TerrainMoveControl {
         if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
         boolean stairTransition = TerrainContext.isStairTransition(access, prev, next);
-        boolean bobbing = next.getY() > prev.getY() && shouldIgnoreVerticalBobbing(self.position().y, next.getBottomCenter().y) && !stairTransition;
+        boolean bobbing = isVerticalBobbingStep(self.position().y, prev, next) && !stairTransition;
         boolean jump = grounded && !bobbing && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz);
         boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance, jump);
         float approach = TerrainRouteBridge.gapThrottle(dx, dz, false), takeoff = TerrainRouteBridge.gapThrottle(dx, dz, true);
