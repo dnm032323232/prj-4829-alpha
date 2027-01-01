@@ -46,6 +46,33 @@ public final class CombatMovementPlanner {
         return health > 0 && health <= LOW_HEALTH;
     }
 
+    /** Complex targets use the same terrain/aquatic router as ordinary following. */
+    public static boolean needs3D(CompanionPlayer self, LivingEntity target) {
+        if (self == null || target == null) return false;
+        boolean gap = gapBetween(self, target);
+        return needs3D(self.distanceTo(target), target.getY() - self.getY(),
+                self.isInWater() || target.isInWater(), self.horizontalCollision,
+                self.hasLineOfSight(target), gap);
+    }
+
+    public static boolean needs3D(double distance, double dy, boolean water, boolean collision,
+                                  boolean lineOfSight, boolean gap) {
+        return distance > 4.5 || dy >= 1.0 || water || collision || !lineOfSight || gap;
+    }
+
+    private static boolean gapBetween(CompanionPlayer self, LivingEntity target) {
+        if (!self.onGround() || !target.onGround()) return false;
+        double dx = target.getX() - self.getX(), dz = target.getZ() - self.getZ();
+        int steps = (int) Math.ceil(Math.hypot(dx, dz));
+        for (int i = 1; i < steps; i++) {
+            double t = i / (double) steps;
+            BlockPos pos = BlockPos.containing(self.getX() + dx * t, self.getY(), self.getZ() + dz * t);
+            BlockPos below = pos.below();
+            if (self.level().getBlockState(below).getCollisionShape(self.level(), below).isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** A safe probe needs support and two body-clear columns, rejecting pits and low dead-ends. */
     public static boolean safePosition(TerrainContext.Access access, BlockPos pos) {
         return TerrainContext.bodyClear(access, pos) && TerrainContext.canWalkOn(access, pos.below())

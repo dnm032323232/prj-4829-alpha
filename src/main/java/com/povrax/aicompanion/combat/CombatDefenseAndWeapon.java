@@ -2,6 +2,7 @@ package com.povrax.aicompanion.combat;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -71,12 +72,27 @@ public final class CombatDefenseAndWeapon {
         return shield && ready && distance <= SHIELD_STRIKE_RANGE;
     }
 
-    /** Attack only with a full cooldown and inside the universal reach window. */
+    /** Signed shortest angular error to the target's eyes, in degrees. */
+    public static float yawDelta(CompanionPlayer self, LivingEntity target) {
+        if (self == null || target == null) return Float.NaN;
+        double dx = target.getEyePosition().x - self.getEyePosition().x;
+        double dz = target.getEyePosition().z - self.getEyePosition().z;
+        float desired = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        return Mth.wrapDegrees(desired - self.getYRot());
+    }
+
+    /** Attacks are locked until both the 25-degree facing gate and vanilla LOS pass. */
+    public static boolean facingAndLineOfSight(CompanionPlayer self, LivingEntity target) {
+        return self != null && target != null && target.isAlive() && Math.abs(yawDelta(self, target)) <= 25.0F
+                && self.hasLineOfSight(target);
+    }
+
+    /** Attack only with a full cooldown, facing/LOS, and the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
         if (!cooldownReady(self.getAttackStrengthScale(0.5F))) return false;
         if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) return false;
-        return inAttackRange(self.distanceTo(target), inspect(self).reach());
+        return facingAndLineOfSight(self, target) && inAttackRange(self.distanceTo(target), inspect(self).reach());
     }
 
     public static boolean criticalOpening(CompanionPlayer self) {
