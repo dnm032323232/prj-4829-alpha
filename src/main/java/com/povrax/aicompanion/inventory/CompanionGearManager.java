@@ -123,7 +123,7 @@ public final class CompanionGearManager implements CompanionModule {
                 || stack.get(DataComponents.TOOL) != null;
     }
 
-    private static double armorScore(ItemStack stack, EquipmentSlot slot) {
+    static double armorScore(ItemStack stack, EquipmentSlot slot) {
         double[] values = attributeScores(stack, slot);
         if (stack.getItem() instanceof ArmorItem armor) {
             values[ARMOR] += armor.getDefense();
@@ -132,12 +132,12 @@ public final class CompanionGearManager implements CompanionModule {
         return values[ARMOR] * 100 + values[TOUGHNESS] * 10 + durability(stack) * 10;
     }
 
-    private static double meleeScore(ItemStack stack) {
+    static double meleeScore(ItemStack stack) {
         double[] values = attributeScores(stack, EquipmentSlot.MAINHAND);
         return values[DAMAGE] * 100 + values[SPEED] * 10 + values[REACH] * 5 + durability(stack) * 10;
     }
 
-    private static double offhandScore(ItemStack stack) {
+    static double offhandScore(ItemStack stack) {
         if (stack.isEmpty()) return -1.0;
         if (stack.getItem() instanceof ShieldItem) return 100 + durability(stack) * 10;
         // 1.21.1 has no totem item class or death-protection component; this is its vanilla identity.
