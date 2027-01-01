@@ -1,5 +1,5 @@
 package com.povrax.aicompanion.navigation.aquatic;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos; import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 import java.util.HashSet;
@@ -9,31 +9,30 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 public class AquaticMotionControllerTest {
     @Test public void diveSpeedScalesAndClamps() {
-        assertEquals(0.12, AquaticMotionController.divingVerticalSpeed(1.0), 0.000001);
-        assertEquals(-0.12, AquaticMotionController.divingVerticalSpeed(-1.0), 0.000001);
-        assertEquals(0.22, AquaticMotionController.divingVerticalSpeed(10.0), 0.000001);
-        assertEquals(-0.22, AquaticMotionController.divingVerticalSpeed(-10.0), 0.000001);
-        assertEquals(0.0, AquaticMotionController.divingVerticalSpeed(Double.NaN), 0.0);
+        assertEquals(0.12, AquaticMotionController.divingVerticalSpeed(1.0), 0.000001); assertEquals(-0.12, AquaticMotionController.divingVerticalSpeed(-1.0), 0.000001);
+        assertEquals(0.22, AquaticMotionController.divingVerticalSpeed(10.0), 0.000001); assertEquals(-0.22, AquaticMotionController.divingVerticalSpeed(-10.0), 0.000001); assertEquals(0.0, AquaticMotionController.divingVerticalSpeed(Double.NaN), 0.0);
     }
-    @Test public void activeDiveOverridesSurfaceBobAndRejectsDryMotion() {
-        assertTrue(AquaticMotionController.shouldDive(new Vec3(0.0, -1.0, 0.0), false, false));
-        assertTrue(AquaticMotionController.shouldDive(Vec3.ZERO, true, false));
-        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, 1.0, 0.0), false, false));
-        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, -1.0, 0.0), false, true));
-        assertFalse(AquaticMotionController.shouldDive(new Vec3(Double.NaN, -1.0, 0.0), false, false));
+    @Test public void onlyDeepSubmergedTargetsDive() {
+        assertTrue(AquaticMotionController.shouldDive(64.0, 62.19, true, false));
+        assertFalse(AquaticMotionController.shouldDive(64.0, 62.2, true, false));
+        assertFalse(AquaticMotionController.shouldDive(64.0, 62.19, false, false));
+        assertFalse(AquaticMotionController.shouldDive(64.0, 62.19, true, true));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, -1.0, 0.0), false, false));
+        assertFalse(AquaticMotionController.shouldDive(Vec3.ZERO, true, false));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(0.0, -2.0, 0.0), true, false));
+        assertFalse(AquaticMotionController.shouldDive(new Vec3(Double.NaN, -2.0, 0.0), true, false));
         Vec3 dive = AquaticMotionController.steeringVelocity(Vec3.ZERO, new Vec3(0.0, -1.0, 0.0),
                 AquaticMotionController.verticalColumnSpeed(new Vec3(0.0, -1.0, 0.0)), 0.06, false);
         assertEquals(-0.16, dive.y, 0.000001);
     }
-    @Test public void ascentCapLimitsOnlyUpwardMotion() {
-        assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.22), 0.000001);
-        assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.16), 0.000001);
-        assertEquals(-0.22, AquaticMotionController.upwardAscentCap(-0.22), 0.000001);
+    @Test public void lowAirThresholdAndSurfaceBreathAreExplicit() {
+        assertTrue(AquaticMotionController.needsSurfaceBreath(139)); assertFalse(AquaticMotionController.needsSurfaceBreath(140)); assertTrue(AquaticMotionController.shouldSurfaceBreath(false, false, 139, true)); assertFalse(AquaticMotionController.shouldSurfaceBreath(true, false, 139, true)); assertFalse(AquaticMotionController.shouldSurfaceBreath(false, true, 139, true)); assertFalse(AquaticMotionController.shouldSurfaceBreath(false, false, 140, true));
+        Vec3 breath = AquaticMotionController.surfaceBreathVelocity(new Vec3(0.1, -0.2, 0.2));
+        assertEquals(0.14, breath.y, 0.000001); assertEquals(0.1, breath.x, 0.000001); assertEquals(0.2, breath.z, 0.000001);
+        assertEquals(0.3, AquaticMotionController.surfaceBreathVelocity(new Vec3(0.0, 0.3, 0.0)).y, 0.000001); assertEquals(0.14, AquaticMotionController.surfaceBreathVelocity(null).y, 0.000001);
+        assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.22), 0.000001); assertEquals(0.16, AquaticMotionController.upwardAscentCap(0.16), 0.000001); assertEquals(-0.22, AquaticMotionController.upwardAscentCap(-0.22), 0.000001);
     }
-    @Test public void sprintThresholdIsStrict() {
-        assertFalse(AquaticMotionController.shouldSprintSwim(5.5, 3.0));
-        assertTrue(AquaticMotionController.shouldSprintSwim(5.5001, 3.0));
-    }
+    @Test public void sprintThresholdIsStrict() { assertFalse(AquaticMotionController.shouldSprintSwim(5.5, 3.0)); assertTrue(AquaticMotionController.shouldSprintSwim(5.5001, 3.0)); }
     @Test public void nearFarSpeedCapsUseApprovedConvention() {
         assertEquals(0.06, AquaticMotionController.horizontalSpeedLimit(4.5, 3.0), 0.0);
         assertEquals(0.09, AquaticMotionController.horizontalSpeedLimit(4.5001, 3.0), 0.0);
@@ -111,6 +110,13 @@ public class AquaticMotionControllerTest {
         assertEquals(0.42, hop.y, 0.000001);
         assertEquals(0.2, hop.z, 0.000001);
         assertEquals(0.42, AquaticMotionController.shoreHopVelocity(new Vec3(0.0, 0.5, 0.0)).y, 0.000001);
+        Vec3 carried = AquaticMotionController.shoreHopVelocity(new Vec3(0.01, 0.1, 0.0), new Vec3(1.0, 0.0, 0.0));
+        assertEquals(0.16, carried.horizontalDistance(), 0.000001); assertEquals(0.16, carried.x, 0.000001); assertEquals(0.42, carried.y, 0.000001);
+        Vec3 redirected = AquaticMotionController.shoreHopVelocity(new Vec3(-0.2, 0.1, 0.0), new Vec3(1.0, 0.0, 0.0));
+        assertTrue(redirected.x >= 0.16); assertEquals(0.42, redirected.y, 0.000001);
+        assertTrue(AquaticMotionController.isReplaceableShorePlant(Blocks.SHORT_GRASS.defaultBlockState()));
+        assertTrue(AquaticMotionController.isReplaceableShorePlant(Blocks.TALL_GRASS.defaultBlockState()));
+        assertFalse(AquaticMotionController.isReplaceableShorePlant(Blocks.STONE.defaultBlockState()));
     }
     @Test public void shoreHopDoesNotStackWithJumpOrRisingVelocity() {
         assertTrue(AquaticMotionController.shouldShoreHop(new Vec3(0.0, 0.15, 0.0), true));
@@ -148,12 +154,13 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.isUnderwaterMotion(false, false, false));
     }
     @Test public void surfaceRecognitionRequiresWaterAtFeetAndNoWaterAbove() {
-        BlockPos feet = new BlockPos(0, 64, 0);
+        assertTrue(AquaticMotionController.isSurfaceTarget(true, false)); assertFalse(AquaticMotionController.isSurfaceTarget(true, true)); assertFalse(AquaticMotionController.isSurfaceTarget(false, false)); BlockPos feet = new BlockPos(0, 64, 0);
         FakeAccess access = new FakeAccess();
         access.water.add(feet);
         assertTrue(AquaticMotionController.isTopWater(access, feet));
         access.water.add(feet.above());
-        assertFalse(AquaticMotionController.isTopWater(access, feet));
+        assertFalse(AquaticMotionController.isTopWater(access, feet)); BlockPos bank = feet.east(); FakeAccess shore = new FakeAccess(); shore.water.add(feet); shore.solid.add(feet.below()); shore.solid.add(bank.below()); shore.plants.add(bank); shore.blocked.add(bank);
+        assertTrue(AquaticMotionController.isVegetatedShoreExit(shore, feet, bank)); shore.plants.clear(); assertFalse(AquaticMotionController.isVegetatedShoreExit(shore, feet, bank));
     }
     @Test public void narrowDetectionRequiresWaterAndCorridorGeometry() {
         BlockPos feet = new BlockPos(0, 64, 0);
@@ -234,9 +241,10 @@ public class AquaticMotionControllerTest {
         assertTrue(AquaticMotionController.shouldClearShore(true, false, false, true, true));
     }
     private static final class FakeAccess implements AquaticContext.Access {
-        private final Set<BlockPos> water = new HashSet<>(), solid = new HashSet<>(), blocked = new HashSet<>();
+        private final Set<BlockPos> water = new HashSet<>(), solid = new HashSet<>(), blocked = new HashSet<>(), plants = new HashSet<>();
         @Override public boolean waterAt(BlockPos pos) { return water.contains(pos); }
         @Override public boolean solidAt(BlockPos pos) { return solid.contains(pos); }
         @Override public boolean clearAt(BlockPos pos) { return !blocked.contains(pos); }
+        @Override public BlockState stateAt(BlockPos pos) { return plants.contains(pos) ? Blocks.SHORT_GRASS.defaultBlockState() : solid.contains(pos) || blocked.contains(pos) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(); }
     }
 }

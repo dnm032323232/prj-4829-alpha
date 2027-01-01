@@ -7,15 +7,15 @@ import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.Vec3;
 public final class AquaticMotionController {
     private static final double ASCENT_CAP = AquaticContext.VERTICAL_SWIM_SPEED;
     public static final double MAGMA_CENTER_DISTANCE = 0.55;
     public static final double SURFACE_BOB_DISTANCE = 6.0;
-    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, SHORE_RISING = 0.15, LATERAL_DAMPING = 0.2;
-    private static final double CENTER_PULL = 0.15;
+    private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, SHORE_RISING = 0.15, LATERAL_DAMPING = 0.2, SURFACE_BREATH_VY = 0.14, SHORE_CARRY = 0.16;
+    private static final double CENTER_PULL = 0.15; private static final int LOW_AIR_SUPPLY = 140;
     private final AquaticContext context;
     private boolean shoreExitActive, emergencyActive, magmaActive;
     public AquaticMotionController() { this(null); }
@@ -42,15 +42,15 @@ public final class AquaticMotionController {
     private boolean normal(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, Vec3 movementTarget, double followDistance) { return normal(self, target, targetPos, movementTarget, followDistance, false); }
     private boolean normal(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, Vec3 movementTarget, double followDistance, boolean releasedMagma) {
         Vec3 destination = targetPos != null ? targetPos : target == null ? self.position() : target.position(); AquaticContext.Access access = context(self).access();
-        boolean surfaceTarget = isSurfaceTarget(target, access); boolean dry = !releasedMagma && isDryTarget(self, target); boolean targetUnderwater = !releasedMagma && target != null && (AquaticContext.isTargetUnderwater(self.serverLevel(), target) || target.isInWater() && !surfaceTarget);
-        Vec3 steering = movementTarget != null ? movementTarget : destination; Vec3 direction = steering.subtract(self.position()); boolean diving = shouldDive(direction, targetUnderwater, dry); boolean bobbing = !releasedMagma && !emergencyActive && !diving && shouldSurfaceBob(self, target, access);
-        CompanionSystemLog.aquatic(self, "SURFACE_BOB", "active=" + bobbing + " destination=" + destination); if (bobbing) return surfaceBob(self, target, destination, followDistance);
-        if (!isAquatic(self)) return false; boolean underwater = releasedMagma || isUnderwaterMotion(targetUnderwater, self.isUnderWater(), dry) || diving;
+        boolean surfaceTarget = isSurfaceTarget(target, access); boolean dry = !releasedMagma && isDryTarget(self, target); boolean targetUnderwater = !releasedMagma && target != null && (AquaticContext.isTargetUnderwater(self.serverLevel(), target) || target.isInWater() && !surfaceTarget); boolean submergedTarget = target != null && target.isInWater() && target.isUnderWater();
+        Vec3 steering = movementTarget != null ? movementTarget : destination; Vec3 direction = steering.subtract(self.position()); boolean breathing = shouldSurfaceBreath(releasedMagma, dry, self.getAirSupply(), isAquatic(self)); boolean diving = !breathing && target != null && shouldDive(self.getY(), target.getY(), submergedTarget, dry); boolean bobbing = !releasedMagma && !emergencyActive && !diving && shouldSurfaceBob(self, target, access);
+        CompanionSystemLog.aquatic(self, "SURFACE_BOB", "active=" + bobbing + " destination=" + destination); if (bobbing) { boolean handled = surfaceBob(self, target, destination, followDistance); if (breathing) ensureSurfaceBreath(self); return handled; }
+        if (!isAquatic(self)) return false; boolean underwater = !breathing && (releasedMagma || isUnderwaterMotion(targetUnderwater, self.isUnderWater(), dry) || diving);
         double distance = self.position().distanceTo(destination); AquaticPoseAndTravel.clearInputs(self);
-        if (dry) AquaticPoseAndTravel.lockSurfaceSwimming(self); else if (underwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target); else AquaticPoseAndTravel.updateSurfacePose(self, Math.hypot(destination.x - self.getX(), destination.z - self.getZ())); double vertical = dry ? AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y) : underwater ? verticalColumnSpeed(direction) : AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y);
-        boolean surface = dry && !self.isUnderWater(); face(self, direction, underwater);
+        if (dry) AquaticPoseAndTravel.lockSurfaceSwimming(self); else if (underwater) AquaticPoseAndTravel.syncUnderwaterPose(self, target); else AquaticPoseAndTravel.updateSurfacePose(self, Math.hypot(destination.x - self.getX(), destination.z - self.getZ())); double vertical = breathing ? Math.max(SURFACE_BREATH_VY, verticalColumnSpeed(direction)) : dry ? AquaticPoseAndTravel.dryTargetVerticalSpeed(self.isUnderWater(), self.getDeltaMovement().y) : underwater ? verticalColumnSpeed(direction) : AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y);
+        boolean surface = (dry && !self.isUnderWater()) || breathing; face(self, direction, underwater);
         writeVelocity(self, direction, vertical, shouldSprintSwim(distance, followDistance), horizontalSpeedLimit(distance, followDistance), surface);
-        if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self))); markAscent(self, direction, underwater); return true;
+        if (!underwater) self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, AquaticPoseAndTravel.shouldSurfaceJump(self))); if (breathing) ensureSurfaceBreath(self); markAscent(self, direction, underwater || breathing); return true;
     }
     private boolean surfaceBob(CompanionPlayer self, ServerPlayer target, Vec3 destination, double followDistance) {
         CompanionBlackboard board = self.getBlackboard(); board.aiSwimming = false; board.aiStandingUnderwater = true; board.aiTunnelSwimming = false; board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null; AquaticPoseAndTravel.clearInputs(self); self.setSwimming(false); self.setPose(Pose.STANDING);
@@ -66,8 +66,8 @@ public final class AquaticMotionController {
         Vec3 velocity = self.getDeltaMovement(); boolean hop = shouldShoreHop(velocity, self.horizontalCollision);
         self.setSwimming(false); self.setPose(Pose.STANDING); self.setXRot(0.0F); self.setJumping(!hop && velocity.y <= SHORE_RISING); self.zza = 1.0F;
         Vec3 destination = targetPos != null ? targetPos : target == null ? self.position() : target.position();
-        face(self, destination.subtract(self.position()), false);
-        self.setDeltaMovement(hop ? shoreHopVelocity(velocity) : capShoreExitVelocity(velocity)); CompanionSystemLog.aquatic(self, "SHORE_ACTIVE", "destination=" + destination);
+        Vec3 shoreDirection = destination.subtract(self.position()); if (shoreDirection.horizontalDistanceSqr() <= 1.0E-6) shoreDirection = self.getLookAngle(); face(self, destination.subtract(self.position()), false);
+        Vec3 carried = shoreHopVelocity(velocity, shoreDirection), capped = capShoreExitVelocity(velocity); self.setDeltaMovement(hop ? carried : new Vec3(carried.x, capped.y, carried.z)); CompanionSystemLog.aquatic(self, "SHORE_ACTIVE", "destination=" + destination);
         return true;
     }
     private boolean emergency(CompanionPlayer self, ServerPlayer target, Vec3 targetPos, EmergencyIntent intent, double followDistance, Vec3 movementTarget) {
@@ -122,9 +122,9 @@ public final class AquaticMotionController {
         AquaticContext.Access access = context(self).access(); BlockPos feet = self.blockPosition();
         boolean inWater = self.isInWater() || hasShoreWater(access, feet); if (!inWater) return false;
         if (isShallowShore(access, feet)) return true; if (!target.onGround()) return false;
-        boolean supported = AquaticContext.isSupportedShoreExit(access, feet, target.blockPosition());
+        boolean supported = isSupportedShoreExit(access, feet, target.blockPosition());
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            BlockPos side = feet.relative(direction); supported |= AquaticContext.isSupportedShoreExit(access, feet, side) || AquaticContext.isSupportedShoreExit(access, feet, side.above());
+            BlockPos side = feet.relative(direction); supported |= isSupportedShoreExit(access, feet, side) || isSupportedShoreExit(access, feet, side.above());
         }
         double distance = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ()); return shouldArmDryCaveShore(inWater, target.isInWater(), target.onGround(), distance, supported);
     }
@@ -133,9 +133,9 @@ public final class AquaticMotionController {
         return selfInWater && !targetInWater && targetOnGround && supportedExit
                 && Double.isFinite(horizontalDistance) && horizontalDistance >= 0.0;
     }
-    private static boolean isShallowShore(AquaticContext.Access access, BlockPos feet) {
-        return hasShoreWater(access, feet) && !access.waterAt(feet.above()) && access.solidAt(feet.below());
-    }
+    private static boolean isShallowShore(AquaticContext.Access access, BlockPos feet) { return hasShoreWater(access, feet) && !access.waterAt(feet.above()) && access.solidAt(feet.below()); } private static boolean isSupportedShoreExit(AquaticContext.Access access, BlockPos from, BlockPos to) { return AquaticContext.isSupportedShoreExit(access, from, to) || isVegetatedShoreExit(access, from, to); }
+    static boolean isVegetatedShoreExit(AquaticContext.Access access, BlockPos from, BlockPos to) { if (access == null || from == null || to == null) return false; int dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ(); return Math.abs(dx) + Math.abs(dz) == 1 && (dy == 0 || dy == 1) && access.isLoaded(to.below()) && access.solidAt(to.below()) && isReplaceableShorePlant(access.stateAt(to)) && AquaticContext.isSwimmable(access, from) && shoreOpen(access, to) && shoreOpen(access, to.above()); }
+    public static boolean isReplaceableShorePlant(BlockState state) { return state != null && (state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS)); } private static boolean shoreOpen(AquaticContext.Access access, BlockPos pos) { BlockState state = access.stateAt(pos); return access.isLoaded(pos) && !access.waterAt(pos) && !AquaticContext.isMagmaHazard(state) && (access.clearAt(pos) || isReplaceableShorePlant(state)); }
     private boolean shouldClearShore(CompanionPlayer self, ServerPlayer target) {
         AquaticContext.Access access = context(self).access();
         return shouldClearShore(self.isInWater(), self.onGround(), AquaticContext.isTargetInWater(self.serverLevel(), target), target == null, hasShoreWater(access, self.blockPosition()));
@@ -145,16 +145,15 @@ public final class AquaticMotionController {
     public static boolean isTopWater(AquaticContext.Access access, BlockPos feet) { return access.waterAt(feet) && !access.waterAt(feet.above()); }
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
     public static boolean isUnderwaterMotion(boolean targetUnderwater, boolean selfUnderwater, boolean dry) { return targetUnderwater || selfUnderwater && !dry; }
-    public static boolean shouldDive(Vec3 direction, boolean targetUnderwater, boolean dry) { return !dry && (targetUnderwater || direction != null && Double.isFinite(direction.lengthSqr()) && direction.y < 0.0); }
-    public static boolean shouldSurfaceBob(CompanionPlayer self, ServerPlayer target) {
+    public static boolean shouldDive(double selfY, double targetY, boolean targetUnderwater, boolean dry) { return !dry && targetUnderwater && Double.isFinite(selfY) && Double.isFinite(targetY) && targetY < selfY - 1.8; } public static boolean shouldDive(Vec3 direction, boolean targetUnderwater, boolean dry) { return false; }
+    public static boolean needsSurfaceBreath(int airSupply) { return airSupply < LOW_AIR_SUPPLY; } public static boolean shouldSurfaceBreath(boolean releasedMagma, boolean dry, int airSupply, boolean aquatic) { return !releasedMagma && !dry && aquatic && needsSurfaceBreath(airSupply); } public static boolean shouldSurfaceBob(CompanionPlayer self, ServerPlayer target) {
         return shouldSurfaceBob(self, target, new AquaticContext(self).access()); }
     public static boolean shouldSurfaceBob(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) {
         if (target == null || !target.isInWater() || target.isUnderWater()) return false; double dx = target.getX() - self.getX(), dz = target.getZ() - self.getZ(); double depth = AquaticEmergencyPolicy.depth(target, access);
         boolean retained = self.hasPose(Pose.STANDING) && self.getBlackboard().aiStandingUnderwater && !self.getBlackboard().aiSwimming; return shouldSurfaceBobDepth(depth) && (Math.hypot(dx, dz) <= SURFACE_BOB_DISTANCE || retained); }
-    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && target.isInWater() && !target.isUnderWater() && shouldSurfaceBobDepth(AquaticEmergencyPolicy.depth(target, access)); }
+    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && isSurfaceTarget(target.isInWater(), target.isUnderWater()); } public static boolean isSurfaceTarget(boolean inWater, boolean underWater) { return inWater && !underWater; }
     public static boolean shouldSurfaceBobDepth(double targetDepth) { return Double.isFinite(targetDepth) && targetDepth >= 0.0 && targetDepth < 2.0; }
-    public static boolean shouldSurfaceBob(boolean ignoredSelfInWater, boolean targetInWater, double targetDepth, double horizontalDistance) {
-        return targetInWater && shouldSurfaceBobDepth(targetDepth) && horizontalDistance <= SURFACE_BOB_DISTANCE; }
+    public static boolean shouldSurfaceBob(boolean ignoredSelfInWater, boolean targetInWater, double targetDepth, double horizontalDistance) { return targetInWater && shouldSurfaceBobDepth(targetDepth) && horizontalDistance <= SURFACE_BOB_DISTANCE; }
     public static boolean shouldSurfaceBob(boolean selfInWater, boolean waterAtFeet, boolean waterAtBelow, boolean targetInWater, double targetDepth, double horizontalDistance) { return shouldSurfaceBob(selfInWater || waterAtFeet || waterAtBelow, targetInWater, targetDepth, horizontalDistance); }
     public static boolean isMagmaIntent(Kind kind) { return kind == Kind.MAGMA_OXYGEN || kind == Kind.MAGMA_COOP; }
     public static boolean shouldApproachMagmaOxygen(Kind kind, boolean locked) { return kind == Kind.MAGMA_OXYGEN && !locked; }
@@ -210,6 +209,7 @@ public final class AquaticMotionController {
         double dx = center.x - position.x, dz = center.z - position.z; return new Vec3(velocity.x + dx * CENTER_PULL, velocity.y, velocity.z + dz * CENTER_PULL);
     }
     static Vec3 bobbingVelocity(Vec3 velocity, double vertical) { return new Vec3(velocity.x, vertical, velocity.z); }
+    public static Vec3 surfaceBreathVelocity(Vec3 velocity) { Vec3 current = velocity == null ? Vec3.ZERO : velocity; return new Vec3(current.x, Math.max(SURFACE_BREATH_VY, Double.isFinite(current.y) ? current.y : 0.0), current.z); } private static void ensureSurfaceBreath(CompanionPlayer self) { self.setDeltaMovement(surfaceBreathVelocity(self.getDeltaMovement())); self.setJumping(true); }
     public static Vec3 magmaLockVelocity(double ignored) { return new Vec3(0.0, -0.06, 0.0); }
     private static void markAscent(CompanionPlayer self, Vec3 direction, boolean underwater) {
         CompanionBlackboard board = self.getBlackboard(); board.aiControlledAscent = underwater && direction.y > 0.0; board.aiAscentDirection = direction; }
@@ -245,6 +245,6 @@ public final class AquaticMotionController {
     }
     public static double clampSurfaceVy(double vy) { return Math.max(-SURFACE_VY, Math.min(SURFACE_VY, vy)); }
     public static boolean shouldShoreHop(Vec3 velocity, boolean horizontalCollision) { return horizontalCollision && velocity != null && Double.isFinite(velocity.y) && velocity.y <= SHORE_RISING; }
-    public static Vec3 capShoreExitVelocity(Vec3 velocity) { return velocity == null ? Vec3.ZERO : new Vec3(velocity.x, Double.isFinite(velocity.y) ? Math.min(velocity.y, SHORE_HOP) : 0.0, velocity.z); }
-    public static Vec3 shoreHopVelocity(Vec3 velocity) { return velocity == null ? Vec3.ZERO : new Vec3(velocity.x, SHORE_HOP, velocity.z); }
+    public static Vec3 capShoreExitVelocity(Vec3 velocity) { return velocity == null ? Vec3.ZERO : new Vec3(velocity.x, Double.isFinite(velocity.y) ? Math.min(velocity.y, SHORE_HOP) : 0.0, velocity.z); } public static Vec3 shoreHopVelocity(Vec3 velocity) { if (velocity == null) return Vec3.ZERO; double x = Double.isFinite(velocity.x) ? velocity.x : 0.0, z = Double.isFinite(velocity.z) ? velocity.z : 0.0, horizontal = Math.hypot(x, z); if (horizontal > 0.0 && horizontal < SHORE_CARRY) { x *= SHORE_CARRY / horizontal; z *= SHORE_CARRY / horizontal; } return new Vec3(x, SHORE_HOP, z); }
+    public static Vec3 shoreHopVelocity(Vec3 velocity, Vec3 direction) { Vec3 base = shoreHopVelocity(velocity); if (direction == null || !Double.isFinite(direction.horizontalDistanceSqr()) || direction.horizontalDistanceSqr() <= 1.0E-12) return base; double length = direction.horizontalDistance(), speed = Math.max(SHORE_CARRY, base.horizontalDistance()); return new Vec3(direction.x / length * speed, SHORE_HOP, direction.z / length * speed); }
 }
