@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased fair companion snapshots and long-range macro horizon (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Replaced first-come snapshot starvation in `TerrainRouteBridge` with UUID-based fair turn scheduling capped at two snapshots per server tick. Added a 74-companion regression test covering complete rotation and per-tick limits while preserving async polling, fallback restrictions and `60`-tick backoff.
+- Expanded `TerrainVoxelSnapshot` to `64x32x64` with documented asymmetric inclusive bounds and conservative unloaded/out-of-volume behavior.
+- Added `FollowRangePolicy` for `1000.0`-block range, `16–20` waypoints, nearest-first `±4` surface scanning and the separate two-block maximum single-step height rule. `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict horizontal/3D progress, loop rejection and safe out-of-range/unloaded holds. This section supersedes conflicting earlier snapshot-size, range and waypoint entries below.
+
+### Doğrulama (Verification)
+- Added focused policy, 74-companion scheduler, snapshot-boundary and `256/1000`-block macro-horizon/ground-snap tests in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged. Exact-head CI on PR #14 will be reported separately without merging; no new runtime, GameTest or measured-TPS claim is made.
+
 ## Unreleased asynchronous terrain worker and voxel snapshots (MC 1.21.1) - 2026-12-27
 
 ### Eklenenler (Added)
