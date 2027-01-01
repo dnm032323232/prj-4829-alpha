@@ -118,7 +118,8 @@ public final class TerrainAStarPathfinder {
 
     private static List<Edge> edges(TerrainContext.Access access, BlockPos from, boolean sprint) {
         Map<BlockPos, Edge> unique = new LinkedHashMap<>();
-        for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint)) put(unique, edge);
+        for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint))
+            if (TerrainContext.canDiagonalStep(access, edge.from(), edge.to())) put(unique, edge);
         for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) if (!isCardinalStep(edge)) put(unique, edge);
         for (int dx : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, dx, 0, dy, sprint);
         for (int dz : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, 0, dz, dy, sprint);
