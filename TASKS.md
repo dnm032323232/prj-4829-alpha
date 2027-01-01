@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Closed doorway routing and exterior enclosure detours — 2026-12-27
+- [x] **1 — Batch 1A production routing:** `TerrainContext.java` and `TerrainRouteBridge.java` accept closed/open hand-openable wooden doors, non-iron trapdoors and fence gates as route nodes while retaining iron, transparent, solid-wall, support, headroom, collision and diagonal safety checks.
+- [x] **2 — Batch 1B fallback alignment:** `VanillaPathfinder.java` and `VanillaPathfinderTest.java` preserve eligible doorway states in the fallback region, map iron/transparent states to solid stone, and cover safe exterior detour validation.
+- [x] **3 — Batch 2 focused regressions:** `TerrainContextTest.java` and `TerrainRouteBridgeSchedulerTest.java` cover eligible and rejected doorway/wall states, the closed-door 19-node glass room, backtracking safety, and a complete back-wall enclosure route around the exterior through the front closed wooden door with A* coverage.
+- [x] **4 — Batch 3A records:** Updated only `ARCHITECTURE.md` and this file. Batch 3B is reserved for the separate `CHANGELOG.md` update; documentation-head exact-head CI is checked separately. Code/test head `06bbd8c20b010f45fff04f57cea4d0dae025d6b3` passed PR #14 run `53185816012` / job `164699691219`.
+- [ ] **5 — Runtime validation:** No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains 145 lines, `client/` isolation is unchanged, and no external dependency was added.
+
 ## Glass-cell recovery and long-gap movement — 2026-12-27
 - [x] **1 — Doorway and backoff policy (Batch 1):** `TerrainRouteBridge.java` and `TerrainContext.java` allow collision-free open doorway detours while retaining glass, solid and closed-door rejection. Head `d5e632ffc14182f4d384b8fdee245b904cf3b56b` passed PR #14 run `53175462226` / job `164666935009`.
 - [x] **2 — Focused regressions (Batch 2):** `TerrainRouteBridgeSchedulerTest.java` and `TerrainContextTest.java` cover open/closed doorway states, a 19-node glass-room route toward `{x=-43, y=63, z=67}`, deferred detours and 59/60-tick backoff boundaries. Head `465b8a8cd9f600eea6b290659b23501aa1296f77` passed run `53180267874` / job `164682159706`.
