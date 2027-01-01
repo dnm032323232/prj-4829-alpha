@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
+import com.povrax.aicompanion.inventory.CompanionGearManager;
 import com.povrax.aicompanion.inventory.CompanionSurvivalModule;
 import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
 import com.povrax.aicompanion.navigation.FollowModule;
@@ -33,7 +34,7 @@ public class CompanionPlayer extends ServerPlayer {
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
     }
-    private void registerDefaultModules() { addModule(new FollowModule()); addModule(new CompanionSurvivalModule()); }
+    private void registerDefaultModules() { addModule(new FollowModule()); addModule(new CompanionSurvivalModule()); addModule(new CompanionGearManager()); }
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
