@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.navigation;
 
+import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
@@ -75,6 +76,13 @@ public class FollowModuleTest {
             return false;
         }));
         assertFalse(skipped[0]);
+    }
+
+    @Test
+    public void dryTargetHysteresisKeepsWaterRouteForTenTicks() {
+        assertTrue(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, false, 9), () -> false));
+        assertFalse(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, false, 10), () -> false));
+        assertTrue(FollowModule.shouldUseWaterRoute(AquaticMotionController.targetInWaterWithHysteresis(true, true, 10), () -> false));
     }
 
     @Test
