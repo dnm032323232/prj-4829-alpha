@@ -189,48 +189,11 @@ public final class CompanionGearManager implements CompanionModule {
     }
 
     private static void tickPickup(CompanionBlackboard board, CompanionPlayer self) {
-        if (!idle(board, self)) return;
-        ItemEntity drop = nearestDrop(self);
-        if (drop == null || !idle(board, self)) return;
-        double distance = self.distanceToSqr(drop);
-        if (distance <= 2.25) {
-            if (idle(board, self) && drop.isAlive()) drop.playerTouch(self);
-            return;
-        }
-        Vec3 direction = drop.position().subtract(self.position());
-        FollowModule.face(self, direction);
-        FollowModule.walk(self, false, false);
-    }
-
-    private static ItemEntity nearestDrop(CompanionPlayer self) {
-        List<ItemEntity> drops = self.level().getEntitiesOfClass(ItemEntity.class,
-                self.getBoundingBox().inflate(6), item -> item.isAlive() && !item.getItem().isEmpty()
-                        && item.distanceToSqr(self) <= 36);
-        ItemEntity nearest = null;
-        double best = Double.MAX_VALUE;
-        for (ItemEntity drop : drops) {
-            double distance = drop.distanceToSqr(self);
-            if (distance < best) {
-                nearest = drop;
-                best = distance;
-            }
-        }
-        return nearest;
-    }
-
-    private static boolean idle(CompanionBlackboard board, CompanionPlayer self) {
-        return !board.isKnockbackActive() && idleFlags(board.busyWithCombat, board.sitting,
-                board.airSurfacing, hostileNearby(self, 8));
+        CompanionPickupController.tick(board, self);
     }
 
     /** Pure safety predicate kept separate for focused command/module tests. */
     public static boolean idleFlags(boolean combat, boolean sitting, boolean airSurfacing, boolean hostile) {
-        return !combat && !sitting && !airSurfacing && !hostile;
-    }
-
-    private static boolean hostileNearby(CompanionPlayer self, double radius) {
-        double radiusSquared = radius * radius;
-        return !self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(radius),
-                mob -> mob instanceof Monster && mob.isAlive() && mob.distanceToSqr(self) <= radiusSquared).isEmpty();
+        return CompanionPickupController.idleFlags(combat, sitting, airSurfacing, hostile);
     }
 }
