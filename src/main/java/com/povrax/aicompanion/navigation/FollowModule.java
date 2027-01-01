@@ -1,6 +1,6 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionModule; import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController; import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel; import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl;
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController; import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel; import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl; import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3;
 import java.util.List; import java.util.UUID; import java.util.function.BooleanSupplier;
 public class FollowModule implements CompanionModule {
@@ -55,25 +55,19 @@ public class FollowModule implements CompanionModule {
         tickRoute(board, self, target); if (shouldTrackStall(target != null, proximityHold)) TerrainMoveControl.trackStall(self, target.blockPosition(), route, nodeIndex, TerrainMoveControl.branch());
     } finally { DebugLogger.end(perfStarted); }
     }
-    static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) {
-        return onGround && !activeTerrainJump && hold.getAsBoolean();
-    }
+    static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) { return onGround && !activeTerrainJump && hold.getAsBoolean(); }
     static boolean shouldTrackStall(boolean following, boolean proximityHold) { return following && !proximityHold; }
     private boolean activeTerrainJump(CompanionPlayer self) {
         if (terrainRoute.isActiveGapEdge(route, nodeIndex)) return true;
         if (!terrainRoute.isFallback() || route == null || nodeIndex < 0 || nodeIndex >= route.size()) return false;
         BlockPos previous = nodeIndex > 0 ? route.get(nodeIndex - 1) : self.blockPosition(), next = route.get(nodeIndex);
-        return TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ());
-    }
-    static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) {
-        return AquaticContext.shouldUseWaterRoute(inWater, shoreWater);
-    }
+        return TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ()); }
+    static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) { return AquaticContext.shouldUseWaterRoute(inWater, shoreWater); }
     private boolean targetInWater(CompanionPlayer self, ServerPlayer target, boolean raw) {
         long tick = self.serverLevel().getServer().getTickCount();
         if (target != waterTarget || tick < waterTick) { waterTarget = target; waterTargetInWater = raw; waterDryTicks = 0; waterTick = tick; return raw; }
         if (raw) waterDryTicks = 0; else if (waterTargetInWater) waterDryTicks += (int) Math.max(0, Math.min(10, tick - waterTick));
-        waterTargetInWater = AquaticMotionController.targetInWaterWithHysteresis(waterTargetInWater, raw, waterDryTicks); waterTick = tick; return waterTargetInWater;
-    }
+        waterTargetInWater = AquaticMotionController.targetInWaterWithHysteresis(waterTargetInWater, raw, waterDryTicks); waterTick = tick; return waterTargetInWater; }
     private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
         boolean bobbingDry = targetWater && !targetRawWater && AquaticContext.isAquatic(self);
         if (!bobbingDry) {
@@ -94,6 +88,7 @@ public class FollowModule implements CompanionModule {
         advanceNode(self, shore);
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) {
+            if (ladderEntry(self, target)) { TerrainMoveControl.branch("ladder"); CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder-entry"); airControl.cancel(board); return; }
             TerrainMoveControl.branch("routeEmpty"); CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
@@ -141,56 +136,60 @@ public class FollowModule implements CompanionModule {
         TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint);
         if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement())); updateStuck(self);
     }
+    static boolean shouldStartLadderEntry(boolean routeEmpty, double goalY, double selfY) { return routeEmpty && Double.isFinite(goalY) && Double.isFinite(selfY) && goalY > selfY + 0.5; }
+    static boolean shouldExitLadderTop(boolean ladderHeadPresent, boolean walkableExit, double selfY) { return !ladderHeadPresent && walkableExit && Double.isFinite(selfY) && Math.abs(selfY - 68.7) <= 0.75; }
+    private boolean ladderEntry(CompanionPlayer self, ServerPlayer target) {
+        if (target == null || !shouldStartLadderEntry(nodeIndex >= route.size(), target.getY(), self.getY())) return false;
+        BlockPos feet = self.blockPosition();
+        for (BlockPos ladder : new BlockPos[]{feet.east(), feet.west(), feet.north(), feet.south()}) {
+            if (FollowLadderGraph.climbable(self.serverLevel(), ladder)) { ladderInput(self, ladder.getBottomCenter().subtract(self.position())); return true; }
+            if (FollowLadderGraph.climbable(self.serverLevel(), ladder.above())) { ladderInput(self, ladder.above().getBottomCenter().subtract(self.position())); return true; }
+        }
+        return false;
+    }
+    private boolean ladderTopExit(CompanionPlayer self, BlockPos next) {
+        TerrainContext.Access access = new TerrainContext(self).access(); boolean headPresent = FollowLadderGraph.climbable(self.serverLevel(), next.above());
+        for (BlockPos exit : new BlockPos[]{next, next.east(), next.west(), next.north(), next.south()}) {
+            Vec3 direction = exit.getBottomCenter().subtract(self.position());
+            if (direction.horizontalDistance() > 0.1 && walkableLadderExit(access, exit) && shouldExitLadderTop(headPresent, true, self.getY())) { ladderInput(self, direction); return true; }
+        }
+        return false;
+    }
+    private static boolean walkableLadderExit(TerrainContext.Access access, BlockPos pos) { return TerrainContext.canStand(access, pos) || TerrainContext.canStand(access, pos.above()); }
+    static void ladderInput(CompanionPlayer self, Vec3 direction) { FollowRotation.faceNode(self, direction); self.zza = 0.98F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(true); self.setSprinting(false); }
     private boolean ladderStep(CompanionPlayer self, List<BlockPos> route, int index) {
         if (index >= route.size()) return false;
         BlockPos next = route.get(index);
         BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1);
-        if (!FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) && !self.onClimbable()) return false;
+        boolean ladderRoute = FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) || self.onClimbable();
+        if (!ladderRoute) return false;
+        if (ladderTopExit(self, next)) { airControl.cancel(self.getBlackboard()); return true; }
         boolean topExit = FollowLadderGraph.isLadderTopExit(self.onClimbable(),
                 FollowLadderGraph.climbable(self.serverLevel(), next), next.getY(), self.getY());
         Vec3 delta = FollowLadderGraph.ladderDirection(next, self.position(), topExit);
         if (delta.length() <= NODE_APPROACH_DISTANCE) { if (!FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY())) nodeIndex++; previousNodeDistance = -1.0; return false; }
         for (BlockPos trapdoor : FollowLadderSearch.trapdoorPositions(next)) doorController.tickTrapdoorAt(self, trapdoor);
-        if (next.getY() < self.getY() - 0.1 && self.onClimbable()) {
-            self.setDeltaMovement(FollowLadderDescent.controlledVelocity(delta));
-            self.resetFallDistance(); descend(self, delta);
-        } else if (next.getY() > self.getY() + 0.1 || self.onClimbable()) { climb(self, next); } else { move(self, delta, false); }
+        if (next.getY() < self.getY() - 0.1 && self.onClimbable()) { self.setDeltaMovement(FollowLadderDescent.controlledVelocity(delta)); self.resetFallDistance(); descend(self, delta); }
+        else if (next.getY() > self.getY() + 0.1 || self.onClimbable()) { climb(self, next); } else { move(self, delta, false); }
         airControl.cancel(self.getBlackboard()); return true;
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
-        if (terrainRoute.isActiveGapEdge(route, nodeIndex) && (self.onGround() && !self.blockPosition().equals(route.get(nodeIndex))
-                || !self.onGround() && self.blockPosition().equals(route.get(nodeIndex - 1)))) return;
+        if (terrainRoute.isActiveGapEdge(route, nodeIndex) && (self.onGround() && !self.blockPosition().equals(route.get(nodeIndex)) || !self.onGround() && self.blockPosition().equals(route.get(nodeIndex - 1)))) return;
         double approach = shore ? 0.55 : NODE_APPROACH_DISTANCE;
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex); Vec3 toCurrent = current.getBottomCenter().subtract(self.position());
-            Vec3 toNext = nodeIndex + 1 < route.size()
-                    ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
+            Vec3 toNext = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
             double distance = FollowRouteState.isDownhillNode(self.getY(), current.getY()) ? toCurrent.horizontalDistance() : FollowRouteState.nodeDistance(toCurrent);
-            if (!FollowRouteState.shouldAdvanceLandNode(nodeIndex, route.size(), toCurrent, toNext,
-                    previousNodeDistance, approach, self.getY(), current.getY())) {
-                previousNodeDistance = distance;
-                return;
-            }
-            nodeIndex++;
-            previousNodeDistance = -1.0;
+            if (!FollowRouteState.shouldAdvanceLandNode(nodeIndex, route.size(), toCurrent, toNext, previousNodeDistance, approach, self.getY(), current.getY())) { previousNodeDistance = distance; return; }
+            nodeIndex++; previousNodeDistance = -1.0;
         }
     }
     private void updateStuck(CompanionPlayer self) { routeState.updateStuck(self.position()); }
     private void recoverForward(CompanionPlayer self, BlockPos next, boolean jump, boolean downhill) {
-        Vec3 delta = next.getBottomCenter().subtract(self.position());
-        face(self, delta, downhill); walk(self, jump, false);
-        if (!FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY())
-                && routeState.updateForwardRecoveryStuck(self.position())) {
-            if (nodeIndex + 1 < route.size()) {
-                nodeIndex++;
-                previousNodeDistance = -1.0;
-                routeState.clearRecovery();
-            } else {
-                resetRoute(self);
-            }
-        } else if (routeState.tickRecovery()) {
-            resetRoute(self);
-        }
+        Vec3 delta = next.getBottomCenter().subtract(self.position()); face(self, delta, downhill); walk(self, jump, false);
+        if (!FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY()) && routeState.updateForwardRecoveryStuck(self.position())) {
+            if (nodeIndex + 1 < route.size()) { nodeIndex++; previousNodeDistance = -1.0; routeState.clearRecovery(); } else resetRoute(self);
+        } else if (routeState.tickRecovery()) resetRoute(self);
     }
     private void recover(CompanionPlayer self, Vec3 delta, boolean jump, boolean downhill) {
         face(self, delta, downhill);

@@ -200,6 +200,25 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void ladderEntryRequiresAnEmptyRouteAndRisingGoal() {
+        assertTrue(FollowModule.shouldStartLadderEntry(true, 64.51, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, 64.5, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(false, 65.0, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, Double.NaN, 64.0));
+        assertFalse(FollowModule.shouldStartLadderEntry(true, 65.0, Double.NaN));
+    }
+
+    @Test
+    public void ladderTopExitRequiresMissingHeadWalkableExitAndNearTop() {
+        assertTrue(FollowModule.shouldExitLadderTop(false, true, 68.7));
+        assertTrue(FollowModule.shouldExitLadderTop(false, true, 68.0));
+        assertFalse(FollowModule.shouldExitLadderTop(true, true, 68.7));
+        assertFalse(FollowModule.shouldExitLadderTop(false, false, 68.7));
+        assertFalse(FollowModule.shouldExitLadderTop(false, true, 67.9));
+        assertFalse(FollowModule.shouldExitLadderTop(false, true, Double.NaN));
+    }
+
+    @Test
     public void sharpTurnUsesWrappedAngleAndDampsOnlyHorizontalVelocity() {
         assertFalse(FollowSteering.isSharpTurn(25.0, 0.0));
         assertTrue(FollowSteering.isSharpTurn(25.01, 0.0));
