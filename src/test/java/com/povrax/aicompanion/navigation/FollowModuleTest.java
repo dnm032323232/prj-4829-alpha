@@ -78,6 +78,14 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void followRangeCeilingHonorsConfiguredDistanceAndPolicyCap() {
+        assertEquals(1000.0, FollowModule.followRangeCeiling(64.0, 1000.0), 0.0);
+        assertEquals(1000.0, FollowModule.followRangeCeiling(64.0, 1200.0), 0.0);
+        assertEquals(64.0, FollowModule.followRangeCeiling(64.0, 32.0), 0.0);
+        assertEquals(32.0, FollowModule.followRangeCeiling(32.0, 16.0), 0.0);
+    }
+
+    @Test
     public void routeRecoveryConstantsRemainBounded() {
         assertTrue(FollowModule.STUCK_THRESHOLD_TICKS == 20);
         assertTrue(FollowModule.RECOVERY_DURATION_TICKS == 20);
