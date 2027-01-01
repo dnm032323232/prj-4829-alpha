@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-27 — Ladder entry/exit and steady aquatic surface behavior
+### Düzeltilenler (Fixed)
+- Batch 3 stabilizes `FollowModule` ladder entry for an empty route with a rising goal, using ladder-facing input, `zza = 0.98` and jump, and guards the missing-head top exit when a platform/leaves exit is walkable near the reported `y = 68.7` case.
+- Batch 3B stabilizes `AquaticMotionController` surface poses: normal non-diving motion uses own-column depth and head-above-water state, with `STANDING` for shallow water and the near-surface `entity.getAirSupply() < 260` fallback out of the standard `300` maximum. Measured depth `>= 2` remains steady `SWIMMING`; active diving and the existing `< 140` breathing exception retain priority.
+- Normal surface/bob paths no longer request jump on every tick. The shared standing writer clears swimming/sprint/jump inputs and resets surface-pose hysteresis, while the `< 140` breathing path retains explicit upward/jump handling.
+
+### Doğrulama (Verification)
+- Focused regressions cover ladder entry/top-exit predicates and aquatic `259`/`260`, depth `1.99`/`2.0`, head submersion, invalid depths and the `< 140` breathing boundary. Final Batch 3B code/test head `2b2678342a543efb584ad61c66620f433d66e498` passed PR #14 run `53169750540` / job `164648966012`; Batch 3 head `390e71935ce6348742d1d0c74e91fd40e7ab795f` passed run `53168855508` / job `164646086859`.
+- Batch 4 updated only `ARCHITECTURE.md` and `TASKS.md`; its head `2286363f59edaaecc71c756e4ab005c14c675d71` passed run `53169909390` / job `164649426602`. This Batch 5 entry changes only `CHANGELOG.md`.
+- Final documentation-head CI is reported separately. PR #14 remains open and unmerged. No independent local test execution, runtime, GameTest, measured-TPS, live-game or merge claim is made.
+
 ## 2026-12-27 — Automatic stall x-ray telemetry
 ### Düzeltilenler (Fixed)
 - Added automatic `STALL_XRAY` system-log telemetry for an actively following companion whose squared position displacement remains strictly below `0.0025` over five consecutive observations. Tracking is isolated per companion UUID and emission is limited to once per ten ticks.
