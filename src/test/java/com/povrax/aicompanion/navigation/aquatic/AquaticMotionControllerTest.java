@@ -1,9 +1,7 @@
 package com.povrax.aicompanion.navigation.aquatic;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
-
 import java.util.HashSet;
 import java.util.Set;
 
@@ -105,8 +103,10 @@ public class AquaticMotionControllerTest {
         assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.56, 0.0, 0.0), stand));
         assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.0, 0.5501, 0.0), stand));
         assertFalse(AquaticMotionController.atMagmaDestination(arrival.add(0.0, -1.0, 0.0), stand));
-        assertTrue(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, arrival, stand));
-        assertFalse(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_COOP, arrival, stand));
+        assertTrue(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, arrival, stand)); assertEquals(6, AquaticMotionController.refillMagmaAir(-2, 300)); assertEquals(14, AquaticMotionController.refillMagmaAir(6, 300));
+        assertFalse(AquaticMotionController.shouldRefillMagmaAir(AquaticHazardAndAir.Kind.MAGMA_COOP, arrival, stand)); assertEquals(300, AquaticMotionController.refillMagmaAir(299, 300)); assertEquals(300, AquaticMotionController.refillMagmaAir(300, 300));
+        assertTrue(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, false)); assertFalse(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_OXYGEN, true));
+        assertFalse(AquaticMotionController.shouldApproachMagmaOxygen(AquaticHazardAndAir.Kind.MAGMA_COOP, false));
     }
 
     @Test

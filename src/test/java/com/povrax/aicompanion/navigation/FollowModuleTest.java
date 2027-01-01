@@ -96,6 +96,21 @@ public class FollowModuleTest {
     }
 
     @Test
+    public void proximityHoldIsSuppressedUntilGroundedOutsideTerrainJump() {
+        boolean[] queried = {false};
+        assertFalse(FollowModule.shouldHoldProximity(false, false, () -> {
+            queried[0] = true; return true;
+        }));
+        assertFalse(queried[0]);
+        assertFalse(FollowModule.shouldHoldProximity(true, true, () -> {
+            queried[0] = true; return true;
+        }));
+        assertFalse(queried[0]);
+        assertTrue(FollowModule.shouldHoldProximity(true, false, () -> true));
+        assertFalse(FollowModule.shouldHoldProximity(true, false, () -> false));
+    }
+
+    @Test
     public void softPitchLooksUpAndDownWithBoundedSteps() {
         assertEquals(-18.0F, FollowRotation.softPitch(0.0F, 2.0, 1.0), 0.001F);
         assertEquals(18.0F, FollowRotation.softPitch(0.0F, -2.0, 1.0), 0.001F);

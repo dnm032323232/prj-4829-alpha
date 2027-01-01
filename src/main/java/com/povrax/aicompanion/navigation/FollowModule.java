@@ -57,7 +57,9 @@ public class FollowModule implements CompanionModule {
         double distance = self.position().distanceTo(targetPos);
         boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
         if (distance > board.followRange && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
-        if (proximity.tick(self, targetPos, board.followDistance)) {
+        boolean terrainJump = activeTerrainJump(self);
+        if (shouldHoldProximity(self.onGround(), terrainJump,
+                () -> proximity.tick(self, targetPos, board.followDistance))) {
             CompanionDebugEvents.transition("follow-main", "proximity", "reason=hold");
             FollowTunnelController.reset(self); resetRoute(); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
@@ -66,6 +68,15 @@ public class FollowModule implements CompanionModule {
             resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
         tickRoute(board, self, target);
+    }
+    static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) {
+        return onGround && !activeTerrainJump && hold.getAsBoolean();
+    }
+    private boolean activeTerrainJump(CompanionPlayer self) {
+        if (terrainRoute.isActiveGapEdge(route, nodeIndex)) return true;
+        if (!terrainRoute.isFallback() || route == null || nodeIndex < 0 || nodeIndex >= route.size()) return false;
+        BlockPos previous = nodeIndex > 0 ? route.get(nodeIndex - 1) : self.blockPosition(), next = route.get(nodeIndex);
+        return TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ());
     }
     static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) {
         return AquaticContext.shouldUseWaterRoute(inWater, shoreWater);

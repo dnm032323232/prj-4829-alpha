@@ -106,8 +106,13 @@ public final class TerrainAStarPathfinder {
         return new ArrayList<>(unique.values());
     }
 
+    static boolean isAscendingGap(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX(), dy = to.getY() - from.getY(), dz = to.getZ() - from.getZ();
+        return dy >= 1 && Math.max(Math.abs(dx), Math.abs(dz)) > 2;
+    }
+
     private static void put(Map<BlockPos, Edge> edges, Edge edge) {
-        if (edge == null || edge.cost() <= 0.0 || !Double.isFinite(edge.cost())
+        if (edge == null || isAscendingGap(edge.from(), edge.to()) || edge.cost() <= 0.0 || !Double.isFinite(edge.cost())
                 || edge.cost() >= TerrainContext.COST_INF) return;
         edges.merge(edge.to(), edge, (first, second) -> first.cost() <= second.cost() ? first : second);
     }

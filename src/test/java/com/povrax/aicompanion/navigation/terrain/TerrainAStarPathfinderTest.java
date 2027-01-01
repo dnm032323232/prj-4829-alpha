@@ -95,6 +95,21 @@ public class TerrainAStarPathfinderTest {
         }
     }
 
+    @Test
+    public void ascendingLongGapEdgesAreRejectedWithoutBlockingFlatGaps() {
+        BlockPos start = new BlockPos(0, 64, 0), rising = start.offset(3, 1, 0);
+        assertTrue(TerrainAStarPathfinder.isAscendingGap(start, rising));
+        assertFalse(TerrainAStarPathfinder.isAscendingGap(start, start.offset(2, 1, 0)));
+        assertFalse(TerrainAStarPathfinder.isAscendingGap(start, start.offset(3, 0, 0)));
+        TerrainContextTest.FakeAccess risingAccess = new TerrainContextTest.FakeAccess().solid(start.below(), rising.below());
+        assertTrue(TerrainAStarPathfinder.findPath(risingAccess, start, rising).isEmpty());
+        BlockPos flat = start.offset(3, 0, 0);
+        TerrainContextTest.FakeAccess flatAccess = new TerrainContextTest.FakeAccess().solid(start.below(), flat.below());
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(flatAccess, start, flat);
+        assertFalse(route.isEmpty());
+        assertEquals(flat, route.get(route.size() - 1));
+    }
+
     private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
                                                             int feetY) {
         List<BlockPos> supports = new ArrayList<>();

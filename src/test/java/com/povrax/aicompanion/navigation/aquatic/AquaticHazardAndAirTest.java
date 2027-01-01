@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.navigation.aquatic;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Pose;
@@ -11,7 +10,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -29,6 +27,9 @@ public class AquaticHazardAndAirTest {
         assertEquals(45, AquaticHazardAndAir.requiredAirTicks(-1.0));
         assertTrue(AquaticHazardAndAir.shouldStartAirSurface(60, 1.0));
         assertFalse(AquaticHazardAndAir.shouldStartAirSurface(61, 1.0));
+        assertTrue(AquaticHazardAndAir.shouldStartMagmaOxygen(150, 0.0)); assertFalse(AquaticHazardAndAir.shouldStartMagmaOxygen(151, 0.0));
+        assertTrue(AquaticHazardAndAir.shouldStartMagmaOxygen(280, 20.0)); assertFalse(AquaticHazardAndAir.shouldStartMagmaOxygen(281, 20.0));
+        assertFalse(AquaticHazardAndAir.shouldStartAirSurface(150, 0.0));
         assertTrue(AquaticHazardAndAir.shouldStartLifeVest(70, 300, 2.5, false, 3.0));
         assertFalse(AquaticHazardAndAir.shouldStartLifeVest(81, 300, 2.5, false, 3.0));
         assertTrue(AquaticHazardAndAir.shouldResumeAfterAirSurface(300, 300));
@@ -140,9 +141,8 @@ public class AquaticHazardAndAirTest {
                 AquaticHazardAndAir.Kind.HAZARD, escape, false, true, true);
         assertTrue(bubble.swimming());
         assertEquals(escape, bubble.escape());
-        AquaticHazardAndAir.EmergencyIntent magma = new AquaticHazardAndAir.EmergencyIntent(
-                AquaticHazardAndAir.Kind.MAGMA_OXYGEN, escape, false, true, false);
-        assertTrue(magma.shift());
+        AquaticHazardAndAir.EmergencyIntent magma = AquaticHazardAndAir.magmaIntent(escape);
+        assertFalse(magma.shift());
         assertFalse(magma.swimming());
         assertFalse(magma.crouch());
     }
