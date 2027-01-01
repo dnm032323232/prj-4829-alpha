@@ -1,6 +1,14 @@
 # ARCHITECTURE.md — AI Companion Mod
 
-## Stable water goals, crowded corners and multi-flight stairs — 2026-12-27
+## Automatic stall x-ray telemetry — 2026-12-27
+- This section supersedes conflicting earlier stall/diagnostic entries below; the terrain movement history is retained. No runtime behavior is claimed verified by documentation alone.
+- While `FollowModule` is actively following outside a proximity hold, `TerrainMoveControl` keeps an independent five-observation `StallWindow` per companion UUID. A window emits only when squared displacement from its anchor is strictly `< 0.0025` (less than `0.05` blocks); movement at or above that threshold, a non-consecutive tick, or a route/lifecycle reset starts a new window. Emission is rate-limited to at most once per `10` ticks.
+- The active route context supplies only `stairStep`, `wallSlide`, `terrainGap`, `followWalk`, `recovery`, or `routeEmpty`. Tracking occurs after the normal follow-route tick and is suppressed for proximity holds and other early-return paths; cancellation, proximity/route resets, air control and ladder handling clear the companion window and branch state.
+- `DebugLogger.StallXray` is an immutable snapshot emitted through `CompanionDebugEvents.trace("STALL_XRAY", ...)`. It contains `companion`, exact unrounded `pos` coordinates, `nextNode`, `goal`, `branch`, registry IDs for `frontBlock`, `belowBlock` and `headBlock` (`unloaded` when appropriate), `hColl`, `onGround`, and `inputs(zza, xxa, jump, sprint)`.
+- Focused tests cover the fifth observation, the strict displacement boundary, tick gaps, the ten-tick rate limit, the follow/proximity gate, every diagnostic field, listener emission and fractional-coordinate preservation. Touched Java classes remain at or below 250 lines; `client/` isolation and protected companion/aquatic/pathfinding files are unchanged.
+- The final documentation head is checked separately on PR #14. PR #14 remains open and unmerged; no runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
+## Stable water goals, crowded corners and multi-flight stairs — 2026-12-27 (historical, superseded above)
 - This section supersedes conflicting earlier water-goal, wall-slide and stair-transition entries below. The reported telemetry was not independently reproduced.
 - `TerrainRouteBridge` treats entity water state or water at the target feet/below as a water target and pins its goal Y to `floor(targetY - 0.5)`. Thus `62.6` and `63.1` produce the same water-surface base while dry targets keep normal ground-goal resolution.
 - `TerrainMoveControl` requires horizontal collision, no permitted jump, finite `speedSquared <= 0.025` and forward progress `< 0.04` blocks/tick before wall slide. It probes both sides and writes open-side `xxa = ±0.85`, with forward input, jump and sprint disabled; glass-wall corner cutting remains prohibited.

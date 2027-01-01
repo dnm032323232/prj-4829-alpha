@@ -1,6 +1,14 @@
 # TASKS.md — AI Companion Mod
 
-## Stable terrain goals and stair traversal — 2026-12-27
+## Automatic stall x-ray telemetry — 2026-12-27
+This section supersedes conflicting earlier stall/diagnostic entries below; earlier terrain records remain as history.
+- [x] **1 — Diagnostics and emission:** `DebugLogger.java` and `DebugLoggerTest.java` define the immutable `STALL_XRAY` snapshot, compact formatter, `CompanionDebugEvents.trace` emission and field/listener tests. Exact fractional coordinates are preserved rather than rounded.
+- [x] **2 — Detection and context:** `TerrainMoveControl.java` and `FollowModule.java` add per-UUID five-observation windows using strict `distanceSqr < 0.0025`, ten-tick emission limiting, approved branch values, surrounding block IDs and movement inputs. Proximity holds and route/lifecycle resets suppress or clear tracking.
+- [x] **3 — Focused tests:** `TerrainMoveControlTest.java` and `FollowModuleTest.java` cover the fifth observation, strict threshold, tick gaps, rate limiting and the follow/proximity gate. Corrective commits also fix the jump-input API and preserve exact coordinates without changing protected files.
+- [x] **4 — Architecture and tasks:** This two-file documentation batch records the snapshot, lifecycle and validation scope; `CHANGELOG.md` remains the separate final batch.
+- [ ] **5 — Final verification:** The final documentation head is checked separately on PR #14. PR #14 remains open and unmerged; runtime, GameTest, measured-TPS and live-game validation remain separate.
+
+## Stable terrain goals and stair traversal — 2026-12-27 (historical, superseded above)
 This section supersedes conflicting earlier terrain movement entries below; the prior Batch 6 record is retained as history.
 - [x] **1 — Water goal stability:** `TerrainRouteBridge` uses entity/fluid water evidence and pins water-target goal Y to `floor(targetY - 0.5)`, keeping the `62.6`/`63.1` bob samples on one goal while preserving dry-target resolution.
 - [x] **2 — Crowded wall slide:** `TerrainMoveControl` requires horizontal collision, no permitted jump, `speedSquared <= 0.025` and forward progress `< 0.04`; open-side `xxa = ±0.85` is selected without reopening glass-corner cutting.
