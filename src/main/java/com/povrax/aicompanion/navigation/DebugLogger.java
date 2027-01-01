@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -98,6 +99,29 @@ public final class DebugLogger {
 
     public static void routeDiag(BlockPos pos, BlockPos goal, BlockPos block, String reason) {
         CompanionDebugEvents.trace("ROUTE_DIAG", formatRouteDiag(pos, goal, block, reason));
+    }
+
+    /** Immutable snapshot used by the stall diagnostic; block values are registry IDs. */
+    public record StallXray(String companion, Vec3 pos, BlockPos nextNode, BlockPos goal, String branch,
+                            String frontBlock, String belowBlock, String headBlock, boolean hColl, boolean onGround,
+                            float zza, float xxa, boolean jump, boolean sprint) {
+    }
+
+    public static String formatStallXray(StallXray snapshot) {
+        return "companion=" + snapshot.companion() + " | pos=" + vector(snapshot.pos())
+                + " | nextNode=" + snapshot.nextNode() + " | goal=" + snapshot.goal() + " | branch=" + snapshot.branch()
+                + " | frontBlock=" + snapshot.frontBlock() + " | belowBlock=" + snapshot.belowBlock()
+                + " | headBlock=" + snapshot.headBlock() + " | hColl=" + snapshot.hColl() + " | onGround=" + snapshot.onGround()
+                + " | inputs(zza=" + snapshot.zza() + ", xxa=" + snapshot.xxa() + ", jump=" + snapshot.jump()
+                + ", sprint=" + snapshot.sprint() + ")";
+    }
+
+    public static void stallXray(StallXray snapshot) {
+        CompanionDebugEvents.trace("STALL_XRAY", formatStallXray(snapshot));
+    }
+
+    private static String vector(Vec3 pos) {
+        return pos == null ? "null" : String.format(Locale.ROOT, "%.3f,%.3f,%.3f", pos.x, pos.y, pos.z);
     }
 
     public static void reset() {

@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -83,5 +84,27 @@ public class DebugLoggerTest {
         assertEquals(1, lines.size());
         assertTrue(lines.get(0).contains("ROUTE_DIAG | pos="));
         assertTrue(lines.get(0).endsWith(" | reason=stalled"));
+    }
+
+    @Test public void stallXrayFormatContainsEveryDiagnosticField() {
+        BlockPos next = new BlockPos(2, 64, 2), goal = new BlockPos(4, 65, 2);
+        DebugLogger.StallXray snapshot = new DebugLogger.StallXray("companion-1", new Vec3(1, 64, 2), next, goal,
+                "wallSlide", "minecraft:glass", "minecraft:stone", "minecraft:air", true, false, 0.85F, 0.0F, false, true);
+        String line = DebugLogger.formatStallXray(snapshot);
+        assertTrue(line.startsWith("companion=companion-1 | pos=1.000,64.000,2.000"));
+        assertTrue(line.contains("nextNode=" + next)); assertTrue(line.contains("goal=" + goal));
+        assertTrue(line.contains("branch=wallSlide")); assertTrue(line.contains("frontBlock=minecraft:glass"));
+        assertTrue(line.contains("belowBlock=minecraft:stone")); assertTrue(line.contains("headBlock=minecraft:air"));
+        assertTrue(line.contains("hColl=true")); assertTrue(line.contains("onGround=false"));
+        assertTrue(line.endsWith("inputs(zza=0.85, xxa=0.0, jump=false, sprint=true)"));
+    }
+
+    @Test public void stallXrayEmitsCompactSystemLogLine() {
+        BlockPos goal = BlockPos.ZERO.east();
+        DebugLogger.stallXray(new DebugLogger.StallXray("companion-2", new Vec3(0, 64, 0), null, goal, "routeEmpty",
+                "minecraft:air", "minecraft:stone", "minecraft:air", false, true, 0.0F, 0.0F, false, false));
+        assertEquals(1, lines.size());
+        assertTrue(lines.get(0).contains("STALL_XRAY | companion=companion-2"));
+        assertTrue(lines.get(0).contains("nextNode=null")); assertTrue(lines.get(0).contains("branch=routeEmpty"));
     }
 }
