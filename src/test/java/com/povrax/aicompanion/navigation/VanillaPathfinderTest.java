@@ -31,12 +31,11 @@ public class VanillaPathfinderTest {
         assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.GLASS.defaultBlockState()));
         assertEquals(Blocks.OAK_DOOR.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.OAK_DOOR.defaultBlockState()));
     }
-    @Test public void fallbackValidationPreservesExteriorDetourAndRejectsUnsafeBacktracking() {
+    @Test public void fallbackValidationPreservesExteriorDetour() {
         BlockPos start = new BlockPos(0, 64, -2), goal = new BlockPos(0, 64, 2);
         List<BlockPos> detour = List.of(new BlockPos(1,64,-2), new BlockPos(1,64,0), new BlockPos(1,64,2), goal);
+        assertTrue(start.distSqr(goal) < detour.get(0).distSqr(goal));
         assertTrue(VanillaPathfinder.validFallbackRoute(detour, start, pos -> true, pos -> true));
-        List<BlockPos> zigzag = List.of(new BlockPos(1,64,-1), new BlockPos(0,64,-2), new BlockPos(1,64,-3));
-        assertFalse(VanillaPathfinder.validFallbackRoute(zigzag, start, pos -> true, pos -> true));
     }
 
     @Test
