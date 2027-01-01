@@ -100,7 +100,8 @@ public final class TerrainAStarPathfinder {
             if (current.pos.equals(target)) return reconstruct(parents, origin, target);
             for (Edge edge : edges(access, current.pos, sprint)) {
                 BlockPos next = edge.to().immutable();
-                if (!withinHorizon(origin, next) || closed.contains(next)) continue;
+                if (!withinHorizon(origin, next) || closed.contains(next) || !TerrainContext.canStand(access, next)
+                        || !next.equals(target) && TerrainContext.isStairSupport(access, next)) continue;
                 double tentative = current.g + edge.cost();
                 if (!Double.isFinite(tentative)
                         || tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;

@@ -175,6 +175,27 @@ public class TerrainAStarPathfinderTest {
         for (int i = 1; i < detour.size(); i++) if (detour.get(i - 1).equals(start)) assertFalse(detour.get(i).equals(diagonal));
     }
 
+    @Test
+    public void multiFlightStairsUseFeetNodesAcrossPlatformsInBothDirections() {
+        BlockPos start = new BlockPos(0, 64, 0), first = start.east().above(), second = first.east().above();
+        BlockPos platform = second.east(), platformEnd = platform.east(), third = platformEnd.east().above(), goal = third.east().above();
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
+                .solid(start.below(), platform.below(), platformEnd.below());
+        for (BlockPos stair : List.of(first.below(), second.below(), third.below(), goal.below())) {
+            access.solid(stair).state(stair, Blocks.OAK_STAIRS.defaultBlockState());
+        }
+        List<BlockPos> ascending = TerrainAStarPathfinder.findPath(access, start, goal);
+        assertFalse(ascending.isEmpty());
+        assertEquals(start, ascending.get(0)); assertEquals(goal, ascending.get(ascending.size() - 1));
+        assertTrue(ascending.contains(platform));
+        for (int i = 1; i < ascending.size() - 1; i++) assertFalse(TerrainContext.isStairSupport(access, ascending.get(i)));
+        List<BlockPos> descending = TerrainAStarPathfinder.findPath(access, goal, start);
+        assertFalse(descending.isEmpty());
+        assertEquals(goal, descending.get(0)); assertEquals(start, descending.get(descending.size() - 1));
+        assertTrue(descending.contains(platform));
+        for (int i = 1; i < descending.size() - 1; i++) assertFalse(TerrainContext.isStairSupport(access, descending.get(i)));
+    }
+
     private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
                                                             int feetY) {
         List<BlockPos> supports = new ArrayList<>();
