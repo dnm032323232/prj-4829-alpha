@@ -21,7 +21,7 @@ public final class MacroHorizonPlanner {
     public static final double MAX_DISTANCE = FollowRangePolicy.MAX_RANGE;
     public static final int GRID_STRIDE = 4;
     public static final int MAX_COARSE_NODES = 256;
-    public static final double WAYPOINT_DISTANCE = 16.0;
+    public static final double WAYPOINT_DISTANCE = FollowRangePolicy.MIN_WAYPOINT_DISTANCE;
     public static final double MIN_WAYPOINT_DISTANCE = FollowRangePolicy.MIN_WAYPOINT_DISTANCE, MAX_WAYPOINT_DISTANCE = FollowRangePolicy.MAX_WAYPOINT_DISTANCE;
     public static final double HOLD_DISTANCE = 3.5;
     public static final int HOLD_TICKS = 40;
@@ -48,6 +48,8 @@ public final class MacroHorizonPlanner {
             lockedGoal = null; lockStarted = Long.MIN_VALUE;
         }
         if (lockedGoal != null) return lockedGoal;
+        if (access == null || access.surfaceY(start, start.getY()) == INVALID_Y
+                || access.surfaceY(target, target.getY()) == INVALID_Y) { reset(); return start; }
         List<BlockPos> line = scout(start, target, access);
         BlockPos waypoint = chooseWaypoint(start, target, line, access);
         lockedGoal = waypoint;
@@ -156,7 +158,8 @@ public final class MacroHorizonPlanner {
     private static boolean isForward(BlockPos start, BlockPos target, BlockPos candidate, boolean bounded) {
         if (start == null || target == null || candidate == null || candidate.equals(start)) return false;
         double horizontal = horizontalDistance(start, candidate);
-        if (bounded && (!FollowRangePolicy.isWaypointDistance(horizontal) || !FollowRangePolicy.validHeightStep(start.getY(), candidate.getY()))) return false;
+        if (!FollowRangePolicy.validHeightStep(start.getY(), candidate.getY())) return false;
+        if (bounded && !FollowRangePolicy.isWaypointDistance(horizontal)) return false;
         double forward = (candidate.getX() - (double) start.getX()) * (target.getX() - (double) start.getX())
                 + (candidate.getZ() - (double) start.getZ()) * (target.getZ() - (double) start.getZ());
         return forward > 0.0 && horizontalDistance(candidate, target) < horizontalDistance(start, target)

@@ -54,7 +54,7 @@ public class MacroHorizonPlannerTest {
     public void coarseStepsRejectLargeHeightChangesAndUnsafeFallback() {
         BlockPos start = new BlockPos(0, 64, 0), target = new BlockPos(64, 64, 0);
         for (int y : new int[]{60, 68}) {
-            FakeAccess access = new FakeAccess().surface(4, y, 0);
+            FakeAccess access = new FakeAccess().surface(0, 64, 0).surface(4, y, 0).surface(64, 64, 0);
             MacroHorizonPlanner planner = new MacroHorizonPlanner();
             planner.update(start, target, 0, access);
             assertFalse(planner.macroLine().contains(new BlockPos(4, y, 0)));
@@ -82,6 +82,7 @@ public class MacroHorizonPlannerTest {
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(23, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(-16, 0, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(0, 0, 16)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 3, 0)));
         assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 50, 0)));
     }
 
@@ -130,17 +131,31 @@ public class MacroHorizonPlannerTest {
     }
 
     @Test
+    public void unloadedStartOrTargetHoldsWithoutChoosingWaypoint() {
+        BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
+        FakeAccess noStart = new FakeAccess();
+        assertEquals(start, new MacroHorizonPlanner().update(start, target, 0, noStart));
+        assertEquals(1, noStart.queries);
+        FakeAccess noTarget = new FakeAccess().surface(0, 64, 0);
+        assertEquals(start, new MacroHorizonPlanner().update(start, target, 0, noTarget));
+        assertEquals(2, noTarget.queries);
+    }
+
+    @Test
     public void fallbackSnapsToWalkableSurfaceWithoutAllowingLargeStep() {
         BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
         MacroHorizonPlanner planner = new MacroHorizonPlanner();
-        assertEquals(new BlockPos(16, 66, 0), planner.update(start, target, 0, new FakeAccess().surface(16, 66, 0)));
+        assertEquals(new BlockPos(16, 66, 0), planner.update(start, target, 0,
+                new FakeAccess().surface(0, 64, 0).surface(16, 66, 0).surface(64, 64, 0)));
         MacroHorizonPlanner rejected = new MacroHorizonPlanner();
-        assertEquals(start, rejected.update(start, target, 0, new FakeAccess().surface(16, 68, 0)));
+        assertEquals(start, rejected.update(start, target, 0,
+                new FakeAccess().surface(0, 64, 0).surface(16, 68, 0).surface(64, 64, 0)));
     }
 
     private static FakeAccess flatLine(int length) {
         FakeAccess access = new FakeAccess();
         for (int x = 0; x <= length; x += MacroHorizonPlanner.GRID_STRIDE) access.surface(x, 64, 0);
+        access.surface(length, 64, 0);
         return access;
     }
 
