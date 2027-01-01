@@ -26,7 +26,7 @@ public class CompanionGearManagerTest {
                 new ItemStack(Items.DIAMOND_SWORD).get(DataComponents.ATTRIBUTE_MODIFIERS));
         ItemStack customArmor = new ItemStack(Items.STICK);
         customArmor.set(DataComponents.ATTRIBUTE_MODIFIERS,
-                new ItemStack(Items.DIAMOND_CHESTPLATE).get(DataComponents.ATTRIBUTE_MODIFIERS));
+                ((net.minecraft.world.item.ArmorItem) Items.DIAMOND_CHESTPLATE).getDefaultAttributeModifiers());
         assertTrue(CompanionGearManager.meleeScore(customWeapon)
                 > CompanionGearManager.meleeScore(new ItemStack(Items.STICK)));
         assertTrue(CompanionGearManager.armorScore(customArmor, EquipmentSlot.CHEST)
