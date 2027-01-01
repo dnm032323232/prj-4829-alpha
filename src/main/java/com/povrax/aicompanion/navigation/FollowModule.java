@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
-/** Owns follow routing and every companion movement input. */
 public class FollowModule implements CompanionModule {
     static final double NODE_APPROACH_DISTANCE = 1.10;
     static final double PRE_JUMP_DISTANCE = 1.25;
@@ -31,8 +30,7 @@ public class FollowModule implements CompanionModule {
     private double previousNodeDistance = -1.0;
     private boolean wasInWater;
     @Override public int priority() { return 10; }
-    @Override
-    public void tick(CompanionBlackboard board, CompanionPlayer self) {
+    @Override public void tick(CompanionBlackboard board, CompanionPlayer self) { long perfStarted = System.nanoTime(); DebugLogger.begin(self); try {
         CompanionDebugEvents.heartbeat("FOLLOW_MODULE", "tick");
         rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         ServerPlayer target = board.followTarget;
@@ -68,6 +66,7 @@ public class FollowModule implements CompanionModule {
             resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
         tickRoute(board, self, target);
+    } finally { DebugLogger.end(perfStarted); }
     }
     static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) {
         return onGround && !activeTerrainJump && hold.getAsBoolean();
