@@ -76,12 +76,9 @@ public final class TerrainAStarPathfinder {
         if (origin.equals(target)) return List.of(origin);
         if (expansionBudget <= 0) return EMPTY;
         int budget = Math.min(MAX_VISITED_NODES, expansionBudget);
-        if (!TerrainContext.bodyClear(access, origin) || !TerrainContext.canWalkOn(access, origin.below())) {
-            return EMPTY;
-        }
+        if (!TerrainContext.canStand(access, origin)) return EMPTY;
         boolean goalInside = withinHorizon(origin, target);
-        if (goalInside && (!TerrainContext.bodyClear(access, target)
-                || !TerrainContext.canWalkOn(access, target.below()))) return EMPTY;
+        if (goalInside && !TerrainContext.canStand(access, target)) return EMPTY;
 
         Map<BlockPos, Double> costs = new HashMap<>();
         Map<BlockPos, BlockPos> parents = new HashMap<>();
@@ -122,8 +119,33 @@ public final class TerrainAStarPathfinder {
     private static List<Edge> edges(TerrainContext.Access access, BlockPos from, boolean sprint) {
         Map<BlockPos, Edge> unique = new LinkedHashMap<>();
         for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint)) put(unique, edge);
-        for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) put(unique, edge);
+        for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) if (!isCardinalStep(edge)) put(unique, edge);
+        for (int dx : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, dx, 0, dy, sprint);
+        for (int dz : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, 0, dz, dy, sprint);
         return new ArrayList<>(unique.values());
+    }
+
+    private static boolean isCardinalStep(Edge edge) {
+        int dx = edge.to().getX() - edge.from().getX(), dz = edge.to().getZ() - edge.from().getZ();
+        return Math.abs(dx) + Math.abs(dz) == 1;
+    }
+
+    private static void addCardinal(Map<BlockPos, Edge> edges, TerrainContext.Access access, BlockPos from,
+                                    int dx, int dz, int dy, boolean sprint) {
+        BlockPos to = from.offset(dx, dy, dz).immutable();
+        if (!TerrainContext.canStep(access, from, to)) return;
+        Edge standard = StepAndParkourEvaluator.traverse(access, from, dx, dz, dy, sprint);
+        double cost = standard == null ? cardinalCost(access, from, to, sprint) : standard.cost();
+        put(edges, new Edge(from.immutable(), to, cost));
+    }
+
+    private static double cardinalCost(TerrainContext.Access access, BlockPos from, BlockPos to, boolean sprint) {
+        int dy = to.getY() - from.getY();
+        double cost = (sprint ? TerrainContext.SPRINT_ONE_BLOCK_COST : TerrainContext.WALK_ONE_BLOCK_COST)
+                * Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ()) + TerrainContext.avoidanceCost(access, to);
+        if (dy > 0) cost += TerrainContext.JUMP_ONE_BLOCK_COST;
+        if (dy < 0) cost += Math.max(TerrainContext.FALL_N_BLOCKS_COST[Math.abs(dy)], TerrainContext.CENTER_AFTER_FALL_COST);
+        return cost;
     }
 
     static boolean isAscendingGap(BlockPos from, BlockPos to) {

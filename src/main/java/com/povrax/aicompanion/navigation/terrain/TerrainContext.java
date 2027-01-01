@@ -95,7 +95,12 @@ public final class TerrainContext {
         return canWalkThrough(access, pos) && canWalkThrough(access, pos.above())
                 && access.noCollision(bodyBox(pos));
     }
-
+    /** A route node is either normal feet or a stair block with feet above it. */
+    public static boolean canStand(Access access, BlockPos pos) {
+        if (access == null || pos == null) return false;
+        return bodyClear(access, pos) && canWalkOn(access, pos.below()) || isStairSupport(access, pos) && bodyClear(access, pos.above());
+    }
+    public static boolean isStairSupport(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isStairBlock(access.stateAt(pos)) && canWalkOn(access, pos); }
     /** Validates an ordinary step, including both orthogonal columns of a diagonal move. */
     public static boolean canStep(Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
@@ -104,11 +109,11 @@ public final class TerrainContext {
         if (!canDiagonalStep(access, current, next)) return false;
         BlockPos fromSupport = supportPos(access, current), toSupport = supportPos(access, next);
         BlockPos fromFeet = feetPos(access, current), toFeet = feetPos(access, next);
-        if (!canWalkOn(access, toSupport) || !bodyClear(access, toFeet) || !access.noCollision(bodyBox(toFeet))) return false;
-        if (!isStairTransition(access, current, next)) return true;
-        return canWalkOn(access, fromSupport) && bodyClear(access, fromFeet) && access.noCollision(bodyBox(toFeet.above()));
+        if (!canWalkOn(access, fromSupport) || !canWalkOn(access, toSupport) || !bodyClear(access, fromFeet) || !bodyClear(access, toFeet) || !access.noCollision(bodyBox(fromFeet)) || !access.noCollision(bodyBox(toFeet))) return false;
+        int rise = toFeet.getY() - fromFeet.getY();
+        if (rise > 0 && (!bodyClear(access, fromFeet.above(2)) || !bodyClear(access, toFeet.above(2)) || !access.noCollision(bodyBox(fromFeet.above())) || !access.noCollision(bodyBox(toFeet.above())))) return false;
+        return !isStairTransition(access, current, next) || access.noCollision(bodyBox(toFeet.above()));
     }
-
     /** Non-diagonal steps need no corner check; diagonal steps require both signed orthogonal columns. */
     public static boolean canDiagonalStep(Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
@@ -129,8 +134,7 @@ public final class TerrainContext {
         BlockPos fromSupport = supportPos(access, current), toSupport = supportPos(access, next);
         if (!access.isLoaded(fromSupport) || !access.isLoaded(toSupport)) return false;
         BlockState from = access.stateAt(fromSupport), to = access.stateAt(toSupport);
-        return isStairBlock(from) != isStairBlock(to) && canWalkOn(access, fromSupport) && canWalkOn(access, toSupport)
-                && (isFullSupport(from) || isFullSupport(to));
+        return (isStairBlock(from) || isStairBlock(to)) && canWalkOn(access, fromSupport) && canWalkOn(access, toSupport) && (isFullSupport(from) || isFullSupport(to) || isStairBlock(from) && isStairBlock(to));
     }
 
     private static BlockPos supportPos(Access access, BlockPos pos) {
