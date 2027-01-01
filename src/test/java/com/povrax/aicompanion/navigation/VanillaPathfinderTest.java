@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -129,6 +130,16 @@ public class VanillaPathfinderTest {
     public void emptyRouteIsSharedImmutableEmptyList() {
         assertTrue(VanillaPathfinder.immutableRoute(null).isEmpty());
         assertTrue(VanillaPathfinder.immutableRoute(List.of()).isEmpty());
+    }
+
+    @Test
+    public void fallbackValidationRejectsWallCrossingsAndKeepsDoorwayDetours() {
+        BlockPos start = new BlockPos(0, 64, 0), wall = start.east(), behind = wall.east();
+        BlockPos doorway = start.north(), detour = doorway.east(), detour2 = detour.east();
+        Function<BlockPos, Boolean> passable = pos -> !pos.equals(wall), supported = pos -> true;
+        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(behind), start, passable, supported));
+        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(wall, behind), start, passable, supported));
+        assertTrue(VanillaPathfinder.validFallbackRoute(List.of(doorway, detour, detour2, behind), start, passable, supported));
     }
 
     @Test

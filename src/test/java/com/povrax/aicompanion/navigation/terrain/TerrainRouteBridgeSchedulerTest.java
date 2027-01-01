@@ -1,8 +1,13 @@
 package com.povrax.aicompanion.navigation.terrain;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -11,6 +16,12 @@ import static org.junit.Assert.assertTrue;
 
 /** Focused scheduler and asynchronous-route tests; no world or worker threads are required. */
 public class TerrainRouteBridgeSchedulerTest {
+    @BeforeClass
+    public static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
     @Test
     public void rotatesSeventyFourCompanionsWithoutStarvation() {
         TerrainRouteBridge.resetSnapshotScheduler();
@@ -113,5 +124,18 @@ public class TerrainRouteBridgeSchedulerTest {
         for (int tick = 0; tick < 5; tick++) if (TerrainRouteBridge.claimSnapshot(ids[4], tick)) grants++;
         assertEquals(5, grants);
         TerrainRouteBridge.resetSnapshotScheduler();
+    }
+
+    @Test
+    public void fallbackRoutesRejectGlassAndSolidWallsButAllowDoorwayDetours() {
+        BlockPos start = new BlockPos(0, 64, 0), glass = start.east(), behind = glass.east();
+        BlockPos doorway = start.north(), detour = doorway.east(), detour2 = detour.east(), solid = start.south();
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
+                .solid(start.below(), glass.below(), behind.below(), doorway.below(), detour.below(), detour2.below(), solid.below())
+                .state(glass, Blocks.GLASS.defaultBlockState()).state(solid, Blocks.STONE.defaultBlockState());
+        assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(behind), start));
+        assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(glass, behind), start));
+        assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(solid), start));
+        assertTrue(TerrainRouteBridge.validFallbackRoute(access, List.of(doorway, detour, detour2, behind), start));
     }
 }
