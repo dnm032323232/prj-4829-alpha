@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Four physical edge-case fixes — 2026-12-27
+This section supersedes conflicting earlier shallow-water, surface-bob, stair-transition and diagonal-step entries below.
+- [x] **A — Aquatic clearance and hysteresis:** Shallow pockets require two vertical fluid/open positions and lateral head clearance before horizontal swimming. Target water/surface state uses a `0.55`-block deadband and three-sample confirmation to prevent bobbing pose flicker.
+- [x] **B — Terrain corners and stairs:** Diagonal steps require both signed orthogonal side columns to be loaded and fully passable. Full-block/stair entry and exit are recognized with support and headroom checks; `LeavesBlock` remains walkable.
+- [x] **C — Movement and bobbing gate:** Bottom entry and top exit use safe step/hop transitions without bypassing collision or crowding guards. Target vertical fluctuations `<= 0.55` blocks are ignored only for elevation-jump decisions; real stair rises remain intact.
+- [x] **D — Tests, records and CI handoff:** Focused regressions are in batches A–C. `ARCHITECTURE.md` and `TASKS.md` are updated here, `CHANGELOG.md` is the separate D2 batch, and exact-head PR #14 CI is reported separately without merging. No new runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Four aquatic and terrain safety fixes — 2026-12-27
 This section supersedes conflicting earlier active-diving, surface-target, shoreline and terrain queued-step entries below.
 - [x] **1 — Aquatic dive and breathing:** `shouldDive` uses absolute entity heights and a genuinely submerged target; direction-only steering and surface-swimming targets do not dive. Air `< 140` selects surface breathing with `vy >= 0.14`, while emergency/magma priority and the released-magma path are preserved.

@@ -1,5 +1,12 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Four physical edge-case fixes — 2026-12-27
+- This section supersedes conflicting earlier shallow-water, surface-bob, stair-transition and diagonal-step entries below.
+- `AquaticMotionController` gates horizontal swimming in shallow pockets on two vertical fluid/open positions plus lateral head clearance. Target water/surface state uses a `0.55`-block deadband and three-sample confirmation so player bobbing cannot flicker swimming poses.
+- `TerrainContext.canStep` and `canDiagonalStep` require both signed orthogonal side columns to be loaded and fully passable for diagonal moves. `isStairTransition` recognizes full-block/stair entry and exit without making stairs passable air; `LeavesBlock` remains walkable.
+- `TerrainMoveControl` uses those transition checks for safe bottom entry and top exit, and ignores `<= 0.55`-block target vertical bobbing only for elevation-jump decisions while preserving collision, crowding and real stair-rise guards.
+- Focused tests cover shallow walls, bobbing hysteresis, diagonal glass corners, stair transitions and threshold boundaries. Exact-head PR #14 CI is reported separately; no new runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Four aquatic and terrain safety fixes — 2026-12-27
 - This section supersedes conflicting earlier active-diving, surface-target, shoreline and terrain queued-step entries below.
 - `AquaticMotionController` requires a genuinely submerged target and `targetY < selfY - 1.8` for `shouldDive`; direction-only steering cannot establish a dive. Surface-target classification is `inWater && !underWater`, separately from the shallow surface-bob depth policy.
