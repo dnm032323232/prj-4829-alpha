@@ -2,6 +2,7 @@ package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
+import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -130,14 +131,16 @@ public final class VanillaPathfinder {
             evaluator.setCanOpenDoors(false);
         }
     }
-    /** Keeps transparent walls solid to the pathfinder while leaving open doors and air unchanged. */
+    /** Keeps non-doorway transparent walls and iron doorways solid to the fallback pathfinder. */
+    static BlockState fallbackState(BlockState state) {
+        if (state == null) return null;
+        return !TerrainContext.isTraversableDoorway(state)
+                && (TerrainContext.isDoorwayBlock(state) || state.getBlock() instanceof TransparentBlock
+                || state.getBlock() instanceof IronBarsBlock) ? Blocks.STONE.defaultBlockState() : state;
+    }
     private static final class FallbackRegion extends PathNavigationRegion {
         FallbackRegion(ServerLevel level, BlockPos min, BlockPos max) { super(level, min, max); }
-        @Override public BlockState getBlockState(BlockPos pos) {
-            BlockState state = super.getBlockState(pos);
-            return state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock
-                    ? Blocks.STONE.defaultBlockState() : state;
-        }
+        @Override public BlockState getBlockState(BlockPos pos) { return fallbackState(super.getBlockState(pos)); }
     }
     private List<BlockPos> findRoute(PathNavigationRegion region, Mob mob, BlockPos goal, float followRange) {
         Path path = pathFinder.findPath(region, mob, Set.of(goal), pathDistance(followRange), REACH_RANGE,

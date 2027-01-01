@@ -1,8 +1,14 @@
 package com.povrax.aicompanion.navigation;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -17,6 +23,21 @@ import static org.junit.Assert.fail;
 
 public class VanillaPathfinderTest {
     private static final Vec3 ORIGIN = new Vec3(0, 64, 0);
+
+    @BeforeClass public static void bootstrapBlocks() { SharedConstants.tryDetectVersion(); Bootstrap.bootStrap(); }
+    @Test public void fallbackStateRejectsIronDoorwaysAndTransparentWalls() {
+        BlockState ironDoor = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, false);
+        assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(ironDoor));
+        assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.GLASS.defaultBlockState()));
+        assertEquals(Blocks.OAK_DOOR.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.OAK_DOOR.defaultBlockState()));
+    }
+    @Test public void fallbackValidationPreservesExteriorDetourAndRejectsUnsafeBacktracking() {
+        BlockPos start = new BlockPos(0, 64, -2), goal = new BlockPos(0, 64, 2);
+        List<BlockPos> detour = List.of(new BlockPos(1,64,-2), new BlockPos(1,64,0), new BlockPos(1,64,2), goal);
+        assertTrue(VanillaPathfinder.validFallbackRoute(detour, start, pos -> true, pos -> true));
+        List<BlockPos> zigzag = List.of(new BlockPos(1,64,-1), new BlockPos(0,64,-2), new BlockPos(1,64,-3));
+        assertFalse(VanillaPathfinder.validFallbackRoute(zigzag, start, pos -> true, pos -> true));
+    }
 
     @Test
     public void refreshesForNewTargetMovedTargetOrFifteenTicks() {
