@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
+import com.povrax.aicompanion.combat.CombatModule;
 import com.povrax.aicompanion.inventory.CompanionGearManager;
 import com.povrax.aicompanion.inventory.CompanionSurvivalModule;
 import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
@@ -34,7 +35,7 @@ public class CompanionPlayer extends ServerPlayer {
         this.getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_SKIN_LAYERS);
         registerDefaultModules();
     }
-    private void registerDefaultModules() { addModule(new FollowModule()); addModule(new CompanionSurvivalModule()); addModule(new CompanionGearManager()); }
+    private void registerDefaultModules() { addModule(new CombatModule()); addModule(new FollowModule()); addModule(new CompanionSurvivalModule()); addModule(new CompanionGearManager()); }
     public void addModule(CompanionModule module) {
         modules.add(module);
         modules.sort(Comparator.comparingInt(CompanionModule::priority));
@@ -46,7 +47,7 @@ public class CompanionPlayer extends ServerPlayer {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
         restoreKnockback();
         blackboard.tickAttitude();
-        for (CompanionModule module : modules) CompanionSystemLog.moduleTick(module, blackboard, this);
+        for (CompanionModule module : modules) if (!blackboard.busyWithCombat || !(module instanceof FollowModule)) CompanionSystemLog.moduleTick(module, blackboard, this);
         blackboard.tickKnockback();
     }
     public void tickCompanionDeath() { lifeCycle.tick(); }
