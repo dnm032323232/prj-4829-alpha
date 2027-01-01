@@ -29,7 +29,8 @@ public class AsyncTerrainPlannerTest {
     }
 
     @Test
-    public void globalSnapshotBudgetAllowsFourClaimsPerTick() {
+    public void globalSnapshotBudgetAllowsEightClaimsPerTick() {
+        assertEquals(8, AsyncTerrainPlanner.SNAPSHOT_SLOTS);
         for (int i = 0; i < AsyncTerrainPlanner.SNAPSHOT_SLOTS; i++) assertTrue(AsyncTerrainPlanner.claimSnapshot(100));
         assertFalse(AsyncTerrainPlanner.claimSnapshot(100));
         assertFalse(AsyncTerrainPlanner.claimSnapshot(99));

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Shared bounded worker pool; all world access happens before submission. */
 public final class AsyncTerrainPlanner {
     private static final int WORKERS = 2, QUEUE_CAPACITY = 64;
-    static final int SNAPSHOT_SLOTS = 4;
+    static final int SNAPSHOT_SLOTS = 8;
     private static final ThreadPoolExecutor EXECUTOR = createExecutor();
     private static final ConcurrentMap<UUID, Slot> SLOTS = new ConcurrentHashMap<>();
     private static long globalSnapshotTick = Long.MIN_VALUE, globalFallbackTick = Long.MIN_VALUE;
@@ -81,7 +81,7 @@ public final class AsyncTerrainPlanner {
         if (owner != null) SLOTS.remove(owner);
     }
 
-    /** Global server-tick budgets; snapshot claims are capped at four per tick. */
+    /** Global server-tick budgets; snapshot claims are capped at eight per tick. */
     public static synchronized boolean claimSnapshot(long tick) {
         if (tick < globalSnapshotTick) return false;
         if (tick != globalSnapshotTick) { globalSnapshotTick = tick; globalSnapshotClaims = 0; }
