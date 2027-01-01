@@ -147,6 +147,23 @@ public class TerrainContextTest {
     }
 
     @Test
+    public void stairFlightsUseFeetHeightAndValidateHeadroom() {
+        BlockPos start = new BlockPos(0, 64, 0), first = start.east().above(), second = first.east().above();
+        FakeAccess access = new FakeAccess().solid(start.below(), first.below(), second.below())
+                .state(first.below(), Blocks.OAK_STAIRS.defaultBlockState())
+                .state(second.below(), Blocks.OAK_STAIRS.defaultBlockState());
+        assertTrue(TerrainContext.canStand(access, start));
+        assertTrue(TerrainContext.canStand(access, first));
+        assertTrue(TerrainContext.canStep(access, start, first));
+        assertTrue(TerrainContext.isStairTransition(access, first, second));
+        assertTrue(TerrainContext.canStep(access, first, second));
+        assertFalse(TerrainContext.canStep(access.blocked(second.above(2)), first, second));
+        BlockPos stairNode = second.below();
+        assertTrue(TerrainContext.canStand(access, stairNode));
+        assertFalse(TerrainContext.canStand(access.blocked(stairNode.above()), stairNode));
+    }
+
+    @Test
     public void avoidanceAndPhysicsHelpersHaveBoundaries() {
         BlockPos pos = new BlockPos(0, 64, 0);
         FakeAccess access = new FakeAccess();

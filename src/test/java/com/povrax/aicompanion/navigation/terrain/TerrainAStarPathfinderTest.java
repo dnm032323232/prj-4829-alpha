@@ -3,6 +3,7 @@ package com.povrax.aicompanion.navigation.terrain;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -154,6 +155,24 @@ public class TerrainAStarPathfinderTest {
         BlockPos start = new BlockPos(0, 64, 0);
         assertTrue(TerrainAStarPathfinder.isRejectedGap(start, start.offset(2, 0, 2)));
         assertFalse(TerrainAStarPathfinder.isRejectedGap(start, start.offset(2, 0, 1)));
+    }
+
+    @Test
+    public void stairFlightTurnsOntoHighWoodAndKeepsGlassCornersClosed() {
+        BlockPos start = new BlockPos(0, 64, 0), first = start.east().above(), goal = first.above().north();
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
+                .solid(start.below(), first.below(), goal.below())
+                .state(first.below(), Blocks.OAK_STAIRS.defaultBlockState())
+                .state(goal.below(), Blocks.OAK_PLANKS.defaultBlockState());
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, goal);
+        assertFalse(route.isEmpty());
+        assertTrue(route.contains(first));
+        assertEquals(goal, route.get(route.size() - 1));
+        BlockPos diagonal = start.offset(1, 0, 1);
+        TerrainContextTest.FakeAccess glass = flatWorld(-1, 2, -1, 2, 64).state(start.east(), Blocks.GLASS.defaultBlockState());
+        List<BlockPos> detour = TerrainAStarPathfinder.findPath(glass, start, diagonal);
+        assertFalse(detour.isEmpty());
+        for (int i = 1; i < detour.size(); i++) if (detour.get(i - 1).equals(start)) assertFalse(detour.get(i).equals(diagonal));
     }
 
     private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
