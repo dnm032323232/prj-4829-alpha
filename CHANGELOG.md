@@ -1,6 +1,17 @@
 # CHANGELOG
 
-## 2026-12-27 — Stable water goals, crowded wall slide and multi-flight stairs
+## 2026-12-27 — Automatic stall x-ray telemetry
+### Düzeltilenler (Fixed)
+- Added automatic `STALL_XRAY` system-log telemetry for an actively following companion whose squared position displacement remains strictly below `0.0025` over five consecutive observations. Tracking is isolated per companion UUID and emission is limited to once per ten ticks.
+- Added immutable diagnostic snapshots through `CompanionDebugEvents.trace("STALL_XRAY", ...)` with exact unrounded position coordinates, next route node, goal, approved branch, front/below/head block registry IDs, collision/ground state and `zza`/`xxa`/jump/sprint inputs.
+- Wired active branch context and lifecycle cleanup so proximity holds, cancellation, route resets, air control and ladder handling do not leave stale stall windows. Corrected jump snapshot access and preserved fractional coordinates.
+
+### Doğrulama (Verification)
+- Added focused formatter/listener, strict-threshold, tick-gap, rate-limit and follow/proximity-gate tests. `ARCHITECTURE.md` and `TASKS.md` were updated in the preceding two-file batch; this is the separate changelog batch.
+- Touched Java classes remain at or below 250 lines; protected companion/aquatic/pathfinding files and `client/` isolation are unchanged. The final documentation-head CI is checked separately; PR #14 remains open and unmerged.
+- No independent local JUnit execution, runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
+## 2026-12-27 — Stable water goals, crowded wall slide and multi-flight stairs (historical, superseded above)
 This entry supersedes conflicting earlier terrain movement records below.
 ### Düzeltilenler (Fixed)
 - Stabilized water-target route goals with `floor(targetY - 0.5)`, so the reported `62.6`/`63.1` bob samples retain one water-surface base instead of changing goal Y and requesting land jumps.
