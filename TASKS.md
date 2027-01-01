@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## Multi-companion pacing and active aquatic diving — 2026-12-27
+This section supersedes conflicting earlier one-search, four-snapshot and surface-bob entries below.
+- [x] **1 — Aquatic scheduler:** `AquaticRouteBridge` permits four searches per server tick with a cyclic four-UUID window and duplicate denial. Queued searches use a guarded one-block fallback only for empty/exhausted routes, with loaded and clearance checks; active-route cooldown and failed-route policy remain intact.
+- [x] **2 — Terrain scheduler:** `AsyncTerrainPlanner` remains the sole global snapshot budget at eight claims per tick. `TerrainRouteBridge` uses the matching eight-UUID cyclic window and owner cleanup; existing per-entity four-tick slots and 60-tick unreachable backoff are unchanged.
+- [x] **3 — Active diving:** Submerged targets and downward active steering bypass surface bob, use underwater pose and bounded vertical motion, and retain dry-land guards. Underwater players are no longer classified as shallow surface targets.
+- [x] **4 — Focused static checks:** Added scheduler, queued-step and diving regression sources. Parser, whitespace, client-isolation and line-limit audits pass across 132 Java sources; `CompanionPlayer.java` remains 145 lines and protected paths/`client/` are unchanged.
+- [ ] **5 — Compile and live verification:** Push the final head and report exact-head PR #14 CI separately without merging. The live target remains `aquaticMs < 1.0 ms` for 100 companions entering water together; no local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Aquatic pacing, bounded partial routes and shore exits — 2026-12-27
 - [x] **1 — Global aquatic budget:** Updated `AquaticRouteBridge.java` and `AquaticRouteBridgeTest.java` with ordered cyclic UUID ownership, one search per server tick, owner cleanup, and a 12-tick active-route cooldown; failed and exhausted routes retain distinct handling.
 - [x] **2 — Bounded A* fallback:** Updated `AquaticAStarPathfinder.java` and `AquaticAStarPathfinderTest.java` to cap normal and magma searches at 320 visited nodes and return the best discovered contiguous partial route, with wide-lake and river coverage.

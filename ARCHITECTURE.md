@@ -1,5 +1,11 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Multi-companion pacing and active aquatic diving — 2026-12-27
+- This section supersedes conflicting earlier one-aquatic-search, four-snapshot and surface-bob entries below. `AquaticRouteBridge` now permits at most `4` aquatic A* searches per server tick using a cyclic four-UUID window and per-tick duplicate denial. A denied search is queued; only an empty/exhausted route may use the guarded one-block steering fallback, with loaded-node and line/clearance checks.
+- `AsyncTerrainPlanner` remains the sole authoritative terrain snapshot budget, now at most `8` claims per server tick. `TerrainRouteBridge` uses the corresponding eight-UUID cyclic window, removes cancelled owners, and preserves the existing per-companion `(serverTick + entityId) % 4` search slots and `60`-tick unreachable backoff.
+- `AquaticMotionController` treats genuinely submerged targets and downward active steering as diving: surface bob is suppressed, underwater pose and bounded vertical speed are used, and dry-land motion remains guarded. Surface-target classification no longer treats an underwater player as a shallow surface target.
+- Focused scheduler, queued-step and active-dive regression sources are included. Static parser, whitespace, client-isolation and 250-line checks pass across all `132` Java sources; `CompanionPlayer.java` remains `145` lines. Exact-head PR #14 CI is the compile/unit-test gate. No local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Aquatic global pacing and shoreline hardening — 2026-12-27
 - This section supersedes conflicting earlier aquatic search-budget, partial-route and shore-distance entries below.
 - `AquaticRouteBridge` keeps an ordered UUID owner registry and cyclic cursor. `claimSearch` permits at most one aquatic A* search per server tick across all companions; reset, no-mode and invalid-goal paths unregister owners, and a backward tick starts a fresh cycle.
