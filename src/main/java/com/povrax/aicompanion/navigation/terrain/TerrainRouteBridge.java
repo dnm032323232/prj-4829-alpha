@@ -1,22 +1,11 @@
 package com.povrax.aicompanion.navigation.terrain;
-import com.povrax.aicompanion.core.CompanionDebugEvents;
-import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.navigation.DebugLogger;
-import com.povrax.aicompanion.navigation.FollowRangePolicy;
-import com.povrax.aicompanion.navigation.VanillaPathfinder;
-import net.minecraft.core.BlockPos; import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.level.block.LadderBlock;
-import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3;
-import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
+import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowRangePolicy; import com.povrax.aicompanion.navigation.VanillaPathfinder;
+import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
-    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
+    private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8, MIN_PROGRESS_NODES = 4, PROGRESS_WINDOW = 2; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
     private static final Set<UUID> SNAPSHOT_CLAIMED = new HashSet<>();
     private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE;
     private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0;
@@ -90,7 +79,7 @@ public final class TerrainRouteBridge {
     }
     private void fallbackRoute(List<BlockPos> result, BlockPos goal, long tick) {
         boolean progressed = lastProgressTick > searchProgressTick;
-        route = result == null || owner == null || !validFallbackRoute(access, result, owner.blockPosition()) ? List.of() : result; fallbackDeferred = false;
+        route = owner == null ? List.of() : selectFallbackRoute(access, result, owner.blockPosition(), goal, fallback.isRouteReachable()); fallbackDeferred = false;
         if (!progressed && TerrainAStarPathfinder.isUnusableRoute(lastAStarRoute) && TerrainAStarPathfinder.isUnusableRoute(route)) {
             boolean entering = unreachableTick == Long.MIN_VALUE;
             unreachableTick = tick; unreachableGoal = goal.immutable(); route = List.of();
@@ -134,6 +123,18 @@ public final class TerrainRouteBridge {
         if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length(); if (!Double.isFinite(distance) || distance <= 1.0E-6) return from;
         BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target); if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination);
         return isValidQueuedStep(access, current, node) ? destination : from; }
+    static List<BlockPos> selectFallbackRoute(TerrainContext.Access access, List<BlockPos> result, BlockPos start, BlockPos goal, boolean complete) { if (access == null || start == null || result == null || result.isEmpty()) return List.of(); if (complete) return validFallbackRoute(access, result, start) ? result : List.of(); return validatedProgressPrefix(access, result, start, goal); }
+    static List<BlockPos> validatedProgressPrefix(TerrainContext.Access access, List<BlockPos> route, BlockPos start, BlockPos goal) { if (access == null || route == null || route.isEmpty() || start == null || goal == null) return List.of();
+        if (goal.equals(route.get(route.size() - 1)) && validFallbackRoute(access, route, start)) return route; boolean includesStart = start.equals(route.get(0)); int first = includesStart ? 1 : 0, accepted = 0;
+        List<BlockPos> prefix = new ArrayList<>(); if (includesStart) { if (!validFallbackRoute(access, List.of(start), start)) return List.of(); prefix.add(start); }
+        BlockPos previous = start; for (int index = first; index + PROGRESS_WINDOW <= route.size(); index += PROGRESS_WINDOW) {
+            BlockPos waypoint = route.get(index + PROGRESS_WINDOW - 1); for (int i = index; i < index + PROGRESS_WINDOW; i++) {
+                BlockPos node = route.get(i);
+                if (node == null || waypoint == null || !validFallbackRoute(access, List.of(node), previous)
+                        || node.distSqr(waypoint) >= previous.distSqr(waypoint) - 1.0E-9) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
+                prefix.add(node); previous = node; accepted++; } }
+        return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
+    }
     static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) {
         if (access == null || start == null) return false;
         return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos));

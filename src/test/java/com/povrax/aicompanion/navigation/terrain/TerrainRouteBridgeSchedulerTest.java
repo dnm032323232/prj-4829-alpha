@@ -138,4 +138,45 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.validFallbackRoute(access, List.of(solid), start));
         assertTrue(TerrainRouteBridge.validFallbackRoute(access, List.of(doorway, detour, detour2, behind), start));
     }
+
+    @Test
+    public void progressPrefixAllowsUturnTowardIntermediateWaypoint() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
+        List<BlockPos> route = List.of(start, start.offset(-1, 0, 0), start.offset(-2, 0, 0),
+                start.offset(-2, 0, 1), start.offset(-2, 0, 2), start.offset(-2, 0, 3),
+                start.offset(-2, 0, 4), start.offset(-2, 0, 5), start.offset(-2, 0, 6));
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (BlockPos node : route) access.solid(node.below());
+        assertTrue(start.distSqr(goal) < route.get(1).distSqr(goal));
+        assertEquals(route, TerrainRouteBridge.selectFallbackRoute(access, route, start, goal, false));
+        assertTrue(TerrainRouteBridge.selectFallbackRoute(access, route.subList(0, 4), start, goal, false).isEmpty());
+    }
+
+    @Test
+    public void progressPrefixRejectsBacktrackingAndPreservesCompleteRoutes() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8);
+        List<BlockPos> zigzag = List.of(start, start.east(), start, start.east().east(), start.offset(3, 0, 0));
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        for (BlockPos node : zigzag) access.solid(node.below());
+        assertTrue(TerrainRouteBridge.selectFallbackRoute(access, zigzag, start, goal, false).isEmpty());
+        List<BlockPos> complete = List.of(start, start.east());
+        TerrainContextTest.FakeAccess completeAccess = new TerrainContextTest.FakeAccess();
+        for (BlockPos node : complete) completeAccess.solid(node.below());
+        assertEquals(complete, TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, start.east(), true));
+        assertTrue(TerrainRouteBridge.selectFallbackRoute(completeAccess, complete, start, goal, false).isEmpty());
+    }
+
+    @Test
+    public void progressPrefixRejectsGlassAndSolidWallCrossings() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, 8), glass = start.west();
+        List<BlockPos> glassRoute = List.of(start, glass, start.offset(-2, 0, 0), start.offset(-3, 0, 0), start.offset(-4, 0, 0));
+        TerrainContextTest.FakeAccess glassAccess = new TerrainContextTest.FakeAccess().solid(glass).state(glass, Blocks.GLASS.defaultBlockState());
+        for (BlockPos node : glassRoute) glassAccess.solid(node.below());
+        assertTrue(TerrainRouteBridge.selectFallbackRoute(glassAccess, glassRoute, start, goal, false).isEmpty());
+        BlockPos wall = start.east();
+        List<BlockPos> solidRoute = List.of(start, start.offset(2, 0, 0), start.offset(3, 0, 0), start.offset(4, 0, 0), start.offset(5, 0, 0));
+        TerrainContextTest.FakeAccess solidAccess = new TerrainContextTest.FakeAccess().solid(wall).state(wall, Blocks.STONE.defaultBlockState());
+        for (BlockPos node : solidRoute) solidAccess.solid(node.below());
+        assertTrue(TerrainRouteBridge.selectFallbackRoute(solidAccess, solidRoute, start, goal, false).isEmpty());
+    }
 }
