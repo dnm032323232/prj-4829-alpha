@@ -22,6 +22,7 @@ public final class MacroHorizonPlanner {
     public static final int GRID_STRIDE = 4;
     public static final int MAX_COARSE_NODES = 256;
     public static final double WAYPOINT_DISTANCE = 16.0;
+    public static final double MIN_WAYPOINT_DISTANCE = 16.0, MAX_WAYPOINT_DISTANCE = 22.0;
     public static final double HOLD_DISTANCE = 3.5;
     public static final int HOLD_TICKS = 40;
     static final int INVALID_Y = Integer.MIN_VALUE;
@@ -42,7 +43,11 @@ public final class MacroHorizonPlanner {
             reset();
             return target;
         }
-        if (lockedGoal != null && shouldHold(start, lockedGoal, lockStarted, tick)) return lockedGoal;
+        if (lockedGoal != null && (!isForward(start, target, lockedGoal, false)
+                || !shouldHold(start, lockedGoal, lockStarted, tick))) {
+            lockedGoal = null; lockStarted = Long.MIN_VALUE;
+        }
+        if (lockedGoal != null) return lockedGoal;
         List<BlockPos> line = scout(start, target, access);
         BlockPos waypoint = chooseWaypoint(start, target, line, access);
         lockedGoal = waypoint;
@@ -119,17 +124,9 @@ public final class MacroHorizonPlanner {
 
     private static BlockPos chooseWaypoint(BlockPos start, BlockPos target, List<BlockPos> line,
                                            Access access) {
-        if (line.size() > 1) {
-            double travelled = 0.0;
-            BlockPos previous = line.get(0);
-            for (int index = 1; index < line.size(); index++) {
-                BlockPos node = line.get(index);
-                travelled += horizontalDistance(previous, node);
-                if (travelled >= WAYPOINT_DISTANCE) return node;
-                previous = node;
-            }
-            BlockPos end = line.get(line.size() - 1);
-            if (!end.equals(start)) return end;
+        for (int index = 1; index < line.size(); index++) {
+            BlockPos node = line.get(index);
+            if (isForwardWaypoint(start, target, node)) return node;
         }
         return fallbackWaypoint(start, target, access);
     }
@@ -140,12 +137,30 @@ public final class MacroHorizonPlanner {
         double dz = target.getZ() - (double) start.getZ();
         double distance = Math.hypot(dx, dz);
         if (distance <= 1.0E-6) return target;
-        double scale = Math.min(1.0, WAYPOINT_DISTANCE / distance);
-        BlockPos candidate = start.offset((int) Math.round(dx * scale),
-                (int) Math.round(dy * scale), (int) Math.round(dz * scale));
-        int y = access.surfaceY(candidate, start.getY());
-        if (y == INVALID_Y || Math.abs(y - start.getY()) > 2) return start;
-        return new BlockPos(candidate.getX(), y, candidate.getZ());
+        for (double horizon : new double[]{MIN_WAYPOINT_DISTANCE, 20.0, MAX_WAYPOINT_DISTANCE}) {
+            double scale = Math.min(1.0, horizon / distance);
+            BlockPos candidate = start.offset((int) Math.round(dx * scale),
+                    (int) Math.round(dy * scale), (int) Math.round(dz * scale));
+            int y = access.surfaceY(candidate, start.getY());
+            if (y == INVALID_Y || Math.abs(y - start.getY()) > 2) continue;
+            BlockPos resolved = new BlockPos(candidate.getX(), y, candidate.getZ());
+            if (isForwardWaypoint(start, target, resolved)) return resolved;
+        }
+        return start;
+    }
+
+    public static boolean isForwardWaypoint(BlockPos start, BlockPos target, BlockPos candidate) {
+        return isForward(start, target, candidate, true);
+    }
+
+    private static boolean isForward(BlockPos start, BlockPos target, BlockPos candidate, boolean bounded) {
+        if (start == null || target == null || candidate == null || candidate.equals(start)) return false;
+        double horizontal = horizontalDistance(start, candidate);
+        if (bounded && (horizontal < MIN_WAYPOINT_DISTANCE || horizontal > MAX_WAYPOINT_DISTANCE)) return false;
+        double forward = (candidate.getX() - (double) start.getX()) * (target.getX() - (double) start.getX())
+                + (candidate.getZ() - (double) start.getZ()) * (target.getZ() - (double) start.getZ());
+        return forward > 0.0 && horizontalDistance(candidate, target) < horizontalDistance(start, target)
+                && distanceSquared(candidate, target) < distanceSquared(start, target);
     }
 
     /** Selects the frontier node nearest the requested local goal. */

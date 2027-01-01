@@ -72,6 +72,42 @@ public class MacroHorizonPlannerTest {
     }
 
     @Test
+    public void horizonWaypointsAreForwardBoundedAndStrictlyProgressing() {
+        BlockPos start = new BlockPos(0, 64, 0), target = start.offset(64, 0, 0);
+        assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 0, 0)));
+        assertTrue(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(22, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(15, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(23, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(-16, 0, 0)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(0, 0, 16)));
+        assertFalse(MacroHorizonPlanner.isForwardWaypoint(start, target, start.offset(16, 50, 0)));
+    }
+
+    @Test
+    public void longRangeScoutAlwaysChoosesForwardSixteenBlockWaypoint() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        for (int distance : new int[]{30, 64}) {
+            BlockPos target = start.offset(distance, 0, 0);
+            MacroHorizonPlanner planner = new MacroHorizonPlanner();
+            BlockPos waypoint = planner.update(start, target, 0, flatLine(distance));
+            assertEquals(new BlockPos(16, 64, 0), waypoint);
+            assertTrue(MacroHorizonPlanner.horizontalDistance(waypoint, target)
+                    < MacroHorizonPlanner.horizontalDistance(start, target));
+        }
+    }
+
+    @Test
+    public void reversedTargetInvalidatesOldForwardLock() {
+        FakeAccess access = flatLine(64);
+        for (int x = -4; x >= -64; x -= 4) access.surface(x, 64, 0);
+        BlockPos start = new BlockPos(0, 64, 0), forward = start.offset(64, 0, 0);
+        MacroHorizonPlanner planner = new MacroHorizonPlanner();
+        assertEquals(new BlockPos(16, 64, 0), planner.update(start, forward, 100, access));
+        BlockPos reversed = start.offset(-64, 0, 0);
+        assertEquals(new BlockPos(-16, 64, 0), planner.update(start, reversed, 101, access));
+    }
+
+    @Test
     public void bestSoFarRouteEndsAtFrontierClosestToGoal() {
         List<BlockPos> nodes = List.of(new BlockPos(0, 64, 0), new BlockPos(4, 64, 0),
                 new BlockPos(8, 64, 0), new BlockPos(12, 64, 0));
