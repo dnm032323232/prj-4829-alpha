@@ -1,22 +1,15 @@
 package com.povrax.aicompanion.navigation.aquatic;
-import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.core.CompanionSystemLog;
-import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent;
-import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.world.phys.Vec3;
+import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.core.CompanionSystemLog;
+import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.EmergencyIntent; import com.povrax.aicompanion.navigation.aquatic.AquaticHazardAndAir.Kind;
+import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3;
 public final class AquaticMotionController {
     private static final double ASCENT_CAP = AquaticContext.VERTICAL_SWIM_SPEED;
     public static final double MAGMA_CENTER_DISTANCE = 0.55;
     public static final double SURFACE_BOB_DISTANCE = 6.0, TARGET_BOB_BAND = 0.55;
     private static final double SURFACE_VY = 0.02, SHORE_HOP = 0.42, SHORE_RISING = 0.15, LATERAL_DAMPING = 0.2, SURFACE_BREATH_VY = 0.14, SHORE_CARRY = 0.16;
     private static final double CENTER_PULL = 0.15; private static final int LOW_AIR_SUPPLY = 140;
-    public static final int TARGET_DRY = 0, TARGET_SURFACE = 1, TARGET_UNDERWATER = 2, TARGET_STATE_CONFIRM_TICKS = 3;
+    public static final int TARGET_DRY = 0, TARGET_SURFACE = 1, TARGET_UNDERWATER = 2, TARGET_STATE_CONFIRM_TICKS = 3, TARGET_DRY_HYSTERESIS_TICKS = 10;
     private final AquaticContext context;
     private boolean shoreExitActive, emergencyActive, magmaActive;
     private ServerPlayer trackedTarget; private int trackedTargetState, trackedRawState, trackedRawTicks; private double trackedY;
@@ -59,7 +52,7 @@ public final class AquaticMotionController {
         if (target != null) face(self, target.getEyePosition().subtract(self.getEyePosition()), false); Vec3 direction = destination.subtract(self.position()); double vertical = AquaticPoseAndTravel.surfaceVerticalSpeed(self, self.getDeltaMovement().y); double maxSpeed = horizontalSpeedLimit(self.position().distanceTo(destination), followDistance);
         Vec3 desired = capHorizontal(pullToWaypoint(self, steeringVelocity(self.getDeltaMovement(), direction, vertical, maxSpeed, false), direction), maxSpeed);
         self.zza = !isVerticalColumn(direction) && direction.horizontalDistanceSqr() > 1.0E-6 ? 0.55F : 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setSprinting(false);
-        self.setDeltaMovement(bobbingVelocity(desired, vertical)); self.setJumping(true); CompanionSystemLog.aquatic(self, "SURFACE_BOB_ACTIVE", "destination=" + destination); return true;
+        self.setDeltaMovement(bobbingVelocity(desired, vertical)); self.setJumping(target != null && isTargetInWater(self.serverLevel(), target) && AquaticPoseAndTravel.shouldSurfaceBobJump(self)); CompanionSystemLog.aquatic(self, "SURFACE_BOB_ACTIVE", "destination=" + destination); return true;
     }
     private boolean shore(CompanionPlayer self, ServerPlayer target, Vec3 targetPos) {
         shoreExitActive = true; AquaticPoseAndTravel.clearInputs(self); CompanionBlackboard board = self.getBlackboard();
@@ -141,7 +134,11 @@ public final class AquaticMotionController {
         return shouldClearShore(self.isInWater(), self.onGround(), AquaticContext.isTargetInWater(self.serverLevel(), target), target == null, hasShoreWater(access, self.blockPosition()));
     }
     private static boolean hasShoreWater(AquaticContext.Access access, BlockPos feet) { return access.waterAt(feet) || access.waterAt(feet.below()); }
-    private boolean isDryTarget(CompanionPlayer self, ServerPlayer target) { return AquaticContext.isTargetOnDryLand(self.serverLevel(), target); }
+    private boolean isDryTarget(CompanionPlayer self, ServerPlayer target) { return target != null && !isTargetInWater(self.serverLevel(), target); }
+    public static boolean isTargetInWater(ServerLevel level, ServerPlayer target) { if (target == null || level == null) return false; BlockPos feet = target.blockPosition(), below = BlockPos.containing(target.getX(), target.getY() - 0.6, target.getZ()); return AquaticContext.isTargetInWater(level, target) || level.getFluidState(feet).is(FluidTags.WATER) || level.getFluidState(below).is(FluidTags.WATER); }
+    public static boolean hasTargetWater(AquaticContext.Access access, BlockPos feet, double y, boolean inWater, boolean underWater) { if (access == null || feet == null) return false; BlockPos below = BlockPos.containing(feet.getX(), y - 0.6, feet.getZ()); return inWater || underWater || access.waterAt(feet) || access.waterAt(feet.below()) || access.waterAt(below); }
+    public static boolean targetInWaterWithHysteresis(boolean previous, boolean raw, int dryTicks) { return raw || previous && dryTicks < TARGET_DRY_HYSTERESIS_TICKS; }
+    public static int targetStateWithDryHysteresis(int previous, int current, int rawTicks, double previousY, double currentY) { return previous != TARGET_DRY && current == TARGET_DRY ? rawTicks >= TARGET_DRY_HYSTERESIS_TICKS ? current : previous : targetStateWithHysteresis(previous, current, rawTicks, previousY, currentY); }
     public static boolean isTopWater(AquaticContext.Access access, BlockPos feet) { return access.waterAt(feet) && !access.waterAt(feet.above()); }
     public static boolean isAquatic(CompanionPlayer self) { return AquaticContext.isAquatic(self); }
     public static boolean isUnderwaterMotion(boolean targetUnderwater, boolean selfUnderwater, boolean dry) { return targetUnderwater || selfUnderwater && !dry; }
@@ -152,8 +149,8 @@ public final class AquaticMotionController {
         boolean retained = self.hasPose(Pose.STANDING) && self.getBlackboard().aiStandingUnderwater && !self.getBlackboard().aiSwimming; return shouldSurfaceBobDepth(depth) && (Math.hypot(dx, dz) <= SURFACE_BOB_DISTANCE || retained); }
     public static int targetState(boolean inWater, boolean underWater) { return underWater ? TARGET_UNDERWATER : inWater ? TARGET_SURFACE : TARGET_DRY; }
     public static int targetStateWithHysteresis(int previous, int current, int rawTicks, double previousY, double currentY) { return rawTicks >= TARGET_STATE_CONFIRM_TICKS || !Double.isFinite(previousY) || !Double.isFinite(currentY) || Math.abs(currentY - previousY) > TARGET_BOB_BAND ? current : previous; }
-    private int trackedTargetState(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) { if (target == null) { trackedTarget = null; trackedTargetState = TARGET_DRY; trackedRawState = TARGET_DRY; trackedRawTicks = 0; return TARGET_DRY; } int current = isSurfaceTarget(target, access) ? TARGET_SURFACE : target.isUnderWater() || AquaticContext.isTargetUnderwater(self.serverLevel(), target) ? TARGET_UNDERWATER : TARGET_DRY; if (target != trackedTarget) { trackedTarget = target; trackedTargetState = current; trackedRawState = current; trackedRawTicks = 1; trackedY = target.getY(); return current; } if (current != trackedRawState) { trackedRawState = current; trackedRawTicks = 1; } else trackedRawTicks++; double y = target.getY(); boolean changed = !Double.isFinite(trackedY) || !Double.isFinite(y) || Math.abs(y - trackedY) > TARGET_BOB_BAND; int previous = trackedTargetState; trackedTargetState = targetStateWithHysteresis(previous, current, trackedRawTicks, trackedY, y); if (changed || trackedTargetState != previous) trackedY = y; return trackedTargetState; }
-    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && isSurfaceTarget(target.isInWater(), target.isUnderWater()); } public static boolean isSurfaceTarget(boolean inWater, boolean underWater) { return inWater && !underWater; }
+    private int trackedTargetState(CompanionPlayer self, ServerPlayer target, AquaticContext.Access access) { if (target == null) { trackedTarget = null; trackedTargetState = TARGET_DRY; trackedRawState = TARGET_DRY; trackedRawTicks = 0; return TARGET_DRY; } int current = !isTargetInWater(self.serverLevel(), target) ? TARGET_DRY : isSurfaceTarget(target, access) ? TARGET_SURFACE : TARGET_UNDERWATER; if (target != trackedTarget) { trackedTarget = target; trackedTargetState = current; trackedRawState = current; trackedRawTicks = 1; trackedY = target.getY(); return current; } if (current != trackedRawState) { trackedRawState = current; trackedRawTicks = 1; } else trackedRawTicks++; double y = target.getY(); boolean changed = !Double.isFinite(trackedY) || !Double.isFinite(y) || Math.abs(y - trackedY) > TARGET_BOB_BAND; int previous = trackedTargetState; trackedTargetState = targetStateWithDryHysteresis(previous, current, trackedRawTicks, trackedY, y); if (changed || trackedTargetState != previous) trackedY = y; return trackedTargetState; }
+    public static boolean isSurfaceTarget(ServerPlayer target, AquaticContext.Access access) { return target != null && isSurfaceTarget(hasTargetWater(access, target.blockPosition(), target.getY(), target.isInWater(), target.isUnderWater()), target.isUnderWater()); } public static boolean isSurfaceTarget(boolean inWater, boolean underWater) { return inWater && !underWater; }
     public static boolean shouldSurfaceBobDepth(double targetDepth) { return Double.isFinite(targetDepth) && targetDepth >= 0.0 && targetDepth < 2.0; }
     public static boolean shouldSurfaceBob(boolean ignoredSelfInWater, boolean targetInWater, double targetDepth, double horizontalDistance) { return targetInWater && shouldSurfaceBobDepth(targetDepth) && horizontalDistance <= SURFACE_BOB_DISTANCE; }
     public static boolean shouldSurfaceBob(boolean selfInWater, boolean waterAtFeet, boolean waterAtBelow, boolean targetInWater, double targetDepth, double horizontalDistance) { return shouldSurfaceBob(selfInWater || waterAtFeet || waterAtBelow, targetInWater, targetDepth, horizontalDistance); }

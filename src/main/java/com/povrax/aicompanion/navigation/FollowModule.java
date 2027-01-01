@@ -1,47 +1,33 @@
 package com.povrax.aicompanion.navigation;
-import com.povrax.aicompanion.core.CompanionBlackboard;
-import com.povrax.aicompanion.core.CompanionDebugEvents;
-import com.povrax.aicompanion.core.CompanionModule;
-import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
-import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel;
-import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge;
-import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
-import java.util.List;
-import java.util.UUID;
-import java.util.function.BooleanSupplier;
+import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionModule; import com.povrax.aicompanion.core.CompanionPlayer;
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController; import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel; import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl;
+import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3;
+import java.util.List; import java.util.UUID; import java.util.function.BooleanSupplier;
 public class FollowModule implements CompanionModule {
-    static final double NODE_APPROACH_DISTANCE = 1.10;
-    static final double PRE_JUMP_DISTANCE = 1.25;
-    static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS;
-    static final int RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
-    private final TerrainRouteBridge terrainRoute = new TerrainRouteBridge();
-    private final AirControlController airControl = new AirControlController();
-    private final AquaticRouteBridge aquaticRoute = new AquaticRouteBridge();
-    private final FollowDoorController doorController = new FollowDoorController();
-    private final FollowRouteState routeState = new FollowRouteState();
-    private final FollowProximityController proximity = new FollowProximityController();
-    private List<BlockPos> route = List.of();
-    private int nodeIndex;
-    private double previousNodeDistance = -1.0;
-    private boolean wasInWater;
+    static final double NODE_APPROACH_DISTANCE = 1.10, PRE_JUMP_DISTANCE = 1.25;
+    static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS, RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
+    private final TerrainRouteBridge terrainRoute = new TerrainRouteBridge(); private final AirControlController airControl = new AirControlController();
+    private final AquaticRouteBridge aquaticRoute = new AquaticRouteBridge(); private final FollowDoorController doorController = new FollowDoorController();
+    private final FollowRouteState routeState = new FollowRouteState(); private final FollowProximityController proximity = new FollowProximityController();
+    private List<BlockPos> route = List.of(); private int nodeIndex; private double previousNodeDistance = -1.0; private boolean wasInWater;
+    private ServerPlayer waterTarget; private boolean waterTargetInWater, targetRawWater, targetWater;
+    private int waterDryTicks; private long waterTick = Long.MIN_VALUE;
     @Override public int priority() { return 10; }
     @Override public void tick(CompanionBlackboard board, CompanionPlayer self) { long perfStarted = System.nanoTime(); DebugLogger.begin(self); try {
         CompanionDebugEvents.heartbeat("FOLLOW_MODULE", "tick");
         rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         ServerPlayer target = board.followTarget;
         Vec3 targetPos = target == null ? null : target.position();
+        targetRawWater = AquaticMotionController.isTargetInWater(self.serverLevel(), target);
+        targetWater = targetInWater(self, target, targetRawWater); boolean standingBefore = board.aiStandingUnderwater;
         if (board.isKnockbackActive()) {
             CompanionDebugEvents.transition("follow-main", "knockback", "reason=knockback");
-            resetRoute(); aquaticRoute.reset(self); proximity.reset(); FollowTunnelController.reset(self);
+            resetRoute(); aquaticRoute.reset(self); waterTarget = null; waterTargetInWater = targetRawWater = targetWater = false; waterDryTicks = 0; waterTick = Long.MIN_VALUE; proximity.reset(); FollowTunnelController.reset(self);
             if (shouldResetSwimmingOnKnockback(self.isInWater())) AquaticPoseAndTravel.resetSwimming(self);
             AquaticPoseAndTravel.resetSurfacePose(self); airControl.cancel(board); clearInputs(self); return;
         }
         if (aquaticRoute.tick(board, self, target, targetPos)) {
+            if (targetWater && !targetRawWater && standingBefore && AquaticContext.isAquatic(self) && !board.aiMagmaLock && !board.airSurfacing) { board.aiStandingUnderwater = true; board.aiSwimming = false; self.setSwimming(false); self.setPose(Pose.STANDING); self.setJumping(false); }
             CompanionDebugEvents.transition("follow-main", "aquatic", "reason=aquatic-route");
             airControl.cancel(board); resetRoute(); proximity.reset(); FollowTunnelController.reset(self);
             wasInWater = AquaticContext.isAquatic(self); return;
@@ -80,11 +66,20 @@ public class FollowModule implements CompanionModule {
     static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) {
         return AquaticContext.shouldUseWaterRoute(inWater, shoreWater);
     }
+    private boolean targetInWater(CompanionPlayer self, ServerPlayer target, boolean raw) {
+        long tick = self.serverLevel().getServer().getTickCount();
+        if (target != waterTarget || tick < waterTick) { waterTarget = target; waterTargetInWater = raw; waterDryTicks = 0; waterTick = tick; return raw; }
+        if (raw) waterDryTicks = 0; else if (waterTargetInWater) waterDryTicks += (int) Math.max(0, Math.min(10, tick - waterTick));
+        waterTargetInWater = AquaticMotionController.targetInWaterWithHysteresis(waterTargetInWater, raw, waterDryTicks); waterTick = tick; return waterTargetInWater;
+    }
     private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
-        List<BlockPos> updated = terrainRoute.update(self, target);
-        if (!updated.equals(route)) {
-            route = updated;
-            nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
+        boolean bobbingDry = targetWater && !targetRawWater && AquaticContext.isAquatic(self);
+        if (!bobbingDry) {
+            List<BlockPos> updated = terrainRoute.update(self, target);
+            if (!updated.equals(route)) {
+                route = updated;
+                nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
+            }
         }
         if (ladderStep(self, route, nodeIndex)) { CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder"); return; }
         boolean shore = HazardEvaluator.isNearWaterOrDrop(self);
@@ -120,7 +115,7 @@ public class FollowModule implements CompanionModule {
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean risingAhead = !downhill && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex); boolean currentJump = !downhill && FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal, targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
         boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), next.getY(), nextHorizontal);
-        boolean jump = TerrainMoveControl.canJump(allowJump(downhill, (currentJump || risingAhead || preJump || forcedRisingStep)
+        boolean jump = TerrainMoveControl.canJump(allowJump(downhill, !bobbingDry && (currentJump || risingAhead || preJump || forcedRisingStep)
                 && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()))),
                 TerrainMoveControl.hasSolidStepOrCollision(self, next) || TerrainMoveControl.hasSolidStepOrCollision(self, steeringTarget));
         if (routeState.isRecovering()) {
@@ -210,7 +205,7 @@ public class FollowModule implements CompanionModule {
         terrainRoute.cancel(); route = List.of(); nodeIndex = 0; previousNodeDistance = -1.0; routeState.reset();
     }
     private void resetStuck() { routeState.resetStuck(); }
-    private void cancel(CompanionPlayer self) { resetRoute(); aquaticRoute.reset(self); proximity.reset(); FollowTunnelController.reset(self); airControl.cancel(self.getBlackboard()); clearInputs(self); AquaticPoseAndTravel.capIfNotSprinting(self); }
+    private void cancel(CompanionPlayer self) { resetRoute(); aquaticRoute.reset(self); waterTarget = null; waterTargetInWater = targetRawWater = targetWater = false; waterDryTicks = 0; waterTick = Long.MIN_VALUE; proximity.reset(); FollowTunnelController.reset(self); airControl.cancel(self.getBlackboard()); clearInputs(self); AquaticPoseAndTravel.capIfNotSprinting(self); }
     /** The only input writer shared with lifecycle and knockback code. */
     public static void clearInputs(CompanionPlayer self) {
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); self.setShiftKeyDown(false);
