@@ -3,6 +3,7 @@ package com.povrax.aicompanion.inventory;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -73,5 +74,7 @@ public class CompanionSurvivalModuleTest {
     public void vanillaFoodTickAndFinishContractsRemainAvailable() throws Exception {
         assertNotNull(FoodData.class.getMethod("tick", Player.class));
         assertNotNull(ItemStack.class.getMethod("finishUsingItem", Level.class, LivingEntity.class));
+        assertNotNull(LivingEntity.class.getMethod("startUsingItem", InteractionHand.class));
+        assertNotNull(LivingEntity.class.getMethod("getUseItemRemainingTicks"));
     }
 }

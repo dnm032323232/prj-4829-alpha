@@ -5,6 +5,7 @@ import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
@@ -29,7 +30,7 @@ public final class CompanionSurvivalModule implements CompanionModule {
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         tickFood(self);
-        consolidate(self.getInventory());
+        if (eatingTicks <= 0) consolidate(self.getInventory());
         float health = self.getHealth();
         boolean hurt = !Float.isNaN(lastHealth) && health < lastHealth;
         lastHealth = health;
@@ -43,28 +44,58 @@ public final class CompanionSurvivalModule implements CompanionModule {
 
     private static void tickFood(CompanionPlayer self) {
         // The no-socket listener already calls ServerPlayer.doTick(), including vanilla food/regeneration.
-        // Only drive the fallback when no listener is attached; this avoids a second food tick.
-        if (self.connection == null) {
-            FoodData foodData = self.getFoodData();
-            foodData.tick(self);
-        }
+        if (self.connection == null) self.getFoodData().tick(self);
     }
 
     private void beginEating(CompanionBlackboard board, CompanionPlayer self) {
-        pendingSlot = bestFood(self.getInventory(), self.getFoodData());
-        if (pendingSlot < 0) return;
+        int selected = bestFood(self.getInventory(), self.getFoodData());
+        if (selected < 0) return;
+        pendingSlot = prepareMainHand(self.getInventory(), selected);
+        ItemStack food = self.getMainHandItem();
+        int duration = food.getUseDuration(self);
+        if (duration <= 0 || food.get(DataComponents.FOOD) == null) {
+            pendingSlot = -1;
+            return;
+        }
         sittingBeforeEating = board.sitting;
-        eatingTicks = Math.max(10, self.getInventory().getItem(pendingSlot).getUseDuration(self));
+        eatingTicks = duration;
         board.sitting = true;
         FollowModule.clearInputs(self);
+        self.startUsingItem(InteractionHand.MAIN_HAND);
+    }
+
+    /** Food is always consumed from MAIN_HAND, including an off-hand selection. */
+    private static int prepareMainHand(Inventory inventory, int slot) {
+        if (slot == OFF_HAND) {
+            int selected = inventory.selected;
+            ItemStack current = inventory.getItem(selected);
+            inventory.setItem(selected, inventory.getItem(OFF_HAND));
+            inventory.setItem(OFF_HAND, current);
+            inventory.setChanged();
+            return selected;
+        }
+        inventory.selected = slot;
+        inventory.setChanged();
+        return slot;
     }
 
     private void pause(CompanionBlackboard board, CompanionPlayer self) {
         board.sitting = true;
         FollowModule.clearInputs(self);
-        if (--eatingTicks != 0) return;
-        if (pendingSlot >= 0) consume(self, pendingSlot);
+        if (eatingTicks > 0) eatingTicks--;
+        if (eatingTicks > 0) return;
+        if (self.isUsingItem() && self.getUseItemRemainingTicks() > 0) {
+            eatingTicks = 1;
+            return;
+        }
+        finishEating(board, self);
+    }
+
+    private void finishEating(CompanionBlackboard board, CompanionPlayer self) {
+        // Vanilla may already have finished the stack; never finish it a second time.
+        if (pendingSlot >= 0 && self.isUsingItem()) consume(self, pendingSlot);
         pendingSlot = -1;
+        eatingTicks = 0;
         eatCooldown = EAT_COOLDOWN;
         board.sitting = sittingBeforeEating;
         lastHealth = self.getHealth();
@@ -89,12 +120,12 @@ public final class CompanionSurvivalModule implements CompanionModule {
         return best;
     }
 
-    /** Finish through vanilla so food values, effects, sounds, and container remainders stay native. */
+    /** Finish through vanilla only after the complete use duration has elapsed. */
     public static boolean consume(CompanionPlayer self, int slot) {
         Inventory inventory = self.getInventory();
         if (slot < 0 || slot >= inventory.getContainerSize()) return false;
-        ItemStack stack = inventory.getItem(slot);
-        if (stack.get(DataComponents.FOOD) == null) return false;
+        ItemStack stack = self.isUsingItem() ? self.getUseItem() : inventory.getItem(slot);
+        if (stack.isEmpty() || stack.get(DataComponents.FOOD) == null) return false;
         ItemStack result = stack.finishUsingItem(self.level(), self);
         inventory.setItem(slot, result);
         inventory.setChanged();
