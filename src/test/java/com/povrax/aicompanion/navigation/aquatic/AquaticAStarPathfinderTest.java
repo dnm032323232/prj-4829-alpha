@@ -16,12 +16,12 @@ import static org.junit.Assert.assertTrue;
 public class AquaticAStarPathfinderTest {
     @Test
     public void constantsAndHorizonAreBounded() {
-        assertEquals(4000, AquaticAStarPathfinder.MAX_VISITED_NODES);
+        assertEquals(320, AquaticAStarPathfinder.MAX_VISITED_NODES);
         assertEquals(16, AquaticAStarPathfinder.HORIZON_RADIUS);
         assertEquals(32, AquaticAStarPathfinder.VERTICAL_RADIUS);
         assertEquals(128, AquaticAStarPathfinder.MAX_FOLLOW_RANGE);
         assertEquals(12, AquaticAStarPathfinder.MAGMA_OXYGEN_RADIUS);
-        assertEquals(1500, AquaticAStarPathfinder.MAGMA_MAX_VISITED_NODES);
+        assertEquals(320, AquaticAStarPathfinder.MAGMA_MAX_VISITED_NODES);
         assertEquals(3, AquaticAStarPathfinder.MAGMA_CANDIDATE_LIMIT);
         BlockPos start = new BlockPos(0, 64, 0);
         assertTrue(AquaticAStarPathfinder.withinHorizon(start, start.offset(16, 32, 16)));
@@ -33,7 +33,7 @@ public class AquaticAStarPathfinderTest {
         BlockPos start = new BlockPos(0, 64, 0), middle = start.above(), goal = middle.east();
         FakeAccess access = new FakeAccess(start, middle, goal);
         assertEquals(List.of(start, middle, goal), AquaticAStarPathfinder.findPath(access, start, goal));
-        assertEquals(List.of(start), AquaticAStarPathfinder.findPath(access, start, goal, false, 1));
+        assertEquals(List.of(start, middle), AquaticAStarPathfinder.findPath(access, start, goal, false, 1));
     }
     @Test
     public void clearLineDoesNotCollapseTheStepByStepRoute() {
@@ -133,6 +133,13 @@ public class AquaticAStarPathfinderTest {
         FakeAccess access = new FakeAccess(start, next);
         List<BlockPos> route = AquaticAStarPathfinder.findPath(access, start, goal);
         assertEquals(List.of(start, next), route);
+    }
+    @Test
+    public void exhaustedWideLakeAndRiverReturnBestDiscoveredContiguousRoutes() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(40, 0, 0); FakeAccess lake = new FakeAccess(), river = new FakeAccess();
+        for (int x = 0; x <= 9; x++) { for (int z = -2; z <= 2; z++) lake.addWater(start.offset(x, 0, z)); for (int z = 0; z <= 1; z++) river.addWater(start.offset(x, 0, z)); }
+        List<BlockPos> lakeRoute = AquaticAStarPathfinder.findPath(lake, start, goal, false, 1), riverRoute = AquaticAStarPathfinder.findPath(river, start, goal, false, 1);
+        for (List<BlockPos> partial : List.of(lakeRoute, riverRoute)) assertEquals(List.of(start, start.east()), partial);
     }
     @Test
     public void invalidGoalReturnsPartialProgressOnlyForValidStart() {

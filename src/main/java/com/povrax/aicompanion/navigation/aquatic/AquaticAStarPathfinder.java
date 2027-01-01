@@ -19,8 +19,8 @@ import java.util.Set;
 
 /** Bounded deterministic A* over water voxels, shoreline exits, and explicit surface-air edges. */
 public final class AquaticAStarPathfinder {
-    public static final int MAX_VISITED_NODES = 4000, HORIZON_RADIUS = 16, VERTICAL_RADIUS = 32, MAX_FOLLOW_RANGE = 128;
-    public static final int MAGMA_OXYGEN_RADIUS = 12, MAGMA_MAX_VISITED_NODES = 1500, MAGMA_CANDIDATE_LIMIT = 3;
+    public static final int MAX_VISITED_NODES = 320, HORIZON_RADIUS = 16, VERTICAL_RADIUS = 32, MAX_FOLLOW_RANGE = 128;
+    public static final int MAGMA_OXYGEN_RADIUS = 12, MAGMA_MAX_VISITED_NODES = 320, MAGMA_CANDIDATE_LIMIT = 3;
     private static final List<BlockPos> EMPTY = List.of();
     private static final int[][] DIAGONALS = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     private final AquaticContext.Access access;
@@ -46,25 +46,26 @@ public final class AquaticAStarPathfinder {
         if (!isRouteNode(access, origin, surfaceAir)) return EMPTY;
         if (origin.equals(target)) return List.of(origin);
         Map<BlockPos, Double> costs = new HashMap<>(); Map<BlockPos, BlockPos> parents = new HashMap<>();
-        Set<BlockPos> closed = new HashSet<>(); List<BlockPos> visited = new ArrayList<>();
+        Set<BlockPos> closed = new HashSet<>(); List<BlockPos> discovered = new ArrayList<>();
         PriorityQueue<QueueEntry> open = new PriorityQueue<>(Comparator.comparingDouble((QueueEntry entry) -> entry.f).thenComparingLong(QueueEntry::order));
-        costs.put(origin, 0.0); open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0)); long order = 1;
+        costs.put(origin, 0.0); discovered.add(origin); open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0)); long order = 1;
         int count = 0, limit = Math.max(1, Math.min(MAX_VISITED_NODES, maxVisitedNodes));
         while (!open.isEmpty() && count < limit) {
             QueueEntry current = open.poll();
             if (current.g > costs.getOrDefault(current.pos, Double.POSITIVE_INFINITY) || !closed.add(current.pos)) continue;
-            count++; visited.add(current.pos);
+            count++;
             if (current.pos.equals(target)) return reconstruct(parents, origin, target);
             for (Edge edge : neighbors(access, current.pos, sprint, surfaceAir)) {
                 BlockPos next = edge.to().immutable();
                 if (!withinHorizon(origin, next) || closed.contains(next)) continue;
                 double tentative = current.g + edge.cost();
                 if (!Double.isFinite(tentative) || tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
+                if (!costs.containsKey(next)) discovered.add(next);
                 costs.put(next, tentative); parents.put(next, current.pos);
                 open.add(new QueueEntry(next, tentative + heuristic(next, target), tentative, order++));
             }
         }
-        BlockPos best = bestSoFar(visited, requested);
+        BlockPos best = bestSoFar(discovered, requested);
         if (best != null) { List<BlockPos> partial = reconstruct(parents, origin, best); if (!partial.isEmpty()) return partial; }
         return List.of(origin);
     }
