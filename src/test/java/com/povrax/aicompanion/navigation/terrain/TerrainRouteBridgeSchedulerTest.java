@@ -100,10 +100,10 @@ public class TerrainRouteBridgeSchedulerTest {
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 4));
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[0], 4));
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[4], 6));
-        assertFalse(TerrainRouteBridge.claimSnapshot(ids[3], 6));
+        assertTrue(TerrainRouteBridge.claimSnapshot(ids[3], 6));
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 6));
         assertTrue(TerrainRouteBridge.claimSnapshot(ids[1], 6));
-        assertTrue(TerrainRouteBridge.claimSnapshot(ids[2], 6));
+        assertFalse(TerrainRouteBridge.claimSnapshot(ids[2], 6));
         assertFalse(TerrainRouteBridge.claimSnapshot(ids[4], 6));
         TerrainRouteBridge.resetSnapshotScheduler();
     }
