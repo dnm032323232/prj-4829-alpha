@@ -96,6 +96,62 @@ public final class TerrainContext {
                 && access.noCollision(bodyBox(pos));
     }
 
+    /** Validates an ordinary step, including both orthogonal columns of a diagonal move. */
+    public static boolean canStep(Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
+        int dx = next.getX() - current.getX(), dy = next.getY() - current.getY(), dz = next.getZ() - current.getZ();
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || Math.abs(dy) > 1 || dx == 0 && dz == 0 && dy == 0) return false;
+        if (!canDiagonalStep(access, current, next)) return false;
+        BlockPos fromSupport = supportPos(access, current), toSupport = supportPos(access, next);
+        BlockPos fromFeet = feetPos(access, current), toFeet = feetPos(access, next);
+        if (!canWalkOn(access, toSupport) || !bodyClear(access, toFeet) || !access.noCollision(bodyBox(toFeet))) return false;
+        if (!isStairTransition(access, current, next)) return true;
+        return canWalkOn(access, fromSupport) && bodyClear(access, fromFeet) && access.noCollision(bodyBox(toFeet.above()));
+    }
+
+    /** Non-diagonal steps need no corner check; diagonal steps require both signed orthogonal columns. */
+    public static boolean canDiagonalStep(Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
+        int dx = next.getX() - current.getX(), dz = next.getZ() - current.getZ();
+        if (dx == 0 || dz == 0) return true;
+        if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return false;
+        BlockPos sideX = new BlockPos(current.getX() + dx, current.getY(), current.getZ());
+        BlockPos sideZ = new BlockPos(current.getX(), current.getY(), current.getZ() + dz);
+        return passableColumn(access, sideX) && passableColumn(access, sideZ);
+    }
+
+    /** Recognizes a cardinal full-block/stair support transition without making the stair block passable air. */
+    public static boolean isStairTransition(Access access, BlockPos current, BlockPos next) {
+        if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
+        int dx = next.getX() - current.getX(), dy = next.getY() - current.getY(), dz = next.getZ() - current.getZ();
+        if (Math.abs(dx) + Math.abs(dz) != 1 || Math.abs(dy) > 1) return false;
+        BlockPos fromSupport = supportPos(access, current), toSupport = supportPos(access, next);
+        if (!access.isLoaded(fromSupport) || !access.isLoaded(toSupport)) return false;
+        BlockState from = access.stateAt(fromSupport), to = access.stateAt(toSupport);
+        return isStairBlock(from) != isStairBlock(to) && canWalkOn(access, fromSupport) && canWalkOn(access, toSupport)
+                && (isFullSupport(from) || isFullSupport(to));
+    }
+
+    private static BlockPos supportPos(Access access, BlockPos pos) {
+        return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below();
+    }
+
+    private static BlockPos feetPos(Access access, BlockPos pos) {
+        return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos.above() : pos;
+    }
+
+    private static boolean passableColumn(Access access, BlockPos pos) {
+        return fullyPassable(access, pos) && fullyPassable(access, pos.above()) && access.noCollision(bodyBox(pos));
+    }
+
+    private static boolean isStairBlock(BlockState state) {
+        return state != null && state.getBlock() instanceof StairBlock;
+    }
+
+    private static boolean isFullSupport(BlockState state) {
+        return state != null && !state.isAir() && !isPartialSupport(state) && !isHazard(state) && state.getFluidState().isEmpty();
+    }
+
     public static AABB bodyBox(BlockPos pos) {
         double minX = pos.getX() + (1.0 - BODY_WIDTH) / 2.0;
         double minZ = pos.getZ() + (1.0 - BODY_WIDTH) / 2.0;
