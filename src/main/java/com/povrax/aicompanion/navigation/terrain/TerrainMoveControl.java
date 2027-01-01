@@ -16,9 +16,9 @@ public final class TerrainMoveControl {
 
     private TerrainMoveControl() {}
 
-    /** Collision/step jumps need a real solid block; intentional gap jumps keep their own policy. */
-    static boolean canJump(boolean requested, boolean solidStep, boolean gapJump) {
-        return requested && (gapJump || solidStep);
+    /** Ordinary step jumps need block-backed evidence; gap takeoff keeps its separate policy. */
+    static boolean canJump(boolean requested, boolean solidStep) {
+        return requested && solidStep;
     }
 
     static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
@@ -28,7 +28,8 @@ public final class TerrainMoveControl {
     static boolean hasSolidStepOrCollision(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
         if (next.getY() > current.getY() && TerrainContext.canWalkOn(access, next.below())
-                && TerrainContext.canWalkThrough(access, next) && TerrainContext.canWalkThrough(access, next.above())) return true;
+                && TerrainContext.canWalkThrough(access, next) && TerrainContext.canWalkThrough(access, next.above())
+                && access.noCollision(TerrainContext.bodyBox(next))) return true;
         return access.isLoaded(next) && access.stateAt(next) != null && !access.clearAt(next);
     }
 

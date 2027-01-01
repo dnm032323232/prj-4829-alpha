@@ -37,17 +37,17 @@ public class TerrainMoveControlTest {
     }
 
     @Test
-    public void stepJumpRequiresSolidBlockAndPreservesIntentionalGapJump() {
+    public void stepJumpRequiresSolidBlockAndRejectsEntityOnlyCollision() {
         BlockPos current = new BlockPos(0, 64, 0), flatNext = current.east(), stepNext = current.east().above();
         TerrainContextTest.FakeAccess flat = new TerrainContextTest.FakeAccess().solid(current.below(), flatNext.below());
         assertFalse(TerrainMoveControl.hasSolidStepOrCollision(flat, current, flatNext));
         TerrainContextTest.FakeAccess step = new TerrainContextTest.FakeAccess().solid(stepNext.below());
         assertTrue(TerrainMoveControl.hasSolidStepOrCollision(step, current, stepNext));
+        assertFalse(TerrainMoveControl.hasSolidStepOrCollision(step.collisionFree(false), current, stepNext));
         assertTrue(TerrainMoveControl.hasSolidStepOrCollision(new TerrainContextTest.FakeAccess().solid(flatNext), current, flatNext));
-        assertTrue(TerrainMoveControl.canJump(true, true, false));
-        assertFalse(TerrainMoveControl.canJump(true, false, false));
-        assertTrue(TerrainMoveControl.canJump(true, false, true));
-        assertFalse(TerrainMoveControl.canJump(false, true, false));
+        assertTrue(TerrainMoveControl.canJump(true, true));
+        assertFalse(TerrainMoveControl.canJump(true, false));
+        assertFalse(TerrainMoveControl.canJump(false, true));
     }
 
     @Test
