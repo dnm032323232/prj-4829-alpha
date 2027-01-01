@@ -192,6 +192,39 @@ public class TerrainAStarPathfinderTest {
         for (int i = 1; i < descending.size() - 1; i++) assertFalse(TerrainContext.isStairSupport(access, descending.get(i)));
     }
 
+    @Test
+    public void walledGlassRoomRequiresLongDoorwayDetour() {
+        BlockPos start = new BlockPos(-45, 63, 53), goal = new BlockPos(-45, 63, 69);
+        TerrainContextTest.FakeAccess access = glassRoom();
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, goal);
+        assertTrue(route.size() > 15);
+        assertTrue(route.size() >= 21);
+        assertEquals(start, route.get(0));
+        assertEquals(goal, route.get(route.size() - 1));
+        assertTrue(route.contains(new BlockPos(-57, 63, 61)));
+        for (int i = 0; i < route.size(); i++) {
+            assertTrue(TerrainContext.canStand(access, route.get(i)));
+            assertFalse(access.stateAt(route.get(i)).equals(Blocks.GLASS.defaultBlockState()));
+            if (i > 0) assertTrue(TerrainContext.canStep(access, route.get(i - 1), route.get(i)));
+        }
+    }
+
+    private static TerrainContextTest.FakeAccess glassRoom() {
+        TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
+        List<BlockPos> supports = new ArrayList<>();
+        for (int x = -58; x <= -37; x++) for (int z = 53; z <= 60; z++) supports.add(new BlockPos(x, 62, z));
+        for (int x = -57; x <= -38; x++) for (int z = 62; z <= 76; z++) supports.add(new BlockPos(x, 62, z));
+        supports.add(new BlockPos(-57, 62, 61));
+        access.solid(supports.toArray(new BlockPos[0]));
+        List<BlockPos> walls = new ArrayList<>();
+        for (int x = -58; x <= -37; x++) if (x != -57) walls.add(new BlockPos(x, 63, 61));
+        for (int z = 61; z <= 77; z++) { walls.add(new BlockPos(-58, 63, z)); walls.add(new BlockPos(-37, 63, z)); }
+        for (int x = -58; x <= -37; x++) walls.add(new BlockPos(x, 63, 77));
+        for (BlockPos wall : walls) access.solid(wall, wall.above())
+                .state(wall, Blocks.GLASS.defaultBlockState()).state(wall.above(), Blocks.GLASS.defaultBlockState());
+        return access;
+    }
+
     private static TerrainContextTest.FakeAccess flatWorld(int minX, int maxX, int minZ, int maxZ,
                                                             int feetY) {
         List<BlockPos> supports = new ArrayList<>();
