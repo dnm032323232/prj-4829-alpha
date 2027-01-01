@@ -1,5 +1,12 @@
 # TASKS.md — AI Companion Mod
 
+## Glass-cell recovery and long-gap movement — 2026-12-27
+- [x] **1 — Doorway and backoff policy (Batch 1):** `TerrainRouteBridge.java` and `TerrainContext.java` allow collision-free open doorway detours while retaining glass, solid and closed-door rejection. Head `d5e632ffc14182f4d384b8fdee245b904cf3b56b` passed PR #14 run `53175462226` / job `164666935009`.
+- [x] **2 — Focused regressions (Batch 2):** `TerrainRouteBridgeSchedulerTest.java` and `TerrainContextTest.java` cover open/closed doorway states, a 19-node glass-room route toward `{x=-43, y=63, z=67}`, deferred detours and 59/60-tick backoff boundaries. Head `465b8a8cd9f600eea6b290659b23501aa1296f77` passed run `53180267874` / job `164682159706`.
+- [x] **3 — Long-gap movement (Batch 3):** `TerrainMoveControl.java` and `TerrainMoveControlTest.java` cover `gapSize >= 2`, sprint plus `zza = 1.0`, grounded flat/rising takeoff at inclusive `distanceToTakeoffEdge <= 1.25`, and rejected boundaries. Head `fe50839f90140a623dfea25bab4c9f7bc5dd11db` passed run `53180511048` / job `164682926877`.
+- [x] **4 — Documentation handoff (Batch 4):** Updated only `ARCHITECTURE.md` and this file. Batch 5 is reserved for the separate `CHANGELOG.md` update; documentation-head exact-head CI is reported after that commit. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains 145 lines, protected paths and `client/` are unchanged, and no external navigation dependency was added.
+- [ ] **5 — Runtime validation:** No independent local Java/Gradle execution, runtime, GameTest, measured-TPS or live-game validation is claimed. PR #14 remains open, draft and unmerged.
+
 ## Bounded doorway detours and validated fallback prefixes — 2026-12-27
 - [x] **1 — A* regression (Batch 1):** `TerrainAStarPathfinderTest.java` covers the closed glass-room/front-door U-turn, exact goal `{x=-45, y=63, z=69}`, `nodes > 15`, at least 20 transitions and wall-safe steps. The existing A* expansion budget remains `2500`; no unsupported budget increase was made. Head `c4f5effaf804ffc95cdefc361d1a7f4a57aa3938` passed PR #14 run `53172900256` / job `164658873004`.
 - [x] **2 — Bounded partial fallback (Batch 2):** `VanillaPathfinder.java` and `VanillaPathfinderTest.java` add the separate 48-node emitted-prefix limit, preserve complete routes, and cover 47/48/49 plus a synthetic doorway detour longer than 20 steps. Head `991f58f84bc10b92d76cb33c1de814c42dcf5708` passed run `53173116257` / job `164659550866`.
