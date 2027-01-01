@@ -1,6 +1,19 @@
 # CHANGELOG
 
-## 2026-12-27 — Stall-gated wall slide and stair landing
+## 2026-12-27 — Stable water goals, crowded wall slide and multi-flight stairs
+This entry supersedes conflicting earlier terrain movement records below.
+### Düzeltilenler (Fixed)
+- Stabilized water-target route goals with `floor(targetY - 0.5)`, so the reported `62.6`/`63.1` bob samples retain one water-surface base instead of changing goal Y and requesting land jumps.
+- Made crowded wall slide activate with horizontal collision, no permitted jump, finite `speedSquared <= 0.025` and forward progress `< 0.04` blocks/tick. Open-side steering uses `xxa = ±0.85`; glass-wall corner cutting remains prohibited.
+- Added stair/full-block support transitions at `dy = -1, 0, +1` with body/headroom checks and standable feet-node A* routes for ascending and descending `1st Stair -> Platform -> 2nd Stair` sequences.
+- Valid cardinal stair/platform steps now precede `TERRAIN_GAP`, face the next center with `xxa = 0` and `zza = 0.98`, and preserve FollowModule node advancement on entry.
+
+### Doğrulama (Verification)
+- Focused regressions cover water bobbing, crowded `0.003..0.015` speed-squared values, exact ascending/descending routes, headroom rejection and non-gap stair steps. Code/test head `4d300e4` passed PR #14 Actions run `53160824394` / job `164620750027`.
+- `ARCHITECTURE.md` and `TASKS.md` were updated in the preceding two-file batch; this is the separate changelog batch. All 132 Java sources remain ≤250 lines, `CompanionPlayer.java` remains 145 lines and `AquaticMotionControllerTest.java` remains 250 lines.
+- The final documentation-head CI is checked separately. PR #14 remains open and unmerged; no runtime, GameTest, measured-TPS or live-game claim is made, and the reported telemetry was not independently reproduced.
+
+## 2026-12-27 — Stall-gated wall slide and stair landing (historical, superseded above)
 ### Düzeltilenler (Fixed)
 - Added wall slide only when horizontal collision coincides with a stalled companion and no permitted jump. The movement controller probes both sides and selects `xxa = +0.75` or `xxa = -0.75` from the open side, with zero forward input and jump/sprint disabled for that tick.
 - Added a grounded cardinal stair-landing path with safe step/support validation and `zza = 0.98`, keeping forward input at `0.98` instead of applying the gap landing damping throttle. Other stair throttle cases retain `1.0`; route selection, aquatic control, and glass-wall corner-cutting guards are unchanged.
