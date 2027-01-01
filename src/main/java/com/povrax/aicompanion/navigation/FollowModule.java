@@ -1,22 +1,13 @@
-package com.povrax.aicompanion.navigation;
-import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionModule; import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController; import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel; import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl; import com.povrax.aicompanion.navigation.terrain.TerrainContext;
-import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3;
-import java.util.List; import java.util.UUID; import java.util.function.BooleanSupplier;
+package com.povrax.aicompanion.navigation; import com.povrax.aicompanion.core.CompanionBlackboard; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionModule; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.core.CompanionStance; import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.aquatic.AquaticMotionController; import com.povrax.aicompanion.navigation.aquatic.AquaticPoseAndTravel; import com.povrax.aicompanion.navigation.aquatic.AquaticRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainRouteBridge; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl; import com.povrax.aicompanion.navigation.terrain.TerrainContext; import net.minecraft.core.BlockPos; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.world.entity.LivingEntity; import net.minecraft.world.entity.Pose; import net.minecraft.world.phys.Vec3; import java.util.List; import java.util.UUID; import java.util.function.BooleanSupplier;
 public class FollowModule implements CompanionModule {
-    static final double NODE_APPROACH_DISTANCE = 1.10, PRE_JUMP_DISTANCE = 1.25;
-    static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS, RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;
-    private final TerrainRouteBridge terrainRoute = new TerrainRouteBridge(); private final AirControlController airControl = new AirControlController();
-    private final AquaticRouteBridge aquaticRoute = new AquaticRouteBridge(); private final FollowDoorController doorController = new FollowDoorController();
-    private final FollowRouteState routeState = new FollowRouteState(); private final FollowProximityController proximity = new FollowProximityController();
-    private List<BlockPos> route = List.of(); private int nodeIndex; private double previousNodeDistance = -1.0; private boolean wasInWater;
-    private ServerPlayer waterTarget; private boolean waterTargetInWater, targetRawWater, targetWater;
-    private int waterDryTicks; private long waterTick = Long.MIN_VALUE;
+    static final double NODE_APPROACH_DISTANCE = 1.10, PRE_JUMP_DISTANCE = 1.25;     static final int STUCK_THRESHOLD_TICKS = FollowRouteState.STUCK_THRESHOLD_TICKS, RECOVERY_DURATION_TICKS = FollowRouteState.RECOVERY_DURATION_TICKS;     private final TerrainRouteBridge terrainRoute = new TerrainRouteBridge(); private final AirControlController airControl = new AirControlController();     private final AquaticRouteBridge aquaticRoute = new AquaticRouteBridge(); private final FollowDoorController doorController = new FollowDoorController();     private final FollowRouteState routeState = new FollowRouteState(); private final FollowProximityController proximity = new FollowProximityController();     private List<BlockPos> route = List.of(); private int nodeIndex; private double previousNodeDistance = -1.0; private boolean wasInWater;     private LivingEntity waterTarget; private boolean waterTargetInWater, targetRawWater, targetWater;     private LivingEntity activeTarget;     private int waterDryTicks; private long waterTick = Long.MIN_VALUE;
     @Override public int priority() { return 10; }
-    @Override public void tick(CompanionBlackboard board, CompanionPlayer self) { long perfStarted = System.nanoTime(); DebugLogger.begin(self); try {
+    @Override public void tick(CompanionBlackboard board, CompanionPlayer self) { tickInternal(board, self, board.followTarget, false); }
+    public void tickCombat(CompanionBlackboard board, CompanionPlayer self, LivingEntity target) { tickInternal(board, self, target, true); }
+    private void tickInternal(CompanionBlackboard board, CompanionPlayer self, LivingEntity target, boolean combat) { long perfStarted = System.nanoTime(); DebugLogger.begin(self); try {
         CompanionDebugEvents.heartbeat("FOLLOW_MODULE", "tick");
-        rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
-        ServerPlayer target = board.followTarget;
+        CompanionStance.sync(board, self); activeTarget = target;
+        if (!combat) rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
         Vec3 targetPos = target == null ? null : target.position();
         targetRawWater = AquaticMotionController.isTargetInWater(self.serverLevel(), target);
         targetWater = targetInWater(self, target, targetRawWater); boolean standingBefore = board.aiStandingUnderwater;
@@ -33,7 +24,7 @@ public class FollowModule implements CompanionModule {
             wasInWater = AquaticContext.isAquatic(self); return;
         }
         if (wasInWater) { aquaticRoute.reset(self); wasInWater = false; }
-        if (!canFollow(board, self, target)) { CompanionDebugEvents.transition("follow-main", "cancel", "reason=target"); cancel(self); return; }
+        if (!canNavigate(board, self, target, combat)) { CompanionDebugEvents.transition("follow-main", "cancel", "reason=target"); cancel(self); return; }
         if (airControl.tick(board, self) && !self.onClimbable() && !board.aiShoreExitActive) {
             CompanionDebugEvents.transition("follow-main", "air-control", "reason=air");
             aquaticRoute.resetRoute(); TerrainMoveControl.resetStall(self); applyAirControl(self, board); AquaticPoseAndTravel.capIfNotSprinting(self); return;
@@ -42,13 +33,15 @@ public class FollowModule implements CompanionModule {
         boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
         if (beyondFollowRange(distance) && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
         boolean terrainJump = activeTerrainJump(self);
-        boolean proximityHold = shouldHoldProximity(self.onGround(), terrainJump,
+        boolean verticalMismatch = FollowRouteSafety.verticalMismatch(self.getY(), targetPos.y);
+        if (verticalMismatch) proximity.reset();
+        boolean proximityHold = !verticalMismatch && shouldHoldProximity(self.onGround(), terrainJump,
                 () -> proximity.tick(self, targetPos, board.followDistance));
         if (proximityHold) {
             CompanionDebugEvents.transition("follow-main", "proximity", "reason=hold");
             FollowTunnelController.reset(self); resetRoute(self); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
-        if (FollowTraversal.tryStartElytra(self, target, distance)) {
+        if (target instanceof ServerPlayer player && FollowTraversal.tryStartElytra(self, player, distance)) {
             CompanionDebugEvents.transition("follow-main", "elytra", "reason=elytra");
             resetRoute(self); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
@@ -63,12 +56,12 @@ public class FollowModule implements CompanionModule {
         BlockPos previous = nodeIndex > 0 ? route.get(nodeIndex - 1) : self.blockPosition(), next = route.get(nodeIndex);
         return TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ()); }
     static boolean shouldUseWaterRoute(boolean inWater, BooleanSupplier shoreWater) { return AquaticContext.shouldUseWaterRoute(inWater, shoreWater); }
-    private boolean targetInWater(CompanionPlayer self, ServerPlayer target, boolean raw) {
+    private boolean targetInWater(CompanionPlayer self, LivingEntity target, boolean raw) {
         long tick = self.serverLevel().getServer().getTickCount();
         if (target != waterTarget || tick < waterTick) { waterTarget = target; waterTargetInWater = raw; waterDryTicks = 0; waterTick = tick; return raw; }
         if (raw) waterDryTicks = 0; else if (waterTargetInWater) waterDryTicks += (int) Math.max(0, Math.min(10, tick - waterTick));
         waterTargetInWater = AquaticMotionController.targetInWaterWithHysteresis(waterTargetInWater, raw, waterDryTicks); waterTick = tick; return waterTargetInWater; }
-    private void tickRoute(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) {
+    private void tickRoute(CompanionBlackboard board, CompanionPlayer self, LivingEntity target) {
         boolean bobbingDry = targetWater && !targetRawWater && AquaticContext.isAquatic(self);
         if (!bobbingDry) {
             List<BlockPos> updated = terrainRoute.update(self, target);
@@ -89,6 +82,11 @@ public class FollowModule implements CompanionModule {
         doorController.tickRoute(self, route, nodeIndex);
         if (nodeIndex >= route.size()) {
             if (ladderEntry(self, target)) { TerrainMoveControl.branch("ladder"); CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder-entry"); airControl.cancel(board); return; }
+            if (FollowRouteSafety.verticalMismatch(self.getY(), target.getY())) {
+                FollowRouteSafety.tickVerticalFallback(self, target.position());
+                CompanionDebugEvents.transition("follow-route", "vertical", "reason=target-height");
+                return;
+            }
             TerrainMoveControl.branch("routeEmpty"); CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
             FollowTunnelController.update(self, null);
             clearInputs(self); resetStuck(); return;
@@ -138,7 +136,7 @@ public class FollowModule implements CompanionModule {
     }
     static boolean shouldStartLadderEntry(boolean routeEmpty, double goalY, double selfY) { return routeEmpty && Double.isFinite(goalY) && Double.isFinite(selfY) && goalY > selfY + 0.5; }
     static boolean shouldExitLadderTop(boolean ladderHeadPresent, boolean walkableExit, double selfY) { return !ladderHeadPresent && walkableExit && Double.isFinite(selfY) && Math.abs(selfY - 68.7) <= 0.75; }
-    private boolean ladderEntry(CompanionPlayer self, ServerPlayer target) {
+    private boolean ladderEntry(CompanionPlayer self, LivingEntity target) {
         if (target == null || !shouldStartLadderEntry(nodeIndex >= route.size(), target.getY(), self.getY())) return false;
         BlockPos feet = self.blockPosition();
         for (BlockPos ladder : new BlockPos[]{feet.east(), feet.west(), feet.north(), feet.south()}) {
@@ -235,7 +233,11 @@ public class FollowModule implements CompanionModule {
                 && Math.abs(verticalDifference) <= 0.1;
     }
     static boolean beyondFollowRange(double distance) { return !Double.isFinite(distance) || distance > FollowRangePolicy.MAX_RANGE; }
-    private static boolean canFollow(CompanionBlackboard board, CompanionPlayer self, ServerPlayer target) { return board.isFollowing() && target != null && target.isAlive() && !target.isRemoved() && !target.hasDisconnected() && target.serverLevel() == self.serverLevel(); }
+    private static boolean canNavigate(CompanionBlackboard board, CompanionPlayer self, LivingEntity target, boolean combat) {
+        if (target == null || !target.isAlive() || target.isRemoved() || target.level() != self.level()) return false;
+        if (target instanceof ServerPlayer player && player.hasDisconnected()) return false;
+        return combat ? board.busyWithCombat && board.combatTarget == target : board.isFollowing();
+    }
     private static void rebindOwner(CompanionBlackboard board, CompanionPlayer self) {
         UUID ownerUuid = self.getOwner();
         if (ownerUuid == null || self.getServer() == null) return;
