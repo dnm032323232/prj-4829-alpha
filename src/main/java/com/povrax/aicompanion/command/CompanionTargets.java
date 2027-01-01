@@ -7,6 +7,8 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionManager;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -47,9 +49,9 @@ final class CompanionTargets {
             if (viewer != null) {
                 boolean elevated = context.getSource().hasPermission(2);
                 for (CompanionPlayer companion : ownedForResolution(viewer, elevated)) {
-                    String name = companion.getName().getString();
+                    String name = cleanName(companion.getName().getString());
                     CompanionBlackboard.Attitude attitude = companion.getBlackboard().attitudeToward(viewer);
-                    builder.suggest(color(attitude) + name);
+                    builder.suggest(name, Component.literal(name).withStyle(color(attitude)));
                 }
                 if (includePlayers) {
                     for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
@@ -62,12 +64,24 @@ final class CompanionTargets {
         };
     }
 
-    static String color(CompanionBlackboard.Attitude attitude) {
+    static ChatFormatting color(CompanionBlackboard.Attitude attitude) {
         return switch (attitude) {
-            case ENEMY -> "§c";
-            case NEUTRAL -> "§e";
-            case ALLY -> "§a";
+            case AGGRESSIVE -> ChatFormatting.RED;
+            case NEUTRAL -> ChatFormatting.YELLOW;
+            case PASSIVE -> ChatFormatting.GREEN;
         };
+    }
+
+    /** Formatting codes are tooltip metadata only, never command text. */
+    static String cleanName(String name) {
+        if (name == null) return "";
+        StringBuilder clean = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '§' && i + 1 < name.length()) i++;
+            else if (c != '§') clean.append(c);
+        }
+        return clean.toString();
     }
 
     static SuggestionProvider<CommandSourceStack> playerSuggestions() {
@@ -93,7 +107,7 @@ final class CompanionTargets {
     }
 
     private static List<CompanionPlayer> resolve(ServerPlayer owner, String targetArg, boolean elevated) {
-        String normalizedTarget = targetArg.replace("\"", "").trim();
+        String normalizedTarget = cleanName(targetArg.replace("\"", "").trim());
         List<CompanionPlayer> ownedList = ownedForResolution(owner, elevated);
         if (ownedList.isEmpty()) return List.of();
         if ("@a".equals(normalizedTarget) || "@e".equals(normalizedTarget)) return List.copyOf(ownedList);
@@ -103,7 +117,7 @@ final class CompanionTargets {
         }
         if ("@s".equals(normalizedTarget)) return List.of(ownedList.get(0));
         return ownedList.stream()
-                .filter(companion -> companion.getName().getString().equalsIgnoreCase(normalizedTarget))
+                .filter(companion -> cleanName(companion.getName().getString()).equalsIgnoreCase(normalizedTarget))
                 .toList();
     }
 
@@ -111,7 +125,7 @@ final class CompanionTargets {
     static List<LivingEntity> resolveAttackTargets(CommandContext<CommandSourceStack> context, String targetArg)
             throws CommandSyntaxException {
         ServerPlayer source = context.getSource().getPlayerOrException();
-        String normalized = targetArg.replace("\"", "").trim();
+        String normalized = cleanName(targetArg.replace("\"", "").trim());
         List<LivingEntity> candidates = attackCandidates(context);
         if (normalized.startsWith("@")) return selectAttackTargets(normalized, candidates, source);
         List<LivingEntity> result = new ArrayList<>();
@@ -145,9 +159,9 @@ final class CompanionTargets {
     }
 
     private static String entityName(LivingEntity entity) {
-        if (entity instanceof CompanionPlayer companion) return companion.getName().getString();
-        if (entity instanceof ServerPlayer player) return player.getGameProfile().getName();
-        return entity.getName().getString();
+        if (entity instanceof CompanionPlayer companion) return cleanName(companion.getName().getString());
+        if (entity instanceof ServerPlayer player) return cleanName(player.getGameProfile().getName());
+        return cleanName(entity.getName().getString());
     }
 
     private static List<LivingEntity> selectAttackTargets(String selector, List<LivingEntity> candidates,
@@ -211,6 +225,6 @@ final class CompanionTargets {
     }
 
     private static String nameKey(CompanionPlayer companion) {
-        return companion.getName().getString().toLowerCase(Locale.ROOT);
+        return cleanName(companion.getName().getString()).toLowerCase(Locale.ROOT);
     }
 }
