@@ -208,6 +208,36 @@ public class TerrainMoveControlTest {
         assertFalse(TerrainMoveControl.shouldDampLanding(center, null));
     }
 
+    @Test
+    public void longGapApproachUsesSprintAndFullForwardInput() {
+        assertEquals(2, TerrainRouteBridge.gapSize(3, 0));
+        assertEquals(3, TerrainRouteBridge.gapSize(4, 0));
+        assertTrue(TerrainMoveControl.shouldSprintGap(3, 0, false, 10.0));
+        assertTrue(TerrainMoveControl.shouldSprintGap(4, 0, false, 10.0));
+        assertTrue(TerrainMoveControl.shouldSprintGap(2, 1, false, 10.0));
+        assertEquals(1.0F, TerrainMoveControl.gapForward(3, 0, false), 0.0F);
+        assertEquals(1.0F, TerrainMoveControl.gapForward(4, 0, true), 0.0F);
+        assertEquals(1.0F, TerrainMoveControl.gapForward(2, 1, false), 0.0F);
+        assertEquals(0.75F, TerrainMoveControl.gapForward(2, 0, false), 0.0F);
+    }
+
+    @Test
+    public void longGapJumpHonorsGroundingHeightAndInclusiveEdgeBoundary() {
+        BlockPos previous = new BlockPos(0, 64, 0);
+        Vec3 center = previous.getBottomCenter(), edge = center.add(0.5, 0.0, 0.0);
+        assertEquals(0.0, TerrainMoveControl.distanceToTakeoffEdge(edge, previous, 3, 0), 0.000001);
+        assertEquals(1.25, TerrainMoveControl.distanceToTakeoffEdge(edge.add(-1.25, 0.0, 0.0), previous, 3, 0), 0.000001);
+        assertTrue(TerrainMoveControl.shouldGapJump(edge.add(-1.25, 0.0, 0.0), previous, 3, 0, 0, true));
+        assertFalse(TerrainMoveControl.shouldGapJump(edge.add(-1.2501, 0.0, 0.0), previous, 3, 0, 0, true));
+        assertTrue(TerrainMoveControl.shouldGapJump(edge, previous, 3, 1, 0, true));
+        assertTrue(TerrainMoveControl.shouldGapJump(center.add(0.5, 0.0, 0.25), previous, 2, 1, 1, true));
+        assertFalse(TerrainMoveControl.shouldGapJump(edge, previous, 3, 0, 0, false));
+        assertFalse(TerrainMoveControl.shouldGapJump(edge, previous, 2, 0, 0, true));
+        assertFalse(TerrainMoveControl.shouldGapJump(edge, previous, 3, -1, 0, true));
+        assertFalse(TerrainMoveControl.shouldGapJump(edge, previous, 3, 2, 0, true));
+        assertTrue(Double.isNaN(TerrainMoveControl.distanceToTakeoffEdge(edge.add(0.31, 0.0, 0.0), previous, 3, 0)));
+    }
+
     private static TerrainContextTest.FakeAccess stairAccess(BlockPos... supports) {
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess();
         for (BlockPos support : supports) access.state(support, Blocks.OAK_STAIRS.defaultBlockState());

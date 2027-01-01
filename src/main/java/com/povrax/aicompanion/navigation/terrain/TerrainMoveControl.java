@@ -1,57 +1,45 @@
 package com.povrax.aicompanion.navigation.terrain;
-
 import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.navigation.DebugLogger;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.core.BlockPos; import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.HashMap; import java.util.List; import java.util.Map; import java.util.UUID;
-
 /** Gap-edge movement policy kept separate from route selection and replanning. */
 public final class TerrainMoveControl {
-    public static final double TAKEOFF_SPRINT_DISTANCE = 0.9;
+    public static final double TAKEOFF_SPRINT_DISTANCE = 0.9, GAP_JUMP_DISTANCE = 1.25;
     public static final double LANDING_CENTER_DISTANCE = 0.45;
     public static final double LANDING_Y_TOLERANCE = 0.15, TARGET_BOB_BAND = 0.55;
     public static final float WALL_SLIDE_THROTTLE = 0.85F, STAIR_LANDING_THROTTLE = 0.98F;
     private static final double STALL_SPEED_SQR = 0.025, FORWARD_PROGRESS_STALL = 0.04;
     private static final ThreadLocal<String> BRANCH = new ThreadLocal<>();
     private static final Map<UUID, StallWindow> STALLS = new HashMap<>();
-
     private TerrainMoveControl() {}
-
     public static void branch(String value) { if (value == null) BRANCH.remove(); else BRANCH.set(value); }
     public static String branch() { return BRANCH.get(); }
     public static void resetStall(CompanionPlayer self) { if (self != null) STALLS.remove(self.getUUID()); BRANCH.remove(); }
-
     /** Ordinary step jumps need block-backed evidence; gap takeoff keeps its separate policy. */
     public static boolean canJump(boolean requested, boolean solidStep) {
         return requested && solidStep;
     }
-
     public static boolean shouldWallSlide(boolean horizontalCollision, boolean canJump, boolean stalled) {
         return horizontalCollision && !canJump && stalled;
     }
-
     public static float wallSlideX(boolean leftOpen, boolean rightOpen) {
         return leftOpen ? WALL_SLIDE_THROTTLE : rightOpen ? -WALL_SLIDE_THROTTLE : 0.0F;
     }
-
     public static float stairLandingThrottle(boolean stairRise, boolean grounded) {
         return stairRise && grounded ? STAIR_LANDING_THROTTLE : 1.0F;
     }
-
     public static boolean shouldIgnoreVerticalBobbing(double previousY, double currentY) {
         return Double.isFinite(previousY) && Double.isFinite(currentY) && Math.abs(currentY - previousY) <= TARGET_BOB_BAND;
     }
-
     /** Only same-level targets can be bobbing; a one-block rise remains a real elevation change. */
     public static boolean isVerticalBobbingStep(double selfY, BlockPos current, BlockPos next) {
         return current != null && next != null && next.getY() == current.getY()
                 && shouldIgnoreVerticalBobbing(selfY, next.getBottomCenter().y);
     }
-
     public static boolean hasSolidStepOrCollision(CompanionPlayer self, BlockPos next) {
         if (self == null) return false;
         BlockPos current = self.blockPosition(); TerrainContext.Access access = new TerrainContext(self).access();
@@ -59,7 +47,6 @@ public final class TerrainMoveControl {
                 && !TerrainContext.isStairTransition(access, current, next)) return false;
         return hasSolidStepOrCollision(access, current, next);
     }
-
     static boolean hasSolidStepOrCollision(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
         int dx = next.getX() - current.getX(), dz = next.getZ() - current.getZ();
@@ -72,7 +59,6 @@ public final class TerrainMoveControl {
                 && access.noCollision(TerrainContext.bodyBox(next))) return true;
         return access.isLoaded(next) && access.stateAt(next) != null && !access.clearAt(next);
     }
-
     /** A cardinal stair/platform step is safe only when the shared step and headroom checks pass. */
     public static boolean isStairStep(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
@@ -81,7 +67,6 @@ public final class TerrainMoveControl {
                 && (isStairSupport(access, next.below()) || TerrainContext.isStairTransition(access, current, next))
                 && TerrainContext.canStep(access, current, next);
     }
-
     /** A stair hop is limited to one cardinal rise and must have takeoff/landing headroom. */
     public static boolean isConsecutiveStairRise(TerrainContext.Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null) return false;
@@ -92,12 +77,10 @@ public final class TerrainMoveControl {
                 && TerrainContext.bodyClear(access, current.above(2)) && TerrainContext.bodyClear(access, next.above(2))
                 && access.noCollision(TerrainContext.bodyBox(next)) && access.noCollision(TerrainContext.bodyBox(next.above()));
     }
-
     private static boolean isStairSupport(TerrainContext.Access access, BlockPos pos) {
         return access != null && pos != null && access.isLoaded(pos) && access.stateAt(pos) != null
                 && access.stateAt(pos).getBlock() instanceof StairBlock && TerrainContext.canWalkOn(access, pos);
     }
-
     /** Long gaps retain their sprint policy; short gaps sprint in the takeoff window and in air. */
     public static boolean shouldSprintGap(int dx, int dz, boolean airborne, double takeoffDistance) {
         return shouldSprintGap(dx, dz, airborne, takeoffDistance, false);
@@ -108,6 +91,25 @@ public final class TerrainMoveControl {
         boolean approach = Double.isFinite(takeoffDistance) && takeoffDistance >= 0.0
                 && takeoffDistance <= TAKEOFF_SPRINT_DISTANCE;
         return takeOff || airborne || TerrainRouteBridge.edgeSprint(dx, dz) || approach;
+    }
+
+    /** Distance to the leading edge; positions beyond the takeoff edge are not approach candidates. */
+    public static double distanceToTakeoffEdge(Vec3 position, BlockPos previous, int dx, int dz) {
+        if (position == null || previous == null || dx == 0 && dz == 0) return Double.NaN;
+        double scale = 0.5 / Math.max(Math.abs(dx), Math.abs(dz)), edgeX = dx * scale, edgeZ = dz * scale;
+        Vec3 center = previous.getBottomCenter(); double rx = position.x - center.x, rz = position.z - center.z;
+        double along = rx * edgeX + rz * edgeZ, edgeLengthSqr = edgeX * edgeX + edgeZ * edgeZ;
+        return along > edgeLengthSqr + 1.0E-9 ? Double.NaN : Math.hypot(rx - edgeX, rz - edgeZ);
+    }
+
+    public static boolean shouldGapJump(Vec3 position, BlockPos previous, int dx, int dy, int dz, boolean grounded) {
+        double distance = distanceToTakeoffEdge(position, previous, dx, dz);
+        return grounded && (dy == 0 || dy == 1) && TerrainRouteBridge.gapSize(dx, dz) >= 2
+                && TerrainRouteBridge.isGapEdge(dx, dz) && Double.isFinite(distance) && distance <= GAP_JUMP_DISTANCE;
+    }
+
+    public static float gapForward(int dx, int dz, boolean takeOff) {
+        return TerrainRouteBridge.gapSize(dx, dz) >= 2 ? 1.0F : TerrainRouteBridge.gapThrottle(dx, dz, takeOff);
     }
 
     /** Damping is restricted to the landing-center volume, never to the gap interior. */
@@ -130,20 +132,21 @@ public final class TerrainMoveControl {
         if (wallSlide(self, prev, next, delta, access)) { branch("wallSlide"); return true; }
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
-        CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz);
+        boolean longGap = TerrainRouteBridge.gapSize(dx, dz) >= 2;
+        CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz + " gapDistance=" + TerrainRouteBridge.gapSize(dx, dz));
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
         branch("terrainGap"); FollowModule.face(self, delta);
         if (!grounded && shouldDampLanding(self.position(), next)) return dampLanding(self);
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
         boolean stairTransition = TerrainContext.isStairTransition(access, prev, next);
-        boolean bobbing = isVerticalBobbingStep(self.position().y, prev, next) && !stairTransition;
-        boolean jump = grounded && !bobbing && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz);
+        boolean bobbing = !longGap && isVerticalBobbingStep(self.position().y, prev, next) && !stairTransition;
+        boolean jump = grounded && !bobbing && (longGap ? shouldGapJump(self.position(), prev, dx, dy, dz, grounded) : TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz));
         boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance, jump);
-        float approach = TerrainRouteBridge.gapThrottle(dx, dz, false), takeoff = TerrainRouteBridge.gapThrottle(dx, dz, true);
+        float approach = gapForward(dx, dz, false), takeoff = gapForward(dx, dz, true);
         if (!self.blockPosition().equals(prev)
                 && TerrainRouteBridge.shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
-            FollowModule.walk(self, false, sprint, !grounded ? takeoff : approach);
+            FollowModule.walk(self, longGap && jump, sprint, !grounded ? takeoff : approach);
             return true;
         }
         if (!grounded) {
