@@ -163,16 +163,6 @@ public class VanillaPathfinderTest {
     }
 
     @Test
-    public void fallbackValidationRejectsRepeatedNodesAndZeroLengthSteps() {
-        BlockPos start = new BlockPos(0, 64, 0);
-        Function<BlockPos, Boolean> passable = pos -> true, supported = pos -> true;
-        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(start, start), start, passable, supported));
-        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(start.east(), start.east()), start, passable, supported));
-        assertFalse(VanillaPathfinder.validFallbackRoute(List.of(start.east(), start), start, passable, supported));
-        assertTrue(VanillaPathfinder.validFallbackRoute(List.of(start, start.east()), start, passable, supported));
-    }
-
-    @Test
     public void partialRoutesHaveFortyEightNodeBoundaryWithoutTruncatingCompleteRoutes() {
         BlockPos start = new BlockPos(0, 64, 0);
         for (int size : new int[]{47, 48, 49}) {

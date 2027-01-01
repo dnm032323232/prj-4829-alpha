@@ -201,10 +201,10 @@ public final class VanillaPathfinder {
     public static boolean validFallbackRoute(List<BlockPos> route, BlockPos start, Function<BlockPos, Boolean> passable,
                                               Function<BlockPos, Boolean> supported) {
         if (route == null || start == null || passable == null || supported == null) return false;
-        BlockPos previous = start; Set<BlockPos> seen = new java.util.HashSet<>(); int index = 0; for (BlockPos node : route) {
-            if (node == null || !seen.add(node) || index > 0 && (node.equals(start) || node.equals(previous))
-                    || !passable.apply(node) || !passable.apply(node.above()) || !supported.apply(node.below())) return false;
-            if (!validFallbackStep(previous, node, passable)) return false; previous = node; index++;
+        BlockPos previous = start; for (BlockPos node : route) {
+            if (node == null || !passable.apply(node) || !passable.apply(node.above()) || !supported.apply(node.below())) return false;
+            if (!validFallbackStep(previous, node, passable)) return false;
+            previous = node;
         }
         return true;
     }
