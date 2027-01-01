@@ -143,6 +143,40 @@ public class VanillaPathfinderTest {
     }
 
     @Test
+    public void partialRoutesHaveFortyEightNodeBoundaryWithoutTruncatingCompleteRoutes() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        for (int size : new int[]{47, 48, 49}) {
+            List<BlockPos> nodes = new ArrayList<>();
+            for (int i = 0; i < size; i++) nodes.add(start.offset(i, 0, 0));
+            List<BlockPos> partial = VanillaPathfinder.emittedRoute(nodes, false);
+            assertEquals(Math.min(size, 48), partial.size());
+            assertEquals(nodes.get(partial.size() - 1), partial.get(partial.size() - 1));
+            assertEquals(size, VanillaPathfinder.emittedRoute(nodes, true).size());
+        }
+        assertEquals(48, VanillaPathfinder.MAX_PARTIAL_ROUTE_NODES);
+    }
+
+    @Test
+    public void incompleteDoorwayDetourKeepsLongUturnPrefix() {
+        BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(0, 0, -8), wall = start.north();
+        List<BlockPos> nodes = new ArrayList<>();
+        BlockPos cursor = start;
+        nodes.add(cursor);
+        for (int i = 0; i < 6; i++) { cursor = cursor.east(); nodes.add(cursor); }
+        for (int i = 0; i < 6; i++) { cursor = cursor.north(); nodes.add(cursor); }
+        for (int i = 0; i < 6; i++) { cursor = cursor.west(); nodes.add(cursor); }
+        for (int i = 0; i < 12; i++) { cursor = cursor.east(); nodes.add(cursor); }
+        List<BlockPos> emitted = VanillaPathfinder.emittedRoute(nodes, false);
+        assertTrue(nodes.size() > 20);
+        assertTrue(nodes.contains(start.offset(0, 0, -6)));
+        assertTrue(start.distSqr(goal) < start.east().distSqr(goal));
+        assertEquals(nodes, emitted);
+        assertEquals(cursor, emitted.get(emitted.size() - 1));
+        Function<BlockPos, Boolean> passable = pos -> !pos.equals(wall), supported = pos -> true;
+        assertTrue(VanillaPathfinder.validFallbackRoute(nodes, start, passable, supported));
+    }
+
+    @Test
     public void swimModeZeroesWaterMalusAndLandKeepsItsFallback() {
         assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 8.0F), 0.0F);
         assertEquals(0.0F, VanillaPathfinder.waterMalus(true, 3.0F), 0.0F);

@@ -28,11 +28,10 @@ public final class VanillaPathfinder {
     public static final int LOCAL_HORIZONTAL_RADIUS = 16;
     public static final int LOCAL_VERTICAL_RADIUS = 32;
     public static final int HORIZON_RADIUS = LOCAL_HORIZONTAL_RADIUS;
-    public static final int MAX_VISITED_NODES = 2500;
+    public static final int MAX_VISITED_NODES = 2500, MAX_PARTIAL_ROUTE_NODES = 48;
     public static final double TARGET_MOVE_THRESHOLD = 2.5;
     static final double PARTIAL_ROUTE_REFRESH_DISTANCE = 3.5;
-    private static final int REACH_RANGE = 1;
-    private static final int GROUND_SEARCH_DEPTH = 32;
+    private static final int REACH_RANGE = 1, GROUND_SEARCH_DEPTH = 32;
     private static final float VISITED_NODES_MULTIPLIER = 1.0F;
     /* Euclidean bound covers the local region, including its vertical corners. */
     private static final float LOCAL_PATH_DISTANCE = 48.0F;
@@ -146,7 +145,7 @@ public final class VanillaPathfinder {
         if (path == null) { routeReachable = false; return List.of(); }
         routeReachable = path.canReach(); List<BlockPos> nodes = new ArrayList<>(path.getNodeCount());
         for (int i = 0; i < path.getNodeCount(); i++) nodes.add(path.getNodePos(i).immutable());
-        return routeReachable ? immutableRoute(nodes) : immutableRoute(MacroHorizonPlanner.bestSoFarRoute(nodes, goal));
+        return emittedRoute(nodes, routeReachable);
     }
     static boolean shouldUseDoorFallback(List<BlockPos> route) {
         return route.isEmpty();
@@ -219,6 +218,7 @@ public final class VanillaPathfinder {
                 || passable.apply(new BlockPos(to.getX(), from.getY(), from.getZ()))
                 && passable.apply(new BlockPos(from.getX(), from.getY(), to.getZ()));
     }
+    static List<BlockPos> emittedRoute(List<BlockPos> nodes, boolean reachable) { if (reachable) return immutableRoute(nodes); if (nodes == null || nodes.isEmpty()) return List.of(); return immutableRoute(nodes.subList(0, Math.min(nodes.size(), MAX_PARTIAL_ROUTE_NODES))); }
     static List<BlockPos> immutableRoute(List<BlockPos> nodes) {
         if (nodes == null || nodes.isEmpty()) return List.of(); List<BlockPos> copy = new ArrayList<>(nodes.size());
         for (BlockPos node : nodes) copy.add(node.immutable());
