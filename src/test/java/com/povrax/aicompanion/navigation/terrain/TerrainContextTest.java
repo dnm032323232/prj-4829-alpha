@@ -164,6 +164,19 @@ public class TerrainContextTest {
     }
 
     @Test
+    public void stairPlatformTransitionsCoverFlatRiseAndDescent() {
+        BlockPos full = new BlockPos(0, 64, 0), stair = full.east();
+        TerrainContextTest.FakeAccess flat = new TerrainContextTest.FakeAccess()
+                .solid(full.below(), stair.below()).state(stair, Blocks.OAK_STAIRS.defaultBlockState());
+        assertTrue(TerrainContext.canStep(flat, full, stair)); assertTrue(TerrainContext.canStep(flat, stair, full));
+        BlockPos high = full.above(), lowStair = stair;
+        TerrainContextTest.FakeAccess descending = new TerrainContextTest.FakeAccess()
+                .solid(high.below(), lowStair.below()).state(lowStair, Blocks.OAK_STAIRS.defaultBlockState());
+        assertTrue(TerrainContext.canStep(descending, high, lowStair)); assertTrue(TerrainContext.canStep(descending, lowStair, high));
+        assertFalse(TerrainContext.canStep(descending.blocked(lowStair.above(3)), high, lowStair));
+    }
+
+    @Test
     public void avoidanceAndPhysicsHelpersHaveBoundaries() {
         BlockPos pos = new BlockPos(0, 64, 0);
         FakeAccess access = new FakeAccess();

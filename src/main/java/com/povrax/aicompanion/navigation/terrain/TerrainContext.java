@@ -111,8 +111,9 @@ public final class TerrainContext {
         BlockPos fromFeet = feetPos(access, current), toFeet = feetPos(access, next);
         if (!canWalkOn(access, fromSupport) || !canWalkOn(access, toSupport) || !bodyClear(access, fromFeet) || !bodyClear(access, toFeet) || !access.noCollision(bodyBox(fromFeet)) || !access.noCollision(bodyBox(toFeet))) return false;
         int rise = toFeet.getY() - fromFeet.getY();
-        if (rise > 0 && (!bodyClear(access, fromFeet.above(2)) || !bodyClear(access, toFeet.above(2)) || !access.noCollision(bodyBox(fromFeet.above())) || !access.noCollision(bodyBox(toFeet.above())))) return false;
-        return !isStairTransition(access, current, next) || access.noCollision(bodyBox(toFeet.above()));
+        boolean stairTransition = isStairTransition(access, current, next);
+        if ((rise > 0 || stairTransition && dy != 0) && (!bodyClear(access, fromFeet.above(2)) || !bodyClear(access, toFeet.above(2)) || !access.noCollision(bodyBox(fromFeet.above())) || !access.noCollision(bodyBox(toFeet.above())))) return false;
+        return !stairTransition || access.noCollision(bodyBox(toFeet.above()));
     }
     /** Non-diagonal steps need no corner check; diagonal steps require both signed orthogonal columns. */
     public static boolean canDiagonalStep(Access access, BlockPos current, BlockPos next) {
@@ -137,13 +138,9 @@ public final class TerrainContext {
         return (isStairBlock(from) || isStairBlock(to)) && canWalkOn(access, fromSupport) && canWalkOn(access, toSupport) && (isFullSupport(from) || isFullSupport(to) || isStairBlock(from) && isStairBlock(to));
     }
 
-    private static BlockPos supportPos(Access access, BlockPos pos) {
-        return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below();
-    }
+    private static BlockPos supportPos(Access access, BlockPos pos) { return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below(); }
 
-    private static BlockPos feetPos(Access access, BlockPos pos) {
-        return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos.above() : pos;
-    }
+    private static BlockPos feetPos(Access access, BlockPos pos) { return canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos.above() : pos; }
 
     private static boolean passableColumn(Access access, BlockPos pos, int fromY, int toY) {
         int low = Math.min(fromY, toY), high = Math.max(fromY, toY);
