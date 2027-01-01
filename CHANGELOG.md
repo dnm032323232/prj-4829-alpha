@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-27 — Four aquatic and terrain safety fixes
+### Düzeltilenler (Fixed)
+- Aquatic diving now requires a genuinely submerged target and an absolute height drop; direction-only steering does not start a dive.
+- Air `< 140` selects surface breathing with upward velocity, while emergency and magma-release priority remain unchanged.
+- Shore hops retain their vertical cap and carry toward open dry banks; replaceable short/tall grass is accepted without making leaves passable.
+- Terrain support now includes stairs and bottom slabs, replaceable vegetation and safe consecutive stair rises.
+- Pending-async terrain output is limited to a guarded one-step advance for empty routes; snapshot scheduling and A* policy are unchanged.
+
+### Doğrulama (Verification)
+- Added focused dive, breathing, vegetation, stairs and queued-step regressions in two-file batches. `ARCHITECTURE.md` and `TASKS.md` were updated separately; this entry is the only changelog edit in Batch 6.
+- Exact-head PR #14 CI is the compile/unit-test gate and is reported separately. No local Java/Gradle, runtime, GameTest, measured-TPS or merge result is claimed here.
+
 ## Unreleased multi-companion pacing and active aquatic diving (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)

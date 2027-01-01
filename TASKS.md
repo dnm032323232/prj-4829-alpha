@@ -7,7 +7,7 @@ This section supersedes conflicting earlier active-diving, surface-target, shore
 - [x] **3 — Consecutive stairs and queued terrain steps:** `TerrainMoveControl` checks one-cardinal-rise clearance/collision. `TerrainRouteBridge` emits a pending-async one-step advance only for an empty route, with loaded/passable/body-clear/`canWalkOn` validation and glass/unsupported/invalid suppression; scheduler and A* policy are unchanged.
 - [x] **4 — Focused regressions:** Tests cover low air, surface/deep targets, vegetated shoreline carry, stairs, bottom slabs, consecutive steps, leaves and valid/glass/unsupported queued steps.
 - [x] **5 — Architecture and task records:** Updated only `ARCHITECTURE.md` and `TASKS.md` in this two-file batch; Java classes remain at most 250 lines.
-- [ ] **6 — Changelog and verification handoff:** Record the changelog in the next batch and report exact-head PR #14 CI separately without merging. No local compilation, runtime, GameTest, measured-TPS or merge claim is made.
+- [x] **6 — Changelog and verification handoff:** Changelog recorded in Batch 6; exact-head PR #14 CI is reported separately without merging. No runtime, GameTest, measured-TPS or merge claim is made.
 
 ## Multi-companion pacing and active aquatic diving — 2026-12-27
 This section supersedes conflicting earlier one-search, four-snapshot and surface-bob entries below.
