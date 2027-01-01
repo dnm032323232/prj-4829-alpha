@@ -1,6 +1,16 @@
 # TASKS.md — AI Companion Mod
 
-## Batch 6 movement follow-up — 2026-12-27
+## Stable terrain goals and stair traversal — 2026-12-27
+This section supersedes conflicting earlier terrain movement entries below; the prior Batch 6 record is retained as history.
+- [x] **1 — Water goal stability:** `TerrainRouteBridge` uses entity/fluid water evidence and pins water-target goal Y to `floor(targetY - 0.5)`, keeping the `62.6`/`63.1` bob samples on one goal while preserving dry-target resolution.
+- [x] **2 — Crowded wall slide:** `TerrainMoveControl` requires horizontal collision, no permitted jump, `speedSquared <= 0.025` and forward progress `< 0.04`; open-side `xxa = ±0.85` is selected without reopening glass-corner cutting.
+- [x] **3 — Stair routing:** `TerrainContext` covers stair/full-block transitions at `dy = -1, 0, +1` with headroom checks; `TerrainAStarPathfinder` uses standable feet nodes and covers exact ascending/descending multi-flight routes without intermediate stair-support nodes.
+- [x] **4 — Forward non-gap movement:** valid cardinal stair/platform steps precede `TERRAIN_GAP`, face the next center with `xxa = 0` and `zza = 0.98`, and release the early return on entry for FollowModule advancement.
+- [x] **5 — Focused tests and scope:** Regressions cover water bobbing, crowded `0.003..0.015` speed-squared values, exact routes, headroom and non-gap steps. Only permitted files changed in ≤2-file batches; all 132 Java sources are ≤250 lines, `CompanionPlayer.java` remains 145 lines and `AquaticMotionControllerTest.java` remains 250 lines.
+- [x] **6 — Exact-head code/test CI:** `4d300e4` passed PR #14 Actions run `53160824394` / job `164620750027`. The final documentation head is checked separately; PR #14 remains open and unmerged.
+- [ ] **7 — Runtime validation:** The reported telemetry and live crowded-corner/stair behavior were not independently reproduced. Runtime, GameTest, measured-TPS and live-game validation remain separate; no merge is claimed.
+
+## Batch 6 movement follow-up — 2026-12-27 (historical, superseded above)
 - [x] **1 — Code and focused tests:** Updated only `TerrainMoveControl.java` and `TerrainMoveControlTest.java`. Added stalled wall-slide gating with open-side `xxa = ±0.75` probes and grounded stair-landing forward throttle `zza = 0.98`; existing gap damping and route/aquatic policies remain separate.
 - [x] **2 — Architecture and task records:** Batch 7 updates only `ARCHITECTURE.md` and this file. `CHANGELOG.md` remains the separate Batch 8 record.
 - [x] **3 — Exact-head verification:** Code/test head `77ce6a3` passed PR #14 Actions run `53154151750` / job `164599858466`. The pull request remains open, draft, and unmerged; CI is compile/unit-test evidence only.

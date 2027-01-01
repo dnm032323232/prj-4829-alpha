@@ -1,6 +1,15 @@
 # ARCHITECTURE.md — AI Companion Mod
 
-## Stall-gated wall slide and stair landing — 2026-12-27
+## Stable water goals, crowded corners and multi-flight stairs — 2026-12-27
+- This section supersedes conflicting earlier water-goal, wall-slide and stair-transition entries below. The reported telemetry was not independently reproduced.
+- `TerrainRouteBridge` treats entity water state or water at the target feet/below as a water target and pins its goal Y to `floor(targetY - 0.5)`. Thus `62.6` and `63.1` produce the same water-surface base while dry targets keep normal ground-goal resolution.
+- `TerrainMoveControl` requires horizontal collision, no permitted jump, finite `speedSquared <= 0.025` and forward progress `< 0.04` blocks/tick before wall slide. It probes both sides and writes open-side `xxa = ±0.85`, with forward input, jump and sprint disabled; glass-wall corner cutting remains prohibited.
+- `TerrainContext` validates stair/full-block support transitions at `dy = -1, 0, +1` with body and headroom checks. `TerrainAStarPathfinder` routes through standable feet nodes and excludes intermediate stair-support nodes, covering ascending and descending `1st Stair -> Platform -> 2nd Stair` routes.
+- Valid cardinal stair/platform steps are handled before `TERRAIN_GAP`; the land path faces the next node center with `xxa = 0` and `zza = 0.98`. Entering the next block releases the early return so FollowModule node advancement remains intact.
+- Focused regressions cover water bobbing, `0.003..0.015` crowded speed-squared values, exact ascending/descending routes, headroom rejection and non-gap stair steps. Code/test head `4d300e4` passed PR #14 Actions run `53160824394` / job `164620750027`; the final documentation head is checked separately.
+- CI is compile/unit-test evidence only. No runtime, GameTest, measured-TPS, live-game, or merge claim is made.
+
+## Stall-gated wall slide and stair landing — 2026-12-27 (historical, superseded above)
 - This section supplements the earlier terrain movement records without changing route selection, aquatic control, or the glass-wall corner-cutting prohibition.
 - `TerrainMoveControl` permits wall slide only with horizontal collision, no permitted jump, and stalled horizontal motion (`speedSquared <= 0.0025`). It probes both sides of the player bounding box and writes `xxa = +0.75` for an open left side or `xxa = -0.75` for an open right side; forward input is zero and jump/sprint are disabled on that tick.
 - For a grounded cardinal one-block stair rise that passes `TerrainContext.canStep` and the stair support/transition checks, `tickEdge` faces the next node and uses `FollowModule.walk` with `zza = 0.98`. The stair throttle helper returns `1.0` outside the grounded stair case, and the existing gap landing damping policy remains separate.
