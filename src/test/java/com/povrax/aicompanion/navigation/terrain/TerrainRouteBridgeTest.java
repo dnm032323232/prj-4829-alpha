@@ -138,17 +138,31 @@ public class TerrainRouteBridgeTest {
 
     @Test
     public void farProgressingRoutesUseLongerCooldown() {
-        assertEquals(15, TerrainRouteBridge.replanCooldown(20.0));
+        assertEquals(12, TerrainRouteBridge.replanCooldown(20.0));
         assertEquals(16, TerrainRouteBridge.replanCooldown(20.001));
         assertEquals(16, TerrainRouteBridge.replanCooldown(Double.POSITIVE_INFINITY));
         assertFalse(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, 100, 115));
         assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, 100, 116));
         assertFalse(TerrainRouteBridge.shouldRefreshRoute(false, true, true, true, 30.0, 100, 101));
-        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, false, 30.0, 100, 101));
-        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, false, false, 30.0, 100, 101));
-        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, true, 20.0, 100, 101));
+        assertFalse(TerrainRouteBridge.shouldRefreshRoute(false, true, false, false, 30.0, 100, 111));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, false, 30.0, 100, 112));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, false, false, 30.0, 100, 112));
+        assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, true, true, true, 20.0, 100, 112));
         assertTrue(TerrainRouteBridge.shouldRefreshRoute(true, false, true, true, 30.0, 100, 101));
         assertTrue(TerrainRouteBridge.shouldRefreshRoute(false, false, true, true, 30.0, Long.MIN_VALUE, 101));
+    }
+
+    @Test
+    public void routeActivityAndFallbackGuardsAreExplicit() {
+        BlockPos node = new BlockPos(0, 64, 0);
+        assertTrue(TerrainRouteBridge.isRouteActive(List.of(node, node.east()), 7));
+        assertFalse(TerrainRouteBridge.isRouteActive(List.of(node, node.east()), 8));
+        assertFalse(TerrainRouteBridge.isRouteActive(List.of(node), 0));
+        assertTrue(TerrainRouteBridge.canUseFallback(true, false, false, false));
+        assertFalse(TerrainRouteBridge.canUseFallback(false, false, false, false));
+        assertFalse(TerrainRouteBridge.canUseFallback(true, true, false, false));
+        assertFalse(TerrainRouteBridge.canUseFallback(true, false, true, false));
+        assertFalse(TerrainRouteBridge.canUseFallback(true, false, false, true));
     }
 
     @Test
