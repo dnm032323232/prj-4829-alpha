@@ -223,7 +223,7 @@ public final class TerrainContext {
         @Override public boolean noCollision(AABB box) { return level.noCollision(box); }
         @Override public boolean noCollisionExcept(AABB box, BlockPos... ignored) {
             if (level.noCollision(box)) return true;
-            if (!level.getEntityCollisions(null, box).isEmpty() || !level.getWorldBorder().isInside(box)) return false;
+            if (!level.getEntityCollisions(null, box).isEmpty() || !level.getWorldBorder().isWithinBounds(box)) return false;
             List<BlockPos> ignoredPositions = java.util.Arrays.asList(ignored);
             for (int x = (int) Math.floor(box.minX) - 1; x <= (int) Math.floor(box.maxX) + 1; x++)
                 for (int y = (int) Math.floor(box.minY) - 1; y <= (int) Math.floor(box.maxY) + 1; y++)
