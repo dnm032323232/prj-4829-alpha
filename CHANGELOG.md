@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-27 — Four physical edge-case fixes
+### Düzeltilenler (Fixed)
+- Prevented horizontal swimming poses in shallow shoreline pockets without two-block vertical fluid/open clearance and lateral head clearance, reducing wall-suffocation risk beside sand and stairs.
+- Stabilized target water/surface classification with a `0.55`-block deadband and three-sample confirmation so player water bobbing does not flicker companion poses.
+- Added diagonal corner validation requiring both signed orthogonal side columns to be loaded and passable, rejecting glass/solid corner-cutting while preserving open diagonal movement.
+- Added safe full-block/stair entry and exit transitions and filtered target vertical bobbing `<= 0.55` blocks from elevation-jump decisions without bypassing collision or crowding guards. `LeavesBlock` remains walkable.
+
+### Doğrulama (Verification)
+- Added focused aquatic, terrain-context and movement-control regressions in two-file batches A–C; updated architecture/task records in D1 and this changelog in D2. Touched Java classes remain ≤250 lines, and protected files/`client/` isolation are unchanged.
+- Exact-head PR #14 CI is the compile/unit-test gate and is reported separately without merging. No new runtime, GameTest, measured-TPS or merge claim is made.
+
 ## 2026-12-27 — Four aquatic and terrain safety fixes
 ### Düzeltilenler (Fixed)
 - Aquatic diving now requires a genuinely submerged target and an absolute height drop; direction-only steering does not start a dive.
