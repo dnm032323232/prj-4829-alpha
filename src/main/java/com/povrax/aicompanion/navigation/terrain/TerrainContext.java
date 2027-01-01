@@ -1,20 +1,9 @@
 package com.povrax.aicompanion.navigation.terrain;
 
 import com.povrax.aicompanion.core.CompanionPlayer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
-
+import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.BushBlock; import net.minecraft.world.level.block.SlabBlock; import net.minecraft.world.level.block.StairBlock; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.block.state.properties.SlabType; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Objects;
 
 /** Server-side terrain queries and tick-based movement costs. */
@@ -88,7 +77,20 @@ public final class TerrainContext {
     public static boolean fullyPassable(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return false;
         BlockState state = access.stateAt(pos);
-        return state != null && (state.isAir() || isPassablePlant(state)) && canWalkThrough(access, pos);
+        return state != null && canWalkThrough(access, pos)
+                && (state.isAir() || isPassablePlant(state) || isOpenDoorway(state) && access.clearAt(pos));
+    }
+
+    public static boolean isDoorwayBlock(BlockState state) {
+        return state != null && (state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock
+                || state.getBlock() instanceof FenceGateBlock);
+    }
+
+    public static boolean isOpenDoorway(BlockState state) {
+        if (state == null) return false;
+        if (state.getBlock() instanceof DoorBlock) return state.getValue(DoorBlock.OPEN);
+        if (state.getBlock() instanceof TrapDoorBlock) return state.getValue(TrapDoorBlock.OPEN);
+        return state.getBlock() instanceof FenceGateBlock && state.getValue(FenceGateBlock.OPEN);
     }
 
     public static boolean bodyClear(Access access, BlockPos pos) {

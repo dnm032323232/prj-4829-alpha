@@ -1,15 +1,11 @@
 package com.povrax.aicompanion.navigation.terrain;
-import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowRangePolicy; import com.povrax.aicompanion.navigation.VanillaPathfinder;
-import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
+import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowRangePolicy; import com.povrax.aicompanion.navigation.VanillaPathfinder; import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock; import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
     private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8, MIN_PROGRESS_NODES = 4, PROGRESS_WINDOW = 2; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
-    private static final Set<UUID> SNAPSHOT_CLAIMED = new HashSet<>();
-    private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE;
-    private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0;
-    private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
+    private static final Set<UUID> SNAPSHOT_CLAIMED = new HashSet<>(); private static int snapshotCursor; private static long snapshotTick = Long.MIN_VALUE;
+    private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0; private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
     private TerrainContext.Access access; private CompanionPlayer owner; private ServerLevel level;
     private List<BlockPos> route = List.of(), lastAStarRoute = List.of();
@@ -33,8 +29,8 @@ public final class TerrainRouteBridge {
             boolean recentProgress = progress(position, tick);
             if (goalChanged) { lastGoal = goal.immutable(); lastAStarRoute = List.of(); searchProgressTick = lastProgressTick; if (!preserveBackoff) clearUnreachable(); fallbackMode = fallbackDeferred = false; }
             if (unreachableTick != Long.MIN_VALUE && !preserveBackoff && (!goal.equals(unreachableGoal) || lastProgressTick > unreachableTick)) clearUnreachable();
-            if (TerrainAStarPathfinder.isBackoffActive(tick, unreachableTick)) { cancelAsync(); publish(self, target, route); return route; }
-            if (unreachableTick != Long.MIN_VALUE) clearUnreachable();
+            if (shouldHoldForBackoff(fallbackDeferred, route.isEmpty(), tick, unreachableTick)) { cancelAsync(); publish(self, target, route); return route; }
+            if (unreachableTick != Long.MIN_VALUE && (!fallbackDeferred || !route.isEmpty())) clearUnreachable();
             pollAsync(self, goal, currentAccess, tick);
             boolean initialSpawn = !initialized && route.isEmpty(); initialized = true;
             boolean moved = lastTargetPosition != null && targetPosition.distanceToSqr(lastTargetPosition) > TARGET_MOVE_THRESHOLD * TARGET_MOVE_THRESHOLD; int stallTicks = stallTicks(tick);
@@ -77,10 +73,14 @@ public final class TerrainRouteBridge {
         fallbackMode = !route.isEmpty(); lastTargetPosition = target.position(); lastRefreshTick = tick;
         publish(self, target, route); CompanionDebugEvents.transition("terrain-route", "fallback", "goal=" + goal + " nodes=" + route.size());
     }
+    static boolean shouldHoldForBackoff(boolean fallbackDeferred, boolean routeEmpty, long tick, long unreachableTick) { return routeEmpty && !fallbackDeferred && TerrainAStarPathfinder.isBackoffActive(tick, unreachableTick); }
+    static boolean shouldEnterUnreachableBackoff(boolean progressed, boolean detourAttempted, List<BlockPos> lastAStarRoute, List<BlockPos> route) { return !progressed && !detourAttempted && TerrainAStarPathfinder.isUnusableRoute(lastAStarRoute) && TerrainAStarPathfinder.isUnusableRoute(route); }
     private void fallbackRoute(List<BlockPos> result, BlockPos goal, long tick) {
         boolean progressed = lastProgressTick > searchProgressTick;
+        boolean detourAttempted = owner != null && access != null && result != null && !result.isEmpty();
         route = owner == null ? List.of() : selectFallbackRoute(access, result, owner.blockPosition(), goal, fallback.isRouteReachable()); fallbackDeferred = false;
-        if (!progressed && TerrainAStarPathfinder.isUnusableRoute(lastAStarRoute) && TerrainAStarPathfinder.isUnusableRoute(route)) {
+        if (detourAttempted) clearUnreachable();
+        if (shouldEnterUnreachableBackoff(progressed, detourAttempted, lastAStarRoute, route)) {
             boolean entering = unreachableTick == Long.MIN_VALUE;
             unreachableTick = tick; unreachableGoal = goal.immutable(); route = List.of();
             if (entering) CompanionDebugEvents.transition("terrain-route", "unreachable-backoff", "goal=" + goal);
@@ -135,13 +135,14 @@ public final class TerrainRouteBridge {
                 prefix.add(node); previous = node; accepted++; } }
         return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of();
     }
-    static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) {
-        if (access == null || start == null) return false;
-        return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos));
+    static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { if (access == null || start == null) return false;
+        return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos)) && validDiagonalFallback(access, route, start);
     }
-    private static boolean fallbackPassable(TerrainContext.Access access, BlockPos pos) {
-        if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
+    private static boolean validDiagonalFallback(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { BlockPos previous = start; for (BlockPos node : route) { if (Math.abs(node.getX() - previous.getX()) == 1 && Math.abs(node.getZ() - previous.getZ()) == 1) { BlockPos sideX = new BlockPos(node.getX(), previous.getY(), previous.getZ()), sideZ = new BlockPos(previous.getX(), previous.getY(), node.getZ()); if ((fallbackBarrier(access, sideX) || fallbackBarrier(access, sideZ)) && !TerrainContext.canDiagonalStep(access, previous, node)) return false; } previous = node; } return true; }
+    private static boolean fallbackBarrier(TerrainContext.Access access, BlockPos pos) { BlockState state = access.stateAt(pos); return state != null && (TerrainContext.isDoorwayBlock(state) || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock || !access.clearAt(pos)); }
+    private static boolean fallbackPassable(TerrainContext.Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
         if (state == null || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock) return false;
+        if (TerrainContext.isDoorwayBlock(state)) return TerrainContext.isOpenDoorway(state) && access.clearAt(pos) && TerrainContext.canWalkThrough(access, pos);
         return isSpecialBlock(state) || TerrainContext.canWalkThrough(access, pos) || state.getFluidState().getType() != Fluids.EMPTY;
     }
     private static boolean fallbackSupported(TerrainContext.Access access, BlockPos pos) {
