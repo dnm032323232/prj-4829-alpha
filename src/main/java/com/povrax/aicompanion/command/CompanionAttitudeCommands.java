@@ -55,7 +55,7 @@ final class CompanionAttitudeCommands {
             case "stop" -> node.executes(ctx -> stop(ctx, selector));
             case "state" -> attitudeValues(node, selector, false, false);
             case "playerstate" -> playerStateValues(node, selector);
-            case "attack" -> node.then(Commands.argument("target", StringArgumentType.string())
+            case "attack" -> node.then(Commands.argument("target", StringArgumentType.greedyString())
                     .suggests(CompanionTargets.attackSuggestions())
                     .executes(ctx -> attack(ctx, selector)));
             default -> throw new IllegalArgumentException(command);
