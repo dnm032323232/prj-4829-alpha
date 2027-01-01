@@ -180,6 +180,33 @@ public class TerrainRouteBridgeTest {
     }
 
     @Test
+    public void minorGoalMovementPreservesTheFullFailedGoalBackoff() {
+        BlockPos failed = new BlockPos(-178, 58, 16);
+        assertTrue(TerrainRouteBridge.shouldPreserveBackoff(failed.offset(1, 0, 0), failed));
+        assertTrue(TerrainRouteBridge.shouldPreserveBackoff(failed.offset(3, 0, 0), failed));
+        assertFalse(TerrainRouteBridge.shouldPreserveBackoff(failed.offset(4, 0, 0), failed));
+        assertFalse(TerrainRouteBridge.shouldPreserveBackoff(null, failed));
+        assertFalse(TerrainRouteBridge.shouldPreserveBackoff(failed, null));
+    }
+
+    @Test
+    public void brokenBridgeSupportInvalidatesOnlyTheNextTwoNodes() {
+        BlockPos current = new BlockPos(0, 64, 0), first = current.east();
+        BlockPos second = first.east(), third = second.east();
+        List<BlockPos> route = List.of(current, first, second, third);
+        TerrainContextTest.FakeAccess valid = new TerrainContextTest.FakeAccess()
+                .solid(first.below(), second.below());
+        assertFalse(TerrainRouteBridge.brokenRouteSupport(valid, route, 0));
+        TerrainContextTest.FakeAccess brokenSecond = new TerrainContextTest.FakeAccess().solid(first.below());
+        assertTrue(TerrainRouteBridge.brokenRouteSupport(brokenSecond, route, 0));
+        assertTrue(TerrainRouteBridge.brokenRouteSupport(new TerrainContextTest.FakeAccess()
+                .solid(second.below()), route, 1));
+        assertFalse(TerrainRouteBridge.brokenRouteSupport(new TerrainContextTest.FakeAccess()
+                .solid(second.below(), third.below()), route, 1));
+        assertFalse(TerrainRouteBridge.brokenRouteSupport(valid, List.of(), 0));
+    }
+
+    @Test
     public void specialBlocksAndVerticalRouteScanSelectFallback() {
         assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_DOOR.defaultBlockState()));
         assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.OAK_TRAPDOOR.defaultBlockState()));
