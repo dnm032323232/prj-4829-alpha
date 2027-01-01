@@ -1,12 +1,15 @@
 package com.povrax.aicompanion.core;
 
+import com.povrax.aicompanion.combat.CombatDefenseAndWeapon;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.phys.Vec3;
@@ -19,6 +22,7 @@ final class CompanionDamageController {
     private static final int HURT_DURATION_TICKS = 10;
     private final CompanionPlayer player;
     private boolean suppressProjectileEffects;
+    private Entity attackTarget;
 
     CompanionDamageController(CompanionPlayer player) {
         this.player = player;
@@ -26,7 +30,29 @@ final class CompanionDamageController {
 
     /** Outgoing attack gate used by CompanionPlayer.attack. */
     boolean allowAttack(Entity target) {
-        return !(target instanceof Player other) || other == player || !friendlyFire(other);
+        if (target == player || !allowSwing(target)) return false;
+        if (target instanceof Player other && other != player && friendlyFire(other)) {
+            attackTarget = null;
+            return false;
+        }
+        return true;
+    }
+
+    /** Facing and LOS are required before either attack or interaction swing. */
+    boolean allowSwing(Entity target) {
+        if (!(target instanceof LivingEntity living)
+                || !CombatDefenseAndWeapon.facingAndLineOfSight(player, living)) return false;
+        attackTarget = target;
+        return true;
+    }
+
+    boolean allowSwing(InteractionHand hand) {
+        return attackTarget instanceof LivingEntity living
+                && CombatDefenseAndWeapon.facingAndLineOfSight(player, living);
+    }
+
+    void endAttack() {
+        attackTarget = null;
     }
 
     private boolean friendlyFire(Player attacker) {
