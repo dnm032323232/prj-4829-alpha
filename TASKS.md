@@ -1,10 +1,11 @@
 # TASKS.md — AI Companion Mod
 
-## Fair snapshot rotation and long-range macro tracking — 2026-12-27
-- [x] **1 — Fair scheduling:** Replaced first-come snapshot claiming in `TerrainRouteBridge` with an ordered UUID registry, persistent cyclic two-UUID cursor and at most two snapshots per server tick. Added focused tests for 74-companion rotation, per-tick/duplicate limits, skipped requests, cancellation and tick rollback.
-- [x] **2 — Expanded snapshots:** Changed `TerrainVoxelSnapshot` to `64x32x64` with origin `center + (-32,-16,-32)`, inclusive horizontal `[-32,+31]` and vertical `[-16,+15]` bounds. Updated volume, boundary, immutability and snapshot-only pathfinding tests.
-- [x] **3 — Range and surface policy:** Created `FollowRangePolicy` and tests for `1000.0` range, `16–20` waypoints, nearest-first `±4` surface offsets and the separate two-block step limit. `MacroHorizonPlanner` and `TerrainRouteBridge` call the policy directly; long-range candidates retain strict progress, loop rejection and safe unloaded/out-of-range holds.
-- [x] **4 — Scope and records:** Updated only the permitted production/test files and documents in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged.
+## Follow continuity and fair snapshot rotation — 2026-12-27
+- [x] **1 — Moving-player routes:** `FollowModule` uses `FollowRangePolicy.MAX_RANGE` (`1000.0`) for its range gate. `TerrainRouteBridge` retains pending async work across small goal changes and accepts completed results when `goal.distSqr(result.goal()) <= 36.0` (`6.0` blocks); larger changes cancel and stale results request a fresh search.
+- [x] **2 — Safe jumps and horizon locks:** Ordinary jumps require block-backed solid steps/obstacles and body clearance, never entity-only collisions. Intentional gap takeoff keeps its separate policy. `MacroHorizonPlanner` keeps valid locks only inside the inclusive `45°` player-direction cone while retaining strict progress, arrival and `40`-tick checks.
+- [x] **3 — Shared range and fair budget:** `AsyncTerrainPlanner` owns the single four-snapshot-per-tick budget. `TerrainRouteBridge` uses a round-robin four-UUID cursor without a second authoritative counter. Focused tests cover 74-companion rotation, duplicate/per-tick limits, skipped requests, cancellation, rollback and cross-layer budget enforcement.
+- [x] **4 — Expanded snapshots and surface policy:** `TerrainVoxelSnapshot` retains `64x32x64` bounds, origin `center + (-32,-16,-32)`, horizontal `[-32,+31]` and vertical `[-16,+15]`. `FollowRangePolicy` retains `1000.0`, `16–20` waypoints, nearest-first `±4` surface offsets and the separate two-block step limit.
+- [x] **5 — Scope and records:** Updated only the permitted production/test files and documents in ≤2-file batches. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains untouched at 145 lines, and protected paths/`client/` are unchanged.
 - **Verification handoff:** Push the final head and report exact-head CI on PR #14 separately without merging. CI is not a runtime, GameTest or measured-TPS guarantee.
 
 ## Asynchronous terrain worker and immutable snapshots — 2026-12-27
