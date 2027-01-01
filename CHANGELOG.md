@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## Unreleased follow and magma failure fixes (MC 1.21.1) - 2026-12-27
+
+### Düzeltilenler (Fixed)
+- Prevented proximity holding from clearing movement inputs while the companion is airborne or traversing an active terrain gap/ledge jump; normal holding resumes after solid landing and route advancement.
+- Rejected ascending pathfinder gap edges with `dy >= 1` and `max(abs(dx), abs(dz)) > 2`, while retaining flat gaps and shorter ascending edges.
+- Isolated the earlier magma oxygen trigger to `air <= max(150, requiredAirTicks(dist) + 40)` and changed oxygen approach to forward sprint motion, destination facing and Shift released.
+- Preserved crouching, Shift and player-eye facing at the inclusive `0.55` magma lock, and replaced instant full refill with gradual `min(maxAir, air + 8)` refill on eligible locked ticks. Cooperative magma behavior remains separate.
+
+### Doğrulama (Verification)
+- Added focused follow, pathfinder and aquatic regression coverage. Code/test head `04bc910` passed PR #14 Actions run `53059503496` / job `164300767408`; final documentation-head CI is checked separately. Local compilation/tests, runtime, GameTest, full entity integration and merging are not claimed.
+
 ## Unreleased terrain parkour motion and route pacing (MC 1.21.1) - 2026-12-27
 
 ### Düzeltilenler (Fixed)
