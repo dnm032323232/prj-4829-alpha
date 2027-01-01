@@ -78,7 +78,7 @@ public final class TerrainContext {
     /** Closed and open hand-openable doorways are route nodes; iron doorway blocks never are. */
     public static boolean isTraversableDoorway(BlockState state) {
         if (state == null) return false;
-        if (state.getBlock() instanceof DoorBlock) return state.getValue(DoorBlock.TYPE).canOpenByHand();
+        if (state.getBlock() instanceof DoorBlock door) return door.type().canOpenByHand();
         if (state.getBlock() instanceof TrapDoorBlock) return state.getBlock() != Blocks.IRON_TRAPDOOR;
         return state.getBlock() instanceof FenceGateBlock;
     }
