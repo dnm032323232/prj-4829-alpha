@@ -1,5 +1,14 @@
 # ARCHITECTURE.md — AI Companion Mod
 
+## Four aquatic and terrain safety fixes — 2026-12-27
+- This section supersedes conflicting earlier active-diving, surface-target, shoreline and terrain queued-step entries below.
+- `AquaticMotionController` requires a genuinely submerged target and `targetY < selfY - 1.8` for `shouldDive`; direction-only steering cannot establish a dive. Surface-target classification is `inWater && !underWater`, separately from the shallow surface-bob depth policy.
+- Air supply `< 140` selects surface breathing with `vy >= 0.14`, except for dry targets and the released-magma path; emergency and magma intents retain priority. The shore-hop path retains `vy = 0.42`, horizontal carry of at least `0.16` blocks/tick toward the dry bank, and open `SHORT_GRASS`/`TALL_GRASS` bank checks.
+- `TerrainContext` recognizes stairs and bottom slabs as partial walkable support and `BushBlock` vegetation as passable air while retaining loaded, hazard and fluid guards. `LeavesBlock` remains walkable and is not made passable.
+- `TerrainMoveControl` limits consecutive stair rises to one cardinal step with takeoff/landing body-clearance and collision checks.
+- `TerrainRouteBridge` emits a queued direct advance only while async work is pending and the route is empty. The immediate cardinal step must be loaded, passable, body-clear and supported through `canWalkOn`; glass walls, unsupported positions and invalid destinations are suppressed. Snapshot scheduling and A* policy are unchanged.
+- Focused tests cover low air, surface/deep targets, vegetated shoreline carry, stairs, bottom slabs, consecutive steps, leaves and valid/glass/unsupported queued steps. Exact-head PR #14 CI is the compile/unit-test gate; no local Java/Gradle test, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Multi-companion pacing and active aquatic diving — 2026-12-27
 - This section supersedes conflicting earlier one-aquatic-search, four-snapshot and surface-bob entries below. `AquaticRouteBridge` now permits at most `4` aquatic A* searches per server tick using a cyclic four-UUID window and per-tick duplicate denial. A denied search is queued; only an empty/exhausted route may use the guarded one-block steering fallback, with loaded-node and line/clearance checks.
 - `AsyncTerrainPlanner` remains the sole authoritative terrain snapshot budget, now at most `8` claims per server tick. `TerrainRouteBridge` uses the corresponding eight-UUID cyclic window, removes cancelled owners, and preserves the existing per-companion `(serverTick + entityId) % 4` search slots and `60`-tick unreachable backoff.

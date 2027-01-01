@@ -1,5 +1,14 @@
 # TASKS.md — AI Companion Mod
 
+## Four aquatic and terrain safety fixes — 2026-12-27
+This section supersedes conflicting earlier active-diving, surface-target, shoreline and terrain queued-step entries below.
+- [x] **1 — Aquatic dive and breathing:** `shouldDive` uses absolute entity heights and a genuinely submerged target; direction-only steering and surface-swimming targets do not dive. Air `< 140` selects surface breathing with `vy >= 0.14`, while emergency/magma priority and the released-magma path are preserved.
+- [x] **2 — Shoreline and terrain support:** Shore hops retain `vy = 0.42`, carry at least `0.16` blocks/tick toward the dry bank and accept replaceable short/tall grass as open. Stairs and bottom slabs are partial support; replaceable grass, ferns and flowers are passable with loaded/hazard/fluid guards; leaves remain walkable.
+- [x] **3 — Consecutive stairs and queued terrain steps:** `TerrainMoveControl` checks one-cardinal-rise clearance/collision. `TerrainRouteBridge` emits a pending-async one-step advance only for an empty route, with loaded/passable/body-clear/`canWalkOn` validation and glass/unsupported/invalid suppression; scheduler and A* policy are unchanged.
+- [x] **4 — Focused regressions:** Tests cover low air, surface/deep targets, vegetated shoreline carry, stairs, bottom slabs, consecutive steps, leaves and valid/glass/unsupported queued steps.
+- [x] **5 — Architecture and task records:** Updated only `ARCHITECTURE.md` and `TASKS.md` in this two-file batch; Java classes remain at most 250 lines.
+- [ ] **6 — Changelog and verification handoff:** Record the changelog in the next batch and report exact-head PR #14 CI separately without merging. No local compilation, runtime, GameTest, measured-TPS or merge claim is made.
+
 ## Multi-companion pacing and active aquatic diving — 2026-12-27
 This section supersedes conflicting earlier one-search, four-snapshot and surface-bob entries below.
 - [x] **1 — Aquatic scheduler:** `AquaticRouteBridge` permits four searches per server tick with a cyclic four-UUID window and duplicate denial. Queued searches use a guarded one-block fallback only for empty/exhausted routes, with loaded and clearance checks; active-route cooldown and failed-route policy remain intact.
