@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,8 +55,8 @@ public final class VanillaPathfinder {
         evaluator.setCanFloat(canFloat);
         pathFinder = new PathFinder(evaluator, MAX_VISITED_NODES);
     }
-    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) { return update(self, target, null); }
-    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target, BlockPos goal) {
+    public List<BlockPos> update(CompanionPlayer self, LivingEntity target) { return update(self, target, null); }
+    public List<BlockPos> update(CompanionPlayer self, LivingEntity target, BlockPos goal) {
         ServerLevel level = self.serverLevel();
         if (routeLevel != level) {
             routeLevel = level;
@@ -86,11 +87,8 @@ public final class VanillaPathfinder {
         return route;
     }
     /** Resolve an airborne player to the standing position above the first collidable support below. */
-    public static BlockPos resolveGroundGoal(ServerLevel level, ServerPlayer target) {
-        BlockPos targetPos = target.blockPosition();
-        boolean airborne = !target.onGround() && !AquaticContext.isTargetInWater(level, target);
-        return resolveGroundGoal(targetPos, groundColumns(targetPos, target.getBoundingBox()), airborne,
-                pos -> level.isLoaded(pos) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty());
+    public static BlockPos resolveGroundGoal(ServerLevel level, LivingEntity target) {
+        return NavigationEntityTarget.groundGoal(level, target);
     }
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
         List<BlockPos> columns = new ArrayList<>(); columns.add(target);
@@ -241,7 +239,7 @@ public final class VanillaPathfinder {
         }
         return proxy;
     }
-    private void publish(CompanionPlayer self, ServerPlayer target) {
+    private void publish(CompanionPlayer self, LivingEntity target) {
         Vec3 eye = self.getEyePosition();
         CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
                 self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(),
