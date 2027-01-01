@@ -42,8 +42,9 @@ public class FollowModule implements CompanionModule {
         boolean inWater = AquaticContext.isAquatic(self) || board.aiShoreExitActive;
         if (beyondFollowRange(distance) && (!inWater || distance <= board.followDistance)) { CompanionDebugEvents.transition("follow-main", "range", "reason=range"); cancel(self); return; }
         boolean terrainJump = activeTerrainJump(self);
-        if (shouldHoldProximity(self.onGround(), terrainJump,
-                () -> proximity.tick(self, targetPos, board.followDistance))) {
+        boolean proximityHold = shouldHoldProximity(self.onGround(), terrainJump,
+                () -> proximity.tick(self, targetPos, board.followDistance));
+        if (proximityHold) {
             CompanionDebugEvents.transition("follow-main", "proximity", "reason=hold");
             FollowTunnelController.reset(self); resetRoute(); AquaticPoseAndTravel.capIfNotSprinting(self); return;
         }
@@ -51,12 +52,13 @@ public class FollowModule implements CompanionModule {
             CompanionDebugEvents.transition("follow-main", "elytra", "reason=elytra");
             resetRoute(); face(self, targetPos.subtract(self.position())); clearInputs(self); return;
         }
-        tickRoute(board, self, target); TerrainMoveControl.trackStall(self, target.blockPosition(), route, nodeIndex, TerrainMoveControl.branch());
+        tickRoute(board, self, target); if (shouldTrackStall(target != null, proximityHold)) TerrainMoveControl.trackStall(self, target.blockPosition(), route, nodeIndex, TerrainMoveControl.branch());
     } finally { DebugLogger.end(perfStarted); }
     }
     static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) {
         return onGround && !activeTerrainJump && hold.getAsBoolean();
     }
+    static boolean shouldTrackStall(boolean following, boolean proximityHold) { return following && !proximityHold; }
     private boolean activeTerrainJump(CompanionPlayer self) {
         if (terrainRoute.isActiveGapEdge(route, nodeIndex)) return true;
         if (!terrainRoute.isFallback() || route == null || nodeIndex < 0 || nodeIndex >= route.size()) return false;
