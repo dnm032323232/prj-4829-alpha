@@ -10,6 +10,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -230,5 +231,20 @@ public class TerrainRouteBridgeTest {
         BlockPos node = new BlockPos(2, 64, 2);
         assertTrue(TerrainRouteBridge.requiresFallback(List.of(node), pos -> pos.equals(node.above())));
         assertFalse(TerrainRouteBridge.requiresFallback(List.of(node), pos -> false));
+    }
+
+    @Test
+    public void snapshotSchedulerRotatesAllCompanionsWithoutStarvation() {
+        TerrainRouteBridge.resetSnapshotScheduler();
+        UUID[] ids = new UUID[74]; int[] claims = new int[74], perTick = new int[37];
+        for (int i = 0; i < ids.length; i++) { ids[i] = UUID.randomUUID(); TerrainRouteBridge.registerSnapshot(ids[i]); }
+        for (int tick = 0; tick < perTick.length; tick++) for (int i = 0; i < ids.length; i++) {
+            if (TerrainRouteBridge.claimSnapshot(ids[i], tick)) { claims[i]++; perTick[tick]++; }
+        }
+        for (int count : claims) assertEquals(1, count);
+        for (int count : perTick) assertEquals(2, count);
+        assertTrue(TerrainRouteBridge.claimSnapshot(ids[0], 37));
+        assertTrue(TerrainRouteBridge.claimSnapshot(ids[1], 37));
+        TerrainRouteBridge.resetSnapshotScheduler();
     }
 }
