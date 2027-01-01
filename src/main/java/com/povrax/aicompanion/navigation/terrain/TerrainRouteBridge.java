@@ -1,6 +1,4 @@
-package com.povrax.aicompanion.navigation.terrain;
-import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowRangePolicy; import com.povrax.aicompanion.navigation.VanillaPathfinder; import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock; import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
+package com.povrax.aicompanion.navigation.terrain; import com.povrax.aicompanion.core.CompanionDebugEvents; import com.povrax.aicompanion.core.CompanionPlayer; import com.povrax.aicompanion.navigation.DebugLogger; import com.povrax.aicompanion.navigation.FollowRangePolicy; import com.povrax.aicompanion.navigation.VanillaPathfinder; import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer; import net.minecraft.tags.BlockTags; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.LadderBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock; import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.material.Fluids; import net.minecraft.world.phys.AABB; import net.minecraft.world.entity.LivingEntity; import net.minecraft.world.phys.Vec3; import java.util.ArrayList; import java.util.HashSet; import java.util.LinkedHashMap; import java.util.UUID; import java.util.List; import java.util.Set; import java.util.function.Predicate;
 /** Connects bounded terrain routes to the existing land follow controller. */
 public final class TerrainRouteBridge {
     private static final int REFRESH_TICKS = 12, FAR_REFRESH_TICKS = 16, MAX_STALL_TICKS = 8, MIN_PROGRESS_NODES = 4; private static final LinkedHashMap<UUID, Long> SNAPSHOT_LAST = new LinkedHashMap<>();
@@ -14,7 +12,7 @@ public final class TerrainRouteBridge {
     private long lastRefreshTick = Long.MIN_VALUE, lastSearchTick = Long.MIN_VALUE, lastProgressTick = Long.MIN_VALUE;
     private long unreachableTick = Long.MIN_VALUE, searchProgressTick = Long.MIN_VALUE, asyncRequest = Long.MIN_VALUE;
     private boolean asyncPending, fallbackMode, fallbackDeferred, initialized;
-    public List<BlockPos> update(CompanionPlayer self, ServerPlayer target) {
+    public List<BlockPos> update(CompanionPlayer self, LivingEntity target) {
         long terrainStarted = System.nanoTime(); try {
             CompanionDebugEvents.heartbeat("TERRAIN_ROUTE", "update");
             if (target == null) { cancel(); return route; }
@@ -67,7 +65,7 @@ public final class TerrainRouteBridge {
         if (brokenRouteSupport(currentAccess, result.route(), result.route().indexOf(self.blockPosition()))) { route = List.of(); fallbackDeferred = false; return; }
         route = result.route(); fallbackMode = false; fallbackDeferred = false;
     }
-    private void runFallback(CompanionPlayer self, ServerPlayer target, BlockPos goal, long tick) {
+    private void runFallback(CompanionPlayer self, LivingEntity target, BlockPos goal, long tick) {
         long vanillaStarted = System.nanoTime(); List<BlockPos> result = fallback.update(self, target, goal);
         DebugLogger.vanilla(vanillaStarted);
         fallbackRoute(result, goal, tick);
@@ -103,7 +101,7 @@ public final class TerrainRouteBridge {
     }
     private int stallTicks(long tick) { if (route.isEmpty() || lastProgressTick == Long.MIN_VALUE) return 0; return (int) Math.max(0, Math.min(MAX_STALL_TICKS, tick - lastProgressTick));
     }
-    private BlockPos resolveGoal(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access) {
+    private BlockPos resolveGoal(CompanionPlayer self, LivingEntity target, TerrainContext.Access access) {
         BlockPos requested = target.blockPosition();
         if (isWaterTarget(target, access)) return stabilizeWaterGoal(requested, target.getY(), true);
         BlockPos resolved = resolveGoal(access, requested, groundColumns(requested, target.getBoundingBox()));
@@ -111,11 +109,11 @@ public final class TerrainRouteBridge {
     }
     static BlockPos stabilizeWaterGoal(BlockPos requested, double y, boolean water) { return requested == null || !water || !Double.isFinite(y) ? requested : new BlockPos(requested.getX(), (int) Math.floor(y - 0.5), requested.getZ()); }
     static boolean waterAt(TerrainContext.Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos); return state != null && (state.getFluidState().getType() == Fluids.WATER || state.getFluidState().getType() == Fluids.FLOWING_WATER); }
-    private static boolean isWaterTarget(ServerPlayer target, TerrainContext.Access access) { return target != null && (target.isInWater() || waterAt(access, target.blockPosition()) || waterAt(access, BlockPos.containing(target.getX(), target.getY() - 0.6, target.getZ()))); }
+    private static boolean isWaterTarget(LivingEntity target, TerrainContext.Access access) { return target != null && (target.isInWater() || waterAt(access, target.blockPosition()) || waterAt(access, BlockPos.containing(target.getX(), target.getY() - 0.6, target.getZ()))); }
     public void cancel() { fallback.cancel(); if (owner != null) unregisterSnapshot(owner.getUUID()); resetRoute(); owner = null; level = null; access = null; }
     public boolean isFallback() { return fallbackMode && !fallbackDeferred; }
-    private List<BlockPos> queuedOutput(CompanionPlayer self, ServerPlayer target, TerrainContext.Access access, List<BlockPos> route) { if (!shouldUseQueuedStep(route, asyncPending)) return route; Vec3 queued = queuedStepTarget(self.position(), target.position(), access); return queued == null || queued.equals(self.position()) ? route : List.of(BlockPos.containing(queued)); }
-    private void publish(CompanionPlayer self, ServerPlayer target, List<BlockPos> route) {
+    private List<BlockPos> queuedOutput(CompanionPlayer self, LivingEntity target, TerrainContext.Access access, List<BlockPos> route) { if (!shouldUseQueuedStep(route, asyncPending)) return route; Vec3 queued = queuedStepTarget(self.position(), target.position(), access); return queued == null || queued.equals(self.position()) ? route : List.of(BlockPos.containing(queued)); }
+    private void publish(CompanionPlayer self, LivingEntity target, List<BlockPos> route) {
         Vec3 eye = self.getEyePosition(); CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
                 self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(), target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
@@ -132,12 +130,15 @@ public final class TerrainRouteBridge {
             for (int candidate = index + 1; candidate < end && !progressing; candidate++) { BlockPos waypoint = route.get(candidate), firstNode = route.get(index), secondNode = route.get(index + 1);
                 progressing = waypoint != null && firstNode != null && secondNode != null && firstNode.distSqr(waypoint) < previous.distSqr(waypoint) - 1.0E-9 && secondNode.distSqr(waypoint) < firstNode.distSqr(waypoint) - 1.0E-9; }
             if (!progressing) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); for (int i = index; i < index + 2; i++) { BlockPos node = route.get(i);
-                if (node == null || prefix.contains(node) || node.equals(start) || !validFallbackRoute(access, List.of(node), previous)) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); prefix.add(node); previous = node; accepted++; } }
+                boolean validNode = node != null && (TerrainRoutePrefix.isUpwardParkourStep(previous, node)
+                        ? TerrainRoutePrefix.validUpwardStep(previous, node, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos))
+                        : validFallbackRoute(access, List.of(node), previous));
+                if (node == null || prefix.contains(node) || node.equals(start) || !validNode) return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); prefix.add(node); previous = node; accepted++; } }
         return accepted >= MIN_PROGRESS_NODES ? List.copyOf(prefix) : List.of(); }
     static boolean hasForbiddenBarrier(TerrainContext.Access access, List<BlockPos> route) { if (route == null) return false; for (BlockPos node : route) for (BlockPos pos : new BlockPos[]{node, node.above(), node.below()}) { BlockState state = access.stateAt(pos);
         if (state != null && (TerrainContext.isDoorwayBlock(state) && !TerrainContext.isTraversableDoorway(state) || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock)) return true; } return false; }
-    static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { if (access == null || start == null) return false; return VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos)) && validDiagonalFallback(access, route, start); }
-    private static boolean validDiagonalFallback(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { BlockPos previous = start; for (BlockPos node : route) { if (Math.abs(node.getX() - previous.getX()) == 1 && Math.abs(node.getZ() - previous.getZ()) == 1) { BlockPos sideX = new BlockPos(node.getX(), previous.getY(), previous.getZ()), sideZ = new BlockPos(previous.getX(), previous.getY(), node.getZ()); if ((fallbackBarrier(access, sideX) || fallbackBarrier(access, sideZ)) && !TerrainContext.canDiagonalStep(access, previous, node)) return false; } previous = node; } return true; }
+    static boolean validFallbackRoute(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { if (access == null || start == null) return false; boolean valid = VanillaPathfinder.validFallbackRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos)) || TerrainRoutePrefix.validRoute(route, start, pos -> fallbackPassable(access, pos), pos -> fallbackSupported(access, pos)); return valid && validDiagonalFallback(access, route, start); }
+    private static boolean validDiagonalFallback(TerrainContext.Access access, List<BlockPos> route, BlockPos start) { BlockPos previous = start; for (BlockPos node : route) { if (!TerrainRoutePrefix.isUpwardParkourStep(previous, node) && Math.abs(node.getX() - previous.getX()) == 1 && Math.abs(node.getZ() - previous.getZ()) == 1) { BlockPos sideX = new BlockPos(node.getX(), previous.getY(), previous.getZ()), sideZ = new BlockPos(previous.getX(), previous.getY(), node.getZ()); if ((fallbackBarrier(access, sideX) || fallbackBarrier(access, sideZ)) && !TerrainContext.canDiagonalStep(access, previous, node)) return false; } previous = node; } return true; }
     private static boolean fallbackBarrier(TerrainContext.Access access, BlockPos pos) { BlockState state = access.stateAt(pos); return state != null && (TerrainContext.isDoorwayBlock(state) || state.getBlock() instanceof TransparentBlock || state.getBlock() instanceof IronBarsBlock || !access.clearAt(pos)); }
     private static boolean fallbackPassable(TerrainContext.Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return false; BlockState state = access.stateAt(pos);
         if (state == null) return false;
