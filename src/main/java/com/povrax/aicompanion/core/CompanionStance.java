@@ -25,6 +25,8 @@ public final class CompanionStance {
         board.sitting = false;
         board.standingHold = false;
         board.combatStand = false;
+        board.busyWithCombat = false;
+        board.combatTarget = null;
     }
 
     public static void sit(CompanionPlayer self) {

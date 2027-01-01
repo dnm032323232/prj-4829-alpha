@@ -17,10 +17,12 @@ public class CompanionStanceTest {
         assertFalse(board.sitting);
         assertTrue(board.standingHold);
         assertFalse(board.isFollowing());
+        board.busyWithCombat = true;
         CompanionStance.followState(board);
         assertFalse(board.sitting);
         assertFalse(board.standingHold);
         assertFalse(board.combatStand);
+        assertFalse(board.busyWithCombat);
     }
 
     @Test
