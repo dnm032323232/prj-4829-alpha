@@ -28,6 +28,7 @@ public class TerrainVoxelSnapshotTest {
         TerrainContextTest.FakeAccess access = flat(start);
         TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 100);
         assertEquals(64 * 32 * 64, snapshot.volume());
+        assertEquals(start.offset(-32, -16, -32), snapshot.origin());
         assertEquals(100, snapshot.capturedTick());
         assertTrue(snapshot.contains(start));
         assertFalse(snapshot.contains(start.offset(32, 0, 0)));
@@ -58,14 +59,21 @@ public class TerrainVoxelSnapshotTest {
 
     @Test
     public void outsideVolumeIsUnloadedAndCollisionSafe() {
-        BlockPos start = new BlockPos(0, 64, 0), outside = start.offset(32, 0, 0);
-        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(flat(start), start, 102);
+        BlockPos start = new BlockPos(0, 64, 0), outside = start.offset(32, 0, 0), unloaded = start.east();
+        TerrainContextTest.FakeAccess access = flat(start).notLoaded(unloaded);
+        TerrainVoxelSnapshot snapshot = TerrainVoxelSnapshot.capture(access, start, 102);
+        assertFalse(snapshot.isLoaded(unloaded));
+        assertNull(snapshot.stateAt(unloaded));
         assertFalse(snapshot.isLoaded(outside));
         assertNull(snapshot.stateAt(outside));
         assertTrue(Double.isNaN(snapshot.supportHeight(outside)));
         assertFalse(snapshot.clearAt(outside));
         assertFalse(snapshot.noCollision(new AABB(outside.getX(), outside.getY(), outside.getZ(),
                 outside.getX() + 1, outside.getY() + 1, outside.getZ() + 1)));
+        assertFalse(snapshot.noCollision(new AABB(unloaded.getX(), unloaded.getY(), unloaded.getZ(),
+                unloaded.getX() + 1, unloaded.getY() + 1, unloaded.getZ() + 1)));
+        assertFalse(snapshot.noCollision(new AABB(31.5, 64, 0, 32.5, 65, 1)));
+        assertFalse(snapshot.noCollision(new AABB(-32.5, 64, 0, -31.5, 65, 1)));
     }
 
     @Test

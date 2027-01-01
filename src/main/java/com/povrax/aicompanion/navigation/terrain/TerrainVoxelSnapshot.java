@@ -95,13 +95,13 @@ public final class TerrainVoxelSnapshot implements TerrainContext.Access {
 
     @Override public boolean noCollision(AABB box) {
         if (box == null) return false;
-        int minX = Math.max(origin.getX(), (int) Math.floor(box.minX));
-        int maxX = Math.min(origin.getX() + WIDTH - 1, (int) Math.floor(box.maxX));
-        int minY = Math.max(origin.getY(), (int) Math.floor(box.minY));
-        int maxY = Math.min(origin.getY() + HEIGHT - 1, (int) Math.floor(box.maxY));
-        int minZ = Math.max(origin.getZ(), (int) Math.floor(box.minZ));
-        int maxZ = Math.min(origin.getZ() + DEPTH - 1, (int) Math.floor(box.maxZ));
+        int minX = (int) Math.floor(box.minX), maxX = (int) Math.floor(box.maxX);
+        int minY = (int) Math.floor(box.minY), maxY = (int) Math.floor(box.maxY);
+        int minZ = (int) Math.floor(box.minZ), maxZ = (int) Math.floor(box.maxZ);
         if (minX > maxX || minY > maxY || minZ > maxZ) return false;
+        if (minX < origin.getX() || maxX >= origin.getX() + WIDTH
+                || minY < origin.getY() || maxY >= origin.getY() + HEIGHT
+                || minZ < origin.getZ() || maxZ >= origin.getZ() + DEPTH) return false;
         for (int y = minY; y <= maxY; y++) for (int z = minZ; z <= maxZ; z++) for (int x = minX; x <= maxX; x++) {
             int index = index(new BlockPos(x, y, z));
             if (!loaded(index) || (flags[index] & COLLISION) != 0) return false;
