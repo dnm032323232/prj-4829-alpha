@@ -25,9 +25,10 @@ public class FollowModuleTest {
     }
 
     @Test
-    public void preContactAndCloseRisingNodesForceJumpWithoutGuards() {
+    public void closeRisingNodesForceJumpOnlyAboveAutoStepHeight() {
         assertTrue(FollowModule.shouldForceRisingStep(true, 64.0, 64.0, 2.0));
-        assertTrue(FollowModule.shouldForceRisingStep(false, 64.0, 64.11, 1.35));
+        assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 64.60, 1.35));
+        assertTrue(FollowModule.shouldForceRisingStep(false, 64.0, 64.61, 1.35));
         assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 64.11, 1.36));
         assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 64.1, 0.5));
         assertFalse(FollowModule.shouldForceRisingStep(false, 64.0, 63.0, 0.5));
