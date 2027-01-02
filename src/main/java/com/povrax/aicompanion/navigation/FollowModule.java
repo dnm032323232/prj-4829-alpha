@@ -93,7 +93,8 @@ public class FollowModule implements CompanionModule {
         BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY()); FollowTunnelController.update(self, next);
         Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); double nextRise = TerrainMoveControl.surfaceRise(self, next);
         BlockPos previous = nodeIndex > 0 ? route.get(nodeIndex - 1) : self.blockPosition();
-        boolean validGap = TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ());
+        int routeRise = next.getY() - previous.getY();
+        boolean validGap = routeRise >= 0 && routeRise <= 1 && TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ());
         double aheadRise = nodeIndex + 1 < route.size() ? TerrainMoveControl.surfaceRise(self, route.get(nodeIndex + 1)) : Double.NaN;
         boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
         boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
