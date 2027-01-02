@@ -1,5 +1,14 @@
 # TASKS.md — AI Companion Mod
 
+## B19–B34 — weighted terrain search, climbables and route safety — 2026-12-27
+- [x] **B19 — JUnit regressions:** added empty/nonpositive budget and immutable empty-route coverage before the implementation batches.
+- [x] **B20 — Weighted A*:** added `WeightedAStarPolicy` with `f=g+1.35h`, applied it to initial and successor queue entries, raised the terrain expansion budget to `6000`, and covered the score/budget boundaries.
+- [x] **B21 — A* telemetry:** async workers record elapsed nanoseconds in `Result`; the consuming thread forwards them to `DebugLogger.astarMs` without losing worker timing to a worker `ThreadLocal`.
+- [x] **B22 — `nodes=0` protection:** null/empty fallback refresh and queued-route consumers now guard missing routes; focused regressions cover both cases.
+- [x] **B23–B28 — climbable and doorway behavior:** shared climbable recognition covers ladders, scaffolding and vine variants in terrain search, vanilla routing, snapshots and clearance; vertical/cardinal climb edges and wooden-versus-iron door/trapdoor state regressions are included.
+- [x] **B29–B33 — focused coverage and records:** weighted-score, async-timing, empty-route, vine-route and doorway tests are committed in two-file batches. This commit updates only `ARCHITECTURE.md` and `TASKS.md`.
+- [ ] **B34 — final exact-head CI:** code/test head `7af54f4e90af32efe0169340264ba4e57e4b214f` passed PR #15 run `53250441365` with build and mod-JAR upload. The final changelog/documentation head will receive a separate exact-head CI check; PR #15 remains draft and unmerged. Remote CI is not runtime, TPS, GameTest or zero-hit validation.
+
 ## Route continuity, continuous terrain and reactive combat — 2026-12-27
 - [x] **Batch 1–4 — route retention and progression:** double-buffered async route retention, passed-node projection/`0.85` radius advance, removal of intermediate node braking, rear-steering guard, shortest-arc sprint and forward continuation after partial routes.
 - [x] **Batch 5–9 — terrain surfaces and costs:** physical collision-top heights, `0.60` auto-step, `0.60–1.25` early jump, `>1.25` rejection, `0.62` gap predicate, stair/slab `0.75` versus jump `2.4` costs, strict diagonal shoulders and valid stair-flight A* transitions.
