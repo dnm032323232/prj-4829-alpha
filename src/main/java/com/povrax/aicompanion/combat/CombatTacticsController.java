@@ -15,6 +15,7 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 
@@ -204,8 +205,8 @@ public final class CombatTacticsController {
     }
 
     private static boolean hasSweepingEdge(CompanionPlayer self) {
-        return self.getMainHandItem().getEnchantmentLevel(self.getServer().registryAccess()
-                .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE)) > 0;
+        return EnchantmentHelper.getItemEnchantmentLevel(self.getServer().registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE), self.getMainHandItem()) > 0;
     }
 
     private static void move(CompanionPlayer self, Vec3 direction, boolean sprint, boolean jump) {
