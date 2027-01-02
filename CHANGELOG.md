@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-27 — Follow-up: parkour, combat, diagnostics and equipment synchronization
+### Düzeltilenler (Fixed)
+- Full-top `minecraft:glass`, stained glass and tinted glass are walkable based on collision height rather than occlusion flags; fallback routing preserves all glass variants. Early jumping now covers rising steps, one-block gaps and approximately 0.6–1.1-block step-ups while retaining safe forward/sprint momentum.
+- Combat now uses Pythagorean 3D reach with `reach - 0.15` spacing, active cooldown kiting within 2.4 blocks, sprint-jumps at 3.0–5.5 blocks, downward-fall critical swings and an airborne-target parkour guard. Melee remains available while swimming/in water but is blocked during food consumption in both attack layers. Mob threats and lowest-current-HP enemy-player priority are explicit.
+- Shields hold for at least 10 ticks unless an incoming hit cancels them. Aiming uses `ClipContext` and visible AABB candidates, distinguishes swimming 0.6×0.6×0.6 cubes from standing hitboxes and can target exposed upper body.
+- `[COMBAT_XRAY]` now reaches the common `CompanionDebugEvents`/HUD stream and the dedicated file with XYZ, look angles, target/attitude/decision/stall details, cooldown percentage, shield hold ticks and inputs. Armor/off-hand changes and durability breaks, including `ItemStack.EMPTY`, are broadcast through equipment snapshots and hit-time synchronization.
+
+### Doğrulama (Verification)
+- Added focused JUnit regression coverage for glass/support/prefix/fallback behavior, early jumps, combat distance/movement/target policy, shield and food gates, diagnostics stream/file output, equipment comparison and hitbox aiming.
+- `ARCHITECTURE.md` and `TASKS.md` were updated in the preceding two-file batch. Final exact-head CI is checked after this changelog commit and the final audit; no result is claimed here before that check. Local Java/Gradle execution, live-game behavior and zero-hit combat remain unverified. Every Java class remains ≤250 lines, `CompanionPlayer.java` remains ≤150 lines, `client/` and `build.gradle` are unchanged, and PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Milestone 2 Phase 2B: attitudes and acrobatic combat
 ### Düzeltilenler (Fixed)
 - Added `ALLY`/`NEUTRAL`/`ENEMY` attitudes, per-player UUID overrides, forced attack targets and owner-safe resolution. Added sit/stand/state/playerstate/attack/stop commands with selector support and viewer-specific `§c`/`§e`/`§a` chat suggestions.
