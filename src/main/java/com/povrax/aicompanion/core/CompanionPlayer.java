@@ -58,7 +58,6 @@ public class CompanionPlayer extends ServerPlayer {
     public boolean isDying() { return lifeCycle.isDying(); }
     public boolean companionJumping() { return jumping; }
     public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
-    @Override protected void hurtCurrentlyUsedShield(float amount) { super.hurtCurrentlyUsedShield(amount); itemRelease.onShieldBlock(this); }
     @Override protected void markHurt() { if (damage.allowEffects()) super.markHurt(); }
     void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
     boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
@@ -75,7 +74,7 @@ public class CompanionPlayer extends ServerPlayer {
         }
     }
     @Override public boolean hurt(DamageSource source, float amount) {
-        itemRelease.beforeHurt(this); boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        itemRelease.beforeHurt(this, source); boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
         if (source.getEntity() != null) syncEquipment(); itemRelease.afterHurt(this, hurt);
         if (hurt) CompanionSystemLog.hurt(this, source, amount);
         return hurt;

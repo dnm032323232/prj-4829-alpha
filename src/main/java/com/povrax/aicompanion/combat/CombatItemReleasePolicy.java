@@ -3,6 +3,7 @@ package com.povrax.aicompanion.combat;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,12 +30,12 @@ public final class CombatItemReleasePolicy {
         return stack != null && stack.is(Items.TOTEM_OF_UNDYING);
     }
 
-    public void beforeHurt(CompanionPlayer self) {
+    public void beforeHurt(CompanionPlayer self, DamageSource source) {
         if (self == null) return;
         shieldBeforeHurt = self.isUsingItem() && isShield(self.getUseItem());
         shieldHand = self.getUsedItemHand();
         totemBeforeHurt = isTotem(self.getOffhandItem());
-        blocked = false;
+        blocked = source != null && self.isDamageSourceBlocked(source);
     }
 
     /** Refill a popped totem before attempting to restore the previous shield hand. */
