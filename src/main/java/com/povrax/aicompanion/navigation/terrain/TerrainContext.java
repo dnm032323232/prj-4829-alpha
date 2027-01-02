@@ -1,7 +1,7 @@
 package com.povrax.aicompanion.navigation.terrain;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.BlockPos; import net.minecraft.core.Direction; import net.minecraft.server.level.ServerLevel; import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.BushBlock; import net.minecraft.world.level.block.SlabBlock; import net.minecraft.world.level.block.StairBlock; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.Blocks; import net.minecraft.world.level.block.BushBlock; import net.minecraft.world.level.block.SlabBlock; import net.minecraft.world.level.block.StairBlock; import net.minecraft.world.level.block.DoorBlock; import net.minecraft.world.level.block.FenceGateBlock; import net.minecraft.world.level.block.TrapDoorBlock; import net.minecraft.world.level.block.TransparentBlock; import net.minecraft.world.level.block.IronBarsBlock; import net.minecraft.world.level.block.GlassBlock; import net.minecraft.world.level.block.StainedGlassBlock; import net.minecraft.world.level.block.TintedGlassBlock;
 import net.minecraft.world.level.block.state.BlockState; import net.minecraft.world.level.block.state.properties.SlabType; import net.minecraft.world.phys.AABB; import net.minecraft.world.phys.Vec3; import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Objects; import java.util.List;
 /** Server-side terrain queries and tick-based movement costs. */
@@ -50,7 +50,7 @@ public final class TerrainContext {
     public static boolean hasFullTopCollision(Access access, BlockPos pos) {
         BlockState state = access.stateAt(pos);
         if (state == null) return false; double top = access.supportHeight(pos);
-        return Double.isFinite(top) && top >= FULL_SUPPORT && (state.getBlock() instanceof net.minecraft.world.level.block.AbstractGlassBlock || !access.clearAt(pos));
+        return Double.isFinite(top) && top >= FULL_SUPPORT && (state.getBlock() instanceof GlassBlock || state.getBlock() instanceof StainedGlassBlock || state.getBlock() instanceof TintedGlassBlock || !access.clearAt(pos));
     }
     /** Stairs and bottom slabs are valid partial supports; other geometry keeps the full-support threshold. */
     public static boolean isPartialSupport(BlockState state) {
