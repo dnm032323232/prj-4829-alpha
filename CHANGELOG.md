@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 2026-12-27 — Weighted terrain search, climbables and route safety
+### Eklenenler (Added)
+- Added terrain weighted A* queue scoring `f=g+1.35h`, a `6000`-node expansion budget and focused score/budget regressions.
+- Added asynchronous A* duration propagation into `astarMs` telemetry, null/zero-node route guards, shared vine/ladder/scaffolding recognition and clearance-checked climb edges.
+- Added vine climbing and wooden-versus-iron door/trapdoor JUnit regressions while preserving B18's single combat attack path and `CombatHitboxAim`-owned Enderman ankle aim.
+
+### Doğrulama (Verification)
+- Code/test head `7af54f4e90af32efe0169340264ba4e57e4b214f` passed PR #15 remote Gradle compile/unit-test CI run `53250441365`, including mod-JAR upload.
+- This single-file changelog batch is followed by a separate final exact-head CI check. Remote CI is not independent local Java/Gradle, runtime, measured-TPS, GameTest or zero-hit validation. All Java files remain ≤250 lines, `CompanionPlayer.java` remains 149 lines, `client/` and `build.gradle` are unchanged, and PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Route continuity, continuous terrain and reactive combat
 ### Eklenenler (Added)
 - Added double-buffered async route retention, projection/`0.85`-block passed-node advancement, partial-route forward continuation, physical collision-top surface policy, five-tick shield warmup and focused follow/terrain/combat regressions.
