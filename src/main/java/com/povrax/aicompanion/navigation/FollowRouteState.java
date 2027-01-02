@@ -11,6 +11,8 @@ final class FollowRouteState {
     static final int RECOVERY_DURATION_TICKS = 20;
     static final int RECOVERY_STUCK_THRESHOLD_TICKS = 10;
     static final double PASSED_NODE_DISTANCE = 2.0;
+    static final double PASSED_RADIUS = 0.85;
+    static final double CONTINUOUS_SPRINT_DISTANCE = 3.5, CONTINUOUS_SPRINT_RISE = 0.60;
     static final double UNDERWATER_NODE_APPROACH_DISTANCE = 0.35;
     static final double UNDERWATER_PASSED_NODE_DISTANCE = 0.85;
     static final double UNDERWATER_CENTERED_APPROACH_DISTANCE = 0.28;
@@ -98,6 +100,14 @@ final class FollowRouteState {
                 fullThreeDimensional ? UNDERWATER_PASSED_NODE_DISTANCE : PASSED_NODE_DISTANCE);
     }
 
+    static boolean shouldContinuousSprint(double targetDistance, double yawError, double rise,
+                                          boolean grounded, boolean inWater, boolean horizontalCollision) {
+        return grounded && !inWater && !horizontalCollision && Double.isFinite(targetDistance)
+                && Double.isFinite(yawError) && Double.isFinite(rise) && targetDistance > CONTINUOUS_SPRINT_DISTANCE
+                && Math.abs(yawError) <= FollowSteering.SHARP_TURN_DEGREES
+                && rise >= 0.0 && rise <= CONTINUOUS_SPRINT_RISE;
+    }
+
     static boolean shouldHoldRisingNode(double selfY, double nextY) {
         return selfY < nextY - 0.15;
     }
@@ -132,6 +142,15 @@ final class FollowRouteState {
 
     static double nodeDistance(Vec3 toCurrent) {
         return Math.abs(toCurrent.y) > 0.1 ? toCurrent.length() : toCurrent.horizontalDistance();
+    }
+
+    /** Immediate horizontal progress test used by the land follow path, including the final node. */
+    static boolean shouldAdvancePassedNodeImmediate(int nodeIndex, int routeSize, Vec3 travelDir, Vec3 toCurrent) {
+        if (nodeIndex < 0 || nodeIndex >= routeSize || travelDir == null || toCurrent == null) return false;
+        double distance = toCurrent.horizontalDistance();
+        if (distance <= PASSED_RADIUS) return true;
+        if (distance >= PASSED_NODE_DISTANCE || travelDir.horizontalDistanceSqr() < 1.0E-6) return false;
+        return new Vec3(travelDir.x, 0.0, travelDir.z).dot(new Vec3(toCurrent.x, 0.0, toCurrent.z)) <= 0.0;
     }
 
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {

@@ -16,6 +16,7 @@ final class FollowSteering {
     static final double LOOK_AHEAD_DISTANCE = 3.0;
     static final double SAME_PLANE_TOLERANCE = 0.1;
     static final double SHARP_TURN_DEGREES = 45.0;
+    static final double BEHIND_TARGET_RADIUS = 1.2;
     static final double TURN_DAMPING = 0.65;
 
     private FollowSteering() {
@@ -62,6 +63,15 @@ final class FollowSteering {
             }
         }
         return true;
+    }
+
+    /** True only for a nearby node behind the horizontal travel direction. */
+    static boolean isBehindWithin(Vec3 travelDir, Vec3 toNode, double maxDistance) {
+        if (travelDir == null || toNode == null || maxDistance < 0.0
+                || travelDir.horizontalDistanceSqr() < 1.0E-6) return false;
+        double distance = toNode.horizontalDistance();
+        return distance > 1.0E-6 && distance <= maxDistance
+                && new Vec3(travelDir.x, 0.0, travelDir.z).dot(new Vec3(toNode.x, 0.0, toNode.z)) < 0.0;
     }
 
     static float yaw(Vec3 direction) {
