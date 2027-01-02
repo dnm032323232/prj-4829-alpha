@@ -61,6 +61,11 @@ public final class DebugLogger {
         STATE.get().astarMs += elapsedMs(startedNanos);
     }
 
+    /** Records a worker-measured duration in the calling (normally server) thread's telemetry state. */
+    public static void astarElapsed(long elapsedNanos) {
+        STATE.get().astarMs += Math.max(0L, elapsedNanos) / 1.0E6;
+    }
+
     public static void vanilla(long startedNanos) {
         STATE.get().vanillaMs += elapsedMs(startedNanos);
     }
