@@ -67,7 +67,7 @@ public class TerrainAStarPathfinderTest {
 
     @Test
     public void horizonConstantsAndBestSoFarAreBounded() {
-        assertEquals(2500, TerrainAStarPathfinder.MAX_VISITED_NODES);
+        assertEquals(6000, TerrainAStarPathfinder.MAX_VISITED_NODES);
         assertEquals(16, TerrainAStarPathfinder.HORIZON_RADIUS);
         assertEquals(32, TerrainAStarPathfinder.VERTICAL_RADIUS);
         BlockPos start = new BlockPos(0, 64, 0);
