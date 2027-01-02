@@ -110,7 +110,7 @@ public class FollowModule implements CompanionModule {
         double horizontal = delta.horizontalDistance(); double nextHorizontal = nextDelta.horizontalDistance();
         Vec3 direction = safeDownhill ? new Vec3(delta.x, 0.0, delta.z) : centerNode ? delta : FollowSteering.separated(self, delta);
         boolean sharpTurn = !safeDownhill && horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
-        face(self, safeDownhill ? nextDelta : direction, safeDownhill);
+        float turnThrottle = sharpTurn ? FollowSteering.forwardThrottle(FollowSteering.yaw(direction), self.getYRot()) : 1.0F; face(self, safeDownhill ? nextDelta : direction, safeDownhill);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean risingAhead = !downhill && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex); boolean currentJump = !downhill && FollowTraversal.shouldJump(self.getY(), self.getY() + nextRise, nextHorizontal, targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
         boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), self.getY() + nextRise, nextHorizontal);
@@ -136,7 +136,7 @@ public class FollowModule implements CompanionModule {
                         next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
                 && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && (!stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling));
-        TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint, sharpTurn ? FollowSteering.forwardThrottle(FollowSteering.yaw(direction), self.getYRot()) : 1.0F); updateStuck(self);
+        TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint, turnThrottle); updateStuck(self);
     }
     static boolean shouldStartLadderEntry(boolean routeEmpty, double goalY, double selfY) { return routeEmpty && Double.isFinite(goalY) && Double.isFinite(selfY) && goalY > selfY + 0.5; }
     static boolean shouldExitLadderTop(boolean ladderHeadPresent, boolean walkableExit, double selfY) { return !ladderHeadPresent && walkableExit && Double.isFinite(selfY) && Math.abs(selfY - 68.7) <= 0.75; }
