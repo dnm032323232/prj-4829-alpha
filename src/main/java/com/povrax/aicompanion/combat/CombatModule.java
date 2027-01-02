@@ -5,7 +5,6 @@ import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.core.CompanionStance;
 import com.povrax.aicompanion.navigation.FollowModule;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
@@ -29,7 +28,7 @@ public final class CombatModule implements CompanionModule {
 
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
-        if (!board.alive || board.isKnockbackActive()) return;
+        if (!board.alive) return;
         LivingEntity target = selectTarget(board, self);
         if (target == null || !validTarget(board, self, target)) {
             if (board.busyWithCombat || board.combatTarget != null) {
@@ -44,30 +43,32 @@ public final class CombatModule implements CompanionModule {
         board.busyWithCombat = true;
         aim(self, target);
         LivingEntity attacker = nearestAttacker(self, target);
+        if (attacker != null && CombatShieldPolicy.inProximity(CombatDefenseAndWeapon.attackDistance(self, attacker))) aim(self, attacker);
         defense.tick(self, attacker == null ? target : attacker);
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
         double desired = CombatDefenseAndWeapon.attackReach(CombatDefenseAndWeapon.inspect(self).reach());
+        float ownStrength = self.getAttackStrengthScale(0.5F);
+        boolean counterStrike = defense.counterWindow() && CombatDefenseAndWeapon.attackCooldownReady(ownStrength);
+        boolean criticalFall = !self.onGround() && self.getDeltaMovement().y < 0.0 && self.fallDistance > 0.0;
+        if (!CombatDefenseAndWeapon.isConsumingFood(self) && CombatDefenseAndWeapon.canAttack(self, target)) {
+            self.attack(target);
+            log(self, target, board, criticalFall ? "AIR_CRITICAL_STRIKE" : "MAX_REACH_STRIKE",
+                    criticalFall ? "downward-airborne-fall" : "full-cooldown-facing-LOS-reach");
+            return;
+        }
         if (CombatMovementPlanner.lowHealth(self.getHealth())) {
             retreatOrKite(board, self, target, distance, desired);
             return;
         }
-        if (attacker != null && defense.shouldRaiseShield(self, attacker)) {
+        if (attacker != null && defense.shouldRaiseShield(self, attacker) && !counterStrike) {
             FollowModule.clearInputs(self);
             log(self, target, board, "SHIELD_BLOCK", "shield-ready-and-in-range");
             return;
         }
-        boolean cooldownReady = CombatDefenseAndWeapon.cooldownReady(self.getAttackStrengthScale(0.5F));
+        boolean cooldownReady = CombatDefenseAndWeapon.attackCooldownReady(ownStrength);
         if (CombatMovementPlanner.shouldKite(distance, cooldownReady)) {
             kite(self, target);
             log(self, target, board, "KITE_COOLDOWN", "within-2.4-blocks-during-cooldown");
-            return;
-        }
-        boolean criticalFall = !self.onGround() && self.getDeltaMovement().y < 0.0 && self.fallDistance > 0.0;
-        if (!CombatDefenseAndWeapon.isConsumingFood(self) && CombatDefenseAndWeapon.canAttack(self, target)) {
-            // Player.attack applies vanilla critical-hit physics after a full cooldown.
-            self.attack(target);
-            log(self, target, board, criticalFall ? "AIR_CRITICAL_STRIKE" : "MAX_REACH_STRIKE",
-                    criticalFall ? "downward-airborne-fall" : "full-cooldown-facing-LOS-reach");
             return;
         }
         if (CombatMovementPlanner.needs3D(self, target)
@@ -142,10 +143,10 @@ public final class CombatModule implements CompanionModule {
     }
 
     private static LivingEntity nearestAttacker(CompanionPlayer self, LivingEntity target) {
-        LivingEntity nearest = nearestMobThreat(self, 4);
+        LivingEntity nearest = nearestMobThreat(self, CombatShieldPolicy.PROXIMITY_RANGE);
         LivingEntity last = self.getLastHurtByMob();
         if (nearest == null && validTarget(self.getBlackboard(), self, last)) nearest = last;
-        if (nearest == null && target != null && CombatDefenseAndWeapon.attackDistance(self, target) <= 4) return target;
+        if (nearest == null && target != null && CombatDefenseAndWeapon.attackDistance(self, target) <= CombatShieldPolicy.PROXIMITY_RANGE) return target;
         return nearest;
     }
 
@@ -201,8 +202,7 @@ public final class CombatModule implements CompanionModule {
     private static List<Mob> hostileMobs(CompanionPlayer self, double radius) {
         double radiusSquared = radius * radius;
         return self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(radius),
-                mob -> mob.isAlive() && (mob instanceof Monster || mob == self.getLastHurtByMob())
-                        && mob.distanceToSqr(self) <= radiusSquared);
+                mob -> mob.isAlive() && mob.distanceToSqr(self) <= radiusSquared);
     }
 
     private static List<LivingEntity> threats(CompanionPlayer self, LivingEntity target) {
@@ -231,19 +231,12 @@ public final class CombatModule implements CompanionModule {
 
     private static void aim(CompanionPlayer self, LivingEntity target) {
         Vec3 delta = CombatHitboxAim.aimPoint(self, target).subtract(self.getEyePosition());
-        double horizontal = Math.max(1.0E-6, Math.hypot(delta.x, delta.z));
-        float desiredYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
-        float yaw = self.getYRot() + Mth.clamp(Mth.wrapDegrees(desiredYaw - self.getYRot()), -12.0F, 12.0F);
-        self.setYRot(yaw);
-        self.yBodyRot = yaw;
-        self.yHeadRot = yaw;
-        float desiredPitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
-        self.setXRot(self.getXRot() + Mth.clamp(desiredPitch - self.getXRot(), -8.0F, 8.0F));
+        float yaw = CombatShieldPolicy.aimYaw(delta); self.setYRot(yaw); self.yBodyRot = yaw; self.yHeadRot = yaw;
+        self.setXRot(CombatShieldPolicy.aimPitch(delta));
     }
 
     private void log(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
                      String branch, String reason) {
-        aim(self, target);
         CombatDebugLogger.tick(self, target, board, branch, reason, defense.shieldHoldTicks());
     }
 }

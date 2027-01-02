@@ -107,13 +107,13 @@ public final class CombatDefenseAndWeapon {
         return Mth.wrapDegrees(desired - currentYaw);
     }
 
-    /** Attacks are locked until both the 25-degree facing gate and vanilla LOS pass. */
+    /** Attacks are locked until both the 35-degree facing gate and vanilla LOS pass. */
     public static boolean facingAndLineOfSight(CompanionPlayer self, LivingEntity target) {
         return self != null && target != null && target.isAlive() && Math.abs(yawDelta(self, target)) <= 35.0F
                 && self.hasLineOfSight(target);
     }
 
-    /** Attack only with a full cooldown, facing/LOS, and the universal reach window. */
+    /** Attack at 0.90 cooldown with facing/LOS and the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
         if (!attackCooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
