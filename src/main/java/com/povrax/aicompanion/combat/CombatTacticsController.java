@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.monster.Witch;
@@ -41,6 +42,7 @@ public final class CombatTacticsController {
     private boolean cover(CompanionPlayer self, LivingEntity target) {
         if (!CombatHitboxAim.fullyOccluded(self, target)) return false;
         TerrainContext.Access access = new TerrainContext(self).access();
+        if (target instanceof EnderMan && !CombatMobTacticsPolicy.preferHeadroomCover(headroom(access, self))) return false;
         Vec3 forward = target.position().subtract(self.position());
         if (forward.horizontalDistanceSqr() < 1.0E-6) return false;
         Vec3 flat = new Vec3(forward.x, 0.0, forward.z).normalize();
@@ -190,10 +192,17 @@ public final class CombatTacticsController {
         for (int distance = 1; distance <= 4; distance++) {
             BlockPos pos = BlockPos.containing(self.position().add(flat.scale(distance)));
             boolean doorway = TerrainContext.isTraversableDoorway(access.stateAt(pos));
-            boolean gap = access.clearAt(pos) && !TerrainContext.canWalkOn(access, pos);
+            boolean gap = CombatMobTacticsPolicy.oneBlockFunnel(1.0)
+                    && access.clearAt(pos) && !TerrainContext.canWalkOn(access, pos);
             if (doorway || gap) return new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5).subtract(self.position());
         }
         return Vec3.ZERO;
+    }
+
+    private static int headroom(TerrainContext.Access access, CompanionPlayer self) {
+        int count = 0;
+        for (int i = 1; i <= 3 && access.clearAt(self.blockPosition().above(i)); i++) count++;
+        return count;
     }
 
     private static boolean isBowDraw(LivingEntity target) {

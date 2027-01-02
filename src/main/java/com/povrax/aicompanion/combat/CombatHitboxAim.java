@@ -17,7 +17,7 @@ import java.util.function.Predicate;
 /** Chooses visible points on a target hitbox without relying only on its eyes. */
 public final class CombatHitboxAim {
     private static final double EPSILON = 1.0E-7;
-    private static final double ANKLE_HEIGHT = 0.35;
+    private static final double ANKLE_HEIGHT = CombatMobTacticsPolicy.ENDERMAN_ANKLE_OFFSET;
 
     private CombatHitboxAim() {
     }
