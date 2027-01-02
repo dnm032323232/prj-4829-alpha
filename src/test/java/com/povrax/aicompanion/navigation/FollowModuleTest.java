@@ -222,7 +222,9 @@ public class FollowModuleTest {
     @Test
     public void sharpTurnUsesWrappedAngleAndDampsOnlyHorizontalVelocity() {
         assertFalse(FollowSteering.isSharpTurn(25.0, 0.0));
-        assertTrue(FollowSteering.isSharpTurn(25.01, 0.0));
+        assertFalse(FollowSteering.isSharpTurn(25.01, 0.0));
+        assertFalse(FollowSteering.isSharpTurn(45.0, 0.0));
+        assertTrue(FollowSteering.isSharpTurn(45.01, 0.0));
         assertFalse(FollowSteering.isSharpTurn(179.0, -179.0));
         assertTrue(FollowSteering.isSharpTurn(90.0, 0.0));
         Vec3 damped = FollowSteering.dampHorizontal(new Vec3(2.0, 3.0, -4.0));
