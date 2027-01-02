@@ -130,7 +130,7 @@ public class FollowModule implements CompanionModule {
                 && shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
                         next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
                 && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
-                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab;
+                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling);
         TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint);
         if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement())); updateStuck(self);
     }
@@ -220,7 +220,9 @@ public class FollowModule implements CompanionModule {
         face(self, direction);
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
-    static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; } static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
+    static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; }
+    static boolean earlyJumpMomentum(boolean jump, boolean early, double horizontal, boolean guarded) { return jump && early && horizontal > 0.1 && !guarded; }
+    static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
     public static void walk(CompanionPlayer self, boolean jump, boolean sprint) { walk(self, jump, sprint, 1.0F); }
     public static void walk(CompanionPlayer self, boolean jump, boolean sprint, float throttle) { boolean sprinting = AquaticPoseAndTravel.allowSprint(self, sprint); self.setSprinting(sprinting); self.zza = AquaticContext.isAquatic(self) ? AquaticPoseAndTravel.forwardThrottle(self.isSprinting()) : throttle; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(AquaticPoseAndTravel.allowWaterJump(self, jump)); }
     private static void applyAirControl(CompanionPlayer self, CompanionBlackboard board) { FollowRotation.faceAirControl(self, board.airLockedYaw); self.zza = AquaticContext.isAquatic(self) ? AquaticPoseAndTravel.forwardThrottle(false) : 1.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false); }
