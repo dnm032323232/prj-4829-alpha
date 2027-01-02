@@ -1,5 +1,14 @@
 # TASKS.md — AI Companion Mod
 
+## Follow-up: glass parkour, combat, diagnostics and equipment — 2026-12-27
+- [x] **Batch 1–5 — parkour:** full-top glass/stained/tinted support, fallback preservation, rising/one-block-gap early jumps, 0.6–1.1 step-up policy and safe follow momentum. Focused glass, fallback and early-jump JUnit coverage added.
+- [x] **Batch 6–9 — combat:** Pythagorean 3D reach, reach−0.15 spacing, 2.4-block cooldown kite, 3.0–5.5 sprint-jump window, airborne critical branch and airborne-target parkour guard; nearest mob threats and lowest-current-HP player priority; food-use melee gates in both combat layers; 10-tick shield hold/cancel and ClipContext hitbox aiming.
+- [x] **Batch 10–13 — diagnostics and equipment:** unified `[COMBAT_XRAY]` common-stream/HUD/file telemetry with the requested fields; armor/off-hand snapshot synchronization, immediate hit-time sync and empty-stack break propagation.
+- [x] **Batch 14–15 — focused regressions:** combat distance/movement/target policy, shield/food gates, diagnostics stream/file and swimming/upper-body hitbox tests added.
+- [x] **Batch 16 — architecture/tasks:** this section and `ARCHITECTURE.md` updated without changing protected client/build files.
+- [ ] **Batch 17 — changelog:** separate `CHANGELOG.md` update; final exact-head CI will be reported after it is pushed.
+- [ ] **Batch 18 — final audit and CI:** audit imports and Java/CompanionPlayer line counts, push the final head and verify its exact-head PR #15 build without merging. Local Java/Gradle and live-game/zero-hit validation remain unavailable; CI is compile/unit-test evidence only. PR #15 remains open, draft and unmerged.
+
 ## Milestone 2 Phase 2B — attitudes and acrobatic combat — 2026-12-27
 - [x] **Batch 1A — attitude model and damage guard:** `CompanionBlackboard.java` + `CompanionDamageController.java`; head `c4bb95b` passed run `53204474927` / job `164758880477`.
 - [x] **Batch 1B — commands and viewer suggestions:** `CompanionTargets.java` + `CompanionAttitudeCommands.java`; head `d49c95b` passed run `53204677205` / job `164759509691`.
