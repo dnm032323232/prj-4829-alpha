@@ -47,6 +47,25 @@ public class CombatDefenseAndWeaponTest {
     }
 
     @Test
+    public void shieldHoldLastsTenTicksAndCanBeCancelled() {
+        assertTrue(CombatDefenseAndWeapon.shouldHoldShield(0, false, false));
+        assertTrue(CombatDefenseAndWeapon.shouldHoldShield(9, false, false));
+        assertFalse(CombatDefenseAndWeapon.shouldHoldShield(10, false, false));
+        assertTrue(CombatDefenseAndWeapon.shouldHoldShield(10, false, true));
+        assertFalse(CombatDefenseAndWeapon.shouldHoldShield(0, true, true));
+    }
+
+    @Test
+    public void attackDetectionSupportsMobsAndRealPlayers() {
+        assertTrue(CombatDefenseAndWeapon.attackReady(false, 0.0F, 0.0F));
+        assertFalse(CombatDefenseAndWeapon.attackReady(false, 0.0F, 0.1F));
+        assertTrue(CombatDefenseAndWeapon.attackReady(true, 1.0F, 1.0F));
+        assertFalse(CombatDefenseAndWeapon.attackReady(true, 0.99F, 0.0F));
+        assertTrue(CombatDefenseAndWeapon.meleeAllowed(false));
+        assertFalse(CombatDefenseAndWeapon.meleeAllowed(true));
+    }
+
+    @Test
     public void shieldTimingUsesStrikeRangeAndReadyTransition() {
         assertTrue(CombatDefenseAndWeapon.shieldStrikeInRange(1.65, true, true));
         assertFalse(CombatDefenseAndWeapon.shieldStrikeInRange(1.66, true, true));

@@ -18,9 +18,12 @@ import java.util.UUID;
 public final class CombatDefenseAndWeapon {
     public static final double SHIELD_STRIKE_RANGE = 1.65;
     public static final int SHIELD_COOLDOWN_TICKS = 20;
+    public static final int SHIELD_MIN_HOLD_TICKS = 10;
     private UUID trackedAttacker;
     private boolean trackedReady;
     private int counterTicks;
+    private int shieldHoldTicks;
+    private boolean shieldRaised;
 
     public record WeaponStats(double damage, double speed, double reach) {
     }
@@ -118,8 +121,20 @@ public final class CombatDefenseAndWeapon {
 
     public static boolean attackReady(LivingEntity attacker) {
         if (attacker == null || !attacker.isAlive()) return false;
-        if (attacker instanceof Player player) return player.getAttackStrengthScale(0.5F) >= 1.0F;
-        return attacker.getAttackAnim(0.0F) <= 0.0F;
+        if (attacker instanceof Player player) return attackReady(true, player.getAttackStrengthScale(0.5F), player.getAttackAnim(0.0F));
+        return attackReady(false, 0.0F, attacker.getAttackAnim(0.0F));
+    }
+
+    public static boolean attackReady(boolean realPlayer, float cooldown, float animation) {
+        return realPlayer ? cooldown >= 1.0F : animation <= 0.0F;
+    }
+
+    public static boolean incomingAttack(LivingEntity attacker) {
+        return attacker != null && attacker.isAlive() && attacker.getAttackAnim(0.0F) > 0.0F;
+    }
+
+    public static boolean shouldHoldShield(int holdTicks, boolean cancelled, boolean requested) {
+        return !cancelled && (holdTicks < SHIELD_MIN_HOLD_TICKS || requested);
     }
 
     public static InteractionHand shieldHand(CompanionPlayer self) {
@@ -130,7 +145,8 @@ public final class CombatDefenseAndWeapon {
 
     public static boolean shouldRaiseShield(CompanionPlayer self, LivingEntity attacker) {
         return attacker != null && attacker.isAlive()
-                && shieldStrikeInRange(self.distanceTo(attacker), shieldHand(self) != null, attackReady(attacker));
+                && shieldStrikeInRange(attackDistance(self, attacker), shieldHand(self) != null,
+                attackReady(attacker) || incomingAttack(attacker));
     }
 
     /** A ready-to-not-ready transition opens the roughly one-second counter window. */
@@ -138,43 +154,62 @@ public final class CombatDefenseAndWeapon {
         return wasReady && !ready ? SHIELD_COOLDOWN_TICKS : Math.max(0, current);
     }
 
-    /** Track the attacker transition and raise/lower the shield without interrupting other item use. */
+    /** Track the attacker transition and hold a raised shield for the minimum policy window. */
     public void tick(CompanionPlayer self, LivingEntity attacker) {
+        if (self == null) return;
         if (attacker == null || !attacker.isAlive()) {
-            trackedAttacker = null;
-            trackedReady = false;
-            counterTicks = 0;
+            trackedAttacker = null; trackedReady = false; counterTicks = 0; shieldHoldTicks = 0; shieldRaised = false;
             lowerShield(self);
             return;
         }
         boolean ready = attackReady(attacker);
         UUID id = attacker.getUUID();
         if (!id.equals(trackedAttacker)) {
-            trackedAttacker = id;
-            trackedReady = ready;
-            counterTicks = 0;
+            trackedAttacker = id; trackedReady = ready; counterTicks = 0;
         } else {
-            counterTicks = nextCounterTicks(trackedReady, ready, counterTicks);
-            trackedReady = ready;
+            counterTicks = nextCounterTicks(trackedReady, ready, counterTicks); trackedReady = ready;
         }
-        if (counterTicks > 0) {
-            lowerShield(self);
-            counterTicks--;
-            return;
+        if (counterTicks > 0) counterTicks--;
+        boolean raised = shieldRaised || isShieldRaised(self);
+        if (shieldRaised && !isShieldRaised(self)) {
+            shieldRaised = false; shieldHoldTicks = 0; lowerShield(self); return;
         }
+        if (raised) {
+            if (!shieldRaised) { shieldRaised = true; shieldHoldTicks = 1; } else shieldHoldTicks++;
+            InteractionHand hand = shieldHand(self);
+            boolean requested = hand != null && shouldRaiseShield(self, attacker);
+            if (hand != null && shouldHoldShield(shieldHoldTicks, false, requested) && !isConsumingFood(self)) {
+                if (!self.isUsingItem()) self.startUsingItem(hand);
+                return;
+            }
+            shieldRaised = false; shieldHoldTicks = 0; lowerShield(self); return;
+        }
+        shieldHoldTicks = 0;
         InteractionHand hand = shieldHand(self);
-        if (hand != null && shouldRaiseShield(self, attacker)) {
-            if (!self.isUsingItem()) self.startUsingItem(hand);
-        } else {
-            lowerShield(self);
-        }
+        if (counterTicks > 0) { lowerShield(self); return; }
+        if (hand != null && !self.isUsingItem() && shouldRaiseShield(self, attacker) && !isConsumingFood(self)) {
+            self.startUsingItem(hand); shieldRaised = true; shieldHoldTicks = 1;
+        } else lowerShield(self);
     }
 
     public boolean counterWindow() {
         return counterTicks > 0;
     }
 
+    public int shieldHoldTicks() {
+        return shieldHoldTicks;
+    }
+
+    /** An incoming hit may cancel the hold immediately; the next tick will not re-raise it. */
+    public static void cancelShieldHold(CompanionPlayer self) {
+        if (self != null) lowerShield(self);
+    }
+
+    private static boolean isShieldRaised(CompanionPlayer self) {
+        return self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem;
+    }
+
     private static void lowerShield(CompanionPlayer self) {
-        if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) self.stopUsingItem();
+        if (self != null && isShieldRaised(self)) self.stopUsingItem();
     }
 }
