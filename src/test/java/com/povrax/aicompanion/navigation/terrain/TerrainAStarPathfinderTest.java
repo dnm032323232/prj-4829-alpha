@@ -58,6 +58,7 @@ public class TerrainAStarPathfinderTest {
         BlockPos start = new BlockPos(0, 64, 0), goal = start.offset(2, 0, 0);
         TerrainContextTest.FakeAccess access = flatWorld(-1, 4, -1, 1, 64);
         assertTrue(TerrainAStarPathfinder.findPath(access, start, goal, false, 0).isEmpty());
+        assertTrue(TerrainAStarPathfinder.findPath(access, start, goal, false, -1).isEmpty());
         assertTrue(TerrainAStarPathfinder.findPath(access, start, goal, false, 1).isEmpty());
         assertFalse(TerrainAStarPathfinder.findPath(access, start, goal, false).isEmpty());
         assertFalse(TerrainAStarPathfinder.findPath(access, start, goal, false,
@@ -80,6 +81,8 @@ public class TerrainAStarPathfinderTest {
 
     @Test
     public void routeSnapshotCopiesMutablePositions() {
+        assertTrue(TerrainAStarPathfinder.immutableRoute(null).isEmpty());
+        assertTrue(TerrainAStarPathfinder.immutableRoute(List.of()).isEmpty());
         BlockPos.MutableBlockPos mutable = new BlockPos(1, 2, 3).mutable();
         List<BlockPos> source = new ArrayList<>();
         source.add(mutable);
