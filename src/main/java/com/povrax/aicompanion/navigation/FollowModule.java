@@ -130,7 +130,7 @@ public class FollowModule implements CompanionModule {
                 && shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
                         next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
                 && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
-                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && !stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling);
+                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && (!stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling));
         TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint);
         if (sharpTurn) self.setDeltaMovement(FollowSteering.dampHorizontal(self.getDeltaMovement())); updateStuck(self);
     }
