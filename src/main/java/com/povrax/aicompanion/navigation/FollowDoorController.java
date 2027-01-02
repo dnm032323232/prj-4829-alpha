@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.BlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -164,7 +164,7 @@ final class FollowDoorController {
                 && FollowBarrierClearance.hasRearClearance(self, level, pos, direction);
     }
 
-    private static boolean isClosedFloorTrapdoor(BlockState state) { return state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN) && state.getValue(TrapDoorBlock.HALF) == BlockHalf.BOTTOM; }
+    private static boolean isClosedFloorTrapdoor(BlockState state) { return state.getBlock() instanceof TrapDoorBlock && !state.getValue(TrapDoorBlock.OPEN) && state.getValue(TrapDoorBlock.HALF) == Half.BOTTOM; }
     static boolean isClosedOpenable(BlockState state) {
         return isOpenable(state) && !isOpen(state);
     }
