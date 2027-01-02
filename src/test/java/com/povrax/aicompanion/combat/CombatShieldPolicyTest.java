@@ -49,4 +49,34 @@ public class CombatShieldPolicyTest {
         assertFalse(CombatShieldPolicy.isAligned(Vec3.ZERO, Vec3.ZERO));
         assertEquals(6, CombatShieldPolicy.WINDUP_PROXY_TICKS);
     }
+
+    @Test
+    public void sessionLatchSurvivesAimLossAndIncomingFollowUp() {
+        CombatShieldPolicy policy = new CombatShieldPolicy();
+        UUID attacker = new UUID(3, 4);
+        for (int tick = 1; tick < CombatShieldPolicy.WARMUP_TICKS; tick++) {
+            assertFalse(policy.tickSession(attacker, true, true, 0.5F, false, true, false, false, false));
+        }
+        assertTrue(policy.tickSession(attacker, true, true, 0.5F, false, true, false, false, false));
+        for (int tick = 1; tick < CombatShieldPolicy.MIN_HOLD_TICKS; tick++) {
+            assertTrue(policy.tickSession(attacker, false, false, 0.5F, false, true, false, false, false));
+        }
+        assertEquals(10, policy.sessionHoldTicks());
+        assertTrue(policy.tickSession(attacker, false, false, 0.5F, false, false, true, false, false));
+        assertFalse(policy.tickSession(attacker, false, false, 0.5F, false, false, false, true, false));
+        assertFalse(policy.isSessionActive());
+    }
+
+    @Test
+    public void cancellationImmediatelyEndsTheShieldSession() {
+        CombatShieldPolicy policy = new CombatShieldPolicy();
+        UUID attacker = new UUID(5, 6);
+        for (int tick = 0; tick < CombatShieldPolicy.WARMUP_TICKS; tick++) {
+            policy.tickSession(attacker, true, true, 0.5F, false, false, false, false, false);
+        }
+        assertTrue(policy.isSessionActive());
+        assertFalse(policy.tickSession(attacker, true, true, 0.5F, false, false, false, false, true));
+        assertFalse(policy.isSessionActive());
+        assertEquals(0, policy.sessionHoldTicks());
+    }
 }
