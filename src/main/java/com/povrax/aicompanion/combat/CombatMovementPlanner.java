@@ -16,6 +16,7 @@ public final class CombatMovementPlanner {
     public static final float LOW_HEALTH = 7.0F;
     public static final double KITE_DISTANCE = 2.4, SPRINT_JUMP_MIN_DISTANCE = 3.0, SPRINT_JUMP_MAX_DISTANCE = 5.5;
     public static final double REACTIVE_RANGE = 5.0, REACTIVE_MARGIN = 0.2, REAR_PROBE_DISTANCE = 1.2, REPATH_DISTANCE = 7.0;
+    public static final double COVER_PEEK_DISTANCE = 1.5, ESCAPE_PROBE_DISTANCE = 2.5;
 
     /** Full 3D distance keeps vertical movement inside the universal reach calculation. */
     public static double distance3D(Vec3 from, Vec3 to) {
@@ -105,6 +106,36 @@ public final class CombatMovementPlanner {
             if (self.level().getBlockState(below).getCollisionShape(self.level(), below).isEmpty()) return true;
         }
         return false;
+    }
+
+    /** Choose a nonzero perpendicular strafe when only one side has cover. */
+    public static Vec3 coverPeekDirection(Vec3 forward, boolean leftOpen, boolean rightOpen) {
+        if (forward == null || forward.horizontalDistanceSqr() < 1.0E-6) return Vec3.ZERO;
+        Vec3 flat = new Vec3(forward.x, 0.0, forward.z).normalize();
+        Vec3 left = rotateHorizontal(flat, 90.0), right = rotateHorizontal(flat, -90.0);
+        if (leftOpen == rightOpen) return leftOpen ? left : Vec3.ZERO;
+        return leftOpen ? left : right;
+    }
+
+    /** Rank eight 2.5-block probes by safe clearance first and attacker distance second. */
+    public static Vec3 flankEscape(TerrainContext.Access access, Vec3 selfPos, Vec3 threatPos) {
+        if (access == null || selfPos == null || threatPos == null) return Vec3.ZERO;
+        double[] distances = new double[SECTORS];
+        int[] clearance = new int[SECTORS];
+        for (int sector = 0; sector < SECTORS; sector++) {
+            Vec3 candidate = direction(sector);
+            Vec3 probe = selfPos.add(candidate.scale(ESCAPE_PROBE_DISTANCE));
+            if (!safePosition(access, BlockPos.containing(probe))) continue;
+            distances[sector] = probe.distanceTo(threatPos);
+            for (double step = 1.0; step <= ESCAPE_PROBE_DISTANCE; step++) {
+                if (!safePosition(access, BlockPos.containing(selfPos.add(candidate.scale(step))))) break;
+                clearance[sector]++;
+            }
+        }
+        double[] threat = new double[SECTORS];
+        for (int i = 0; i < SECTORS; i++) threat[i] = -distances[i];
+        int best = selectSector(threat, clearance);
+        return clearance[best] == 0 ? Vec3.ZERO : direction(best);
     }
 
     /** A safe probe needs support and two body-clear columns, rejecting pits and low dead-ends. */

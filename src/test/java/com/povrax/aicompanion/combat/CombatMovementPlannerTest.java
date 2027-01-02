@@ -109,6 +109,34 @@ public class CombatMovementPlannerTest {
         assertFalse(CombatMovementPlanner.safePosition(new FakeAccess(support, new BlockPos(0, 66, 0)), pos));
     }
 
+    @Test
+    public void coverPeekChoosesANonzeroPerpendicularStrafe() {
+        Vec3 forward = new Vec3(0.0, 0.0, 1.0);
+        Vec3 left = CombatMovementPlanner.coverPeekDirection(forward, true, false);
+        Vec3 right = CombatMovementPlanner.coverPeekDirection(forward, false, true);
+        assertEquals(-1.0, left.x, 0.000001);
+        assertEquals(0.0, left.z, 0.000001);
+        assertEquals(1.0, right.x, 0.000001);
+        assertEquals(Vec3.ZERO, CombatMovementPlanner.coverPeekDirection(forward, false, false));
+        assertEquals(Vec3.ZERO, CombatMovementPlanner.coverPeekDirection(Vec3.ZERO, true, true));
+    }
+
+    @Test
+    public void flankEscapeScoresEightProbeDirectionsAndRejectsClosedRoutes() {
+        Vec3 self = new Vec3(0.5, 64.0, 0.5), threat = new Vec3(0.5, 64.0, 10.5);
+        FakeAccess open = new FakeAccess();
+        for (int sector = 0; sector < CombatMovementPlanner.SECTORS; sector++) {
+            Vec3 direction = CombatMovementPlanner.direction(sector);
+            for (double step = 1.0; step <= CombatMovementPlanner.ESCAPE_PROBE_DISTANCE; step++) {
+                open.solid(BlockPos.containing(self.add(direction.scale(step))).below());
+            }
+        }
+        Vec3 selected = CombatMovementPlanner.flankEscape(open, self, threat);
+        assertTrue(selected.horizontalDistanceSqr() > 0.99);
+        assertTrue(selected.z < 0.0);
+        assertEquals(Vec3.ZERO, CombatMovementPlanner.flankEscape(new FakeAccess(), self, threat));
+    }
+
     private static final class FakeAccess implements TerrainContext.Access {
         private final BlockPos support;
         private final BlockPos ceiling;
