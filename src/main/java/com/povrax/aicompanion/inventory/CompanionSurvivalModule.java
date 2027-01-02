@@ -16,11 +16,12 @@ public final class CompanionSurvivalModule implements CompanionModule {
     private static final int MAIN_SLOTS = 36;
     private static final int OFF_HAND = 40;
     private static final int EAT_COOLDOWN = 20;
+    public static final int FOOD_SESSION_TICKS = 32;
     private float lastHealth = Float.NaN;
     private int eatingTicks;
     private int eatCooldown;
-    private int pendingSlot = -1;
-    private boolean sittingBeforeEating;
+    private int pendingSlot = -1, previousSlot = -1;
+    private boolean sittingBeforeEating, selectionLocked, offhandFood;
 
     @Override
     public int priority() {
@@ -30,7 +31,9 @@ public final class CompanionSurvivalModule implements CompanionModule {
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         tickFood(self);
-        if (eatingTicks <= 0) consolidate(self.getInventory());
+        boolean usingFood = self.isUsingItem() && self.getUseItem().get(DataComponents.FOOD) != null;
+        if (usingFood && eatingTicks <= 0 && self.getUsedItemHand() == InteractionHand.MAIN_HAND) beginExistingFood(board, self);
+        if (eatingTicks <= 0 && !usingFood) consolidate(self.getInventory());
         float health = self.getHealth();
         boolean hurt = !Float.isNaN(lastHealth) && health < lastHealth;
         lastHealth = health;
@@ -39,7 +42,21 @@ public final class CompanionSurvivalModule implements CompanionModule {
             return;
         }
         if (eatCooldown > 0) eatCooldown--;
-        if (eatCooldown == 0 && (hurt || self.getFoodData().getFoodLevel() <= 16)) beginEating(board, self);
+        if (eatCooldown == 0 && (hurt || self.getFoodData().getFoodLevel() <= 16)
+                && !shouldDelayEating(health, self.fallDistance, self.isUsingItem())) beginEating(board, self);
+    }
+
+    public static boolean shouldDelayEating(float health, float fallDistance, boolean usingItem) {
+        return usingItem || health <= 6.0F || Float.isFinite(fallDistance)
+                && fallDistance >= Math.max(0.0F, health);
+    }
+
+    private void beginExistingFood(CompanionBlackboard board, CompanionPlayer self) {
+        eatingTicks = FOOD_SESSION_TICKS;
+        pendingSlot = previousSlot = self.getInventory().selected;
+        selectionLocked = true;
+        offhandFood = false;
+        sittingBeforeEating = board.sitting;
     }
 
     private static void tickFood(CompanionPlayer self) {
@@ -48,17 +65,18 @@ public final class CompanionSurvivalModule implements CompanionModule {
     }
 
     private void beginEating(CompanionBlackboard board, CompanionPlayer self) {
+        if (shouldDelayEating(self.getHealth(), self.fallDistance, self.isUsingItem())) return;
         int selected = bestFood(self.getInventory(), self.getFoodData());
         if (selected < 0) return;
-        pendingSlot = prepareMainHand(self.getInventory(), selected);
-        ItemStack food = self.getMainHandItem();
+        ItemStack food = self.getInventory().getItem(selected);
         int duration = food.getUseDuration(self);
-        if (duration <= 0 || food.get(DataComponents.FOOD) == null) {
-            pendingSlot = -1;
-            return;
-        }
+        if (duration <= 0 || food.get(DataComponents.FOOD) == null) return;
+        offhandFood = selected == OFF_HAND;
+        previousSlot = self.getInventory().selected;
+        pendingSlot = prepareMainHand(self.getInventory(), selected);
+        selectionLocked = true;
         sittingBeforeEating = board.sitting;
-        eatingTicks = duration;
+        eatingTicks = Math.max(FOOD_SESSION_TICKS, duration);
         board.sitting = true;
         FollowModule.clearInputs(self);
         self.startUsingItem(InteractionHand.MAIN_HAND);
@@ -82,6 +100,7 @@ public final class CompanionSurvivalModule implements CompanionModule {
     private void pause(CompanionBlackboard board, CompanionPlayer self) {
         board.sitting = true;
         FollowModule.clearInputs(self);
+        if (selectionLocked && pendingSlot >= 0) self.getInventory().selected = pendingSlot;
         if (eatingTicks > 0) eatingTicks--;
         if (eatingTicks > 0) return;
         if (self.isUsingItem() && self.getUseItemRemainingTicks() > 0) {
@@ -94,11 +113,24 @@ public final class CompanionSurvivalModule implements CompanionModule {
     private void finishEating(CompanionBlackboard board, CompanionPlayer self) {
         // Vanilla may already have finished the stack; never finish it a second time.
         if (pendingSlot >= 0 && self.isUsingItem()) consume(self, pendingSlot);
+        if (offhandFood && pendingSlot >= 0) restoreOffhandFood(self.getInventory(), pendingSlot);
+        if (previousSlot >= 0) self.getInventory().selected = previousSlot;
         pendingSlot = -1;
+        previousSlot = -1;
+        selectionLocked = false;
+        offhandFood = false;
         eatingTicks = 0;
         eatCooldown = EAT_COOLDOWN;
         board.sitting = sittingBeforeEating;
         lastHealth = self.getHealth();
+    }
+
+    /** Undo the temporary off-hand food swap after the main-hand session completes. */
+    public static void restoreOffhandFood(Inventory inventory, int slot) {
+        ItemStack main = inventory.getItem(slot);
+        inventory.setItem(slot, inventory.getItem(OFF_HAND));
+        inventory.setItem(OFF_HAND, main);
+        inventory.setChanged();
     }
 
     /** Select the most nutritious edible stack, using saturation as the tie breaker. */

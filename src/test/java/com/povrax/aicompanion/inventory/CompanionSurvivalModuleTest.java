@@ -88,4 +88,26 @@ public class CompanionSurvivalModuleTest {
         assertNotNull(LivingEntity.class.getMethod("startUsingItem", InteractionHand.class));
         assertNotNull(LivingEntity.class.getMethod("getUseItemRemainingTicks"));
     }
+
+    @Test
+    public void foodSessionHasMinimumDurationAndSafetyGuards() {
+        assertEquals(32, CompanionSurvivalModule.FOOD_SESSION_TICKS);
+        assertTrue(CompanionSurvivalModule.shouldDelayEating(20.0F, 0.0F, true));
+        assertTrue(CompanionSurvivalModule.shouldDelayEating(6.0F, 0.0F, false));
+        assertTrue(CompanionSurvivalModule.shouldDelayEating(20.0F, 20.0F, false));
+        assertFalse(CompanionSurvivalModule.shouldDelayEating(20.0F, 1.0F, false));
+    }
+
+    @Test
+    public void offhandFoodPreparationCanRestoreTheOriginalWeapon() {
+        Inventory inventory = new Inventory(null);
+        inventory.setItem(0, new ItemStack(Items.STICK));
+        inventory.setItem(40, new ItemStack(Items.APPLE));
+        int slot = CompanionSurvivalModule.prepareMainHand(inventory, 40);
+        assertTrue(inventory.getItem(slot).is(Items.APPLE));
+        inventory.setItem(slot, ItemStack.EMPTY);
+        CompanionSurvivalModule.restoreOffhandFood(inventory, slot);
+        assertTrue(inventory.getItem(slot).is(Items.STICK));
+        assertTrue(inventory.getItem(40).isEmpty());
+    }
 }
