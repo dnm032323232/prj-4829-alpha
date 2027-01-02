@@ -37,15 +37,15 @@ public class DoorwayRegressionTest {
     }
 
     @Test
-    public void ironDoorsAndTrapdoorsStayBlockedInBothOpenStates() {
+    public void ironDoorsAndTrapdoorsAreBlockedClosedAndWalkableOpen() {
         for (BlockState state : new BlockState[]{Blocks.IRON_DOOR.defaultBlockState(), Blocks.IRON_TRAPDOOR.defaultBlockState()}) {
             assertFalse(TerrainContext.isTraversableDoorway(state));
             assertFalse(FollowDoorController.isOpenable(state));
             assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(state, true));
             BlockState open = state.setValue(state.getBlock() instanceof DoorBlock ? DoorBlock.OPEN : TrapDoorBlock.OPEN, true);
-            assertFalse(TerrainContext.isTraversableDoorway(open));
+            assertTrue(TerrainContext.isTraversableDoorway(open));
             assertFalse(FollowDoorController.isOpenable(open));
-            assertEquals(PathType.BLOCKED, FollowPathEvaluator.closedBlockType(open, true));
+            assertEquals(PathType.WALKABLE, FollowPathEvaluator.closedBlockType(open, true));
         }
     }
 }
