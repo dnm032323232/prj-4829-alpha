@@ -127,7 +127,7 @@ final class FollowRouteState {
     static boolean shouldAdvancePassedDownhillNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
                 && new Vec3(toCurrent.x, 0.0, toCurrent.z)
-                .dot(new Vec3(toNext.x, 0.0, toNext.z)) <= 0.25;
+                .dot(new Vec3(toNext.x, 0.0, toNext.z)) <= 0.0;
     }
 
     static double nodeDistance(Vec3 toCurrent) {
@@ -141,7 +141,7 @@ final class FollowRouteState {
     static boolean shouldAdvancePassedNode(int nodeIndex, int routeSize, Vec3 toCurrent, Vec3 toNext,
                                            double maxDistance) {
         return nodeIndex >= 0 && nodeIndex + 1 < routeSize
-                && toCurrent.dot(toNext) <= 0.25 && toCurrent.length() < maxDistance;
+                && toCurrent.dot(toNext) <= 0.0 && toCurrent.length() < maxDistance;
     }
 
     static boolean shouldRecoverForward(boolean nearDropEdge, boolean stairOrSlab) {

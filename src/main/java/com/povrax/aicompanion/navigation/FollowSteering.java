@@ -13,31 +13,36 @@ import java.util.function.Predicate;
 
 /** Pure steering decisions plus the world collision checks used by FollowModule. */
 final class FollowSteering {
-    static final int LOOK_AHEAD_NODES = 3;
+    static final double LOOK_AHEAD_DISTANCE = 3.0;
     static final double SAME_PLANE_TOLERANCE = 0.1;
-    static final double SHARP_TURN_DEGREES = 25.0;
+    static final double SHARP_TURN_DEGREES = 45.0;
     static final double TURN_DAMPING = 0.65;
 
     private FollowSteering() {
     }
 
-    /** Select the farthest clean same-plane node in the look-ahead window. */
+    /** Select the clean same-plane node nearest the three-block pursuit lookahead. */
     static BlockPos selectTarget(CompanionPlayer self, List<BlockPos> route, int nodeIndex) {
-        return selectTarget(route, nodeIndex, self.getY(), target -> clearLine(self, target));
+        return selectTarget(self.position(), route, nodeIndex, self.getY(), target -> clearLine(self, target));
     }
 
     /** Predicate-based overload keeps target selection independently unit-testable. */
     static BlockPos selectTarget(List<BlockPos> route, int nodeIndex, double selfY,
                                  Predicate<Vec3> clearLine) {
+        return selectTarget(route.get(nodeIndex).getBottomCenter(), route, nodeIndex, selfY, clearLine);
+    }
+
+    static BlockPos selectTarget(Vec3 selfPos, List<BlockPos> route, int nodeIndex, double selfY,
+                                 Predicate<Vec3> clearLine) {
         BlockPos selected = route.get(nodeIndex);
-        int last = Math.min(route.size() - 1, nodeIndex + LOOK_AHEAD_NODES);
-        for (int i = nodeIndex + 1; i <= last; i++) {
-            BlockPos node = route.get(i);
-            if (Math.abs(node.getY() - selfY) > SAME_PLANE_TOLERANCE
-                    || !clearLine.test(node.getBottomCenter())) {
-                continue;
-            }
-            selected = node;
+        Vec3 origin = selfPos == null ? selected.getBottomCenter() : selfPos;
+        double bestDistance = -1.0;
+        for (int i = nodeIndex; i < route.size(); i++) {
+            BlockPos node = route.get(i); Vec3 center = node.getBottomCenter();
+            double distance = center.subtract(origin).horizontalDistance();
+            if (!Double.isFinite(distance) || distance > LOOK_AHEAD_DISTANCE
+                    || Math.abs(node.getY() - selfY) > SAME_PLANE_TOLERANCE || !clearLine.test(center)) continue;
+            if (distance >= bestDistance) { selected = node; bestDistance = distance; }
         }
         return selected;
     }
@@ -63,9 +68,25 @@ final class FollowSteering {
         return (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
     }
 
+    static double yawError(double desiredYaw, double currentYaw) {
+        double difference = (desiredYaw - currentYaw) % 360.0;
+        if (difference > 180.0) difference -= 360.0;
+        if (difference < -180.0) difference += 360.0;
+        return Math.abs(difference);
+    }
+
     static boolean isSharpTurn(double desiredYaw, double currentYaw) {
-        double difference = Math.abs(desiredYaw - currentYaw) % 360.0;
-        return Math.min(difference, 360.0 - difference) > SHARP_TURN_DEGREES;
+        return yawError(desiredYaw, currentYaw) > SHARP_TURN_DEGREES;
+    }
+
+    static float cosineThrottle(double yawError) {
+        double error = Math.abs(yawError) % 360.0;
+        if (error > 180.0) error = 360.0 - error;
+        return (float) Math.max(0.0, Math.cos(Math.toRadians(error)));
+    }
+
+    static float forwardThrottle(double desiredYaw, double currentYaw) {
+        return isSharpTurn(desiredYaw, currentYaw) ? cosineThrottle(yawError(desiredYaw, currentYaw)) : 1.0F;
     }
 
     static Vec3 dampHorizontal(Vec3 velocity) {
