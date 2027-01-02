@@ -63,10 +63,11 @@ public final class CombatShieldPolicy {
         if (id == null) { reset(); return false; }
         if (!id.equals(attacker)) { attacker = id; warmupTicks = 0; active = false; }
         if (shouldLower(ownStrength, counterStrike)) { active = false; warmupTicks = 0; return false; }
+        if (!preRaise || !aligned) { warmupTicks = 0; active = false; return false; }
         if (active) return true;
-        if (!preRaise || !aligned) { warmupTicks = 0; return false; }
         warmupTicks = Math.min(WARMUP_TICKS, warmupTicks + 1);
-        if (warmupReady(warmupTicks)) active = true;
+        if (!warmupReady(warmupTicks)) return false;
+        active = true;
         return true;
     }
 
