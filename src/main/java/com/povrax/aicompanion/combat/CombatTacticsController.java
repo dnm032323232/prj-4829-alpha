@@ -6,14 +6,15 @@ import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Ravager;
+import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
@@ -23,17 +24,21 @@ import java.util.List;
 /** Entity tactics delegated from CombatModule; attacks remain in the module's single attack path. */
 public final class CombatTacticsController {
     private final CombatPvpPolicy.Strafe strafe = new CombatPvpPolicy.Strafe();
-    private final CombatMovementPlanner planner = new CombatMovementPlanner();
     private int openingSwing, baitTicks, baitDuration, baitCycle;
+    private boolean creeperEscaping;
 
     public boolean tick(CompanionPlayer self, LivingEntity target) {
-        if (self == null || target == null || !target.isAlive() || self.isUsingItem()) return false;
+        if (self == null || target == null || !target.isAlive()) return false;
+        if (!(target instanceof Creeper)) creeperEscaping = false;
+        if (target instanceof Witch witch) return witch(self, witch);
+        if (self.isUsingItem()) return false;
+        if (isRanged(target) && sideStrafe(self, target, CombatMobTacticsPolicy.dodgeSide(self, target, false))) return true;
         if (cover(self, target)) return true;
         if (target instanceof Player) return pvp(self, target);
         if (target instanceof Creeper creeper) return creeper(self, creeper);
-        if (isBowDraw(target)) return ranged(self, target);
+        if (target instanceof EnderMan enderman) return enderman(self, enderman);
+        if (isRanged(target) && CombatMobTacticsPolicy.rangedDrawing(target)) return ranged(self, target);
         if (target instanceof Ravager) return heavy(self, target);
-        if (target instanceof Witch witch) return witch(self, witch);
         if (charging(self, target)) return true;
         return sweeping(self, target);
     }
@@ -116,31 +121,28 @@ public final class CombatTacticsController {
     }
 
     private boolean creeper(CompanionPlayer self, Creeper creeper) {
+        if (creeper.getSwellDir() > 0) creeperEscaping = true;
         double distance = CombatDefenseAndWeapon.attackDistance(self, creeper);
-        boolean retreat = creeper.getSwellDir() > 0 && distance <= CombatMobTacticsPolicy.CREEPER_RETREAT
-                && CombatMobTacticsPolicy.creeperRetreat(creeper.getSwellDir(), self.getAttackStrengthScale(0.5F));
-        if (!retreat && !CombatMobTacticsPolicy.creeperInReach(distance)) return false;
+        if (creeperEscaping) {
+            if (creeper.getSwellDir() <= 0 && distance > CombatMobTacticsPolicy.CREEPER_ESCAPE_DISTANCE) {
+                creeperEscaping = false;
+                return false;
+            }
+            Vec3 escape = CombatMobTacticsPolicy.creeperEscapeDirection(self.position(), creeper.position());
+            if (!escape.equals(Vec3.ZERO)) { move(self, escape, true, true); return true; }
+            FollowModule.clearInputs(self); return true;
+        }
+        if (!CombatMobTacticsPolicy.creeperInReach(distance)) return false;
         FollowModule.face(self, creeper.position().subtract(self.position()));
         FollowModule.walk(self, false, false);
-        self.zza = (float) (CombatMobTacticsPolicy.creeperInReach(distance)
-                ? CombatMobTacticsPolicy.creeperBackstep(distance) : -1.0);
+        self.zza = (float) CombatMobTacticsPolicy.creeperBackstep(distance);
         self.setSprinting(false);
         return true;
     }
 
     private boolean ranged(CompanionPlayer self, LivingEntity target) {
-        int draw = target.getTicksUsingItem();
-        boolean falling = !self.onGround() && self.getDeltaMovement().y < 0.0;
-        if (CombatMobTacticsPolicy.bowSprintCrit(CombatMobTacticsPolicy.bowPreRaise(draw), self.fallDistance,
-                self.getAttackStrengthScale(0.5F), falling)) {
-            move(self, target.position().subtract(self.position()), true, true);
-            return true;
-        }
-        if (CombatMobTacticsPolicy.bowPreRaise(draw)) {
-            FollowModule.clearInputs(self);
-            return true;
-        }
-        return false;
+        move(self, target.position().subtract(self.position()), true, true);
+        return true;
     }
 
     private boolean heavy(CompanionPlayer self, LivingEntity target) {
@@ -160,11 +162,30 @@ public final class CombatTacticsController {
         return false;
     }
 
-    private boolean witch(CompanionPlayer self, Witch witch) {
-        if (!CombatMobTacticsPolicy.witchDrinkingRush(witch.isDrinkingPotion())) return false;
-        move(self, witch.position().subtract(self.position()), true, false);
+    /** Movement only; CombatHitboxAim retains Enderman ankle-aim ownership. */
+    private boolean enderman(CompanionPlayer self, EnderMan target) {
+        if (CombatDefenseAndWeapon.attackDistance(self, target) <= 2.6) FollowModule.clearInputs(self);
+        else move(self, target.position().subtract(self.position()), true, false);
         return true;
     }
+
+    private boolean witch(CompanionPlayer self, Witch witch) {
+        if (self.isUsingItem() && CombatMobTacticsPolicy.healingPotion(self.getUseItem())) {
+            self.stopUsingItem(); FollowModule.clearInputs(self); return true;
+        }
+        if (sideStrafe(self, witch, CombatMobTacticsPolicy.dodgeSide(self, witch, true))) {
+            self.setJumping(true); return true;
+        }
+        move(self, witch.position().subtract(self.position()), true, true);
+        return true;
+    }
+    private boolean sideStrafe(CompanionPlayer self, LivingEntity target, int side) {
+        if (side == 0) return false;
+        FollowModule.face(self, target.position().subtract(self.position())); FollowModule.clearInputs(self);
+        self.xxa = (float) side; self.zza = 0.0F; self.setSprinting(true);
+        return true;
+    }
+    private static boolean isRanged(LivingEntity target) { return target instanceof Skeleton || target instanceof Pillager; }
 
     private boolean charging(CompanionPlayer self, LivingEntity target) {
         if (!CombatMobTacticsPolicy.chargingMob(target, self.position())) return false;
@@ -213,10 +234,6 @@ public final class CombatTacticsController {
         int count = 0;
         for (int i = 1; i <= 3 && access.clearAt(self.blockPosition().above(i)); i++) count++;
         return count;
-    }
-
-    private static boolean isBowDraw(LivingEntity target) {
-        return target.isUsingItem() && target.getUseItem().getItem() instanceof BowItem;
     }
 
     private static boolean hasSweepingEdge(CompanionPlayer self) {
