@@ -1,5 +1,16 @@
 # TASKS.md — AI Companion Mod
 
+## 4-Layer Half-Slab & Motion Fluidity Engineering — 2026-12-27
+- [x] **Batch 1A — continuous terrain surfaces:** `TerrainContext.java` + `FollowPathEvaluator.java`; collision-shape maximum Y supplies fractional surface heights and partial-support standing nodes.
+- [x] **Batch 1B — fallback surfaces and focused coverage:** `VanillaPathfinder.java` + `HalfSlabSurfaceTest.java`; airborne goals resolve through the continuous collision surface.
+- [x] **Batch 2A — continuous step/gap policy:** `TerrainMoveControl.java` + `FollowTraversal.java`; auto-step is inclusive through `0.60`, ordinary jump rise is strictly greater, and valid gaps retain their policy.
+- [x] **Batch 2B — follow jump gate and tests:** `FollowModule.java` + `EarlyJumpTest.java`; all follow jump producers use the continuous-rise gate. Existing traversal/module expectations were reconciled in a separate two-file test commit.
+- [x] **Batch 3A — distance pursuit and progress planes:** `FollowSteering.java` + `FollowRouteState.java`; 3.0-block lookahead, `dot(toCurrent, toNext) <= 0`, and sharp turns above `45°`.
+- [x] **Batch 3B — cosine throttle and pursuit tests:** `FollowModule.java` + `FollowPursuitTest.java`; sharp-turn forward throttle uses nonnegative `cos(yawError)`.
+- [x] **Batch 3C — architecture and task records:** `ARCHITECTURE.md` + this file.
+- [x] **Batch 3D — changelog:** the following single-file `CHANGELOG.md` update completes the documentation sequence.
+- [ ] **Final audit and exact-head CI:** verify all Java class/CompanionPlayer line limits, protected-path isolation and the final PR #15 build after the changelog is pushed. Remote CI is compile/unit-test evidence only; no live-game, GameTest, measured-TPS, zero-hit or merge claim is made. The revision did not edit `client/` or the build files, and `CompanionPlayer.java` remains untouched. PR #15 remains open, draft and unmerged.
+
 ## Follow-up: glass parkour, combat, diagnostics and equipment — 2026-12-27
 - [x] **Batch 1–5 — parkour:** full-top glass/stained/tinted support, fallback preservation, rising/one-block-gap early jumps, 0.6–1.1 step-up policy and safe follow momentum. Focused glass, fallback and early-jump JUnit coverage added.
 - [x] **Batch 6–9 — combat:** Pythagorean 3D reach, reach−0.15 spacing, 2.4-block cooldown kite, 3.0–5.5 sprint-jump window, airborne critical branch and airborne-target parkour guard; nearest mob threats and lowest-current-HP player priority; food-use melee gates in both combat layers; 10-tick shield hold/cancel and ClipContext hitbox aiming.
