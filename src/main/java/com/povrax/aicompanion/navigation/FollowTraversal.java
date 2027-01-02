@@ -92,8 +92,8 @@ public final class FollowTraversal {
         double waterSurface = self.blockPosition().getY() + self.getFluidHeight(FluidTags.WATER);
         return top >= waterSurface - 0.10 && top <= self.getY() + WATER_EXIT_MAX_HEIGHT;
     }
-    static final double NEAR_TARGET_MARGIN = 2.5;
-    static final double MAX_STEP_HEIGHT = 1.25;
+    static final double NEAR_TARGET_MARGIN = 2.5; static final double MAX_STEP_HEIGHT = 1.25;
+    static boolean isLowStep(double rise) { return rise <= TerrainMoveControl.AUTO_STEP_HEIGHT; }
     /** Unknown distances use the conservative near-player policy instead of auto-sprint jumping. */
     static boolean isNearTarget(double targetHorizontal, double followDistance) {
         return !Double.isFinite(targetHorizontal) || !Double.isFinite(followDistance)
@@ -102,7 +102,7 @@ public final class FollowTraversal {
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance,
                               double targetHorizontal, double followDistance, boolean grounded,
                               boolean collisionJump) {
-        if (nextY <= selfY + TerrainMoveControl.AUTO_STEP_HEIGHT) return false;
+        if (isLowStep(nextY - selfY)) return false;
         if (collisionJump) return true;
         if (!isNearTarget(targetHorizontal, followDistance)) {
             return Double.isFinite(horizontalDistance) && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);
@@ -177,7 +177,7 @@ public final class FollowTraversal {
         return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock;
     }
     static boolean stairJumpAllowed(boolean stairOrSlab, double selfY, double nextY) {
-        return !stairOrSlab || nextY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT;
+        return !stairOrSlab || !isLowStep(nextY - selfY) && nextY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT;
     }
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {
         return hasCollision(level, pos) || hasCollision(level, pos.below());
