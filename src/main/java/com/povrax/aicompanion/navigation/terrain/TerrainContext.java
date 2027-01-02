@@ -46,10 +46,10 @@ public final class TerrainContext {
         BlockState state = access.stateAt(pos);
         if (state == null || state.isAir() || isHazard(state) || !state.getFluidState().isEmpty() || isDoorwayBlock(state)) return false;
         double surfaceY = surfaceY(access, pos);
-        return Double.isFinite(surfaceY) && surfaceY > pos.getY() && (isPartialSupport(state) || hasFullTopCollision(access, pos));
+        return Double.isFinite(surfaceY) && surfaceY > pos.getY() && (isPartialSupport(state) || hasFullTopCollision(access, pos) || TerrainSurfacePolicy.isWalkableSurface(state, access.supportHeight(pos)));
     }
-    public static double surfaceY(Access access, BlockPos pos) { return access == null || pos == null || !access.isLoaded(pos) ? Double.NaN : pos.getY() + access.supportHeight(pos); }
-    public static double surfaceY(BlockPos pos, VoxelShape shape) { return pos == null || shape == null ? Double.NaN : pos.getY() + (shape.isEmpty() ? 0.0 : shape.max(Direction.Axis.Y)); }
+    public static double surfaceY(Access access, BlockPos pos) { return access == null || pos == null || !access.isLoaded(pos) ? Double.NaN : TerrainSurfacePolicy.surfaceY(pos, access.stateAt(pos), access.supportHeight(pos)); }
+    public static double surfaceY(BlockPos pos, VoxelShape shape) { return TerrainSurfacePolicy.surfaceY(pos, shape); }
     public static double surfaceYAt(Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return Double.NaN; BlockPos support = canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below(); return surfaceY(access, support); } public static double surfaceRise(Access access, BlockPos from, BlockPos to) { return surfaceYAt(access, to) - surfaceYAt(access, from); }
     public static boolean hasFullTopCollision(Access access, BlockPos pos) {
         BlockState state = access.stateAt(pos); double top = surfaceY(access, pos) - pos.getY();
