@@ -77,6 +77,12 @@ public final class TerrainSurfacePolicy {
         return isStairOrSlab(support) ? STAIR_SLAB_COST : baseCost;
     }
 
+    public static BlockState supportState(TerrainContext.Access access, BlockPos pos) {
+        if (access == null || pos == null) return null;
+        return TerrainContext.canWalkOn(access, pos) && !TerrainContext.fullyPassable(access, pos)
+                ? access.stateAt(pos) : access.stateAt(pos.below());
+    }
+
     /** These blocks can be support nodes when their collision shape has a positive top. */
     public static boolean isSurfaceBlock(BlockState state) {
         if (state == null) return false;
