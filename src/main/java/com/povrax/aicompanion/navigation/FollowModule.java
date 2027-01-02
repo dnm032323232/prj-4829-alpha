@@ -48,8 +48,7 @@ public class FollowModule implements CompanionModule {
         tickRoute(board, self, target); if (shouldTrackStall(target != null, proximityHold)) TerrainMoveControl.trackStall(self, target.blockPosition(), route, nodeIndex, TerrainMoveControl.branch());
     } finally { DebugLogger.end(perfStarted); }
     }
-    static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) { return onGround && !activeTerrainJump && hold.getAsBoolean(); }
-    static boolean shouldTrackStall(boolean following, boolean proximityHold) { return following && !proximityHold; }
+    static boolean shouldHoldProximity(boolean onGround, boolean activeTerrainJump, BooleanSupplier hold) { return onGround && !activeTerrainJump && hold.getAsBoolean(); } static boolean shouldTrackStall(boolean following, boolean proximityHold) { return following && !proximityHold; }
     private boolean activeTerrainJump(CompanionPlayer self) {
         if (terrainRoute.isActiveGapEdge(route, nodeIndex)) return true;
         if (!terrainRoute.isFallback() || route == null || nodeIndex < 0 || nodeIndex >= route.size()) return false;
@@ -92,14 +91,18 @@ public class FollowModule implements CompanionModule {
             clearInputs(self); resetStuck(); return;
         }
         BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY()); FollowTunnelController.update(self, next);
-        Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
+        Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); double nextRise = TerrainMoveControl.surfaceRise(self, next);
+        BlockPos previous = nodeIndex > 0 ? route.get(nodeIndex - 1) : self.blockPosition();
+        boolean validGap = TerrainRouteBridge.isGapEdge(next.getX() - previous.getX(), next.getZ() - previous.getZ());
+        double aheadRise = nodeIndex + 1 < route.size() ? TerrainMoveControl.surfaceRise(self, route.get(nodeIndex + 1)) : Double.NaN;
+        boolean collisionJump = FollowTraversal.canJumpCollision(self, next, nextDelta);
         boolean lowCeiling = FollowJumpClearance.isCeilingGuardActive(self.serverLevel(), self.blockPosition(), next,
                 self.getY(), collisionJump, nextDelta);
         BlockPos narrowTarget = FollowNarrowPassage.target(self, route, nodeIndex); boolean centerNext = FollowTunnelController.shouldCenterNext(self, self.blockPosition(), next); boolean narrow = narrowTarget != null || centerNext;
         boolean stairOrSlab = FollowTraversal.isStairOrSlab(self.serverLevel(), self.blockPosition()) || FollowTraversal.isStairOrSlab(self.serverLevel(), next); boolean centerNode = narrow || lowCeiling || stairOrSlab || shore;
         boolean edgeGuard = next.getY() <= self.getY() + 0.1 && HazardEvaluator.isNearDropEdge(self);
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next), safeDownhill = downhill && !edgeGuard;
-        boolean preJump = !downhill && FollowTraversal.shouldPreJump(route, nodeIndex, self.position(), self.getY()) && !narrow && !lowCeiling
+        boolean preJump = !downhill && nodeIndex + 1 < route.size() && FollowTraversal.shouldPreJump(route.get(nodeIndex + 1), self.position(), self.getY(), self.getY() + aheadRise) && !narrow && !lowCeiling
                 && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
         BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
         Vec3 delta = safeDownhill ? nextDelta : (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
@@ -108,11 +111,12 @@ public class FollowModule implements CompanionModule {
         boolean sharpTurn = !safeDownhill && horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
         face(self, safeDownhill ? nextDelta : direction, safeDownhill);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
-        boolean risingAhead = !downhill && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex); boolean currentJump = !downhill && FollowTraversal.shouldJump(self.getY(), next.getY(), nextHorizontal, targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
-        boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), next.getY(), nextHorizontal);
+        boolean risingAhead = !downhill && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex); boolean currentJump = !downhill && FollowTraversal.shouldJump(self.getY(), self.getY() + nextRise, nextHorizontal, targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
+        boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), self.getY() + nextRise, nextHorizontal);
+        double jumpRise = preJump ? Math.max(nextRise, aheadRise) : nextRise;
         boolean jump = TerrainMoveControl.canJump(allowJump(downhill, !bobbingDry && (currentJump || risingAhead || preJump || forcedRisingStep)
-                && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), next.getY()))),
-                TerrainMoveControl.hasSolidStepOrCollision(self, next) || TerrainMoveControl.hasSolidStepOrCollision(self, steeringTarget));
+                && !edgeGuard && (collisionJump || preJump || forcedRisingStep || FollowTraversal.stairJumpAllowed(stairOrSlab, self.getY(), self.getY() + nextRise))),
+                TerrainMoveControl.hasSolidStepOrCollision(self, next) || TerrainMoveControl.hasSolidStepOrCollision(self, steeringTarget), jumpRise, validGap);
         if (routeState.isRecovering()) {
             TerrainMoveControl.branch("recovery"); CompanionDebugEvents.transition("follow-route", "recovery", "reason=recovery");
             if (FollowRouteState.shouldRecoverForward(HazardEvaluator.isNearDropEdge(self), stairOrSlab, collisionJump)) {
@@ -220,7 +224,7 @@ public class FollowModule implements CompanionModule {
         face(self, direction);
         self.zza = 0.0F; self.xxa = 0.0F; self.yya = 0.0F; self.setJumping(false); self.setSprinting(false);
     }
-    static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + 0.1 && nextHorizontal <= 1.35; }
+    static boolean shouldForceRisingStep(boolean preContactStepJump, double selfY, double nextY, double nextHorizontal) { return preContactStepJump || nextY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT && nextHorizontal <= 1.35; }
     static boolean earlyJumpMomentum(boolean jump, boolean early, double horizontal, boolean guarded) { return jump && early && horizontal > 0.1 && !guarded; }
     static boolean allowJump(boolean downhill, boolean requested) { return !downhill && requested; }
     public static void walk(CompanionPlayer self, boolean jump, boolean sprint) { walk(self, jump, sprint, 1.0F); }
@@ -229,11 +233,7 @@ public class FollowModule implements CompanionModule {
     public static void face(CompanionPlayer self, Vec3 delta) { face(self, delta, false); }
     static void face(CompanionPlayer self, Vec3 delta, boolean downhill) { if (downhill) { FollowRotation.faceDownhill(self, delta); return; } double horizontal = Math.hypot(delta.x, delta.z); if (horizontal > 0.1) FollowRotation.faceTarget(self, delta.x, delta.y, delta.z, horizontal); }
     static boolean shouldResetSwimmingOnKnockback(boolean inWater) { return !inWater; }
-    static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater,
-                                boolean horizontalCollision, double verticalDifference, double threshold) {
-        return horizontalDistance > threshold && onGround && !inWater && !horizontalCollision
-                && Math.abs(verticalDifference) <= 0.1;
-    }
+    static boolean shouldSprint(double horizontalDistance, boolean onGround, boolean inWater, boolean horizontalCollision, double verticalDifference, double threshold) { return horizontalDistance > threshold && onGround && !inWater && !horizontalCollision && Math.abs(verticalDifference) <= 0.1; }
     static boolean beyondFollowRange(double distance) { return !Double.isFinite(distance) || distance > FollowRangePolicy.MAX_RANGE; }
     private static boolean canNavigate(CompanionBlackboard board, CompanionPlayer self, LivingEntity target, boolean combat) {
         if (target == null || !target.isAlive() || target.isRemoved() || target.level() != self.level()) return false;

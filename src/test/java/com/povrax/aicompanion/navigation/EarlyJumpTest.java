@@ -17,22 +17,37 @@ public class EarlyJumpTest {
     }
 
     @Test
-    public void risingStepsAndOneBlockGapsJumpBeforeTheEdge() {
+    public void risingStepsAndValidGapsCanJumpBeforeTheEdge() {
         assertTrue(TerrainMoveControl.shouldEarlyJump(1, 1, 0, 1.0, 0.8));
         assertTrue(TerrainMoveControl.shouldEarlyJump(2, 0, 0, 0.0, 0.40));
         assertTrue(TerrainMoveControl.shouldEarlyJump(2, 1, 0, 1.0, 0.40));
+        assertTrue(TerrainMoveControl.shouldEarlyJump(3, 0, 0, 0.0, 0.40));
         assertFalse(TerrainMoveControl.shouldEarlyJump(2, 0, 0, 0.0, 0.46));
-        assertFalse(TerrainMoveControl.shouldEarlyJump(3, 0, 0, 0.0, 0.40));
+        assertFalse(TerrainMoveControl.shouldEarlyJump(4, 2, 0, 0.0, 0.40));
     }
 
     @Test
-    public void collisionStepUpBandIsInclusiveAndBounded() {
-        assertTrue(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 0.60, 0.80));
+    public void autoStepEndsAtPointSixAndJumpStartsAboveIt() {
+        assertTrue(TerrainMoveControl.isAutoStep(0.60));
+        assertFalse(TerrainMoveControl.isAutoStep(0.6001));
+        assertFalse(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 0.60, 0.80));
+        assertTrue(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 0.61, 0.80));
         assertTrue(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 1.10, 0.80));
         assertFalse(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 0.59, 0.80));
-        assertFalse(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 1.11, 0.80));
+        assertFalse(TerrainMoveControl.shouldEarlyJump(1, 1, 0, 0.50, 0.80));
+        assertFalse(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 1.26, 0.80));
         assertFalse(TerrainMoveControl.shouldEarlyJump(0, 0, 0, 1.0, 0.80));
         assertFalse(TerrainMoveControl.shouldEarlyJump(1, 0, 0, 1.0, Double.NaN));
+    }
+
+    @Test
+    public void continuousRiseAndGapPolicyAreIndependent() {
+        assertFalse(TerrainMoveControl.shouldJumpForRise(0.60, false));
+        assertTrue(TerrainMoveControl.shouldJumpForRise(0.61, false));
+        assertTrue(TerrainMoveControl.shouldJumpForRise(0.0, true));
+        assertFalse(TerrainMoveControl.canJump(true, true, 0.50, false));
+        assertTrue(TerrainMoveControl.canJump(true, true, 0.61, false));
+        assertTrue(TerrainMoveControl.canJump(true, true, 0.50, true));
     }
 
     @Test
