@@ -45,8 +45,12 @@ public final class TerrainContext {
         if (!access.isLoaded(pos)) return false;
         BlockState state = access.stateAt(pos);
         if (state == null || state.isAir() || isHazard(state) || !state.getFluidState().isEmpty() || isDoorwayBlock(state)) return false;
-        double top = access.supportHeight(pos);
-        return !Double.isNaN(top) && (top >= FULL_SUPPORT || isPartialSupport(state) && top > 0.0);
+        return hasFullTopCollision(access, pos) || isPartialSupport(state) && access.supportHeight(pos) > 0.0;
+    }
+    public static boolean hasFullTopCollision(Access access, BlockPos pos) {
+        BlockState state = access.stateAt(pos);
+        return state != null && (state.getBlock() instanceof net.minecraft.world.level.block.GlassBlock
+                || !access.clearAt(pos) && access.supportHeight(pos) >= FULL_SUPPORT);
     }
     /** Stairs and bottom slabs are valid partial supports; other geometry keeps the full-support threshold. */
     public static boolean isPartialSupport(BlockState state) {
