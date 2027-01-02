@@ -1,5 +1,11 @@
 # TASKS.md — AI Companion Mod
 
+## Batch 4A–5 — threat-only shield and mob tactics — 2026-12-27
+- [x] **Batch 4A — shield policy tests:** updated only `CombatShieldPolicyTest.java` for zero-tick threat-only shielding, immediate lowering and magic suppression. Final code/test head `d1cca99301b182d2928e5c2a4ae37b3edbd23597` passed PR #15 run `53264863280`.
+- [x] **Batch 4B — mob tactics:** updated only `CombatTacticsController.java` and `CombatMobTacticsPolicy.java`; final head `12941c7a4ac65e82f25f1922a5fa25fef71c0943` passed PR #15 run `53265350204`. The legacy kite policy remains compatible and Ravager has its own `2.6`-block threshold.
+- [x] **Batch 5A — architecture and tasks:** this commit changes only `ARCHITECTURE.md` and `TASKS.md`. Its exact-head CI is checked before the separate single-file `CHANGELOG.md` commit; no result is claimed here before that check.
+- [ ] **Batch 5B — changelog and final verification:** update only `CHANGELOG.md`, push and report the final exact-head CI result. PR #15 must remain open, draft and unmerged. Local Java/Gradle, runtime, GameTest, measured-TPS and zero-hit validation remain unavailable.
+
 ## B19–B34 — weighted terrain search, climbables and route safety — 2026-12-27
 - [x] **B19 — JUnit regressions:** added empty/nonpositive budget and immutable empty-route coverage before the implementation batches.
 - [x] **B20 — Weighted A*:** added `WeightedAStarPolicy` with `f=g+1.35h`, applied it to initial and successor queue entries, raised the terrain expansion budget to `6000`, and covered the score/budget boundaries.
