@@ -1,5 +1,11 @@
 package com.povrax.aicompanion.combat;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Phantom;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.phys.Vec3;
+
 /** Pure mob-specific combat thresholds shared by the combat loop and focused tests. */
 public final class CombatMobTacticsPolicy {
     public static final double CREEPER_REACH = 2.85, CREEPER_BACKSTEP = 1.2, CREEPER_RETREAT = 4.5;
@@ -51,6 +57,21 @@ public final class CombatMobTacticsPolicy {
 
     public static boolean shieldChargingMob(boolean vexOrPhantomCharging) {
         return vexOrPhantomCharging;
+    }
+
+    public static boolean chargingMob(LivingEntity attacker, Vec3 selfPos) {
+        if (attacker == null || selfPos == null) return false;
+        boolean charging = attacker instanceof Vex vex ? vex.isCharging()
+                : attacker instanceof Phantom && attacker.getDeltaMovement().dot(selfPos.subtract(attacker.position())) > 0.0;
+        return shieldChargingMob(charging);
+    }
+
+    public static boolean preRaiseSignal(LivingEntity attacker, Vec3 selfPos) {
+        if (attacker == null || selfPos == null) return false;
+        if (CombatShieldPolicy.isEnemyWindup(attacker, selfPos)) return true;
+        if (attacker.isUsingItem() && attacker.getUseItem().getItem() instanceof BowItem
+                && bowPreRaise(attacker.getTicksUsingItem())) return true;
+        return chargingMob(attacker, selfPos);
     }
 
     public static boolean witchDrinkingRush(boolean drinking) {

@@ -168,7 +168,7 @@ public final class CombatDefenseAndWeapon {
 
     public static boolean shouldPreRaise(CompanionPlayer self, LivingEntity attacker) {
         if (self == null || attacker == null || !attacker.isAlive() || shieldHand(self) == null) return false;
-        boolean enemySignal = CombatShieldPolicy.isEnemyWindup(attacker, self.position());
+        boolean enemySignal = CombatMobTacticsPolicy.preRaiseSignal(attacker, self.position());
         boolean playerReady = attacker instanceof Player && attackReady(attacker);
         return CombatShieldPolicy.shouldPreRaise(self.getAttackStrengthScale(0.5F), attackDistance(self, attacker), enemySignal, playerReady);
     }
