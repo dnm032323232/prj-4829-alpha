@@ -2,7 +2,6 @@ package com.povrax.aicompanion.combat;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
@@ -76,6 +75,6 @@ public class CombatShieldPolicyTest {
 
     @Test
     public void witchIsExemptFromShieldWindup() {
-        assertFalse(CombatShieldPolicy.isEnemyWindup(new Witch(EntityType.WITCH, null), Vec3.ZERO));
+        assertFalse(CombatShieldPolicy.isEnemyWindup(org.mockito.Mockito.mock(Witch.class), Vec3.ZERO));
     }
 }
