@@ -38,17 +38,17 @@ public final class CombatModule implements CompanionModule {
         board.busyWithCombat = true;
         aim(self, target);
         LivingEntity attacker = nearestAttacker(self, target);
-        if (attacker != null && CombatShieldPolicy.inProximity(CombatDefenseAndWeapon.attackDistance(self, attacker))) aim(self, attacker);
-        defense.tick(self, attacker == null ? target : attacker);
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
         double desired = planner.reactiveSpacing(CombatDefenseAndWeapon.inspect(self).reach());
         float ownStrength = self.getAttackStrengthScale(0.5F);
-        boolean counterStrike = defense.counterWindow() && CombatDefenseAndWeapon.attackCooldownReady(ownStrength);
         boolean criticalFall = !self.onGround() && self.getDeltaMovement().y < 0.0 && self.fallDistance > 0.0;
-        if (!CombatDefenseAndWeapon.isConsumingFood(self) && CombatDefenseAndWeapon.canAttack(self, target)) {
+        boolean attackNow = !CombatDefenseAndWeapon.isConsumingFood(self) && CombatDefenseAndWeapon.canAttack(self, target);
+        if (!attackNow && attacker != null && CombatShieldPolicy.inProximity(CombatDefenseAndWeapon.attackDistance(self, attacker))) aim(self, attacker);
+        defense.tick(self, attacker == null ? target : attacker, attackNow);
+        if (attackNow) {
             self.attack(target);
             log(self, target, board, criticalFall ? "AIR_CRITICAL_STRIKE" : "MAX_REACH_STRIKE",
-                    criticalFall ? "downward-airborne-fall" : "full-cooldown-facing-LOS-reach");
+                    criticalFall ? "downward-airborne-fall" : "0.90-cooldown-facing-LOS-reach");
             return;
         }
         Vec3 repath = planner.centroidRepath(self, threats(self, target));
@@ -61,7 +61,7 @@ public final class CombatModule implements CompanionModule {
             retreatOrKite(board, self, target, distance, desired);
             return;
         }
-        if (attacker != null && defense.shouldRaiseShield(self, attacker) && !counterStrike) {
+        if (attacker != null && defense.shouldRaiseShield(self, attacker)) {
             FollowModule.clearInputs(self);
             log(self, target, board, "SHIELD_BLOCK", "shield-ready-and-in-range");
             return;

@@ -117,7 +117,6 @@ public final class CombatDefenseAndWeapon {
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
         if (!attackCooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
-        if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) return false;
         return facingAndLineOfSight(self, target) && inAttackRange(attackDistance(self, target), inspect(self).reach());
     }
 
@@ -167,6 +166,10 @@ public final class CombatDefenseAndWeapon {
 
     /** Track the attacker transition while the policy owns warmup and counter-strike lowering. */
     public void tick(CompanionPlayer self, LivingEntity attacker) {
+        tick(self, attacker, false);
+    }
+
+    public void tick(CompanionPlayer self, LivingEntity attacker, boolean counterStrike) {
         if (self == null) return;
         if (attacker == null || !attacker.isAlive()) {
             trackedAttacker = null; trackedReady = false; counterTicks = 0; shieldHoldTicks = 0; shieldRaised = false;
@@ -182,7 +185,7 @@ public final class CombatDefenseAndWeapon {
         float ownStrength = self.getAttackStrengthScale(0.5F);
         boolean preRaise = shouldPreRaise(self, attacker);
         boolean aligned = CombatShieldPolicy.isAligned(self.getLookAngle(), attacker.getEyePosition().subtract(self.getEyePosition()));
-        boolean request = shieldPolicy.tick(id, preRaise, aligned, ownStrength, counterWindow());
+        boolean request = shieldPolicy.tick(id, preRaise, aligned, ownStrength, counterStrike);
         InteractionHand hand = shieldHand(self);
         if (request && hand != null && !isConsumingFood(self)) {
             if (!isShieldRaised(self)) self.startUsingItem(hand);
