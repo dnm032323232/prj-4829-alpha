@@ -66,6 +66,24 @@ public class CombatDefenseAndWeaponTest {
     }
 
     @Test
+    public void spamHitAndCloseRangeDoNotSuppressReadyAttack() {
+        assertTrue(CombatDefenseAndWeapon.attackAllowed(0.90F, true, 1.0, 3.0, 0.0F, true, false));
+        assertTrue(CombatDefenseAndWeapon.attackAllowed(0.90F, true, 1.0, 3.0, 35.0F, true, false));
+        assertFalse(CombatDefenseAndWeapon.attackAllowed(0.899F, true, 1.0, 3.0, 0.0F, true, false));
+        assertFalse(CombatDefenseAndWeapon.attackAllowed(0.90F, true, 1.0, 3.0, 35.01F, true, false));
+        assertFalse(CombatDefenseAndWeapon.attackAllowed(0.90F, true, 1.0, 3.0, 0.0F, false, false));
+        assertFalse(CombatDefenseAndWeapon.attackAllowed(0.90F, true, 1.0, 3.0, 0.0F, true, true));
+        assertFalse(CombatDefenseAndWeapon.attackAllowed(0.90F, false, 1.0, 3.0, 0.0F, true, false));
+    }
+
+    @Test
+    public void counterCooldownThresholdDoesNotChangeLegacyFullBarHelper() {
+        assertTrue(CombatDefenseAndWeapon.attackCooldownReady(0.90F));
+        assertFalse(CombatDefenseAndWeapon.attackCooldownReady(0.899F));
+        assertFalse(CombatDefenseAndWeapon.cooldownReady(0.99F));
+    }
+
+    @Test
     public void shieldTimingUsesStrikeRangeAndReadyTransition() {
         assertTrue(CombatDefenseAndWeapon.shieldStrikeInRange(1.65, true, true));
         assertFalse(CombatDefenseAndWeapon.shieldStrikeInRange(1.66, true, true));
