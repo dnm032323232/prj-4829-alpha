@@ -59,6 +59,34 @@ public class CombatMovementPlannerTest {
     }
 
     @Test
+    public void threeDimensionalReachUsesPythagoreanDistance() {
+        assertEquals(5.0, CombatMovementPlanner.distance3D(Vec3.ZERO, new Vec3(3.0, 4.0, 0.0)), 0.000001);
+        assertEquals(13.0, CombatMovementPlanner.distance3D(Vec3.ZERO, new Vec3(3.0, 4.0, 12.0)), 0.000001);
+        assertTrue(Double.isNaN(CombatMovementPlanner.distance3D(null, Vec3.ZERO)));
+    }
+
+    @Test
+    public void cooldownKiteAndSprintJumpWindowsAreInclusive() {
+        assertTrue(CombatMovementPlanner.shouldKite(2.4, false));
+        assertFalse(CombatMovementPlanner.shouldKite(2.41, false));
+        assertFalse(CombatMovementPlanner.shouldKite(2.4, true));
+        assertTrue(CombatMovementPlanner.shouldSprintJump(3.0, true));
+        assertTrue(CombatMovementPlanner.shouldSprintJump(5.5, true));
+        assertFalse(CombatMovementPlanner.shouldSprintJump(2.99, true));
+        assertFalse(CombatMovementPlanner.shouldSprintJump(5.51, true));
+        assertFalse(CombatMovementPlanner.shouldSprintJump(3.0, false));
+    }
+
+    @Test
+    public void jumpingAirborneExcludesFallingAndGroundedTargets() {
+        assertTrue(CombatMovementPlanner.jumpingAirborne(false, 0.1));
+        assertTrue(CombatMovementPlanner.jumpingAirborne(false, 0.0));
+        assertFalse(CombatMovementPlanner.jumpingAirborne(true, 0.1));
+        assertFalse(CombatMovementPlanner.jumpingAirborne(false, -0.1));
+        assertFalse(CombatMovementPlanner.jumpingAirborne(false, Double.NaN));
+    }
+
+    @Test
     public void terrainProbeRejectsPitsAndLowDeadEnds() {
         BlockPos pos = new BlockPos(0, 64, 0);
         BlockPos support = new BlockPos(0, 63, 0);
