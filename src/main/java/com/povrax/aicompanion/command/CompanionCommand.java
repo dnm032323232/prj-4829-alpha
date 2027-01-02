@@ -46,7 +46,8 @@ public final class CompanionCommand {
                 .then(CompanionAttitudeCommands.state())
                 .then(CompanionAttitudeCommands.playerstate())
                 .then(CompanionAttitudeCommands.attackCommand())
-                .then(CompanionAttitudeCommands.stop()));
+                .then(CompanionAttitudeCommands.stop())
+                .then(CompanionJumpSprintCommand.targets()));
     }
     private static LiteralArgumentBuilder<CommandSourceStack> followingCommand(boolean range) {
         String command = range ? "followrange" : "followdistance";
