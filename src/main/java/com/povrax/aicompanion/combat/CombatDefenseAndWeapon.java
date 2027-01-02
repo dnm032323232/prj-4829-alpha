@@ -68,6 +68,19 @@ public final class CombatDefenseAndWeapon {
         return distance <= attackReach(reach);
     }
 
+    public static double attackDistance(CompanionPlayer self, LivingEntity target) {
+        return self == null || target == null ? Double.NaN : CombatMovementPlanner.distance3D(self.position(), target.position());
+    }
+
+    /** Swimming is allowed; only active food consumption suppresses a melee attack. */
+    public static boolean isConsumingFood(CompanionPlayer self) {
+        return self != null && self.isUsingItem() && self.getUseItem().get(DataComponents.FOOD) != null;
+    }
+
+    public static boolean meleeAllowed(boolean consumingFood) {
+        return !consumingFood;
+    }
+
     public static boolean shieldStrikeInRange(double distance, boolean shield, boolean ready) {
         return shield && ready && distance <= SHIELD_STRIKE_RANGE;
     }
@@ -94,9 +107,9 @@ public final class CombatDefenseAndWeapon {
     /** Attack only with a full cooldown, facing/LOS, and the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
-        if (!cooldownReady(self.getAttackStrengthScale(0.5F))) return false;
+        if (!cooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
         if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) return false;
-        return facingAndLineOfSight(self, target) && inAttackRange(self.distanceTo(target), inspect(self).reach());
+        return facingAndLineOfSight(self, target) && inAttackRange(attackDistance(self, target), inspect(self).reach());
     }
 
     public static boolean criticalOpening(CompanionPlayer self) {

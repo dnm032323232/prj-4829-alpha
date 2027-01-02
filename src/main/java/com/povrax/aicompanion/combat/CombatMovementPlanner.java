@@ -13,6 +13,26 @@ public final class CombatMovementPlanner {
     public static final int SECTORS = 8;
     public static final double SCAN_RADIUS = 16.0;
     public static final float LOW_HEALTH = 7.0F;
+    public static final double KITE_DISTANCE = 2.4, SPRINT_JUMP_MIN_DISTANCE = 3.0, SPRINT_JUMP_MAX_DISTANCE = 5.5;
+
+    /** Full 3D distance keeps vertical movement inside the universal reach calculation. */
+    public static double distance3D(Vec3 from, Vec3 to) {
+        if (from == null || to == null) return Double.NaN;
+        double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    public static boolean shouldKite(double distance, boolean cooldownReady) {
+        return Double.isFinite(distance) && distance <= KITE_DISTANCE && !cooldownReady;
+    }
+
+    public static boolean shouldSprintJump(double distance, boolean grounded) {
+        return grounded && Double.isFinite(distance) && distance >= SPRINT_JUMP_MIN_DISTANCE && distance <= SPRINT_JUMP_MAX_DISTANCE;
+    }
+
+    public static boolean jumpingAirborne(boolean onGround, double verticalVelocity) {
+        return !onGround && Double.isFinite(verticalVelocity) && verticalVelocity >= 0.0;
+    }
 
     /** Select the safest open sector; if all are unsafe, choose the lowest threat density. */
     public static int selectSector(double[] threat, int[] openness) {
