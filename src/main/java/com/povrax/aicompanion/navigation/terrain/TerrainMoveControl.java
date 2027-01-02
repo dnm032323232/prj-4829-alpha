@@ -9,7 +9,7 @@ import java.util.HashMap; import java.util.List; import java.util.Map; import ja
 /** Gap-edge movement policy kept separate from route selection and replanning. */
 public final class TerrainMoveControl {
     public static final double TAKEOFF_SPRINT_DISTANCE = 0.9, GAP_JUMP_DISTANCE = 1.25;
-    public static final double AUTO_STEP_HEIGHT = 0.60, MAX_JUMP_RISE = 1.25;
+    public static final double AUTO_STEP_HEIGHT = TerrainSurfacePolicy.AUTO_STEP_HEIGHT, MAX_JUMP_RISE = TerrainSurfacePolicy.MAX_JUMP_RISE;
     public static final double LANDING_CENTER_DISTANCE = 0.45;
     public static final double LANDING_Y_TOLERANCE = 0.15, TARGET_BOB_BAND = 0.55;
     public static final float WALL_SLIDE_THROTTLE = 0.85F, STAIR_LANDING_THROTTLE = 0.98F;
@@ -17,9 +17,9 @@ public final class TerrainMoveControl {
     private static final ThreadLocal<String> BRANCH = new ThreadLocal<>();
     private static final Map<UUID, StallWindow> STALLS = new HashMap<>();
     private TerrainMoveControl() {}
-    public static boolean shouldEarlyJump(int dx, int dy, int dz, double rise, double edgeDistance) { if (!Double.isFinite(edgeDistance) || edgeDistance < 0.0 || edgeDistance > 1.35 || dx == 0 && dz == 0) return false; if (TerrainRouteBridge.isGapEdge(dx, dz)) { int gap = TerrainRouteBridge.gapSize(dx, dz); return dy >= 0 && dy <= 1 && Double.isFinite(rise) && rise >= 0.0 && rise <= 1.0 && (gap == 1 ? edgeDistance <= 0.45 : edgeDistance <= GAP_JUMP_DISTANCE); } return dy >= 0 && Double.isFinite(rise) && rise > AUTO_STEP_HEIGHT && rise <= MAX_JUMP_RISE; }
-    public static boolean isAutoStep(double rise) { return Double.isFinite(rise) && rise >= 0.0 && rise <= AUTO_STEP_HEIGHT; }
-    public static boolean shouldJumpForRise(double rise, boolean validGap) { return validGap || Double.isFinite(rise) && rise > AUTO_STEP_HEIGHT; }
+    public static boolean shouldEarlyJump(int dx, int dy, int dz, double rise, double edgeDistance) { if (!Double.isFinite(edgeDistance) || edgeDistance < 0.0 || edgeDistance > TerrainSurfacePolicy.EARLY_JUMP_LOOKAHEAD || dx == 0 && dz == 0) return false; if (TerrainRouteBridge.isGapEdge(dx, dz)) { int gap = TerrainRouteBridge.gapSize(dx, dz); return dy >= 0 && dy <= 1 && Double.isFinite(rise) && rise >= 0.0 && rise <= MAX_JUMP_RISE && (gap == 1 ? edgeDistance <= 0.45 : edgeDistance <= GAP_JUMP_DISTANCE); } return dy >= 0 && TerrainSurfacePolicy.isEarlyJump(rise, edgeDistance); }
+    public static boolean isAutoStep(double rise) { return TerrainSurfacePolicy.isAutoStep(rise); }
+    public static boolean shouldJumpForRise(double rise, boolean validGap) { return TerrainSurfacePolicy.isJumpableRise(rise, validGap); }
     public static double surfaceRise(CompanionPlayer self, BlockPos next) { if (self == null || next == null) return Double.NaN; return TerrainContext.surfaceYAt(new TerrainContext(self).access(), next) - self.getY(); }
     public static void branch(String value) { if (value == null) BRANCH.remove(); else BRANCH.set(value); }
     public static String branch() { return BRANCH.get(); }
@@ -102,7 +102,7 @@ public final class TerrainMoveControl {
 
     public static boolean shouldGapJump(Vec3 position, BlockPos previous, int dx, double dy, int dz, boolean grounded) {
         double distance = distanceToTakeoffEdge(position, previous, dx, dz);
-        return grounded && dy >= 0.0 && dy <= 1.0 && TerrainRouteBridge.gapSize(dx, dz) >= 2
+        return grounded && dy >= 0.0 && dy <= MAX_JUMP_RISE && TerrainRouteBridge.gapSize(dx, dz) >= 2
                 && TerrainRouteBridge.isGapEdge(dx, dz) && Double.isFinite(distance) && distance <= GAP_JUMP_DISTANCE;
     }
 
