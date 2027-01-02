@@ -129,10 +129,10 @@ public class FollowModule implements CompanionModule {
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
-        boolean continuousSprint = FollowRouteState.shouldContinuousSprint(targetHorizontal, FollowSteering.yaw(direction) - self.getYRot(), nextRise, self.onGround(), self.isInWater(), self.horizontalCollision, stairOrSlab);
+        boolean continuousSprint = FollowRouteState.shouldContinuousSprint(targetHorizontal, FollowSteering.yawError(FollowSteering.yaw(direction), self.getYRot()), nextRise, self.onGround(), self.isInWater(), self.horizontalCollision, stairOrSlab);
         boolean sprint = !FollowTraversal.isNearTarget(targetHorizontal, board.followDistance) && (continuousSprint || shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
                         next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN))
-                && (!risingNodeHold || continuousSprint) && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling
+                && (!risingNodeHold || continuousSprint) && !sharpTurn && !edgeGuard && (!downhill || continuousSprint) && !narrow && !lowCeiling
                 && (continuousSprint || (!FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
                 && (!stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling))));
         TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint, turnThrottle); updateStuck(self);

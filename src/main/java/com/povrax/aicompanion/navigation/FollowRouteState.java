@@ -110,9 +110,9 @@ final class FollowRouteState {
                                           boolean stairOrSlab) {
         return grounded && !inWater && Double.isFinite(targetDistance) && Double.isFinite(yawError)
                 && Double.isFinite(rise) && targetDistance > CONTINUOUS_SPRINT_DISTANCE
-                && Math.abs(yawError) <= FollowSteering.SHARP_TURN_DEGREES
-                && rise >= 0.0 && rise <= CONTINUOUS_SPRINT_RISE
-                && (!horizontalCollision || stairOrSlab && rise <= CONTINUOUS_SPRINT_RISE);
+                && FollowSteering.yawError(yawError, 0.0) <= FollowSteering.SHARP_TURN_DEGREES
+                && rise <= CONTINUOUS_SPRINT_RISE && (stairOrSlab || rise >= -CONTINUOUS_SPRINT_RISE)
+                && (!horizontalCollision || stairOrSlab);
     }
 
     static boolean shouldHoldRisingNode(double selfY, double nextY) {
