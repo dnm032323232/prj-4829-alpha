@@ -1,13 +1,14 @@
 package com.povrax.aicompanion.combat;
 
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
-/** Five-tick shield warmup, proximity windup proxy and counter-strike lowering policy. */
+/** Zero-tick, threat-only shield policy with immediate counter-strike lowering. */
 public final class CombatShieldPolicy {
-    public static final int WARMUP_TICKS = 5, WINDUP_PROXY_TICKS = 6, MIN_HOLD_TICKS = 10;
+    public static final int WARMUP_TICKS = 0, WINDUP_PROXY_TICKS = 6, MIN_HOLD_TICKS = 0;
     public static final double PROXIMITY_RANGE = 4.2, PRE_RAISE_COOLDOWN = 0.85, COUNTER_COOLDOWN = 0.90;
     public static final double ALIGNMENT_COSINE = 0.0;
 
@@ -17,6 +18,7 @@ public final class CombatShieldPolicy {
     private UUID sessionAttacker;
     private int sessionHoldTicks;
     private boolean sessionActive;
+    private boolean lowerLatch;
 
     public static boolean inProximity(double distance) {
         return Double.isFinite(distance) && distance <= PROXIMITY_RANGE;
@@ -24,15 +26,13 @@ public final class CombatShieldPolicy {
 
     public static boolean shouldPreRaise(float ownStrength, double distance, boolean enemySwinging,
                                          boolean enemyReadyWithinSix) {
-        return inProximity(distance) && (ownStrength + 1.0E-6 < PRE_RAISE_COOLDOWN || enemySwinging || enemyReadyWithinSix);
+        return inProximity(distance) && enemySwinging;
     }
 
-    /** Generic mob signal: swinging/animation or movement directed toward the companion. */
+    /** Melee swing/animation only; Witch and movement-only proxies never raise a shield. */
     public static boolean isEnemyWindup(LivingEntity attacker, Vec3 selfPos) {
-        if (attacker == null || selfPos == null) return false;
-        Vec3 towardSelf = selfPos.subtract(attacker.position());
-        return attacker.swinging || attacker.getAttackAnim(0.0F) > 0.0F
-                || attacker.getDeltaMovement().dot(towardSelf) > 0.0;
+        if (attacker == null || selfPos == null || attacker instanceof Witch) return false;
+        return attacker.swinging || attacker.getAttackAnim(0.0F) > 0.0F;
     }
 
     /** Inclusive 90-degree view-vector test; zero-length vectors never align. */
@@ -56,7 +56,7 @@ public final class CombatShieldPolicy {
         return ticks >= WARMUP_TICKS;
     }
 
-    /** The shield is lowered only by an actual counter-strike at or above 0.90 cooldown. */
+    /** Counter-strike lowering remains available at or above 0.90 cooldown. */
     public static boolean shouldLower(float ownStrength, boolean counterStrike) {
         return counterStrike && ownStrength + 1.0E-6 >= COUNTER_COOLDOWN;
     }
@@ -74,31 +74,31 @@ public final class CombatShieldPolicy {
         return true;
     }
 
-    /** A single shield use session with a ten-tick latch and threat follow-through. */
+    /** Zero-tick melee/projectile session; hurt/magic, block and counter-strike lower immediately. */
     public boolean tickSession(UUID id, boolean preRaise, boolean aligned, float ownStrength,
                                boolean counterStrike, boolean incoming, boolean hurt,
                                boolean blocked, boolean cancelled) {
-        if (cancelled || id == null) { resetSession(); return false; }
+        if (cancelled || id == null) { resetSession(); lowerLatch = false; return false; }
         if (!id.equals(sessionAttacker)) {
+            if (sessionAttacker != null) lowerLatch = false;
             resetSession();
             sessionAttacker = id;
         }
+        if (hurt || blocked || shouldLower(ownStrength, counterStrike)) {
+            lowerLatch = true;
+            resetSession();
+            return false;
+        }
+        if (lowerLatch) {
+            if (!preRaise && !incoming) lowerLatch = false;
+            else return false;
+        }
         if (sessionActive) {
-            boolean requested = preRaise && aligned;
-            boolean threat = incoming || hurt;
-            boolean readyCounter = counterStrike && ownStrength + 1.0E-6 >= COUNTER_COOLDOWN;
-            if (sessionHoldTicks >= MIN_HOLD_TICKS
-                    && (blocked || readyCounter || !requested && !threat)) {
-                resetSession();
-                return false;
-            }
+            if (!(preRaise || incoming) || !aligned) { resetSession(); return false; }
             sessionHoldTicks++;
             return true;
         }
-        if (!preRaise || !aligned || blocked || counterStrike && ownStrength + 1.0E-6 >= COUNTER_COOLDOWN) {
-            warmupTicks = 0;
-            return false;
-        }
+        if ((!preRaise && !incoming) || !aligned) { warmupTicks = 0; return false; }
         warmupTicks = Math.min(WARMUP_TICKS, warmupTicks + 1);
         if (warmupTicks < WARMUP_TICKS) return false;
         sessionActive = true;
@@ -120,5 +120,5 @@ public final class CombatShieldPolicy {
 
     public boolean isActive() { return active; }
     public int warmupTicks() { return warmupTicks; }
-    public void reset() { attacker = null; warmupTicks = 0; active = false; resetSession(); }
+    public void reset() { attacker = null; warmupTicks = 0; active = false; lowerLatch = false; resetSession(); }
 }
