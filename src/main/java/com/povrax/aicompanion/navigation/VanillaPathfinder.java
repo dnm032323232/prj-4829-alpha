@@ -131,6 +131,7 @@ public final class VanillaPathfinder {
     /** Keeps non-doorway transparent walls and iron doorways solid to the fallback pathfinder. */
     static BlockState fallbackState(BlockState state) {
         if (state == null) return null;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.GlassBlock) return state;
         return !TerrainContext.isTraversableDoorway(state)
                 && (TerrainContext.isDoorwayBlock(state) || state.getBlock() instanceof TransparentBlock
                 || state.getBlock() instanceof IronBarsBlock) ? Blocks.STONE.defaultBlockState() : state;
