@@ -23,7 +23,7 @@ public final class CombatMobTacticsPolicy {
     public static final double CREEPER_ESCAPE_DISTANCE = 6.5;
     public static final int BOW_DRAW_TICKS = 14;
     public static final double ENDERMAN_ANKLE_OFFSET = 0.35;
-    public static final double HEAVY_STRIKE_RANGE = 2.9, HEAVY_KITE_RANGE = 2.6;
+    public static final double HEAVY_STRIKE_RANGE = 2.9, HEAVY_KITE_RANGE = 4.2, RAVAGER_KITE_RANGE = 2.6;
     public static final int SWEEP_MOB_COUNT = 4;
     public static final double FUNNEL_GAP_WIDTH = 1.0;
 
@@ -109,6 +109,10 @@ public final class CombatMobTacticsPolicy {
     /** Start kiting inside the boundary; the destination is outside HEAVY_KITE_RANGE. */
     public static boolean heavyKite(double distance, boolean cooldownReady) {
         return !cooldownReady && Double.isFinite(distance) && distance >= 0.0 && distance <= HEAVY_KITE_RANGE;
+    }
+
+    public static boolean ravagerKite(double distance, boolean cooldownReady) {
+        return !cooldownReady && Double.isFinite(distance) && distance >= 0.0 && distance <= RAVAGER_KITE_RANGE;
     }
 
     public static boolean shieldChargingMob(boolean vexOrPhantomCharging) {

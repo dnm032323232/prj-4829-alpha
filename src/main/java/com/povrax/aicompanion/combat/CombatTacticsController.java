@@ -148,7 +148,7 @@ public final class CombatTacticsController {
     private boolean heavy(CompanionPlayer self, LivingEntity target) {
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
         boolean ready = CombatDefenseAndWeapon.attackCooldownReady(self.getAttackStrengthScale(0.5F));
-        if (CombatMobTacticsPolicy.heavyKite(distance, ready)) {
+        if (CombatMobTacticsPolicy.ravagerKite(distance, ready)) {
             Vec3 escape = CombatMovementPlanner.flankEscape(new TerrainContext(self).access(), self.position(), target.position());
             if (escape.equals(Vec3.ZERO)) FollowModule.clearInputs(self);
             else move(self, escape, true, false);
