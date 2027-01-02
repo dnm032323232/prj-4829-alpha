@@ -51,6 +51,7 @@ public class CombatHitboxAimTest {
     @Test
     public void endermanCandidatesNeverLeaveAnkleHeight() {
         AABB box = new AABB(0.0, 64.0, 0.0, 1.0, 66.0, 1.0);
-        for (Vec3 point : CombatHitboxAim.ankleCandidates(box)) assertEquals(64.35, point.y, 0.000001);
+        for (Vec3 point : CombatHitboxAim.ankleCandidates(box))
+            assertEquals(box.minY + CombatMobTacticsPolicy.ENDERMAN_ANKLE_OFFSET, point.y, 0.000001);
     }
 }
