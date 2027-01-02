@@ -169,11 +169,14 @@ public final class TerrainAStarPathfinder {
         BlockPos from = edge.from(), to = edge.to();
         double rise = TerrainContext.surfaceRise(access, from, to);
         if (!Double.isFinite(rise) || rise < 0.0) return edge;
-        if (rise > TerrainSurfacePolicy.MAX_JUMP_RISE) return null;
+        int nodeRise = to.getY() - from.getY();
+        boolean stairTransition = TerrainContext.isStairTransition(access, from, to);
+        if (rise > TerrainSurfacePolicy.MAX_JUMP_RISE
+                && !(stairTransition && nodeRise >= 0 && nodeRise <= 1)) return null;
         int dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
         if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || dx == 0 && dz == 0) return edge;
-        double cost = TerrainSurfacePolicy.isOpenSubBlockGap(rise) ? TerrainSurfacePolicy.ONE_BLOCK_JUMP_COST
-                : TerrainSurfacePolicy.stepCost(TerrainSurfacePolicy.supportState(access, to), rise, edge.cost());
+        double costRise = stairTransition ? Math.min(rise, Math.max(0, nodeRise)) : rise;
+        double cost = TerrainSurfacePolicy.stepCost(TerrainSurfacePolicy.supportState(access, to), costRise, edge.cost());
         return cost == edge.cost() ? edge : new Edge(from.immutable(), to.immutable(), cost);
     }
 
