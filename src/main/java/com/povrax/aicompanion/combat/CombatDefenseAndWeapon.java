@@ -66,7 +66,7 @@ public final class CombatDefenseAndWeapon {
 
     /** Combat attacks use the approved 0.90 counter-strike threshold, not the legacy full-bar gate. */
     public static boolean attackCooldownReady(float attackStrengthScale) {
-        return attackStrengthScale >= CombatShieldPolicy.COUNTER_COOLDOWN;
+        return attackStrengthScale + 1.0E-6 >= CombatShieldPolicy.COUNTER_COOLDOWN;
     }
 
     public static double attackReach(double reach) {

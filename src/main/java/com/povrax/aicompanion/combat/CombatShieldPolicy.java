@@ -21,7 +21,7 @@ public final class CombatShieldPolicy {
 
     public static boolean shouldPreRaise(float ownStrength, double distance, boolean enemySwinging,
                                          boolean enemyReadyWithinSix) {
-        return inProximity(distance) && (ownStrength < PRE_RAISE_COOLDOWN || enemySwinging || enemyReadyWithinSix);
+        return inProximity(distance) && (ownStrength + 1.0E-6 < PRE_RAISE_COOLDOWN || enemySwinging || enemyReadyWithinSix);
     }
 
     /** Generic mob signal: swinging/animation or movement directed toward the companion. */
@@ -55,7 +55,7 @@ public final class CombatShieldPolicy {
 
     /** The shield is lowered only by an actual counter-strike at or above 0.90 cooldown. */
     public static boolean shouldLower(float ownStrength, boolean counterStrike) {
-        return counterStrike && ownStrength >= COUNTER_COOLDOWN;
+        return counterStrike && ownStrength + 1.0E-6 >= COUNTER_COOLDOWN;
     }
 
     /** Returns true while a raise is requested; active remains true until the counter-strike rule fires. */
