@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-27 — Batch 4A–5: threat-only shield and mob tactics
+### Eklenenler (Added)
+- Added zero-tick, threat-only shield raising for nearby melee swings/animations and incoming projectiles, with Witch/magic exemption and immediate lowering on block, hurt, magic or ready counter. Added continuous `xxa = ±0.85F` strafing, post-strike W-Tap sprint reset and sector-escape jumping.
+- Added Creeper reverse-direction sprint-jump escape beyond `6.5` blocks, Skeleton/Pillager perpendicular arrow/firework dodge with `xxa = ±1.0F`, bow/crossbow sprint-jump movement, Ravager `2.6`-block kiting, movement-only Enderman approach with `CombatHitboxAim`-owned `minY + 0.35` ankle aim, and Witch potion side-strafing, continuous sprint-jumps and healing-potion cancellation.
+
+### Düzeltilenler (Fixed)
+- Preserved the legacy `heavyKite` contract while giving Ravager a separate `2.6`-block threshold, and preserved B18's single attack path and existing combat priorities.
+
+### Doğrulama (Verification)
+- Batch 4A final code/test head `d1cca99301b182d2928e5c2a4ae37b3edbd23597` passed PR #15 run `53264863280`. Batch 4B final head `12941c7a4ac65e82f25f1922a5fa25fef71c0943` passed run `53265350204`.
+- Batch 5A documentation head `9c43a4ce448685bd967442d424bf67f7e8adf2da` passed run `53265507105` / job `164953919758`, including mod-JAR upload. This Batch 5B changes only `CHANGELOG.md`; its final exact-head CI is checked separately. Remote CI is compile/unit-test evidence only — no independent local Java/Gradle, runtime, GameTest, measured-TPS or zero-hit validation is claimed. All Java files remain ≤250 lines, `CompanionPlayer.java` remains ≤150 lines, `client/` and `build.gradle` are unchanged, and PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Weighted terrain search, climbables and route safety
 ### Eklenenler (Added)
 - Added terrain weighted A* queue scoring `f=g+1.35h`, a `6000`-node expansion budget and focused score/budget regressions.
