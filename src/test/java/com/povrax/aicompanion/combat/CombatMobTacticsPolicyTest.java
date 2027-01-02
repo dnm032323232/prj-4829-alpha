@@ -32,6 +32,12 @@ public class CombatMobTacticsPolicyTest {
     }
 
     @Test
+    public void entitySignalGuardsRejectMissingContext() {
+        assertFalse(CombatMobTacticsPolicy.chargingMob(null, null));
+        assertFalse(CombatMobTacticsPolicy.preRaiseSignal(null, null));
+    }
+
+    @Test
     public void heavyWitchAndFunnelRulesRemainExplicit() {
         assertTrue(CombatMobTacticsPolicy.heavyStrike(2.9, true));
         assertFalse(CombatMobTacticsPolicy.heavyStrike(2.9, false));

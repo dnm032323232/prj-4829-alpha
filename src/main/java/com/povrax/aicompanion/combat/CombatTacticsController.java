@@ -9,9 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.monster.Ravager;
-import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
@@ -165,9 +163,7 @@ public final class CombatTacticsController {
     }
 
     private boolean charging(CompanionPlayer self, LivingEntity target) {
-        boolean charging = target instanceof Vex vex ? vex.isCharging()
-                : target instanceof Phantom && target.getDeltaMovement().dot(self.position().subtract(target.position())) > 0.0;
-        if (!CombatMobTacticsPolicy.shieldChargingMob(charging)) return false;
+        if (!CombatMobTacticsPolicy.chargingMob(target, self.position())) return false;
         FollowModule.clearInputs(self);
         return true;
     }
