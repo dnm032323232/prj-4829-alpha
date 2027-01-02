@@ -1,6 +1,6 @@
 package com.povrax.aicompanion.navigation;
 import com.povrax.aicompanion.core.CompanionPlayer;
-import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
+import com.povrax.aicompanion.navigation.aquatic.AquaticContext; import com.povrax.aicompanion.navigation.terrain.TerrainMoveControl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -102,22 +102,22 @@ public final class FollowTraversal {
     static boolean shouldJump(double selfY, double nextY, double horizontalDistance,
                               double targetHorizontal, double followDistance, boolean grounded,
                               boolean collisionJump) {
+        if (nextY <= selfY + TerrainMoveControl.AUTO_STEP_HEIGHT) return false;
         if (collisionJump) return true;
         if (!isNearTarget(targetHorizontal, followDistance)) {
-            return nextY > selfY + 0.1 || Double.isFinite(horizontalDistance)
-                    && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);
+            return Double.isFinite(horizontalDistance) && (grounded || horizontalDistance <= FollowModule.PRE_JUMP_DISTANCE);
         }
-        return nextY > selfY + 0.1 || collisionJump;
+        return true;
     }
     static final double PRE_JUMP_LOOKAHEAD_DISTANCE = 1.35;
     static boolean shouldPreJump(List<BlockPos> route, int nodeIndex, Vec3 selfPos, double selfY) {
         if (nodeIndex < 0 || nodeIndex + 1 >= route.size()) return false;
-        BlockPos next = route.get(nodeIndex + 1);
-        return next.getY() > selfY + 0.1 && next.getBottomCenter().subtract(selfPos).horizontalDistance() <= PRE_JUMP_LOOKAHEAD_DISTANCE;
+        return shouldPreJump(route.get(nodeIndex + 1), selfPos, selfY, route.get(nodeIndex + 1).getY());
     }
-    static boolean isJumpableStepHeight(double selfY, double topY) {
-        return Double.isFinite(topY) && topY > selfY + 0.1 && topY <= selfY + MAX_STEP_HEIGHT;
+    static boolean shouldPreJump(BlockPos next, Vec3 selfPos, double selfY, double nextSurfaceY) {
+        return nextSurfaceY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT && next.getBottomCenter().subtract(selfPos).horizontalDistance() <= PRE_JUMP_LOOKAHEAD_DISTANCE;
     }
+    static boolean isJumpableStepHeight(double selfY, double topY) { return Double.isFinite(topY) && topY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT && topY <= selfY + MAX_STEP_HEIGHT; }
     static final double PRE_CONTACT_LOOK_AHEAD = 0.85, PRE_CONTACT_STEP_HEIGHT = 1.05;
     static final double PRE_CONTACT_MIN_STEP_HEIGHT = 0.55, EDGE_EPSILON = 1.0E-6;
     static Vec3 preContactLookAhead(Vec3 pos, Vec3 velocity) {
@@ -144,7 +144,7 @@ public final class FollowTraversal {
         if (!level.isLoaded(step) || !level.isLoaded(step.above()) || !level.isLoaded(step.above(2))) return false;
         VoxelShape shape = level.getBlockState(step).getCollisionShape(level, step); if (shape.isEmpty()) return false;
         double top = step.getY() + shape.max(Direction.Axis.Y);
-        return isPreContactStepHeight(self.getY(), top) && !hasCollision(level, step.above()) && !hasCollision(level, step.above(2));
+        return top > self.getY() + TerrainMoveControl.AUTO_STEP_HEIGHT && isPreContactStepHeight(self.getY(), top) && !hasCollision(level, step.above()) && !hasCollision(level, step.above(2));
     }
     private static Direction horizontalFacing(Vec3 direction) { return Math.abs(direction.x) >= Math.abs(direction.z) ? direction.x >= 0.0 ? Direction.EAST : Direction.WEST : direction.z >= 0.0 ? Direction.SOUTH : Direction.NORTH; }
     static boolean onBlockEdge(Vec3 pos) { return onEdge(pos.x) || onEdge(pos.z); }
@@ -177,7 +177,7 @@ public final class FollowTraversal {
         return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock;
     }
     static boolean stairJumpAllowed(boolean stairOrSlab, double selfY, double nextY) {
-        return !stairOrSlab || nextY > selfY + 0.1;
+        return !stairOrSlab || nextY > selfY + TerrainMoveControl.AUTO_STEP_HEIGHT;
     }
     private static boolean hasFrontGround(ServerLevel level, BlockPos pos) {
         return hasCollision(level, pos) || hasCollision(level, pos.below());
