@@ -47,6 +47,14 @@ public class FollowContinuityTest {
                 true, false, false, true));
         assertTrue(FollowRouteState.shouldContinuousSprint(4.0, -45.0, 0.60,
                 true, false, true, true));
+        assertTrue(FollowRouteState.shouldContinuousSprint(4.0, 350.0, 0.5,
+                true, false, false, true));
+        assertTrue(FollowRouteState.shouldContinuousSprint(4.0, 0.0, -0.5,
+                true, false, false, true));
+        assertTrue(FollowRouteState.shouldContinuousSprint(4.0, 0.0, -1.0,
+                true, false, false, true));
+        assertFalse(FollowRouteState.shouldContinuousSprint(4.0, 0.0, -1.0,
+                true, false, false, false));
         assertFalse(FollowRouteState.shouldContinuousSprint(3.5, 0.0, 0.5,
                 true, false, false, true));
         assertFalse(FollowRouteState.shouldContinuousSprint(4.0, 45.01, 0.5,
