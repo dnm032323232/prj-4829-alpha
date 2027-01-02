@@ -3,12 +3,15 @@ package com.povrax.aicompanion.inventory;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.Bootstrap;
+import com.povrax.aicompanion.combat.CombatEquipmentPolicy;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -62,5 +65,19 @@ public class CompanionGearManagerTest {
         assertFalse(CompanionGearManager.idleFlags(false, true, false, false));
         assertFalse(CompanionGearManager.idleFlags(false, false, true, false));
         assertFalse(CompanionGearManager.idleFlags(false, false, false, true));
+    }
+
+    @Test
+    public void combatEquipmentSelectsBestAxeSwordAndMace() {
+        Inventory inventory = new Inventory(null);
+        inventory.setItem(0, new ItemStack(Items.IRON_SWORD));
+        inventory.setItem(1, new ItemStack(Items.DIAMOND_AXE));
+        inventory.setItem(2, new ItemStack(Items.MACE));
+        assertEquals(1, CombatEquipmentController.bestKind(inventory, CombatEquipmentPolicy.Kind.AXE));
+        assertEquals(0, CombatEquipmentController.bestKind(inventory, CombatEquipmentPolicy.Kind.SWORD));
+        assertEquals(2, CombatEquipmentController.bestKind(inventory, CombatEquipmentPolicy.Kind.MACE));
+        assertTrue(CombatEquipmentController.kindMatches(inventory.getItem(2), CombatEquipmentPolicy.Kind.MACE));
+        assertFalse(CombatEquipmentController.kindMatches(new ItemStack(Items.STICK), CombatEquipmentPolicy.Kind.AXE));
+        assertFalse(new CombatEquipmentController().active());
     }
 }
