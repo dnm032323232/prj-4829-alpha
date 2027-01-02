@@ -117,7 +117,7 @@ public final class TerrainRouteBridge {
         Vec3 eye = self.getEyePosition(); CompanionDebugEvents.emitFrame(new CompanionDebugEvents.Frame(
                 self.getUUID(), self.getName().getString(), self.position(), self.getBoundingBox(), target.position(), route, eye, eye.add(self.getLookAngle().scale(8.0))));
     }
-    static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); } static boolean shouldUseQueuedStep(List<BlockPos> route, boolean queued) { return queued && route.isEmpty(); }
+    static boolean routeLoaded(TerrainContext.Access access, BlockPos start, BlockPos target) { return access != null && access.isLoaded(start) && access.isLoaded(target); } static boolean shouldUseQueuedStep(List<BlockPos> route, boolean queued) { return queued && (route == null || route.isEmpty()); }
     static Vec3 queuedStepTarget(Vec3 from, Vec3 target, TerrainContext.Access access) {
         if (from == null || target == null || access == null || !Double.isFinite(from.lengthSqr()) || !Double.isFinite(target.lengthSqr())) return from; Vec3 delta = target.subtract(from); double distance = delta.length(); if (!Double.isFinite(distance) || distance <= 1.0E-6) return from;
         BlockPos current = BlockPos.containing(from), goal = BlockPos.containing(target); if (!access.isLoaded(current) || !access.isLoaded(goal)) return from; Vec3 destination = from.add(delta.scale(Math.min(1.0, distance) / distance)); BlockPos node = BlockPos.containing(destination);

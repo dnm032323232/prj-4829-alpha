@@ -192,7 +192,7 @@ public final class VanillaPathfinder {
                 || shouldRefresh(previousTarget, target, previousTick, tick);
     }
     static boolean shouldRefreshPartialRoute(boolean routeReachable, List<BlockPos> route, Vec3 selfPos) {
-        if (routeReachable || route.isEmpty()) return false;
+        if (routeReachable || route == null || route.isEmpty()) return false;
         BlockPos lastNode = route.get(route.size() - 1);
         double distance = PARTIAL_ROUTE_REFRESH_DISTANCE;
         return selfPos.distanceToSqr(lastNode.getBottomCenter()) <= distance * distance;
