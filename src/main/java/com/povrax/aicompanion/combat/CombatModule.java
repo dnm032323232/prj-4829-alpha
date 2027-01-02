@@ -187,7 +187,7 @@ public final class CombatModule implements CompanionModule {
             double distance = player.distanceToSqr(self);
             if (distance >= radius * radius || !validTarget(self.getBlackboard(), self, player)) continue;
             float health = player.getHealth();
-            if (selected == null || health < lowestHealth || health == lowestHealth && distance < best) {
+            if (selected == null || playerPriority(health, distance, lowestHealth, best)) {
                 selected = player;
                 lowestHealth = health;
                 best = distance;
@@ -195,6 +195,8 @@ public final class CombatModule implements CompanionModule {
         }
         return selected;
     }
+
+    static boolean playerPriority(float health, double distance, float otherHealth, double otherDistance) { int comparison = Float.compare(health, otherHealth); return comparison < 0 || comparison == 0 && distance < otherDistance; }
 
     private static List<Mob> hostileMobs(CompanionPlayer self, double radius) {
         double radiusSquared = radius * radius;
