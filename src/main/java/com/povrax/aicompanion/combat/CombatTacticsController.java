@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
 import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.Creeper;
@@ -203,8 +204,8 @@ public final class CombatTacticsController {
     }
 
     private static boolean hasSweepingEdge(CompanionPlayer self) {
-        return self.getMainHandItem().getEnchantmentLevel(
-                self.level().registryAccess().holderOrThrow(Enchantments.SWEEPING_EDGE)) > 0;
+        return self.getMainHandItem().getEnchantmentLevel(self.getServer().registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWEEPING_EDGE)) > 0;
     }
 
     private static void move(CompanionPlayer self, Vec3 direction, boolean sprint, boolean jump) {
