@@ -69,7 +69,7 @@ public final class CompanionBlackboard {
     public boolean airLocked = false;
     public float airLockedYaw = 0.0F;
 
-    // ---- Behaviour ----
+    public CompanionBehaviorState behavior = new CompanionBehaviorState(); // Follow/loot state
     /** Owner used for the unconditional passive exception. */
     public UUID ownerUuid;
     /** Attitude toward mobs; passive is the spawn default. */
@@ -245,6 +245,6 @@ public final class CompanionBlackboard {
         standingHold = false;
         combatStand = false;
         busyWithCombat = false;
-        alive = true;
+        alive = true; behavior.reset();
     }
 }
