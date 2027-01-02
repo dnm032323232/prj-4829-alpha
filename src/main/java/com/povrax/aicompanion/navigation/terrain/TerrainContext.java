@@ -42,21 +42,21 @@ public final class TerrainContext {
     public double avoidanceCost(BlockPos pos) { return avoidanceCost(access, pos); }
     public boolean bodyClear(BlockPos pos) { return bodyClear(access, pos); }
     public static boolean canWalkOn(Access access, BlockPos pos) {
-        if (!access.isLoaded(pos)) return false;
+        if (access == null || pos == null || !access.isLoaded(pos)) return false;
         BlockState state = access.stateAt(pos);
         if (state == null || state.isAir() || isHazard(state) || !state.getFluidState().isEmpty() || isDoorwayBlock(state)) return false;
-        return hasFullTopCollision(access, pos) || isPartialSupport(state) && access.supportHeight(pos) > 0.0;
+        double surfaceY = surfaceY(access, pos);
+        return Double.isFinite(surfaceY) && surfaceY > pos.getY() && (isPartialSupport(state) || hasFullTopCollision(access, pos));
     }
+    public static double surfaceY(Access access, BlockPos pos) { return access == null || pos == null || !access.isLoaded(pos) ? Double.NaN : pos.getY() + access.supportHeight(pos); }
+    public static double surfaceY(BlockPos pos, VoxelShape shape) { return pos == null || shape == null ? Double.NaN : pos.getY() + shape.max(Direction.Axis.Y); }
+    public static double surfaceYAt(Access access, BlockPos pos) { if (access == null || pos == null || !access.isLoaded(pos)) return Double.NaN; BlockPos support = canWalkOn(access, pos) && !fullyPassable(access, pos) ? pos : pos.below(); return surfaceY(access, support); } public static double surfaceRise(Access access, BlockPos from, BlockPos to) { return surfaceYAt(access, to) - surfaceYAt(access, from); }
     public static boolean hasFullTopCollision(Access access, BlockPos pos) {
-        BlockState state = access.stateAt(pos);
-        if (state == null) return false; double top = access.supportHeight(pos);
-        return Double.isFinite(top) && top >= FULL_SUPPORT && (state.is(Blocks.GLASS) || state.getBlock() instanceof StainedGlassBlock || state.getBlock() instanceof TintedGlassBlock || !access.clearAt(pos));
+        BlockState state = access.stateAt(pos); double top = surfaceY(access, pos) - pos.getY();
+        return state != null && Double.isFinite(top) && top >= FULL_SUPPORT && (state.is(Blocks.GLASS) || state.getBlock() instanceof StainedGlassBlock || state.getBlock() instanceof TintedGlassBlock || !access.clearAt(pos));
     }
-    /** Stairs and bottom slabs are valid partial supports; other geometry keeps the full-support threshold. */
-    public static boolean isPartialSupport(BlockState state) {
-        return state != null && (state.getBlock() instanceof StairBlock
-                || state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM);
-    }
+    /** Stairs and bottom slabs are partial supports; top slabs use full top collision. */
+    public static boolean isPartialSupport(BlockState state) { return state != null && (state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM); }
     public static boolean canWalkThrough(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return false;
         BlockState state = access.stateAt(pos);
@@ -101,9 +101,9 @@ public final class TerrainContext {
     /** A route node is either normal feet or a stair block with feet above it. */
     public static boolean canStand(Access access, BlockPos pos) {
         if (access == null || pos == null) return false;
-        return bodyClear(access, pos) && canWalkOn(access, pos.below()) || isStairSupport(access, pos) && bodyClear(access, pos.above());
+        return bodyClear(access, pos) && canWalkOn(access, pos.below()) || isPartialSupportAt(access, pos) && bodyClear(access, pos.above());
     }
-    public static boolean isStairSupport(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isStairBlock(access.stateAt(pos)) && canWalkOn(access, pos); }
+    public static boolean isPartialSupportAt(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isPartialSupport(access.stateAt(pos)) && canWalkOn(access, pos); } public static boolean isStairSupport(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isStairBlock(access.stateAt(pos)) && canWalkOn(access, pos); }
     /** Validates an ordinary step, including both orthogonal columns of a diagonal move. */
     public static boolean canStep(Access access, BlockPos current, BlockPos next) {
         if (access == null || current == null || next == null || !access.isLoaded(current) || !access.isLoaded(next)) return false;
