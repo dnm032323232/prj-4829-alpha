@@ -105,7 +105,7 @@ public class FollowModule implements CompanionModule {
         boolean downhill = HazardEvaluator.isDownhillSlope(self, next), safeDownhill = downhill && !edgeGuard;
         boolean preJump = !downhill && nodeIndex + 1 < route.size() && FollowTraversal.shouldPreJump(route.get(nodeIndex + 1), self.position(), self.getY(), self.getY() + aheadRise) && !narrow && !lowCeiling
                 && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
-        BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : (route.size() > 1 ? next : FollowSteering.selectTarget(self, route, nodeIndex));
         if (FollowSteering.isBehindWithin(self.getDeltaMovement(), steeringTarget.getBottomCenter().subtract(self.position()), FollowSteering.BEHIND_TARGET_RADIUS)) steeringTarget = next;
         Vec3 delta = safeDownhill ? nextDelta : (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
         double horizontal = delta.horizontalDistance(); double nextHorizontal = nextDelta.horizontalDistance(); Vec3 direction = safeDownhill ? new Vec3(delta.x, 0.0, delta.z) : centerNode ? delta : FollowSteering.separated(self, delta);
@@ -161,14 +161,12 @@ public class FollowModule implements CompanionModule {
     private boolean ladderStep(CompanionPlayer self, List<BlockPos> route, int index) {
         if (index >= route.size()) return false;
         BlockPos next = route.get(index);
-        BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1);
-        boolean ladderRoute = FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) || self.onClimbable();
+        BlockPos previous = index == 0 ? self.blockPosition() : route.get(index - 1); boolean ladderRoute = FollowLadderGraph.isLadderStep(self.serverLevel(), previous, next) || self.onClimbable();
         if (!ladderRoute) return false;
         if (ladderTopExit(self, next)) { airControl.cancel(self.getBlackboard()); return true; }
-        boolean topExit = FollowLadderGraph.isLadderTopExit(self.onClimbable(),
-                FollowLadderGraph.climbable(self.serverLevel(), next), next.getY(), self.getY());
-        Vec3 delta = FollowLadderGraph.ladderDirection(next, self.position(), topExit);
-        if (delta.length() <= NODE_APPROACH_DISTANCE) { if (!FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY())) nodeIndex++; previousNodeDistance = -1.0; return false; }
+        boolean topExit = FollowLadderGraph.isLadderTopExit(self.onClimbable(), FollowLadderGraph.climbable(self.serverLevel(), next), next.getY(), self.getY());
+        Vec3 delta = FollowLadderGraph.ladderDirection(next, self.position(), topExit); double ladderCenterDistance = next.getBottomCenter().subtract(self.position()).horizontalDistance();
+        if (topExit ? (ladderCenterDistance <= 0.45 && self.getY() >= next.getY() - 0.05) : delta.length() <= NODE_APPROACH_DISTANCE) { if (!FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY())) nodeIndex++; previousNodeDistance = -1.0; return false; }
         for (BlockPos trapdoor : FollowLadderSearch.trapdoorPositions(next)) doorController.tickTrapdoorAt(self, trapdoor);
         if (next.getY() < self.getY() - 0.1 && self.onClimbable()) { self.setDeltaMovement(FollowLadderDescent.controlledVelocity(delta)); self.resetFallDistance(); descend(self, delta); }
         else if (next.getY() > self.getY() + 0.1 || self.onClimbable()) { climb(self, next); } else { move(self, delta, false); }
