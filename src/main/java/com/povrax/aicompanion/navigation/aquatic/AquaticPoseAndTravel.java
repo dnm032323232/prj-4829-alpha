@@ -124,7 +124,7 @@ public final class AquaticPoseAndTravel {
                     AquaticMotionController.horizontalSpeedLimit(distance, board.followDistance)));
             return;
         }
-        if (!AquaticContext.isAquatic(self) && !board.aiShoreExitActive) return;
+        if ((!AquaticContext.isAquatic(self) && !board.aiShoreExitActive) || self.isSprinting() && !self.isInWater()) return;
         if (self.isSprinting()) {
             if (self.isInWater()) self.setDeltaMovement(AquaticMotionController.cap3D(
                     self.getDeltaMovement(), AquaticContext.SPRINT_SWIM_MAX_SPEED));
