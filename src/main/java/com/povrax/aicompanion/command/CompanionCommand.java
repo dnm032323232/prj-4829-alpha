@@ -24,7 +24,7 @@ public final class CompanionCommand {
     private CompanionCommand() {
     }
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("companion")
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("companion")
                 .then(Commands.literal("spawn")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .executes(ctx -> {
@@ -46,8 +46,9 @@ public final class CompanionCommand {
                 .then(CompanionAttitudeCommands.state())
                 .then(CompanionAttitudeCommands.playerstate())
                 .then(CompanionAttitudeCommands.attackCommand())
-                .then(CompanionAttitudeCommands.stop())
-                .then(CompanionJumpSprintCommand.targets()));
+                .then(CompanionAttitudeCommands.stop());
+        CompanionJumpSprintCommand.addTo(root);
+        dispatcher.register(root);
     }
     private static LiteralArgumentBuilder<CommandSourceStack> followingCommand(boolean range) {
         String command = range ? "followrange" : "followdistance";
