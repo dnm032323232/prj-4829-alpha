@@ -1,10 +1,10 @@
 package com.povrax.aicompanion.navigation;
 
 import com.povrax.aicompanion.navigation.aquatic.AquaticContext;
+import com.povrax.aicompanion.navigation.terrain.ClimbableBlockPolicy;
 import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.CollisionGetter;
@@ -164,7 +164,7 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticCont
     @Override
     public boolean solidAt(BlockPos pos) {
         BlockState state = stateAt(pos);
-        return !state.is(BlockTags.CLIMBABLE)
+        return !ClimbableBlockPolicy.isClimbable(state)
                 && !state.getCollisionShape(currentContext.level(), pos).isEmpty();
     }
 
@@ -215,7 +215,7 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticCont
     private static boolean hasClearAbove(PathfindingContext context, BlockPos pos) {
         BlockPos above = pos.above();
         BlockState state = context.level().getBlockState(above);
-        return state.is(BlockTags.CLIMBABLE)
+        return ClimbableBlockPolicy.isClimbable(state)
                 || state.getCollisionShape(context.level(), above).isEmpty();
     }
 }
