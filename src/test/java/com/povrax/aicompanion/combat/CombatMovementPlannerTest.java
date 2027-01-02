@@ -112,15 +112,22 @@ public class CombatMovementPlannerTest {
     private static final class FakeAccess implements TerrainContext.Access {
         private final BlockPos support;
         private final BlockPos ceiling;
+        private final java.util.Set<BlockPos> solidBlocks = new java.util.HashSet<>();
 
-        private FakeAccess(BlockPos support, BlockPos ceiling) {
-            this.support = support;
-            this.ceiling = ceiling;
+        private FakeAccess(BlockPos... positions) {
+            this.support = positions.length > 0 ? positions[0] : null;
+            this.ceiling = positions.length > 1 ? positions[1] : null;
+            solidBlocks.addAll(java.util.Arrays.asList(positions));
+        }
+
+        private FakeAccess solid(BlockPos... positions) {
+            solidBlocks.addAll(java.util.Arrays.asList(positions));
+            return this;
         }
 
         @Override public boolean isLoaded(BlockPos pos) { return true; }
         @Override public BlockState stateAt(BlockPos pos) {
-            return pos.equals(support) || pos.equals(ceiling) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            return solidBlocks.contains(pos) || pos.equals(support) || pos.equals(ceiling) ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
         @Override public boolean clearAt(BlockPos pos) { return stateAt(pos).isAir(); }
         @Override public double supportHeight(BlockPos pos) { return stateAt(pos).isAir() ? 0 : 1; }
