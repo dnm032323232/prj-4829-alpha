@@ -42,6 +42,13 @@ public class FollowContinuityTest {
     }
 
     @Test
+    public void routeEndContinuesBeyondTheNearTargetMargin() {
+        assertTrue(FollowRouteState.shouldContinueRouteEnd(4.51, 2.0));
+        assertFalse(FollowRouteState.shouldContinueRouteEnd(4.5, 2.0));
+        assertFalse(FollowRouteState.shouldContinueRouteEnd(Double.NaN, 2.0));
+    }
+
+    @Test
     public void halfSlabAndStairRisesKeepSprintWithoutAutoStepJump() {
         assertTrue(FollowRouteState.shouldContinuousSprint(4.0, 45.0, 0.5,
                 true, false, false, true));
