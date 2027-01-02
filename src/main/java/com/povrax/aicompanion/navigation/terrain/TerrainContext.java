@@ -49,10 +49,8 @@ public final class TerrainContext {
     }
     public static boolean hasFullTopCollision(Access access, BlockPos pos) {
         BlockState state = access.stateAt(pos);
-        if (state == null) return false;
-        double top = access.supportHeight(pos);
-        return Double.isFinite(top) && top >= FULL_SUPPORT
-                && (state.getBlock() instanceof net.minecraft.world.level.block.AbstractGlassBlock || !access.clearAt(pos));
+        if (state == null) return false; double top = access.supportHeight(pos);
+        return Double.isFinite(top) && top >= FULL_SUPPORT && (state.getBlock() instanceof net.minecraft.world.level.block.AbstractGlassBlock || !access.clearAt(pos));
     }
     /** Stairs and bottom slabs are valid partial supports; other geometry keeps the full-support threshold. */
     public static boolean isPartialSupport(BlockState state) {
