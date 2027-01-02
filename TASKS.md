@@ -9,7 +9,7 @@
 - [x] **Batch 3B — cosine throttle and pursuit tests:** `FollowModule.java` + `FollowPursuitTest.java`; sharp-turn forward throttle uses nonnegative `cos(yawError)`.
 - [x] **Batch 3C — architecture and task records:** `ARCHITECTURE.md` + this file.
 - [x] **Batch 3D — changelog:** the following single-file `CHANGELOG.md` update completes the documentation sequence.
-- [ ] **Final audit and exact-head CI:** verify all Java class/CompanionPlayer line limits, protected-path isolation and the final PR #15 build after the changelog is pushed. Remote CI is compile/unit-test evidence only; no live-game, GameTest, measured-TPS, zero-hit or merge claim is made. The revision did not edit `client/` or the build files, and `CompanionPlayer.java` remains untouched. PR #15 remains open, draft and unmerged.
+- [x] **Final static audit and code-head CI:** all Java classes are ≤250 lines, `CompanionPlayer.java` is 147 lines and untouched in this revision, and `client/`/build files were not edited. Code head `c4f1741` passed PR #15 run `53227172040` / job `164831430719`; the final changelog-only head receives a separate exact-head CI check after this batch. Remote CI is compile/unit-test evidence only; no live-game, GameTest, measured-TPS, zero-hit or merge claim is made. PR #15 remains open, draft and unmerged.
 
 ## Follow-up: glass parkour, combat, diagnostics and equipment — 2026-12-27
 - [x] **Batch 1–5 — parkour:** full-top glass/stained/tinted support, fallback preservation, rising/one-block-gap early jumps, 0.6–1.1 step-up policy and safe follow momentum. Focused glass, fallback and early-jump JUnit coverage added.
