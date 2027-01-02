@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.inventory;
 
+import com.povrax.aicompanion.core.CompanionBehaviorState;
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
@@ -7,38 +8,55 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.UUID;
 
-/** Idle-only dropped-item pursuit with explicit near/far movement thresholds. */
+/** Committed, safety-leashed dropped-item pursuit with greedy item chaining. */
 public final class CompanionPickupController {
-    public static final double SPRINT_DISTANCE = 4.0;
     public static final double TOUCH_DISTANCE = 1.5;
+    public static final int COMMITMENT_TICKS = 35;
+    public static final double CHAIN_RADIUS = 5.0;
+    public static final double PLAYER_LEASH = 14.0;
 
     private CompanionPickupController() {
     }
 
     public static void tick(CompanionBlackboard board, CompanionPlayer self) {
-        if (!idle(board, self)) return;
-        ItemEntity drop = nearestDrop(self);
-        if (drop == null || !idle(board, self)) return;
+        CompanionBehaviorState state = board.behavior;
+        if (!idle(board, self) || !withinPlayerLeash(self)) {
+            state.lootSweepTicks = 0;
+            state.lootTargetId = null;
+            return;
+        }
+        state.tickLootSweep();
+        ItemEntity drop = currentDrop(self, state);
+        if (drop == null) {
+            drop = nearestDrop(self, CHAIN_RADIUS);
+            if (drop != null) state.startLootSweep(drop.getUUID(), COMMITMENT_TICKS);
+        }
+        if (drop == null) return;
         double distance = self.distanceTo(drop);
         lookAt(self, drop);
         if (distance <= TOUCH_DISTANCE) {
             FollowModule.clearInputs(self);
             if (drop.isAlive()) drop.playerTouch(self);
+            state.lootSweepTicks = 0;
+            state.lootTargetId = null;
             return;
         }
-        FollowModule.walk(self, false, sprintForDistance(distance), throttleForDistance(distance));
+        FollowModule.walk(self, false, true, 1.0F);
     }
 
+    /** Full-speed movement is intentional; distance no longer introduces a damper. */
     public static float throttleForDistance(double distance) {
-        return distance > SPRINT_DISTANCE ? 1.0F : 0.65F;
+        return 1.0F;
     }
 
     public static boolean sprintForDistance(double distance) {
-        return distance > SPRINT_DISTANCE;
+        return true;
     }
 
     public static boolean idleFlags(boolean combat, boolean sitting, boolean airSurfacing, boolean hostile) {
@@ -51,13 +69,20 @@ public final class CompanionPickupController {
                 board.airSurfacing, hostileNearby(self, 8));
     }
 
-    private static ItemEntity nearestDrop(CompanionPlayer self) {
-        List<ItemEntity> drops = self.level().getEntitiesOfClass(ItemEntity.class,
-                self.getBoundingBox().inflate(6), item -> item.isAlive() && !item.getItem().isEmpty()
-                        && item.distanceToSqr(self) <= 36);
+    private static ItemEntity currentDrop(CompanionPlayer self, CompanionBehaviorState state) {
+        if (!state.isLootSweepActive()) return null;
+        for (ItemEntity drop : drops(self, CHAIN_RADIUS)) {
+            if (drop.getUUID().equals(state.lootTargetId)) return drop;
+        }
+        state.lootSweepTicks = 0;
+        state.lootTargetId = null;
+        return null;
+    }
+
+    private static ItemEntity nearestDrop(CompanionPlayer self, double radius) {
         ItemEntity nearest = null;
         double best = Double.MAX_VALUE;
-        for (ItemEntity drop : drops) {
+        for (ItemEntity drop : drops(self, radius)) {
             double distance = drop.distanceToSqr(self);
             if (distance < best) {
                 nearest = drop;
@@ -65,6 +90,18 @@ public final class CompanionPickupController {
             }
         }
         return nearest;
+    }
+
+    private static List<ItemEntity> drops(CompanionPlayer self, double radius) {
+        return self.level().getEntitiesOfClass(ItemEntity.class, self.getBoundingBox().inflate(radius),
+                item -> item.isAlive() && !item.getItem().isEmpty() && item.distanceToSqr(self) <= radius * radius);
+    }
+
+    private static boolean withinPlayerLeash(CompanionPlayer self) {
+        UUID ownerId = self.getOwner();
+        if (ownerId == null || self.getServer() == null) return true;
+        ServerPlayer owner = self.getServer().getPlayerList().getPlayer(ownerId);
+        return owner != null && self.distanceTo(owner) <= PLAYER_LEASH;
     }
 
     private static boolean hostileNearby(CompanionPlayer self, double radius) {

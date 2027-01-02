@@ -8,11 +8,14 @@ import static org.junit.Assert.assertTrue;
 
 public class CompanionPickupControllerTest {
     @Test
-    public void pickupSpeedChangesOnlyBeyondFourBlocks() {
-        assertEquals(0.65F, CompanionPickupController.throttleForDistance(4.0), 0.0F);
-        assertFalse(CompanionPickupController.sprintForDistance(4.0));
-        assertEquals(1.0F, CompanionPickupController.throttleForDistance(4.01), 0.0F);
+    public void committedPickupNeverAppliesDistanceDamper() {
+        assertEquals(1.0F, CompanionPickupController.throttleForDistance(0.0), 0.0F);
+        assertEquals(1.0F, CompanionPickupController.throttleForDistance(4.0), 0.0F);
+        assertTrue(CompanionPickupController.sprintForDistance(0.0));
         assertTrue(CompanionPickupController.sprintForDistance(4.01));
+        assertEquals(35, CompanionPickupController.COMMITMENT_TICKS);
+        assertEquals(5.0, CompanionPickupController.CHAIN_RADIUS, 0.0);
+        assertEquals(14.0, CompanionPickupController.PLAYER_LEASH, 0.0);
     }
 
     @Test
