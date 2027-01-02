@@ -86,9 +86,10 @@ public final class VanillaPathfinder {
         publish(self, target);
         return route;
     }
-    /** Resolve an airborne player to the standing position above the first collidable support below. */
+    /** Resolve an airborne player to the continuous collision surface below the target. */
     public static BlockPos resolveGroundGoal(ServerLevel level, LivingEntity target) {
-        return NavigationEntityTarget.groundGoal(level, target);
+        if (level == null || target == null) return null; BlockPos pos = target.blockPosition(); boolean airborne = !target.onGround() && !com.povrax.aicompanion.navigation.aquatic.AquaticEntityTarget.inWater(level, target); if (!airborne) return pos;
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : groundColumns(pos, target.getBoundingBox())) { if (!level.isLoaded(column)) continue; var shape = level.getBlockState(column).getCollisionShape(level, column); if (!shape.isEmpty()) return BlockPos.containing(column.getX(), TerrainContext.surfaceY(column, shape), column.getZ()); } return pos;
     }
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
         List<BlockPos> columns = new ArrayList<>(); columns.add(target);
