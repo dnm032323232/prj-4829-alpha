@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-27 — Continuous half-slab surfaces and pursuit fluidity
+### Düzeltilenler (Fixed)
+- Collision-shape maximum Y now supplies continuous surface heights for bottom/top slabs, stairs and full blocks; empty shapes resolve to zero height, and fallback airborne goals use the same surface resolution.
+- Auto-step remains jump-free through `0.60` blocks. Ordinary rising jumps require a continuous rise strictly above `0.60` through `1.25`; valid gap route eligibility and takeoff policy remain separate, including rejection of invalid route rises.
+- Pursuit steering uses a `3.0`-block distance lookahead with same-plane/clear-line guards, a `dot(toCurrent, toNext) <= 0` progress boundary, sharp turns above `45°`, and nonnegative cosine forward throttle.
+- Focused coverage was added or reconciled for continuous surfaces, auto-step/gap boundaries, pursuit distance, progress planes, wrapped turn angles and throttle values.
+
+### Doğrulama (Verification)
+- Code head `c4f1741` passed PR #15 remote Gradle compile/unit-test CI run `53227172040` / job `164831430719`.
+- This Batch 3D changes only `CHANGELOG.md`; the final exact-head CI is checked separately after the push and audit. No independent local Java/Gradle execution, runtime, GameTest, measured-TPS, live-game or merge claim is made. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains at 147 lines and untouched in this revision, and `client/`/build files were not edited in this revision. PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Follow-up: parkour, combat, diagnostics and equipment synchronization
 ### Düzeltilenler (Fixed)
 - Full-top `minecraft:glass`, stained glass and tinted glass are walkable based on collision height rather than occlusion flags; fallback routing preserves all glass variants. Early jumping now covers rising steps, one-block gaps and approximately 0.6–1.1-block step-ups while retaining safe forward/sprint momentum.
