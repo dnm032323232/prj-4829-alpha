@@ -122,6 +122,7 @@ public final class TerrainAStarPathfinder {
         for (Edge edge : DiagonalStepEvaluator.neighbors(access, from, sprint))
             if (TerrainContext.canDiagonalStep(access, edge.from(), edge.to())) put(unique, edge, access);
         for (Edge edge : StepAndParkourEvaluator.neighbors(access, from, sprint)) if (!isCardinalStep(edge)) put(unique, edge, access);
+        for (Edge edge : TerrainClimbableEvaluator.neighbors(access, from)) put(unique, edge, access);
         for (int dx : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, dx, 0, dy, sprint);
         for (int dz : new int[]{-1, 1}) for (int dy = -1; dy <= 1; dy++) addCardinal(unique, access, from, 0, dz, dy, sprint);
         return new ArrayList<>(unique.values());
@@ -167,6 +168,7 @@ public final class TerrainAStarPathfinder {
     private static Edge adjustEdge(TerrainContext.Access access, Edge edge) {
         if (edge == null) return null;
         BlockPos from = edge.from(), to = edge.to();
+        if (TerrainClimbableEvaluator.isClimbableEdge(access, from, to)) return edge;
         double rise = TerrainContext.surfaceRise(access, from, to);
         if (!Double.isFinite(rise) || rise < 0.0) return edge;
         int nodeRise = to.getY() - from.getY();

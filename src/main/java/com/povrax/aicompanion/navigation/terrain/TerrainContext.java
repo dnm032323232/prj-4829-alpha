@@ -67,7 +67,7 @@ public final class TerrainContext {
     }
     /** Plant blocks have no body collision and are traversable like air for route clearance. */
     public static boolean isPassablePlant(BlockState state) {
-        return state != null && state.getBlock() instanceof BushBlock;
+        return state != null && (state.getBlock() instanceof BushBlock || ClimbableBlockPolicy.isClimbable(state));
     }
     public static boolean fullyPassable(Access access, BlockPos pos) {
         if (!access.isLoaded(pos)) return false;
@@ -101,7 +101,7 @@ public final class TerrainContext {
     /** A route node is either normal feet or a stair block with feet above it. */
     public static boolean canStand(Access access, BlockPos pos) {
         if (access == null || pos == null) return false;
-        return bodyClear(access, pos) && canWalkOn(access, pos.below()) || isPartialSupportAt(access, pos) && bodyClear(access, pos.above());
+        return bodyClear(access, pos) && (canWalkOn(access, pos.below()) || ClimbableBlockPolicy.isClimbable(access.stateAt(pos))) || isPartialSupportAt(access, pos) && bodyClear(access, pos.above());
     }
     public static boolean isPartialSupportAt(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isPartialSupport(access.stateAt(pos)) && canWalkOn(access, pos); } public static boolean isStairSupport(Access access, BlockPos pos) { return access != null && pos != null && access.isLoaded(pos) && isStairBlock(access.stateAt(pos)) && canWalkOn(access, pos); }
     /** Validates an ordinary step, including both orthogonal columns of a diagonal move. */
