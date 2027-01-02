@@ -46,6 +46,16 @@ public class CompanionGearManagerTest {
     }
 
     @Test
+    public void equipmentComparisonDetectsDurabilityLossAndBrokenEmptyStacks() {
+        ItemStack fresh = new ItemStack(Items.IRON_CHESTPLATE);
+        ItemStack damaged = fresh.copy();
+        damaged.set(DataComponents.DAMAGE, 1);
+        assertFalse(CompanionGearManager.sameStack(fresh, damaged));
+        assertFalse(CompanionGearManager.sameStack(damaged, ItemStack.EMPTY));
+        assertTrue(CompanionGearManager.sameStack(ItemStack.EMPTY, ItemStack.EMPTY));
+    }
+
+    @Test
     public void pickupRequiresEveryIdleSafetyFlag() {
         assertTrue(CompanionGearManager.idleFlags(false, false, false, false));
         assertFalse(CompanionGearManager.idleFlags(true, false, false, false));

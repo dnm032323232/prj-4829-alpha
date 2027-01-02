@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import com.povrax.aicompanion.spawn.CompanionEquipment; import net.minecraft.world.entity.EquipmentSlot; import java.util.Map;
 /** A real ServerPlayer whose AI pipeline is driven by the independent companion ticker. */
 public class CompanionPlayer extends ServerPlayer {
     private static final byte ALL_SKIN_LAYERS = 0x7F;
@@ -72,9 +73,11 @@ public class CompanionPlayer extends ServerPlayer {
     }
     @Override public boolean hurt(DamageSource source, float amount) {
         boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        if (source.getEntity() != null) syncEquipment();
         if (hurt) CompanionSystemLog.hurt(this, source, amount);
         return hurt;
     }
+    private void syncEquipment() { CompanionEquipment.broadcast(this, Map.of(EquipmentSlot.FEET, getItemBySlot(EquipmentSlot.FEET), EquipmentSlot.LEGS, getItemBySlot(EquipmentSlot.LEGS), EquipmentSlot.CHEST, getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.HEAD, getItemBySlot(EquipmentSlot.HEAD), EquipmentSlot.OFFHAND, getItemBySlot(EquipmentSlot.OFFHAND))); }
     @Override public void knockback(double strength, double x, double z) {
         if (lifeCycle.isLocked() || !damage.allowEffects()) return;
         super.knockback(strength, x, z);
