@@ -8,10 +8,12 @@ import static org.junit.Assert.assertTrue;
 
 public class CompanionPickupControllerTest {
     @Test
-    public void committedPickupNeverAppliesDistanceDamper() {
+    public void committedPickupUsesDistanceGatedSprintJump() {
         assertEquals(1.0F, CompanionPickupController.throttleForDistance(0.0), 0.0F);
         assertEquals(1.0F, CompanionPickupController.throttleForDistance(4.0), 0.0F);
-        assertTrue(CompanionPickupController.sprintForDistance(0.0));
+        assertFalse(CompanionPickupController.sprintForDistance(0.0));
+        assertFalse(CompanionPickupController.sprintForDistance(3.5));
+        assertTrue(CompanionPickupController.sprintForDistance(3.51));
         assertTrue(CompanionPickupController.sprintForDistance(4.01));
         assertEquals(35, CompanionPickupController.COMMITMENT_TICKS);
         assertEquals(5.0, CompanionPickupController.CHAIN_RADIUS, 0.0);
