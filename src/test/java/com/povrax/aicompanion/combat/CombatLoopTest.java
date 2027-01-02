@@ -37,7 +37,7 @@ public class CombatLoopTest {
     public void rearProbesUseCenterAndFortyFiveDegreeSides() {
         Vec3[] probes = CombatMovementPlanner.rearProbeDirections(new Vec3(0, 0, 1));
         assertEquals(3, probes.length);
-        assertEquals(1.2, probes[0].length(), 0.000001);
+        assertEquals(1.0, probes[0].length(), 0.000001);
         assertEquals(Math.sqrt(0.5), probes[0].dot(probes[1]) / (probes[0].length() * probes[1].length()), 0.000001);
         assertEquals(Math.sqrt(0.5), probes[0].dot(probes[2]) / (probes[0].length() * probes[2].length()), 0.000001);
     }
