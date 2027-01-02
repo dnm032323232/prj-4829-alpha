@@ -106,11 +106,10 @@ public class FollowModule implements CompanionModule {
         boolean preJump = !downhill && nodeIndex + 1 < route.size() && FollowTraversal.shouldPreJump(route.get(nodeIndex + 1), self.position(), self.getY(), self.getY() + aheadRise) && !narrow && !lowCeiling
                 && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex, nodeIndex + 1);
         BlockPos steeringTarget = preJump ? (nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1) : next) : centerNext ? next : narrowTarget != null ? narrowTarget : centerNode ? next : FollowSteering.selectTarget(self, route, nodeIndex);
+        if (FollowSteering.isBehindWithin(self.getDeltaMovement(), steeringTarget.getBottomCenter().subtract(self.position()), FollowSteering.BEHIND_TARGET_RADIUS)) steeringTarget = next;
         Vec3 delta = safeDownhill ? nextDelta : (centerNext ? next.getCenter() : steeringTarget.getBottomCenter()).subtract(self.position());
-        double horizontal = delta.horizontalDistance(); double nextHorizontal = nextDelta.horizontalDistance();
-        Vec3 direction = safeDownhill ? new Vec3(delta.x, 0.0, delta.z) : centerNode ? delta : FollowSteering.separated(self, delta);
-        boolean sharpTurn = !safeDownhill && horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot());
-        float turnThrottle = sharpTurn ? FollowSteering.forwardThrottle(FollowSteering.yaw(direction), self.getYRot()) : 1.0F; face(self, safeDownhill ? nextDelta : direction, safeDownhill);
+        double horizontal = delta.horizontalDistance(); double nextHorizontal = nextDelta.horizontalDistance(); Vec3 direction = safeDownhill ? new Vec3(delta.x, 0.0, delta.z) : centerNode ? delta : FollowSteering.separated(self, delta);
+        boolean sharpTurn = !safeDownhill && horizontal > 0.1 && FollowSteering.isSharpTurn(FollowSteering.yaw(direction), self.getYRot()); float turnThrottle = sharpTurn ? FollowSteering.forwardThrottle(FollowSteering.yaw(direction), self.getYRot()) : 1.0F; face(self, safeDownhill ? nextDelta : direction, safeDownhill);
         double targetHorizontal = Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ());
         boolean risingAhead = !downhill && FollowJumpClearance.hasClearRisingAhead(self, route, nodeIndex); boolean currentJump = !downhill && FollowTraversal.shouldJump(self.getY(), self.getY() + nextRise, nextHorizontal, targetHorizontal, board.followDistance, self.onGround(), collisionJump) && !narrow && !lowCeiling;
         boolean preContactStepJump = !downhill && FollowTraversal.canPreContactStepJump(self, steeringTarget.getBottomCenter().subtract(self.position())); boolean forcedRisingStep = !downhill && shouldForceRisingStep(preContactStepJump, self.getY(), self.getY() + nextRise, nextHorizontal);
@@ -127,15 +126,15 @@ public class FollowModule implements CompanionModule {
             }
             return;
         }
-        if (horizontal <= 0.1 && !preJump && !forcedRisingStep && !safeDownhill) { TerrainMoveControl.branch("followWalk"); CompanionDebugEvents.transition("follow-route", "hold", "reason=node"); clearInputs(self); resetStuck(); return; }
         if (jump && !board.airLocked) {
             airControl.lock(board, new Vec3(delta.x, 0.0, delta.z));
         }
-        boolean sprint = !FollowTraversal.isNearTarget(targetHorizontal, board.followDistance)
-                && shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
-                        next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN)
-                && !risingNodeHold && !FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
-                && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling && (!stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling));
+        boolean continuousSprint = FollowRouteState.shouldContinuousSprint(targetHorizontal, FollowSteering.yaw(direction) - self.getYRot(), next.getY() - self.getY(), self.onGround(), self.isInWater(), self.horizontalCollision);
+        boolean sprint = !FollowTraversal.isNearTarget(targetHorizontal, board.followDistance) && (continuousSprint || shouldSprint(targetHorizontal, self.onGround(), self.isInWater(), self.horizontalCollision,
+                        next.getY() - self.getY(), board.followDistance + FollowTraversal.NEAR_TARGET_MARGIN))
+                && !risingNodeHold && !sharpTurn && !edgeGuard && !downhill && !narrow && !lowCeiling
+                && (continuousSprint || (!FollowRouteState.hasHeightChangeInNextTwoNodes(route, nodeIndex, self.getY())
+                && (!stairOrSlab || earlyJumpMomentum(jump, preJump || forcedRisingStep, horizontal, edgeGuard || downhill || narrow || lowCeiling))));
         TerrainMoveControl.branch("followWalk"); walk(self, jump, sprint, turnThrottle); updateStuck(self);
     }
     static boolean shouldStartLadderEntry(boolean routeEmpty, double goalY, double selfY) { return routeEmpty && Double.isFinite(goalY) && Double.isFinite(selfY) && goalY > selfY + 0.5; }
@@ -177,11 +176,12 @@ public class FollowModule implements CompanionModule {
     }
     private void advanceNode(CompanionPlayer self, boolean shore) {
         if (terrainRoute.isActiveGapEdge(route, nodeIndex) && (self.onGround() && !self.blockPosition().equals(route.get(nodeIndex)) || !self.onGround() && self.blockPosition().equals(route.get(nodeIndex - 1)))) return;
-        double approach = shore ? 0.55 : NODE_APPROACH_DISTANCE;
+        double approach = shore ? 0.55 : NODE_APPROACH_DISTANCE; boolean allowProjection = !shore && !terrainRoute.isActiveGapEdge(route, nodeIndex);
         while (nodeIndex < route.size()) {
             BlockPos current = route.get(nodeIndex); Vec3 toCurrent = current.getBottomCenter().subtract(self.position());
             Vec3 toNext = nodeIndex + 1 < route.size() ? route.get(nodeIndex + 1).getBottomCenter().subtract(self.position()) : Vec3.ZERO;
             double distance = FollowRouteState.isDownhillNode(self.getY(), current.getY()) ? toCurrent.horizontalDistance() : FollowRouteState.nodeDistance(toCurrent);
+            if (allowProjection && FollowRouteState.shouldAdvancePassedNodeImmediate(nodeIndex, route.size(), self.getDeltaMovement(), toCurrent)) { nodeIndex++; previousNodeDistance = -1.0; continue; }
             if (!FollowRouteState.shouldAdvanceLandNode(nodeIndex, route.size(), toCurrent, toNext, previousNodeDistance, approach, self.getY(), current.getY())) { previousNodeDistance = distance; return; }
             nodeIndex++; previousNodeDistance = -1.0;
         }
