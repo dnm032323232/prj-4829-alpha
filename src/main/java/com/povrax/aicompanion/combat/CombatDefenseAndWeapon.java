@@ -113,11 +113,19 @@ public final class CombatDefenseAndWeapon {
                 && self.hasLineOfSight(target);
     }
 
+    /** Pure attack gate: no hurt, proximity, knockback or stuck-node suppression is hidden here. */
+    public static boolean attackAllowed(float ownStrength, boolean validTarget, double distance, double reach,
+                                        float yawError, boolean lineOfSight, boolean consumingFood) {
+        return validTarget && attackCooldownReady(ownStrength) && meleeAllowed(consumingFood)
+                && Float.isFinite(yawError) && Math.abs(yawError) <= 35.0F
+                && lineOfSight && inAttackRange(distance, reach);
+    }
+
     /** Attack at 0.90 cooldown with facing/LOS and the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
-        if (!attackCooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
-        return facingAndLineOfSight(self, target) && inAttackRange(attackDistance(self, target), inspect(self).reach());
+        return attackAllowed(self.getAttackStrengthScale(0.5F), true, attackDistance(self, target), inspect(self).reach(),
+                yawDelta(self, target), self.hasLineOfSight(target), isConsumingFood(self));
     }
 
     public static boolean criticalOpening(CompanionPlayer self) {

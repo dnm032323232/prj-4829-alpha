@@ -144,20 +144,28 @@ public final class CombatMovementPlanner {
     }
 
     public static boolean probeRear(CompanionPlayer self, TerrainContext.Access access, Vec3 direction) {
-        return self != null && access != null && direction != null
-                && safePosition(access, BlockPos.containing(self.position().add(direction.scale(REAR_PROBE_DISTANCE))));
+        return probeRear(self == null ? null : self.position(), access, direction);
+    }
+
+    public static boolean probeRear(Vec3 selfPos, TerrainContext.Access access, Vec3 direction) {
+        return selfPos != null && access != null && direction != null
+                && safePosition(access, BlockPos.containing(selfPos.add(direction.scale(REAR_PROBE_DISTANCE))));
+    }
+
+    /** Pure rear probe selection shared by combat loop tests and entity movement. */
+    public static Vec3 chooseRearEscape(TerrainContext.Access access, Vec3 selfPos, Vec3 forward) {
+        Vec3[] probes = rearProbeDirections(forward);
+        if (access == null || selfPos == null || probes[0].equals(Vec3.ZERO)) return Vec3.ZERO;
+        if (probeRear(selfPos, access, probes[0])) return Vec3.ZERO;
+        boolean left = probeRear(selfPos, access, probes[1]), right = probeRear(selfPos, access, probes[2]);
+        if (left == right) return left ? probes[1] : Vec3.ZERO;
+        return left ? probes[1] : probes[2];
     }
 
     /** A blocked center rear triggers a sprinting move toward an open rear-side probe. */
     public Vec3 chooseRearEscape(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null) return Vec3.ZERO;
-        Vec3[] probes = rearProbeDirections(target.position().subtract(self.position()));
-        if (probes[0].equals(Vec3.ZERO)) return Vec3.ZERO;
-        TerrainContext.Access access = new TerrainContext(self).access();
-        if (probeRear(self, access, probes[0])) return Vec3.ZERO;
-        boolean left = probeRear(self, access, probes[1]), right = probeRear(self, access, probes[2]);
-        if (left == right) return left ? probes[1] : Vec3.ZERO;
-        return left ? probes[1] : probes[2];
+        return chooseRearEscape(new TerrainContext(self).access(), self.position(), target.position().subtract(self.position()));
     }
 
     /** Scan all radial sectors and return a unit escape direction, or ZERO when none is safe. */
