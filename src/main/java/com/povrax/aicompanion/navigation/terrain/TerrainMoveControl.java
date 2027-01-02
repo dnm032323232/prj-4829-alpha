@@ -16,6 +16,7 @@ public final class TerrainMoveControl {
     private static final ThreadLocal<String> BRANCH = new ThreadLocal<>();
     private static final Map<UUID, StallWindow> STALLS = new HashMap<>();
     private TerrainMoveControl() {}
+    public static boolean shouldEarlyJump(int dx, int dy, int dz, double rise, double edgeDistance) { if (!Double.isFinite(edgeDistance) || edgeDistance < 0.0 || edgeDistance > 1.35 || dx == 0 && dz == 0) return false; if (TerrainRouteBridge.isGapEdge(dx, dz)) return TerrainRouteBridge.gapSize(dx, dz) == 1 && edgeDistance <= 0.45; return dy >= 0 && (dy == 1 && TerrainRouteBridge.isStepUp(dx, dy, dz) || Double.isFinite(rise) && rise >= 0.60 && rise <= 1.10); }
     public static void branch(String value) { if (value == null) BRANCH.remove(); else BRANCH.set(value); }
     public static String branch() { return BRANCH.get(); }
     public static void resetStall(CompanionPlayer self) { if (self != null) STALLS.remove(self.getUUID()); BRANCH.remove(); }
@@ -132,7 +133,7 @@ public final class TerrainMoveControl {
         if (wallSlide(self, prev, next, delta, access)) { branch("wallSlide"); return true; }
         if (dy < 0 || TerrainAStarPathfinder.isRejectedGap(dx, dz) || !TerrainRouteBridge.isGapEdge(dx, dz)
                 || TerrainRouteBridge.isStepUp(dx, dy, dz)) return false;
-        boolean longGap = TerrainRouteBridge.gapSize(dx, dz) >= 2;
+        boolean longGap = TerrainRouteBridge.gapSize(dx, dz) >= 2; double edgeDistance = distanceToTakeoffEdge(self.position(), prev, dx, dz);
         CompanionDebugEvents.heartbeat("TERRAIN_GAP", "index=" + index + " delta=" + dx + "," + dy + "," + dz + " gapDistance=" + TerrainRouteBridge.gapSize(dx, dz));
         boolean grounded = self.onGround();
         if (grounded && self.blockPosition().equals(next)) return false;
@@ -141,12 +142,12 @@ public final class TerrainMoveControl {
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
         boolean stairTransition = TerrainContext.isStairTransition(access, prev, next);
         boolean bobbing = !longGap && isVerticalBobbingStep(self.position().y, prev, next) && !stairTransition;
-        boolean jump = grounded && !bobbing && (longGap ? shouldGapJump(self.position(), prev, dx, dy, dz, grounded) : TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz));
+        boolean jump = grounded && !bobbing && (shouldEarlyJump(dx, dy, dz, next.getY() - self.getY(), edgeDistance) || longGap && shouldGapJump(self.position(), prev, dx, dy, dz, grounded) || !longGap && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz));
         boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance, jump);
         float approach = gapForward(dx, dz, false), takeoff = gapForward(dx, dz, true);
         if (!self.blockPosition().equals(prev)
                 && TerrainRouteBridge.shouldSuppressGapInput(self.blockPosition(), prev, dx, dy, dz)) {
-            FollowModule.walk(self, longGap && jump, sprint, !grounded ? takeoff : approach);
+            FollowModule.walk(self, jump, sprint, !grounded ? takeoff : approach);
             return true;
         }
         if (!grounded) {

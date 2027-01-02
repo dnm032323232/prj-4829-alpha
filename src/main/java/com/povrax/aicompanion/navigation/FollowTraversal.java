@@ -132,7 +132,7 @@ public final class FollowTraversal {
         return Double.isFinite(topY) && topY >= selfY + PRE_CONTACT_MIN_STEP_HEIGHT && topY <= selfY + PRE_CONTACT_STEP_HEIGHT;
     }
     static boolean canPreContactStepJump(CompanionPlayer self, Vec3 moveDirection) {
-        if (self.horizontalCollision || !self.onGround() || self.isInWater() || self.isEyeInFluid(FluidTags.WATER)) return false;
+        if (!self.onGround() || self.isInWater() || self.isEyeInFluid(FluidTags.WATER)) return false;
         Vec3 ahead = preContactLookAhead(self.position(), moveDirection, self.getDeltaMovement());
         if (ahead == null) return false;
         ServerLevel level = self.serverLevel(); BlockPos step = BlockPos.containing(ahead);
