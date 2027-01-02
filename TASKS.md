@@ -1,5 +1,13 @@
 # TASKS.md — AI Companion Mod
 
+## Route continuity, continuous terrain and reactive combat — 2026-12-27
+- [x] **Batch 1–4 — route retention and progression:** double-buffered async route retention, passed-node projection/`0.85` radius advance, removal of intermediate node braking, rear-steering guard, shortest-arc sprint and forward continuation after partial routes.
+- [x] **Batch 5–9 — terrain surfaces and costs:** physical collision-top heights, `0.60` auto-step, `0.60–1.25` early jump, `>1.25` rejection, `0.62` gap predicate, stair/slab `0.75` versus jump `2.4` costs, strict diagonal shoulders and valid stair-flight A* transitions.
+- [x] **Batch 10–14 — shield and combat loop:** five-tick shield warmup, 90-degree alignment, `4.2`-block pre-raise proxy, direct attacker aim, counter-only lowering at `>=0.90`, decoupled ready attacks, `reach - 0.2` reactive spacing, zombie centroid repath and rear-wall side escape.
+- [x] **Batch 13–14 — focused regressions:** follow continuity, terrain retention/routing/surface heights, shield warmup, close-range attack gates, combat loop and rear-wall escape tests added in two-file batches.
+- [x] **Batch 15 — architecture and tasks:** updated only `ARCHITECTURE.md` and this file. Code/test head `29b7487` passed PR #15 run `53237414451`; the final changelog head receives a separate exact-head CI check.
+- [ ] **Batch 16 — changelog:** update only `CHANGELOG.md`, then verify the final documentation head on PR #15. Remote CI is compile/unit-test evidence only; no local Java/Gradle, runtime, GameTest, measured-TPS or zero-hit claim. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains 147 lines, `client/`/`build.gradle` are unchanged, and PR #15 remains open, draft and unmerged.
+
 ## 4-Layer Half-Slab & Motion Fluidity Engineering — 2026-12-27
 - [x] **Batch 1A — continuous terrain surfaces:** `TerrainContext.java` + `FollowPathEvaluator.java`; collision-shape maximum Y supplies fractional surface heights and partial-support standing nodes.
 - [x] **Batch 1B — fallback surfaces and focused coverage:** `VanillaPathfinder.java` + `HalfSlabSurfaceTest.java`; airborne goals resolve through the continuous collision surface.
