@@ -34,6 +34,7 @@ public final class CompanionGearManager implements CompanionModule {
             EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.OFFHAND};
     private final Map<EquipmentSlot, ItemStack> equipmentChanges = new EnumMap<>(EquipmentSlot.class);
     private final Map<EquipmentSlot, ItemStack> lastEquipment = new EnumMap<>(EquipmentSlot.class);
+    private final CombatEquipmentController combatEquipment = new CombatEquipmentController();
 
     @Override
     public int priority() {
@@ -42,15 +43,16 @@ public final class CompanionGearManager implements CompanionModule {
 
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
-        tickEquipment(self);
+        tickEquipment(board, self);
         tickPickup(board, self);
     }
 
-    private void tickEquipment(CompanionPlayer self) {
+    private void tickEquipment(CompanionBlackboard board, CompanionPlayer self) {
         equipmentChanges.clear();
         Map<EquipmentSlot, ItemStack> before = snapshot(self);
+        combatEquipment.tick(board, self);
         if (!lastEquipment.isEmpty()) recordChanges(lastEquipment, before);
-        if (!self.isUsingItem()) {
+        if (!self.isUsingItem() && !combatEquipment.active()) {
             Inventory inventory = self.getInventory();
             for (int i = 0; i < ARMOR_SLOTS.length; i++) {
                 EquipmentSlot slot = ARMOR_SLOTS[i];
