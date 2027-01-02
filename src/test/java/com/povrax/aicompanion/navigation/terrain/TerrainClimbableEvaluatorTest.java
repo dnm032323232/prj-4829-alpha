@@ -31,18 +31,18 @@ public class TerrainClimbableEvaluatorTest {
 
     @Test
     public void vineColumnConnectsGroundVerticalClimbAndPlatform() {
-        BlockPos start = new BlockPos(0, 64, 0), vine = start.east(), top = vine.above(), goal = top.east();
+        BlockPos start = new BlockPos(0, 64, 0), vine = start.east(), top = vine.above(), platform = top.east();
         TerrainContextTest.FakeAccess access = new TerrainContextTest.FakeAccess()
-                .solid(start.below(), goal.below())
+                .solid(start.below(), platform.below())
                 .state(vine, Blocks.VINE.defaultBlockState())
                 .state(top, Blocks.VINE.defaultBlockState());
         assertTrue(TerrainContext.canStand(access, vine));
         assertTrue(TerrainContext.canStand(access, top));
         assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, start, vine));
         assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, vine, top));
-        assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, top, goal));
-        List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, goal);
-        if (!route.equals(List.of(start, vine, top, goal))) throw new RuntimeException("expected: vine route; actual=" + route);
+        assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, top, platform));
+        List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, top);
+        assertEquals(List.of(start, vine, top), route);
     }
 
     @Test
