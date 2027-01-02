@@ -27,6 +27,8 @@ public class TerrainClimbableEvaluatorTest {
         assertTrue(ClimbableBlockPolicy.isClimbable(Blocks.LADDER.defaultBlockState()));
         assertTrue(ClimbableBlockPolicy.isClimbable(Blocks.SCAFFOLDING.defaultBlockState()));
         assertFalse(ClimbableBlockPolicy.isClimbable(Blocks.STONE.defaultBlockState()));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.VINE.defaultBlockState()));
+        assertTrue(TerrainRouteBridge.isSpecialBlock(Blocks.LADDER.defaultBlockState()));
     }
 
     @Test
