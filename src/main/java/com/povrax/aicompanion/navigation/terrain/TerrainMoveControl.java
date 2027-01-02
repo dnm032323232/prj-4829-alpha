@@ -17,7 +17,7 @@ public final class TerrainMoveControl {
     private static final ThreadLocal<String> BRANCH = new ThreadLocal<>();
     private static final Map<UUID, StallWindow> STALLS = new HashMap<>();
     private TerrainMoveControl() {}
-    public static boolean shouldEarlyJump(int dx, int dy, int dz, double rise, double edgeDistance) { if (!Double.isFinite(edgeDistance) || edgeDistance < 0.0 || edgeDistance > 1.35 || dx == 0 && dz == 0) return false; if (TerrainRouteBridge.isGapEdge(dx, dz)) { int gap = TerrainRouteBridge.gapSize(dx, dz); return gap == 1 ? edgeDistance <= 0.45 : edgeDistance <= GAP_JUMP_DISTANCE; } return dy >= 0 && Double.isFinite(rise) && rise > AUTO_STEP_HEIGHT && rise <= MAX_JUMP_RISE; }
+    public static boolean shouldEarlyJump(int dx, int dy, int dz, double rise, double edgeDistance) { if (!Double.isFinite(edgeDistance) || edgeDistance < 0.0 || edgeDistance > 1.35 || dx == 0 && dz == 0) return false; if (TerrainRouteBridge.isGapEdge(dx, dz)) { int gap = TerrainRouteBridge.gapSize(dx, dz); return dy >= 0 && dy <= 1 && Double.isFinite(rise) && rise >= 0.0 && rise <= 1.0 && (gap == 1 ? edgeDistance <= 0.45 : edgeDistance <= GAP_JUMP_DISTANCE); } return dy >= 0 && Double.isFinite(rise) && rise > AUTO_STEP_HEIGHT && rise <= MAX_JUMP_RISE; }
     public static boolean isAutoStep(double rise) { return Double.isFinite(rise) && rise >= 0.0 && rise <= AUTO_STEP_HEIGHT; }
     public static boolean shouldJumpForRise(double rise, boolean validGap) { return validGap || Double.isFinite(rise) && rise > AUTO_STEP_HEIGHT; }
     public static double surfaceRise(CompanionPlayer self, BlockPos next) { if (self == null || next == null) return Double.NaN; return TerrainContext.surfaceYAt(new TerrainContext(self).access(), next) - self.getY(); }
@@ -140,7 +140,7 @@ public final class TerrainMoveControl {
         double takeoffDistance = self.position().subtract(prev.getBottomCenter()).horizontalDistance();
         boolean stairTransition = TerrainContext.isStairTransition(access, prev, next);
         boolean bobbing = !longGap && isVerticalBobbingStep(self.position().y, prev, next) && !stairTransition;
-        boolean jump = grounded && !bobbing && (shouldEarlyJump(dx, dy, dz, surfaceRise, edgeDistance) || longGap && shouldGapJump(self.position(), prev, dx, surfaceRise, dz, grounded) || !longGap && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz));
+        boolean jump = grounded && !bobbing && (shouldEarlyJump(dx, dy, dz, surfaceRise, edgeDistance) || longGap && dy <= 1 && shouldGapJump(self.position(), prev, dx, surfaceRise, dz, grounded) || !longGap && TerrainRouteBridge.shouldTakeOff(self.position(), prev, dx, dz));
         boolean sprint = shouldSprintGap(dx, dz, !grounded, takeoffDistance, jump);
         float approach = gapForward(dx, dz, false), takeoff = gapForward(dx, dz, true);
         if (!self.blockPosition().equals(prev)
