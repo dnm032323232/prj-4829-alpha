@@ -232,4 +232,14 @@ public class FollowModuleTest {
         assertEquals(3.0, damped.y, 0.000001);
         assertEquals(-2.6, damped.z, 0.000001);
     }
+
+    @Test
+    public void followJumpSprintPolicyIsOptOutOnly() {
+        assertTrue(FollowJumpSprintPolicy.shouldBoost(true, 4.51, 14.99, 3, 3,
+                true, false, false));
+        assertFalse(FollowJumpSprintPolicy.shouldBoost(false, 4.51, 0.0, 3, 3,
+                true, false, false));
+        assertFalse(FollowJumpSprintPolicy.shouldBoost(true, 4.51, 15.0, 3, 3,
+                true, false, false));
+    }
 }

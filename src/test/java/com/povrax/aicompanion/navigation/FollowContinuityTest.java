@@ -73,4 +73,15 @@ public class FollowContinuityTest {
         assertTrue(FollowTraversal.isLowStep(0.60));
         assertFalse(FollowTraversal.isLowStep(0.6001));
     }
+
+    @Test
+    public void routeContinuitySurvivesFollowJumpSprintPolicy() {
+        assertTrue(FollowRouteState.shouldContinueRouteEnd(4.51, 2.0));
+        assertTrue(FollowRouteState.shouldContinuousSprint(4.0, 0.0, 0.5,
+                true, false, false, true));
+        assertTrue(FollowJumpSprintPolicy.shouldBoost(true, 4.51, 0.0, 3, 3,
+                true, false, false));
+        assertFalse(FollowJumpSprintPolicy.shouldBoost(false, 4.51, 0.0, 3, 3,
+                true, false, false));
+    }
 }
