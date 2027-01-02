@@ -25,10 +25,10 @@ public class VanillaPathfinderTest {
     private static final Vec3 ORIGIN = new Vec3(0, 64, 0);
 
     @BeforeClass public static void bootstrapBlocks() { SharedConstants.tryDetectVersion(); Bootstrap.bootStrap(); }
-    @Test public void fallbackStateRejectsIronDoorwaysAndTransparentWalls() {
+    @Test public void fallbackStateRejectsIronDoorwaysButPreservesGlass() {
         BlockState ironDoor = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.OPEN, false);
         assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(ironDoor));
-        assertEquals(Blocks.STONE.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.GLASS.defaultBlockState()));
+        assertEquals(Blocks.GLASS.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.GLASS.defaultBlockState()));
         assertEquals(Blocks.OAK_DOOR.defaultBlockState(), VanillaPathfinder.fallbackState(Blocks.OAK_DOOR.defaultBlockState()));
     }
     @Test public void fallbackValidationPreservesExteriorDetour() {
