@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 2026-12-27 — Route continuity, continuous terrain and reactive combat
+### Eklenenler (Added)
+- Added double-buffered async route retention, projection/`0.85`-block passed-node advancement, partial-route forward continuation, physical collision-top surface policy, five-tick shield warmup and focused follow/terrain/combat regressions.
+- Added reactive combat spacing, opposite-centroid zombie repath and rear-wall side escape while retaining valid-target, reach, `35°`, LOS and food-use guards.
+
+### Düzeltilenler (Fixed)
+- Removed intermediate node braking and preserved sprint through short stair/slab rises and grounded land near shore water. Terrain step/jump/cost boundaries and diagonal shoulder checks are centralized; valid stair-flight A* routes remain reachable.
+- Ready attacks are no longer suppressed by hurt/knockback, spam hits, close range or blocked path nodes. Shield pre-raise uses direct attacker alignment and lowers only for an executed counter-strike at own cooldown `>=0.90`.
+
+### Doğrulama (Verification)
+- Code/test head `29b7487` passed PR #15 remote Gradle compile/unit-test CI run `53237414451`. Batch 15 updated only `ARCHITECTURE.md` and `TASKS.md`; this Batch 16 changes only `CHANGELOG.md` and receives a separate final exact-head CI check.
+- Remote CI is not independent local Java/Gradle, live-game, GameTest, measured-TPS or zero-hit validation. All Java classes remain ≤250 lines, `CompanionPlayer.java` remains 147 lines, `client/` and `build.gradle` are unchanged, and PR #15 remains open, draft and unmerged.
+
 ## 2026-12-27 — Continuous half-slab surfaces and pursuit fluidity
 ### Düzeltilenler (Fixed)
 - Collision-shape maximum Y now supplies continuous surface heights for bottom/top slabs, stairs and full blocks; empty shapes resolve to zero height, and fallback airborne goals use the same surface resolution.
