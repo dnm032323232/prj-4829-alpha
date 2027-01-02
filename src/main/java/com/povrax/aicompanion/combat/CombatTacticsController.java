@@ -147,7 +147,9 @@ public final class CombatTacticsController {
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
         boolean ready = CombatDefenseAndWeapon.attackCooldownReady(self.getAttackStrengthScale(0.5F));
         if (CombatMobTacticsPolicy.heavyKite(distance, ready)) {
-            move(self, self.position().subtract(target.position()), true, false);
+            Vec3 escape = CombatMovementPlanner.flankEscape(new TerrainContext(self).access(), self.position(), target.position());
+            if (escape.equals(Vec3.ZERO)) FollowModule.clearInputs(self);
+            else move(self, escape, true, false);
             return true;
         }
         if (CombatMobTacticsPolicy.heavyStrike(distance, ready)
@@ -191,12 +193,20 @@ public final class CombatTacticsController {
         Vec3 flat = new Vec3(toward.x, 0.0, toward.z).normalize();
         for (int distance = 1; distance <= 4; distance++) {
             BlockPos pos = BlockPos.containing(self.position().add(flat.scale(distance)));
-            boolean doorway = TerrainContext.isTraversableDoorway(access.stateAt(pos));
-            boolean gap = CombatMobTacticsPolicy.oneBlockFunnel(1.0)
-                    && access.clearAt(pos) && !TerrainContext.canWalkOn(access, pos);
+            boolean doorway = TerrainContext.isOpenDoorway(access.stateAt(pos));
+            boolean gap = CombatMobTacticsPolicy.oneBlockFunnel(1.0) && oneBlockGap(access, pos);
             if (doorway || gap) return new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5).subtract(self.position());
         }
         return Vec3.ZERO;
+    }
+
+    private static boolean oneBlockGap(TerrainContext.Access access, BlockPos pos) {
+        if (!TerrainContext.bodyClear(access, pos) || !TerrainContext.canWalkOn(access, pos.below())) return false;
+        boolean xWalls = access.isLoaded(pos.east()) && access.isLoaded(pos.west())
+                && !access.clearAt(pos.east()) && !access.clearAt(pos.west());
+        boolean zWalls = access.isLoaded(pos.north()) && access.isLoaded(pos.south())
+                && !access.clearAt(pos.north()) && !access.clearAt(pos.south());
+        return xWalls || zWalls;
     }
 
     private static int headroom(TerrainContext.Access access, CompanionPlayer self) {
