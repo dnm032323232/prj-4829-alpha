@@ -38,6 +38,8 @@ public class TerrainRouteBridgeRetentionTest {
         assertTrue(TerrainRouteBridge.retainRoute(List.of(), List.of(), false).isEmpty());
         assertFalse(TerrainRouteBridge.shouldUseQueuedStep(current, true));
         assertTrue(TerrainRouteBridge.shouldUseQueuedStep(List.of(), true));
+        assertTrue(TerrainRouteBridge.shouldUseQueuedStep(null, true));
+        assertFalse(TerrainRouteBridge.shouldUseQueuedStep(null, false));
         assertFalse(TerrainRouteBridge.shouldUseQueuedStep(current, false));
     }
 }

@@ -64,6 +64,7 @@ public class VanillaPathfinderTest {
         assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, route, lastNode.add(3.51, 0, 0)));
         assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, true, route, lastNode));
         assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, List.of(), lastNode));
+        assertFalse(VanillaPathfinder.shouldRefresh(ORIGIN, ORIGIN, 100, 101, false, null, lastNode));
     }
 
     @Test
