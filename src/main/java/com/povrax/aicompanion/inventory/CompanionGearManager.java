@@ -30,7 +30,10 @@ public final class CompanionGearManager implements CompanionModule {
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD
     };
+    private static final EquipmentSlot[] SYNC_SLOTS = {EquipmentSlot.FEET, EquipmentSlot.LEGS,
+            EquipmentSlot.CHEST, EquipmentSlot.HEAD, EquipmentSlot.OFFHAND};
     private final Map<EquipmentSlot, ItemStack> equipmentChanges = new EnumMap<>(EquipmentSlot.class);
+    private final Map<EquipmentSlot, ItemStack> lastEquipment = new EnumMap<>(EquipmentSlot.class);
 
     @Override
     public int priority() {
@@ -45,6 +48,8 @@ public final class CompanionGearManager implements CompanionModule {
 
     private void tickEquipment(CompanionPlayer self) {
         equipmentChanges.clear();
+        Map<EquipmentSlot, ItemStack> before = snapshot(self);
+        if (!lastEquipment.isEmpty()) recordChanges(lastEquipment, before);
         if (!self.isUsingItem()) {
             Inventory inventory = self.getInventory();
             for (int i = 0; i < ARMOR_SLOTS.length; i++) {
@@ -57,10 +62,39 @@ public final class CompanionGearManager implements CompanionModule {
             int offhand = bestOffhand(self);
             if (offhand >= 0) swap(self, offhand, OFF_HAND, EquipmentSlot.OFFHAND);
         }
+        Map<EquipmentSlot, ItemStack> after = snapshot(self);
+        recordChanges(before, after);
+        lastEquipment.clear();
+        lastEquipment.putAll(after);
         if (!equipmentChanges.isEmpty()) {
             CompanionEquipment.broadcast(self, equipmentChanges);
             equipmentChanges.clear();
         }
+    }
+
+    private void recordChanges(Map<EquipmentSlot, ItemStack> previous, Map<EquipmentSlot, ItemStack> current) {
+        for (EquipmentSlot slot : SYNC_SLOTS) {
+            if (!sameStack(previous.get(slot), current.get(slot))) {
+                equipmentChanges.put(slot, copyStack(current.get(slot)));
+            }
+        }
+    }
+
+    private static Map<EquipmentSlot, ItemStack> snapshot(CompanionPlayer self) {
+        Map<EquipmentSlot, ItemStack> result = new EnumMap<>(EquipmentSlot.class);
+        for (EquipmentSlot slot : SYNC_SLOTS) result.put(slot, copyStack(self.getItemBySlot(slot)));
+        return result;
+    }
+
+    static boolean sameStack(ItemStack first, ItemStack second) {
+        if (first == second) return true;
+        if (first == null || second == null || first.isEmpty() != second.isEmpty()) return false;
+        return first.isEmpty() || ItemStack.isSameItemSameComponents(first, second)
+                && first.getCount() == second.getCount() && first.getDamageValue() == second.getDamageValue();
+    }
+
+    private static ItemStack copyStack(ItemStack stack) {
+        return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
     }
 
     private static int bestArmor(CompanionPlayer self, EquipmentSlot slot) {
@@ -185,7 +219,7 @@ public final class CompanionGearManager implements CompanionModule {
         inventory.setItem(target, incoming);
         inventory.setItem(source, outgoing);
         inventory.setChanged();
-        equipmentChanges.put(slot, inventory.getItem(target).copy());
+        equipmentChanges.put(slot, copyStack(inventory.getItem(target)));
     }
 
     private static void tickPickup(CompanionBlackboard board, CompanionPlayer self) {
