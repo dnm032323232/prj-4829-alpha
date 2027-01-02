@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.combat;
 
 import com.povrax.aicompanion.core.CompanionBlackboard;
+import com.povrax.aicompanion.core.CompanionDebugEvents;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -11,7 +12,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Locale;
 
-/** Dedicated, server-thread combat telemetry; no Minecraft client classes are involved. */
+/** Dedicated file telemetry plus the common server-to-HUD debug event stream. */
 public final class CombatDebugLogger {
     private static PrintWriter writer;
     private static boolean failed;
@@ -25,10 +26,17 @@ public final class CombatDebugLogger {
     /** Emit an X-ray sample every combat/scan tick and a decision on a branch/target change. */
     public static synchronized void tick(CompanionPlayer self, LivingEntity target,
                                          CompanionBlackboard board, String branch, String reason) {
+        tick(self, target, board, branch, reason, 0);
+    }
+
+    public static synchronized void tick(CompanionPlayer self, LivingEntity target,
+                                         CompanionBlackboard board, String branch, String reason,
+                                         int shieldHoldTicks) {
         String targetId = target == null ? "none" : target.getUUID().toString();
-        write("[COMBAT_XRAY]", format(self, target, board, branch, reason));
+        String message = format(self, target, board, branch, reason, shieldHoldTicks);
+        emit("COMBAT_XRAY", "[COMBAT_XRAY]", message);
         if (!branch.equals(lastBranch) || !targetId.equals(lastTarget) || !reason.equals(lastReason)) {
-            write("[COMBAT_DECISION]", format(self, target, board, branch, reason));
+            emit("COMBAT_DECISION", "[COMBAT_DECISION]", message);
             lastBranch = branch;
             lastTarget = targetId;
             lastReason = reason;
@@ -36,24 +44,50 @@ public final class CombatDebugLogger {
     }
 
     public static synchronized void scan(CompanionPlayer self, CompanionBlackboard board, String reason) {
-        tick(self, null, board, "SCAN_TARGETS", reason);
+        scan(self, board, reason, 0);
+    }
+
+    public static synchronized void scan(CompanionPlayer self, CompanionBlackboard board, String reason,
+                                         int shieldHoldTicks) {
+        tick(self, null, board, "SCAN_TARGETS", reason, shieldHoldTicks);
     }
 
     public static String format(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
                                 String branch, String reason) {
-        double distance = target == null || self == null ? Double.NaN : self.distanceTo(target);
+        return format(self, target, board, branch, reason, 0);
+    }
+
+    public static String format(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
+                                String branch, String reason, int shieldHoldTicks) {
+        double distance = target == null || self == null ? Double.NaN : CombatDefenseAndWeapon.attackDistance(self, target);
         float health = target == null ? Float.NaN : target.getHealth();
         float cooldown = self == null ? Float.NaN : self.getAttackStrengthScale(0.5F);
-        float yawDelta = self == null || target == null ? Float.NaN
-                : CombatDefenseAndWeapon.yawDelta(self, target);
+        float yawDelta = self == null || target == null ? Float.NaN : CombatDefenseAndWeapon.yawDelta(self, target);
         String attitude = board == null ? "none" : board.state + "/" + board.playerState;
-        String inputs = self == null ? "zza=NaN,xxa=NaN,jump=false,sprint=false"
-                : "zza=" + self.zza + ",xxa=" + self.xxa + ",jump=" + self.companionJumping()
-                + ",sprint=" + self.isSprinting();
+        String stance = board == null ? "none" : board.combatStand ? "COMBAT"
+                : board.sitting ? "SIT" : board.standingHold ? "STAND" : "FOLLOW";
+        String block = self == null ? "unknown" : self.horizontalCollision ? "horizontal-collision" : "none";
+        String inputs = self == null ? "zza=NaN,xxa=NaN,yya=NaN,jump=false,sprint=false,shift=false"
+                : "zza=" + self.zza + ",xxa=" + self.xxa + ",yya=" + self.yya + ",jump=" + self.companionJumping()
+                + ",sprint=" + self.isSprinting() + ",shift=" + self.isShiftKeyDown();
         return String.format(Locale.ROOT,
-                "target=%s distance=%.3f health=%.2f attitude=%s branch=%s cooldown=%.3f yawDelta=%.2f %s reason=%s",
-                target == null ? "none" : target.getName().getString(), distance, health, attitude,
-                branch, cooldown, yawDelta, inputs, reason);
+                "xyz=%.3f,%.3f,%.3f yaw=%.2f pitch=%.2f target=%s hp=%.2f health=%.2f distance=%.3f "
+                        + "attitude=%s stance=%s decision=%s branch=%s stall=%s block=%s cooldown=%.3f "
+                        + "cooldownPct=%.1f%% shieldHoldTicks=%d yawDelta=%.2f %s reason=%s",
+                self == null ? Double.NaN : self.getX(), self == null ? Double.NaN : self.getY(),
+                self == null ? Double.NaN : self.getZ(), self == null ? Float.NaN : self.getYRot(),
+                self == null ? Float.NaN : self.getXRot(), target == null ? "none" : target.getName().getString(),
+                health, health, distance, attitude, stance, branch, branch, reason, block, cooldown,
+                cooldown * 100.0F, shieldHoldTicks, yawDelta, inputs, reason);
+    }
+
+    private static void emit(String source, String tag, String message) {
+        try {
+            CompanionDebugEvents.log(source, message);
+        } catch (RuntimeException ignored) {
+            // A HUD listener must not interrupt combat or the dedicated file path.
+        }
+        write(tag, message);
     }
 
     private static void write(String tag, String message) {

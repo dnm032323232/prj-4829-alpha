@@ -36,7 +36,7 @@ public final class CombatModule implements CompanionModule {
                 CompanionStance.endCombat(board, self);
                 FollowModule.clearInputs(self);
             }
-            CombatDebugLogger.scan(self, board, "no-valid-target");
+            CombatDebugLogger.scan(self, board, "no-valid-target", defense.shieldHoldTicks());
             return;
         }
         CompanionStance.combat(board, self, target);
@@ -239,9 +239,9 @@ public final class CombatModule implements CompanionModule {
         self.setXRot(self.getXRot() + Mth.clamp(desiredPitch - self.getXRot(), -8.0F, 8.0F));
     }
 
-    private static void log(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
-                            String branch, String reason) {
+    private void log(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
+                     String branch, String reason) {
         aim(self, target);
-        CombatDebugLogger.tick(self, target, board, branch, reason);
+        CombatDebugLogger.tick(self, target, board, branch, reason, defense.shieldHoldTicks());
     }
 }
