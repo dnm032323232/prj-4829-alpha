@@ -38,6 +38,7 @@ public final class CompanionEquipment {
         }
         ClientboundSetEquipmentPacket packet = new ClientboundSetEquipmentPacket(player.getId(), slots);
         for (ServerPlayer viewer : server.getPlayerList().getPlayers()) {
+            if (viewer instanceof CompanionPlayer) continue;
             if (viewer.serverLevel() == player.serverLevel()
                     && viewer.distanceToSqr(player) <= TRACKING_RANGE_SQR && viewer.connection != null) {
                 viewer.connection.send(packet);
