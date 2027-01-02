@@ -27,6 +27,7 @@ public class CompanionPlayer extends ServerPlayer {
     private final CompanionDamageController damage = new CompanionDamageController(this);
     private final CompanionFallController fall = new CompanionFallController();
     private final AquaticTravelController aquaticTravel = new AquaticTravelController();
+    final CombatItemReleasePolicy itemRelease = new CombatItemReleasePolicy();
     private final List<CompanionModule> modules = new ArrayList<>();
     private UUID ownerUuid;
     private boolean knockbackRestorePending;
@@ -46,7 +47,7 @@ public class CompanionPlayer extends ServerPlayer {
     public UUID getOwner() { return ownerUuid; }
     public void companionTick() {
         if (!blackboard.alive || lifeCycle.isLocked() || !isAlive() || isRemoved() || hasDisconnected()) return;
-        restoreKnockback();
+        restoreKnockback(); itemRelease.tick(this);
         blackboard.tickAttitude();
         CompanionStance.sync(blackboard, this);
         for (CompanionModule module : modules) if (!blackboard.busyWithCombat || !(module instanceof FollowModule)) CompanionSystemLog.moduleTick(module, blackboard, this);
@@ -56,10 +57,11 @@ public class CompanionPlayer extends ServerPlayer {
     public boolean isDying() { return lifeCycle.isDying(); }
     public boolean companionJumping() { return jumping; }
     public void markCompanionHurt() { CompanionDebugEvents.log("CompanionPlayer", "hurt marked"); markHurt(); }
+    @Override protected void hurtCurrentlyUsedShield(float amount) { super.hurtCurrentlyUsedShield(amount); itemRelease.onShieldBlock(this); }
     @Override protected void markHurt() { if (damage.allowEffects()) super.markHurt(); }
     void afterHurt(boolean hurt) { lifeCycle.afterHurt(hurt); }
     boolean vanillaHurt(DamageSource source, float amount) { return super.hurt(source, amount); }
-    public void stopCompanionMotion() { FollowModule.clearInputs(this); setDeltaMovement(Vec3.ZERO); }
+    public void stopCompanionMotion() { FollowModule.clearInputs(this); setDeltaMovement(Vec3.ZERO); itemRelease.stop(this); }
     void recordKnockback() {
         blackboard.recordKnockback(getDeltaMovement());
         knockbackRestorePending = true;
@@ -72,8 +74,8 @@ public class CompanionPlayer extends ServerPlayer {
         }
     }
     @Override public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
-        if (source.getEntity() != null) syncEquipment();
+        itemRelease.beforeHurt(this); boolean hurt = !lifeCycle.isLocked() && damage.hurt(source, amount, () -> vanillaHurt(source, amount));
+        if (source.getEntity() != null) syncEquipment(); itemRelease.afterHurt(this, hurt);
         if (hurt) CompanionSystemLog.hurt(this, source, amount);
         return hurt;
     }
