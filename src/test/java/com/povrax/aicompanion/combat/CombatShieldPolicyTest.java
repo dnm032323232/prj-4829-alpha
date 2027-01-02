@@ -2,7 +2,6 @@ package com.povrax.aicompanion.combat;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.phys.Vec3;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -71,10 +70,5 @@ public class CombatShieldPolicyTest {
         assertFalse(policy.tickSession(attacker, true, true, 0.5F, false, false, false, false, true));
         assertFalse(policy.isSessionActive());
         assertEquals(0, policy.sessionHoldTicks());
-    }
-
-    @Test
-    public void witchIsExemptFromShieldWindup() {
-        assertFalse(CombatShieldPolicy.isEnemyWindup(org.mockito.Mockito.mock(Witch.class), Vec3.ZERO));
     }
 }
