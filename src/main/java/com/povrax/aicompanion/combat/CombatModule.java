@@ -16,6 +16,7 @@ import java.util.List;
 public final class CombatModule implements CompanionModule {
     private final CombatDefenseAndWeapon defense = new CombatDefenseAndWeapon();
     private final CombatMovementPlanner planner = new CombatMovementPlanner();
+    private final CombatTacticsController tactics = new CombatTacticsController();
     private final FollowModule navigation = new FollowModule();
     @Override
     public int priority() {
@@ -76,6 +77,10 @@ public final class CombatModule implements CompanionModule {
                 && !CombatMovementPlanner.jumpingAirborne(target.onGround(), target.getDeltaMovement().y)) {
             navigation.tickCombat(board, self, target);
             log(self, target, board, "3D_CHASE_NAV", "route-combatTarget-through-terrain-or-aquatic");
+            return;
+        }
+        if (tactics.tick(self, target)) {
+            log(self, target, board, "TACTICS_DELEGATE", "pvp-or-mob-specific-movement");
             return;
         }
         if (distance > desired) {
