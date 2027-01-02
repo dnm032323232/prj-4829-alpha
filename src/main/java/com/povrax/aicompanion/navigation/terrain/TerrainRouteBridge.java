@@ -6,7 +6,7 @@ public final class TerrainRouteBridge {
     private static final double TARGET_MOVE_THRESHOLD = 2.5, FAR_TARGET_DISTANCE = 20.0; private static final double LANDING_DISTANCE = 0.65, PROGRESS_DISTANCE_SQR = 0.04, LEDGE_TAKEOFF_DISTANCE = 0.30;
     private final VanillaPathfinder fallback = new VanillaPathfinder();
     private TerrainContext.Access access; private CompanionPlayer owner; private ServerLevel level;
-    private List<BlockPos> route = List.of(), lastAStarRoute = List.of();
+    private List<BlockPos> route = List.of(), lastAStarRoute = List.of(), pendingRoute = List.of();
     private BlockPos lastGoal, unreachableGoal, asyncGoal;
     private Vec3 lastTargetPosition, progressAnchor;
     private long lastRefreshTick = Long.MIN_VALUE, lastSearchTick = Long.MIN_VALUE, lastProgressTick = Long.MIN_VALUE;
@@ -25,7 +25,7 @@ public final class TerrainRouteBridge {
             if (goalChanged && (!asyncPending || !isAsyncRouteCurrent(goal, asyncGoal))) cancelAsync();
             boolean preserveBackoff = unreachableTick != Long.MIN_VALUE && unreachableGoal != null && shouldPreserveBackoff(goal, unreachableGoal);
             boolean recentProgress = progress(position, tick);
-            if (goalChanged) { lastGoal = goal.immutable(); lastAStarRoute = List.of(); searchProgressTick = lastProgressTick; if (!preserveBackoff) clearUnreachable(); fallbackMode = fallbackDeferred = false; }
+            if (goalChanged) { lastGoal = goal.immutable(); if (route.isEmpty()) lastAStarRoute = List.of(); searchProgressTick = lastProgressTick; if (!preserveBackoff) clearUnreachable(); if (route.isEmpty()) fallbackMode = fallbackDeferred = false; }
             if (unreachableTick != Long.MIN_VALUE && !preserveBackoff && (!goal.equals(unreachableGoal) || lastProgressTick > unreachableTick)) clearUnreachable();
             if (shouldHoldForBackoff(fallbackDeferred, route.isEmpty(), tick, unreachableTick)) { cancelAsync(); publish(self, target, route); return route; }
             if (unreachableTick != Long.MIN_VALUE && (!fallbackDeferred || !route.isEmpty())) clearUnreachable();
@@ -52,18 +52,18 @@ public final class TerrainRouteBridge {
             return output;
         } finally { DebugLogger.terrain(terrainStarted); }
     }
+    static List<BlockPos> retainRoute(List<BlockPos> current, List<BlockPos> candidate, boolean valid) { return valid && candidate != null && !candidate.isEmpty() ? candidate : current; }
     private void pollAsync(CompanionPlayer self, BlockPos goal, TerrainContext.Access currentAccess, long tick) {
         if (!asyncPending) return;
         AsyncTerrainPlanner.Result result = AsyncTerrainPlanner.poll(self.getUUID());
         if (result == null || result.requestId() != asyncRequest) return;
-        asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null; lastRefreshTick = tick;
-        if (result.failed()) { fallbackDeferred = false; return; }
-        if (!isAsyncRouteCurrent(goal, result.goal())) { fallbackDeferred = false; lastRefreshTick = Long.MIN_VALUE; return; }
-        lastAStarRoute = result.route(); searchProgressTick = lastProgressTick;
-        if (result.route().isEmpty()) { fallbackDeferred = true; fallbackMode = false; return; }
-        if (hasForbiddenBarrier(currentAccess, result.route())) { route = List.of(); fallbackDeferred = true; return; }
-        if (brokenRouteSupport(currentAccess, result.route(), result.route().indexOf(self.blockPosition()))) { route = List.of(); fallbackDeferred = false; return; }
-        route = result.route(); fallbackMode = false; fallbackDeferred = false;
+        asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null; lastRefreshTick = tick; if (result.failed()) { fallbackDeferred = route.isEmpty(); return; }
+        if (!isAsyncRouteCurrent(goal, result.goal())) { fallbackDeferred = route.isEmpty(); lastRefreshTick = Long.MIN_VALUE; return; }
+        pendingRoute = result.route(); searchProgressTick = lastProgressTick;
+        if (pendingRoute.isEmpty()) { fallbackDeferred = route.isEmpty(); return; }
+        if (hasForbiddenBarrier(currentAccess, pendingRoute)) { fallbackDeferred = route.isEmpty(); return; }
+        if (brokenRouteSupport(currentAccess, pendingRoute, pendingRoute.indexOf(self.blockPosition()))) { fallbackDeferred = route.isEmpty(); return; }
+        lastAStarRoute = pendingRoute; route = retainRoute(route, pendingRoute, true); pendingRoute = List.of(); fallbackMode = false; fallbackDeferred = false;
     }
     private void runFallback(CompanionPlayer self, LivingEntity target, BlockPos goal, long tick) {
         long vanillaStarted = System.nanoTime(); List<BlockPos> result = fallback.update(self, target, goal);
@@ -95,7 +95,7 @@ public final class TerrainRouteBridge {
         asyncPending = false; asyncRequest = Long.MIN_VALUE; asyncGoal = null;
     }
     private void clearUnreachable() { unreachableTick = Long.MIN_VALUE; unreachableGoal = null; } private void resetRoute() {
-        cancelAsync(); route = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
+        cancelAsync(); route = List.of(); pendingRoute = List.of(); lastGoal = null; lastTargetPosition = null; progressAnchor = null;
         lastRefreshTick = lastSearchTick = lastProgressTick = Long.MIN_VALUE; fallbackMode = fallbackDeferred = false;
         unreachableTick = searchProgressTick = Long.MIN_VALUE; unreachableGoal = null; lastAStarRoute = List.of(); initialized = false;
     }

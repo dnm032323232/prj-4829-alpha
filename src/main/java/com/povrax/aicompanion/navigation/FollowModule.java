@@ -65,8 +65,8 @@ public class FollowModule implements CompanionModule {
         if (!bobbingDry) {
             List<BlockPos> updated = terrainRoute.update(self, target);
             if (!updated.equals(route)) {
-                route = updated;
-                nodeIndex = route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
+                BlockPos current = nodeIndex < route.size() ? route.get(nodeIndex) : null; route = updated;
+                nodeIndex = current != null ? Math.max(0, route.indexOf(current)) : route.size() > 1 && route.get(0).equals(self.blockPosition()) && terrainRoute.isActiveGapEdge(route, 1) ? 1 : 0; previousNodeDistance = -1.0; resetStuck();
             }
         }
         if (ladderStep(self, route, nodeIndex)) { TerrainMoveControl.resetStall(self); CompanionDebugEvents.transition("follow-route", "ladder", "reason=ladder"); return; }
