@@ -87,6 +87,19 @@ public class CombatMovementPlannerTest {
     }
 
     @Test
+    public void rearWallChoosesAnOpenFortyFiveDegreeSide() {
+        Vec3 self = new Vec3(0.5, 64.0, 0.5), forward = new Vec3(0, 0, 1);
+        Vec3[] probes = CombatMovementPlanner.rearProbeDirections(forward);
+        BlockPos center = BlockPos.containing(self.add(probes[0].scale(CombatMovementPlanner.REAR_PROBE_DISTANCE)));
+        BlockPos left = BlockPos.containing(self.add(probes[1].scale(CombatMovementPlanner.REAR_PROBE_DISTANCE)));
+        BlockPos right = BlockPos.containing(self.add(probes[2].scale(CombatMovementPlanner.REAR_PROBE_DISTANCE)));
+        FakeAccess wall = new FakeAccess().solid(center).solid(left.below(), right.below());
+        assertEquals(probes[1], CombatMovementPlanner.chooseRearEscape(wall, self, forward));
+        FakeAccess open = new FakeAccess().solid(center.below(), left.below(), right.below());
+        assertEquals(Vec3.ZERO, CombatMovementPlanner.chooseRearEscape(open, self, forward));
+    }
+
+    @Test
     public void terrainProbeRejectsPitsAndLowDeadEnds() {
         BlockPos pos = new BlockPos(0, 64, 0);
         BlockPos support = new BlockPos(0, 63, 0);
