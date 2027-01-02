@@ -188,7 +188,14 @@ public final class AquaticPoseAndTravel {
 
     public static float forwardThrottle(boolean sprinting) { return sprinting ? 1.0F : 0.55F; }
     public static boolean allowSprint(CompanionPlayer self, boolean requested) {
-        return requested && (!AquaticContext.isAquatic(self) || self.hasPose(Pose.SWIMMING));
+        return allowSprint(requested, AquaticContext.isAquatic(self), self.hasPose(Pose.SWIMMING),
+                self.onGround(), self.isInWater(), self.isEyeInFluid(FluidTags.WATER));
+    }
+
+    /** Grounded dry land keeps land sprint even when a nearby shore makes the entity aquatic. */
+    public static boolean allowSprint(boolean requested, boolean aquatic, boolean swimming,
+                                      boolean grounded, boolean inWater, boolean eyeInWater) {
+        return requested && (!aquatic || swimming || grounded && !inWater && !eyeInWater);
     }
     public static boolean allowWaterJump(CompanionPlayer self, boolean requested) {
         return requested && !self.hasPose(Pose.SWIMMING);
