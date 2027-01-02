@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** Bounded, deterministic A* over the server-side terrain edge evaluators. */
 public final class TerrainAStarPathfinder {
-    public static final int MAX_VISITED_NODES = 2500;
+    public static final int MAX_VISITED_NODES = 6000;
     public static final int HORIZON_RADIUS = 16;
     public static final int VERTICAL_RADIUS = 32;
     public static final int UNREACHABLE_BACKOFF_TICKS = 60;
@@ -88,7 +88,7 @@ public final class TerrainAStarPathfinder {
                 Comparator.comparingDouble((QueueEntry entry) -> entry.f)
                         .thenComparingLong(QueueEntry::order));
         costs.put(origin, 0.0);
-        open.add(new QueueEntry(origin, heuristic(origin, target), 0.0, 0));
+        open.add(new QueueEntry(origin, WeightedAStarPolicy.priority(0.0, heuristic(origin, target)), 0.0, 0));
         long order = 1;
         int count = 0;
         while (!open.isEmpty() && count < budget) {
@@ -107,7 +107,7 @@ public final class TerrainAStarPathfinder {
                         || tentative >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
                 costs.put(next, tentative);
                 parents.put(next, current.pos);
-                open.add(new QueueEntry(next, tentative + heuristic(next, target), tentative, order++));
+                open.add(new QueueEntry(next, WeightedAStarPolicy.priority(tentative, heuristic(next, target)), tentative, order++));
             }
         }
         if (!goalInside) {
