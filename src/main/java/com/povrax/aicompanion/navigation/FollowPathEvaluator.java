@@ -31,6 +31,9 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticCont
         PathType type = super.getPathType(context, x, y, z);
         BlockPos pos = new BlockPos(x, y, z);
         BlockState state = context.getBlockState(pos);
+        VoxelShape collision = state.getCollisionShape(context.level(), pos);
+        double collisionHeight = collision.isEmpty() ? 0.0 : collision.max(Direction.Axis.Y) - collision.min(Direction.Axis.Y);
+        if (TerrainContext.isImpassableBarrier(state, collisionHeight)) return PathType.BLOCKED;
         if (TerrainContext.isPartialSupport(state) && clearAt(pos.above()) && clearAt(pos.above(2))) return PathType.WALKABLE;
         if (isOpenWoodenTrapdoor(state)) return PathType.WALKABLE;
         boolean waterOrSwimming = mob.isInWater() || mob.isSwimming() || mob.hasPose(Pose.SWIMMING);
@@ -193,9 +196,12 @@ final class FollowPathEvaluator extends WalkNodeEvaluator implements AquaticCont
         return closedBlockType(state, canOpen, true);
     }
 
-    /** Null leaves vanilla evaluation unchanged; iron and obstructed trapdoors stay blocked in both passes. */
+    /** Null leaves vanilla evaluation unchanged; closed iron and obstructed trapdoors stay blocked. */
     static PathType closedBlockType(BlockState state, boolean canOpen, boolean clearAbove) {
         boolean trapdoor = state.getBlock() instanceof TrapDoorBlock;
+        boolean openIronDoor = state.is(Blocks.IRON_DOOR) && state.getValue(DoorBlock.OPEN);
+        boolean openIronTrapdoor = state.is(Blocks.IRON_TRAPDOOR) && state.getValue(TrapDoorBlock.OPEN);
+        if (openIronDoor || openIronTrapdoor) return PathType.WALKABLE;
         if (state.is(Blocks.IRON_DOOR) || state.is(Blocks.IRON_TRAPDOOR) || trapdoor && !clearAbove) {
             return PathType.BLOCKED;
         }
