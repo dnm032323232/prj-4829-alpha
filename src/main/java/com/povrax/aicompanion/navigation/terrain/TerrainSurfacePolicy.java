@@ -2,14 +2,9 @@ package com.povrax.aicompanion.navigation.terrain;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.ChestBlock;
-import net.minecraft.world.level.block.EndPortalFrameBlock;
-import net.minecraft.world.level.block.EnchantmentTableBlock;
-import net.minecraft.world.level.block.SculkSensorBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.StonecutterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -86,13 +81,7 @@ public final class TerrainSurfacePolicy {
     /** These blocks can be support nodes when their collision shape has a positive top. */
     public static boolean isSurfaceBlock(BlockState state) {
         if (state == null) return false;
-        return state.getBlock() instanceof EnchantmentTableBlock
-                || state.getBlock() instanceof StonecutterBlock
-                || state.getBlock() instanceof CampfireBlock
-                || state.getBlock() instanceof SculkSensorBlock
-                || state.getBlock() instanceof ChestBlock
-                || state.getBlock() instanceof EndPortalFrameBlock
-                || state.getBlock() instanceof SlabBlock;
+        return isNamedSurface(state) || state.getBlock() instanceof SlabBlock;
     }
 
     public static boolean isWalkableSurface(BlockState state, double collisionHeight) {
@@ -100,13 +89,21 @@ public final class TerrainSurfacePolicy {
         return isSurfaceBlock(state) && Double.isFinite(height) && height > 0.0;
     }
 
+    private static boolean isNamedSurface(BlockState state) {
+        return state.is(Blocks.ENCHANTING_TABLE) || state.is(Blocks.STONECUTTER)
+                || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE)
+                || state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.CALIBRATED_SCULK_SENSOR)
+                || state.is(Blocks.CHEST) || state.is(Blocks.TRAPPED_CHEST) || state.is(Blocks.ENDER_CHEST)
+                || state.is(Blocks.END_PORTAL_FRAME);
+    }
+
     private static double physicalHeight(BlockState state) {
-        if (state.getBlock() instanceof EnchantmentTableBlock) return ENCHANTMENT_TABLE_HEIGHT;
-        if (state.getBlock() instanceof StonecutterBlock) return STONECUTTER_HEIGHT;
-        if (state.getBlock() instanceof CampfireBlock) return CAMPFIRE_HEIGHT;
-        if (state.getBlock() instanceof SculkSensorBlock) return SCULK_SENSOR_HEIGHT;
-        if (state.getBlock() instanceof ChestBlock) return CHEST_HEIGHT;
-        if (state.getBlock() instanceof EndPortalFrameBlock) return END_PORTAL_FRAME_HEIGHT;
+        if (state.is(Blocks.ENCHANTING_TABLE)) return ENCHANTMENT_TABLE_HEIGHT;
+        if (state.is(Blocks.STONECUTTER)) return STONECUTTER_HEIGHT;
+        if (state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE)) return CAMPFIRE_HEIGHT;
+        if (state.is(Blocks.SCULK_SENSOR) || state.is(Blocks.CALIBRATED_SCULK_SENSOR)) return SCULK_SENSOR_HEIGHT;
+        if (state.is(Blocks.CHEST) || state.is(Blocks.TRAPPED_CHEST) || state.is(Blocks.ENDER_CHEST)) return CHEST_HEIGHT;
+        if (state.is(Blocks.END_PORTAL_FRAME)) return END_PORTAL_FRAME_HEIGHT;
         if (state.getBlock() instanceof SlabBlock) {
             SlabType type = state.getValue(SlabBlock.TYPE);
             return type == SlabType.BOTTOM ? BOTTOM_SLAB_HEIGHT : 1.0;
