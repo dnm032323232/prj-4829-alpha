@@ -1,5 +1,4 @@
 package com.povrax.aicompanion.combat;
-
 import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionModule;
 import com.povrax.aicompanion.core.CompanionPlayer;
@@ -11,21 +10,17 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
 import java.util.List;
-
 /** Priority-8 combat controller; navigation classes remain read-only dependencies. */
 public final class CombatModule implements CompanionModule {
     private final CombatDefenseAndWeapon defense = new CombatDefenseAndWeapon();
     private final CombatMovementPlanner planner = new CombatMovementPlanner();
     private final FollowModule navigation = new FollowModule();
-
     @Override
     public int priority() {
         return 8;
     }
-
     @Override
     public void tick(CompanionBlackboard board, CompanionPlayer self) {
         if (!board.alive) return;
@@ -46,7 +41,7 @@ public final class CombatModule implements CompanionModule {
         if (attacker != null && CombatShieldPolicy.inProximity(CombatDefenseAndWeapon.attackDistance(self, attacker))) aim(self, attacker);
         defense.tick(self, attacker == null ? target : attacker);
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
-        double desired = CombatDefenseAndWeapon.attackReach(CombatDefenseAndWeapon.inspect(self).reach());
+        double desired = planner.reactiveSpacing(CombatDefenseAndWeapon.inspect(self).reach());
         float ownStrength = self.getAttackStrengthScale(0.5F);
         boolean counterStrike = defense.counterWindow() && CombatDefenseAndWeapon.attackCooldownReady(ownStrength);
         boolean criticalFall = !self.onGround() && self.getDeltaMovement().y < 0.0 && self.fallDistance > 0.0;
@@ -54,6 +49,12 @@ public final class CombatModule implements CompanionModule {
             self.attack(target);
             log(self, target, board, criticalFall ? "AIR_CRITICAL_STRIKE" : "MAX_REACH_STRIKE",
                     criticalFall ? "downward-airborne-fall" : "full-cooldown-facing-LOS-reach");
+            return;
+        }
+        Vec3 repath = planner.centroidRepath(self, threats(self, target));
+        if (repath != null) {
+            move(self, repath); self.setSprinting(true);
+            log(self, target, board, "MULTI_ZOMBIE_REPATH", "seven-blocks-opposite-centroid");
             return;
         }
         if (CombatMovementPlanner.lowHealth(self.getHealth())) {
@@ -66,12 +67,12 @@ public final class CombatModule implements CompanionModule {
             return;
         }
         boolean cooldownReady = CombatDefenseAndWeapon.attackCooldownReady(ownStrength);
-        if (CombatMovementPlanner.shouldKite(distance, cooldownReady)) {
-            kite(self, target);
+        if (CombatMovementPlanner.shouldReactiveKite(distance, desired, cooldownReady)) {
+            kite(board, self, target);
             log(self, target, board, "KITE_COOLDOWN", "within-2.4-blocks-during-cooldown");
             return;
         }
-        if (CombatMovementPlanner.needs3D(self, target)
+        if (distance > CombatMovementPlanner.REACTIVE_RANGE && CombatMovementPlanner.needs3D(self, target)
                 && !CombatMovementPlanner.jumpingAirborne(target.onGround(), target.getDeltaMovement().y)) {
             navigation.tickCombat(board, self, target);
             log(self, target, board, "3D_CHASE_NAV", "route-combatTarget-through-terrain-or-aquatic");
@@ -85,14 +86,18 @@ public final class CombatModule implements CompanionModule {
             log(self, target, board, "ENGAGE_APPROACH", "waiting-for-cooldown-facing-or-LOS");
         }
     }
-
     private void retreatOrKite(CompanionBlackboard board, CompanionPlayer self, LivingEntity target,
                                double distance, double desired) {
         if (distance < desired) {
+            Vec3 rearEscape = planner.chooseRearEscape(self, target);
+            if (!rearEscape.equals(Vec3.ZERO)) {
+                move(self, rearEscape); self.setSprinting(true);
+                log(self, target, board, "REAR_WALL_STRAFE", "center-rear-blocked-use-open-45-degree-side");
+                return;
+            }
             FollowModule.face(self, target.position().subtract(self.position()));
             FollowModule.walk(self, false, false);
-            self.zza = -0.65F;
-            self.setSprinting(false);
+            self.zza = -0.65F; self.setSprinting(false);
             log(self, target, board, "KITE_BACKPEDAL", "low-HP-close-range-backpedal");
             return;
         }
@@ -105,7 +110,6 @@ public final class CombatModule implements CompanionModule {
             log(self, target, board, "LOW_HP_RETREAT", "health-at-or-below-7.0-no-safe-sector");
         }
     }
-
     private static LivingEntity selectTarget(CompanionBlackboard board, CompanionPlayer self) {
         LivingEntity forced = board.forcedAttackTarget;
         if (forced != null) {
@@ -133,7 +137,6 @@ public final class CombatModule implements CompanionModule {
         if (board.playerState == CompanionBlackboard.Attitude.AGGRESSIVE) return nearestPlayer(self, 16);
         return null;
     }
-
     private static boolean validTarget(CompanionBlackboard board, CompanionPlayer self, LivingEntity target) {
         if (target == null || target == self || !target.isAlive() || target.isRemoved()
                 || target.level() != self.level()) return false;
@@ -141,7 +144,6 @@ public final class CombatModule implements CompanionModule {
                 && board.forcedAttackTarget != target) return false;
         return true;
     }
-
     private static LivingEntity nearestAttacker(CompanionPlayer self, LivingEntity target) {
         LivingEntity nearest = nearestMobThreat(self, CombatShieldPolicy.PROXIMITY_RANGE);
         LivingEntity last = self.getLastHurtByMob();
@@ -149,7 +151,6 @@ public final class CombatModule implements CompanionModule {
         if (nearest == null && target != null && CombatDefenseAndWeapon.attackDistance(self, target) <= CombatShieldPolicy.PROXIMITY_RANGE) return target;
         return nearest;
     }
-
     private static Monster nearestHostile(CompanionPlayer self, double radius) {
         Monster nearest = null;
         double best = radius * radius;
@@ -163,7 +164,6 @@ public final class CombatModule implements CompanionModule {
         }
         return nearest;
     }
-
     private static Mob nearestMobThreat(CompanionPlayer self, double radius) {
         Mob nearest = null;
         double best = radius * radius;
@@ -176,7 +176,6 @@ public final class CombatModule implements CompanionModule {
         }
         return nearest;
     }
-
     private static ServerPlayer nearestPlayer(CompanionPlayer self, double radius) {
         ServerPlayer selected = null;
         float lowestHealth = Float.MAX_VALUE;
@@ -196,45 +195,42 @@ public final class CombatModule implements CompanionModule {
         }
         return selected;
     }
-
     static boolean playerPriority(float health, double distance, float otherHealth, double otherDistance) { int comparison = Float.compare(health, otherHealth); return comparison < 0 || comparison == 0 && distance < otherDistance; }
-
     private static List<Mob> hostileMobs(CompanionPlayer self, double radius) {
         double radiusSquared = radius * radius;
         return self.level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(radius),
                 mob -> mob.isAlive() && mob.distanceToSqr(self) <= radiusSquared);
     }
-
     private static List<LivingEntity> threats(CompanionPlayer self, LivingEntity target) {
         List<LivingEntity> result = new ArrayList<>(hostileMobs(self, CombatMovementPlanner.SCAN_RADIUS));
         if (target != null && target.isAlive()) result.add(target);
         return result;
     }
-
     private static void approach(CompanionPlayer self, LivingEntity target) {
         FollowModule.face(self, target.position().subtract(self.position()));
         double distance = CombatDefenseAndWeapon.attackDistance(self, target);
         FollowModule.walk(self, CombatMovementPlanner.shouldSprintJump(distance, self.onGround()), true);
     }
-
-    private static void kite(CompanionPlayer self, LivingEntity target) {
+    private void kite(CompanionBlackboard board, CompanionPlayer self, LivingEntity target) {
+        Vec3 rearEscape = planner.chooseRearEscape(self, target);
+        if (!rearEscape.equals(Vec3.ZERO)) {
+            move(self, rearEscape); self.setSprinting(true);
+            log(self, target, board, "REAR_WALL_STRAFE", "center-rear-blocked-use-open-45-degree-side");
+            return;
+        }
         FollowModule.face(self, target.position().subtract(self.position()));
         FollowModule.clearInputs(self);
-        self.zza = -0.65F;
-        self.setSprinting(false);
+        self.zza = -0.65F; self.setSprinting(false);
     }
-
     private static void move(CompanionPlayer self, Vec3 direction) {
         FollowModule.face(self, direction);
         FollowModule.walk(self, false, true);
     }
-
     private static void aim(CompanionPlayer self, LivingEntity target) {
         Vec3 delta = CombatHitboxAim.aimPoint(self, target).subtract(self.getEyePosition());
         float yaw = CombatShieldPolicy.aimYaw(delta); self.setYRot(yaw); self.yBodyRot = yaw; self.yHeadRot = yaw;
         self.setXRot(CombatShieldPolicy.aimPitch(delta));
     }
-
     private void log(CompanionPlayer self, LivingEntity target, CompanionBlackboard board,
                      String branch, String reason) {
         CombatDebugLogger.tick(self, target, board, branch, reason, defense.shieldHoldTicks());

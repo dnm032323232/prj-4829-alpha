@@ -4,6 +4,7 @@ import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.terrain.TerrainContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -14,6 +15,7 @@ public final class CombatMovementPlanner {
     public static final double SCAN_RADIUS = 16.0;
     public static final float LOW_HEALTH = 7.0F;
     public static final double KITE_DISTANCE = 2.4, SPRINT_JUMP_MIN_DISTANCE = 3.0, SPRINT_JUMP_MAX_DISTANCE = 5.5;
+    public static final double REACTIVE_RANGE = 5.0, REACTIVE_MARGIN = 0.2, REAR_PROBE_DISTANCE = 1.2, REPATH_DISTANCE = 7.0;
 
     /** Full 3D distance keeps vertical movement inside the universal reach calculation. */
     public static double distance3D(Vec3 from, Vec3 to) {
@@ -24,6 +26,18 @@ public final class CombatMovementPlanner {
 
     public static boolean shouldKite(double distance, boolean cooldownReady) {
         return Double.isFinite(distance) && distance <= KITE_DISTANCE && !cooldownReady;
+    }
+
+    public static double reactiveSpacing(double reach) {
+        return Double.isFinite(reach) ? Math.max(0.5, reach - REACTIVE_MARGIN) : Double.NaN;
+    }
+
+    public static boolean shouldReactWithin(double distance) {
+        return Double.isFinite(distance) && distance <= REACTIVE_RANGE;
+    }
+
+    public static boolean shouldReactiveKite(double distance, double desired, boolean cooldownReady) {
+        return shouldReactWithin(distance) && Double.isFinite(desired) && distance < desired && !cooldownReady;
     }
 
     public static boolean shouldSprintJump(double distance, boolean grounded) {
@@ -99,8 +113,56 @@ public final class CombatMovementPlanner {
                 && TerrainContext.bodyClear(access, pos.above());
     }
 
+    /** Two or more zombies produce a seven-block retreat opposite their centroid. */
+    public Vec3 centroidRepath(CompanionPlayer self, List<? extends LivingEntity> threats) {
+        if (self == null || threats == null) return null;
+        Vec3 centroid = Vec3.ZERO; int count = 0;
+        for (LivingEntity mob : threats) if (mob instanceof Zombie && mob.isAlive() && self.distanceTo(mob) <= SCAN_RADIUS) {
+            centroid = centroid.add(mob.position()); count++;
+        }
+        if (count < 2) return null;
+        centroid = centroid.scale(1.0 / count);
+        Vec3 away = self.position().subtract(centroid); away = new Vec3(away.x, 0.0, away.z);
+        if (away.horizontalDistanceSqr() < 1.0E-6) return direction(0).scale(REPATH_DISTANCE);
+        return away.normalize().scale(REPATH_DISTANCE);
+    }
+
+    public boolean hasMultipleZombies(List<? extends LivingEntity> threats) {
+        return threats != null && threats.stream().filter(mob -> mob instanceof Zombie).count() >= 2;
+    }
+
+    /** Center rear, rear-left and rear-right probes, all at the same horizontal radius. */
+    public static Vec3[] rearProbeDirections(Vec3 forward) {
+        if (forward == null || forward.horizontalDistanceSqr() < 1.0E-6) return new Vec3[]{Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
+        Vec3 behind = new Vec3(forward.x, 0.0, forward.z).normalize().scale(-1.0);
+        return new Vec3[]{behind, rotateHorizontal(behind, 45.0), rotateHorizontal(behind, -45.0)};
+    }
+
+    public static Vec3 rotateHorizontal(Vec3 direction, double degrees) {
+        double angle = Math.toRadians(degrees), cosine = Math.cos(angle), sine = Math.sin(angle);
+        return new Vec3(direction.x * cosine - direction.z * sine, 0.0, direction.x * sine + direction.z * cosine);
+    }
+
+    public static boolean probeRear(CompanionPlayer self, TerrainContext.Access access, Vec3 direction) {
+        return self != null && access != null && direction != null
+                && safePosition(access, BlockPos.containing(self.position().add(direction.scale(REAR_PROBE_DISTANCE))));
+    }
+
+    /** A blocked center rear triggers a sprinting move toward an open rear-side probe. */
+    public Vec3 chooseRearEscape(CompanionPlayer self, LivingEntity target) {
+        if (self == null || target == null) return Vec3.ZERO;
+        Vec3[] probes = rearProbeDirections(target.position().subtract(self.position()));
+        if (probes[0].equals(Vec3.ZERO)) return Vec3.ZERO;
+        TerrainContext.Access access = new TerrainContext(self).access();
+        if (probeRear(self, access, probes[0])) return Vec3.ZERO;
+        boolean left = probeRear(self, access, probes[1]), right = probeRear(self, access, probes[2]);
+        if (left == right) return left ? probes[1] : Vec3.ZERO;
+        return left ? probes[1] : probes[2];
+    }
+
     /** Scan all radial sectors and return a unit escape direction, or ZERO when none is safe. */
     public Vec3 chooseEscape(CompanionPlayer self, List<? extends LivingEntity> threats) {
+        Vec3 repath = centroidRepath(self, threats); if (repath != null) return repath;
         TerrainContext terrain = new TerrainContext(self);
         double[] threat = new double[SECTORS];
         int[] openness = new int[SECTORS];
