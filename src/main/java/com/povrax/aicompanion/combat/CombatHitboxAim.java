@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Chooses a visible point on a target hitbox without relying on its eye position. */
 public final class CombatHitboxAim {
@@ -23,11 +24,15 @@ public final class CombatHitboxAim {
         if (self == null || target == null) return self == null ? Vec3.ZERO : self.getEyePosition();
         AABB box = hitbox(target);
         Vec3 eye = self.getEyePosition();
+        return selectAimPoint(eye, box, point -> visible(self, eye, point));
+    }
+
+    static Vec3 selectAimPoint(Vec3 eye, AABB box, Predicate<Vec3> visibility) {
         Vec3 best = null;
         double bestDistance = Double.MAX_VALUE;
         for (Vec3 candidate : aimCandidates(box)) {
             Vec3 point = rayBox(eye, candidate, box);
-            if (point == null || !visible(self, eye, point)) continue;
+            if (point == null || !visibility.test(point)) continue;
             double distance = eye.distanceToSqr(point);
             if (distance < bestDistance) {
                 best = point;
