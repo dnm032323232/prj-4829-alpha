@@ -30,12 +30,20 @@ final class CompanionDamageController {
 
     /** Outgoing attack gate used by CompanionPlayer.attack. */
     boolean allowAttack(Entity target) {
+        if (!attackAllowed(CombatDefenseAndWeapon.isConsumingFood(player))) {
+            attackTarget = null;
+            return false;
+        }
         if (target == player || !allowSwing(target)) return false;
         if (target instanceof Player other && other != player && friendlyFire(other)) {
             attackTarget = null;
             return false;
         }
         return true;
+    }
+
+    static boolean attackAllowed(boolean consumingFood) {
+        return CombatDefenseAndWeapon.meleeAllowed(consumingFood);
     }
 
     /** Facing and LOS are required before either attack or interaction swing. */
@@ -82,6 +90,7 @@ final class CompanionDamageController {
             } else {
                 finishOther(source, hurt);
             }
+            if (shouldCancelShield(hurt, attacker != null)) CombatDefenseAndWeapon.cancelShieldHold(player);
             return hurt;
         } finally {
             suppressProjectileEffects = false;
@@ -141,6 +150,10 @@ final class CompanionDamageController {
 
     static boolean isEnvironmentalDamage(boolean attackerNull, boolean drown, boolean hotFloor) {
         return attackerNull || drown || hotFloor;
+    }
+
+    static boolean shouldCancelShield(boolean hurt, boolean attackerPresent) {
+        return hurt && attackerPresent;
     }
 
     private void finishOther(DamageSource source, boolean hurt) {
