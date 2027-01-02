@@ -89,7 +89,7 @@ public final class VanillaPathfinder {
     /** Resolve an airborne player to the continuous collision surface below the target. */
     public static BlockPos resolveGroundGoal(ServerLevel level, LivingEntity target) {
         if (level == null || target == null) return null; BlockPos pos = target.blockPosition(); boolean airborne = !target.onGround() && !com.povrax.aicompanion.navigation.aquatic.AquaticEntityTarget.inWater(level, target); if (!airborne) return pos;
-        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : groundColumns(pos, target.getBoundingBox())) { if (!level.isLoaded(column)) continue; var shape = level.getBlockState(column).getCollisionShape(level, column); if (!shape.isEmpty()) return BlockPos.containing(column.getX(), TerrainContext.surfaceY(column, shape), column.getZ()); } return pos;
+        for (int distance = 0; distance <= GROUND_SEARCH_DEPTH; distance++) for (BlockPos column : groundColumns(pos, target.getBoundingBox())) { BlockPos candidate = column.below(distance); if (!level.isLoaded(candidate)) continue; var shape = level.getBlockState(candidate).getCollisionShape(level, candidate); if (!shape.isEmpty()) return BlockPos.containing(candidate.getX(), TerrainContext.surfaceY(candidate, shape), candidate.getZ()); } return pos;
     }
     static List<BlockPos> groundColumns(BlockPos target, AABB box) {
         List<BlockPos> columns = new ArrayList<>(); columns.add(target);
