@@ -1,5 +1,6 @@
 package com.povrax.aicompanion.combat;
 
+import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
@@ -107,10 +108,10 @@ public final class CombatDefenseAndWeapon {
         return Mth.wrapDegrees(desired - currentYaw);
     }
 
-    /** Attacks are locked until both the 35-degree facing gate and vanilla LOS pass. */
+    /** Attacks use the same exposed-hitbox rays as the combat movement planner. */
     public static boolean facingAndLineOfSight(CompanionPlayer self, LivingEntity target) {
         return self != null && target != null && target.isAlive() && Math.abs(yawDelta(self, target)) <= 35.0F
-                && self.hasLineOfSight(target);
+                && CombatHitboxAim.hasLineOfSight(self, target);
     }
 
     /** Pure attack gate: no hurt, proximity, knockback or stuck-node suppression is hidden here. */
@@ -125,11 +126,20 @@ public final class CombatDefenseAndWeapon {
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
         return attackAllowed(self.getAttackStrengthScale(0.5F), true, attackDistance(self, target), inspect(self).reach(),
-                yawDelta(self, target), self.hasLineOfSight(target), isConsumingFood(self));
+                yawDelta(self, target), CombatHitboxAim.hasLineOfSight(self, target), isConsumingFood(self));
+    }
+
+    public static boolean criticalFall(float fallDistance, boolean onGround) {
+        return !onGround && Float.isFinite(fallDistance) && fallDistance > 0.08F;
+    }
+
+    public static boolean shouldStartShieldUse(boolean usingItem, boolean request,
+                                               boolean handAvailable, boolean consumingFood) {
+        return request && handAvailable && !consumingFood && !usingItem;
     }
 
     public static boolean criticalOpening(CompanionPlayer self) {
-        return self != null && self.fallDistance > 0 && !self.onGround();
+        return self != null && criticalFall(self.fallDistance, self.onGround());
     }
 
     public static boolean attackReady(LivingEntity attacker) {
@@ -179,13 +189,16 @@ public final class CombatDefenseAndWeapon {
 
     public void tick(CompanionPlayer self, LivingEntity attacker, boolean counterStrike) {
         if (self == null) return;
-        if (attacker == null || !attacker.isAlive()) {
-            trackedAttacker = null; trackedReady = false; counterTicks = 0; shieldHoldTicks = 0; shieldRaised = false;
-            shieldPolicy.reset(); lowerShield(self); return;
+        CompanionBlackboard board = self.getBlackboard();
+        boolean passive = board.state == CompanionBlackboard.Attitude.PASSIVE || board.playerState == CompanionBlackboard.Attitude.PASSIVE;
+        if (passive || attacker == null || !attacker.isAlive() || shieldRaised && !self.isUsingItem()) {
+            resetTracking(self);
+            return;
         }
         boolean ready = attackReady(attacker); UUID id = attacker.getUUID();
         if (!id.equals(trackedAttacker)) {
             trackedAttacker = id; trackedReady = ready; counterTicks = 0; shieldPolicy.reset(); lowerShield(self);
+            shieldRaised = false;
         } else {
             counterTicks = nextCounterTicks(trackedReady, ready, counterTicks); trackedReady = ready;
         }
@@ -193,14 +206,25 @@ public final class CombatDefenseAndWeapon {
         float ownStrength = self.getAttackStrengthScale(0.5F);
         boolean preRaise = shouldPreRaise(self, attacker);
         boolean aligned = CombatShieldPolicy.isAligned(self.getLookAngle(), attacker.getEyePosition().subtract(self.getEyePosition()));
-        boolean request = shieldPolicy.tick(id, preRaise, aligned, ownStrength, counterStrike);
+        boolean incoming = CombatShieldPolicy.isEnemyWindup(attacker, self.position()), hurt = self.hurtTime > 0;
+        boolean otherItem = self.isUsingItem() && !isShieldRaised(self), cancelled = isConsumingFood(self) || otherItem;
+        boolean blocked = incoming && !hurt && self.isBlocking(), request = shieldPolicy.tickSession(id, preRaise, aligned, ownStrength, counterStrike, incoming, hurt, blocked, cancelled);
         InteractionHand hand = shieldHand(self);
-        if (request && hand != null && !isConsumingFood(self)) {
-            if (!isShieldRaised(self)) self.startUsingItem(hand);
-            shieldRaised = true; shieldHoldTicks = shieldPolicy.warmupTicks(); return;
+        if (request && hand != null && !otherItem) {
+            if (shouldStartShieldUse(self.isUsingItem(), request, hand != null, isConsumingFood(self))) {
+                self.startUsingItem(hand);
+            }
+            shieldRaised = isShieldRaised(self);
+            shieldHoldTicks = shieldPolicy.sessionHoldTicks();
+            return;
         }
-        shieldRaised = shieldPolicy.isActive(); shieldHoldTicks = shieldPolicy.warmupTicks();
+        shieldRaised = shieldPolicy.isSessionActive() && isShieldRaised(self);
+        shieldHoldTicks = shieldPolicy.sessionHoldTicks();
         if (!shieldRaised) lowerShield(self);
+    }
+
+    private void resetTracking(CompanionPlayer self) {
+        trackedAttacker = null; trackedReady = false; counterTicks = 0; shieldHoldTicks = 0; shieldRaised = false; shieldPolicy.reset(); lowerShield(self);
     }
 
     public boolean counterWindow() {

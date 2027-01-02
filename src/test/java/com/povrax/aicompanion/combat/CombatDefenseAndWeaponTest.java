@@ -93,4 +93,21 @@ public class CombatDefenseAndWeaponTest {
         assertEquals(7, CombatDefenseAndWeapon.nextCounterTicks(true, true, 7));
         assertEquals(0, CombatDefenseAndWeapon.nextCounterTicks(false, false, -3));
     }
+
+    @Test
+    public void criticalFallRequiresFreshDownwardFallDistance() {
+        assertFalse(CombatDefenseAndWeapon.criticalFall(0.08F, false));
+        assertTrue(CombatDefenseAndWeapon.criticalFall(0.0801F, false));
+        assertFalse(CombatDefenseAndWeapon.criticalFall(1.0F, true));
+        assertFalse(CombatDefenseAndWeapon.criticalFall(Float.NaN, false));
+    }
+
+    @Test
+    public void shieldStartRequiresIdleHandAndNoFoodUse() {
+        assertTrue(CombatDefenseAndWeapon.shouldStartShieldUse(false, true, true, false));
+        assertFalse(CombatDefenseAndWeapon.shouldStartShieldUse(true, true, true, false));
+        assertFalse(CombatDefenseAndWeapon.shouldStartShieldUse(false, false, true, false));
+        assertFalse(CombatDefenseAndWeapon.shouldStartShieldUse(false, true, false, false));
+        assertFalse(CombatDefenseAndWeapon.shouldStartShieldUse(false, true, true, true));
+    }
 }
