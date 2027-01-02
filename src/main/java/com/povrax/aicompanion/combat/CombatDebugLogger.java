@@ -113,7 +113,7 @@ public final class CombatDebugLogger {
                 self.getBoundingBox().inflate(SCAN_RADIUS));
         for (LivingEntity candidate : candidates) {
             double distance = self.distanceTo(candidate);
-            boolean los = self.getSensing().hasLineOfSight(candidate);
+            boolean los = self.hasLineOfSight(candidate);
             String message = String.format(Locale.ROOT,
                     "target=%s distance=%.3f attitude=%s los=%s stance=%s REJECT_REASON=%s",
                     candidate.getName().getString(), distance, attitude(board, candidate), los, stance(board),
