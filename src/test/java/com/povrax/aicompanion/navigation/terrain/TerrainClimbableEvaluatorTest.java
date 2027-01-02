@@ -42,7 +42,7 @@ public class TerrainClimbableEvaluatorTest {
         assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, vine, top));
         assertTrue(TerrainClimbableEvaluator.isClimbableEdge(access, top, goal));
         List<BlockPos> route = TerrainAStarPathfinder.findPath(access, start, goal);
-        assertEquals("actual vine route=" + route, List.of(start, vine, top, goal), route);
+        assertTrue("actual vine route=" + route, route.equals(List.of(start, vine, top, goal)));
     }
 
     @Test
