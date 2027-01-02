@@ -1,6 +1,7 @@
 package com.povrax.aicompanion.core;
 import com.mojang.authlib.GameProfile;
 import com.povrax.aicompanion.combat.CombatModule;
+import com.povrax.aicompanion.combat.CombatItemReleasePolicy;
 import com.povrax.aicompanion.inventory.CompanionGearManager;
 import com.povrax.aicompanion.inventory.CompanionSurvivalModule;
 import com.povrax.aicompanion.navigation.aquatic.AquaticTravelController;
