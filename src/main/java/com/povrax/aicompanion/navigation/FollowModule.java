@@ -8,8 +8,7 @@ public class FollowModule implements CompanionModule {
         CompanionDebugEvents.heartbeat("FOLLOW_MODULE", "tick");
         CompanionStance.sync(board, self); activeTarget = target;
         if (!combat) rebindOwner(board, self); board.aiControlledAscent = false; board.aiAscentDirection = Vec3.ZERO; board.aiAscentTarget = null;
-        Vec3 targetPos = target == null ? null : target.position();
-        targetRawWater = AquaticMotionController.isTargetInWater(self.serverLevel(), target);
+        Vec3 targetPos = target == null ? null : target.position(); targetRawWater = AquaticMotionController.isTargetInWater(self.serverLevel(), target);
         targetWater = targetInWater(self, target, targetRawWater); boolean standingBefore = board.aiStandingUnderwater;
         if (board.isKnockbackActive()) {
             CompanionDebugEvents.transition("follow-main", "knockback", "reason=knockback");
@@ -17,6 +16,7 @@ public class FollowModule implements CompanionModule {
             if (shouldResetSwimmingOnKnockback(self.isInWater())) AquaticPoseAndTravel.resetSwimming(self);
             AquaticPoseAndTravel.resetSurfacePose(self); airControl.cancel(board); clearInputs(self); return;
         }
+        if (board.behavior.isLootSweepActive()) return;
         if (aquaticRoute.tick(board, self, target, targetPos)) {
             if (targetWater && !targetRawWater && standingBefore && AquaticContext.isAquatic(self) && !board.aiMagmaLock && !board.airSurfacing) { board.aiStandingUnderwater = true; board.aiSwimming = false; self.setSwimming(false); self.setPose(Pose.STANDING); self.setJumping(false); }
             CompanionDebugEvents.transition("follow-main", "aquatic", "reason=aquatic-route");
