@@ -7,15 +7,18 @@ import com.povrax.aicompanion.navigation.FollowModule;
 import com.povrax.aicompanion.spawn.CompanionEquipment;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,7 +62,7 @@ public final class CompanionGearManager implements CompanionModule {
                 int best = bestArmor(self, slot);
                 if (best >= 0) swap(self, best, 36 + i, slot);
             }
-            int weapon = bestMelee(self);
+            int weapon = bestMelee(board, self);
             if (weapon >= 0) swap(self, weapon, inventory.selected, EquipmentSlot.MAINHAND);
             int offhand = bestOffhand(self);
             if (offhand >= 0) swap(self, offhand, OFF_HAND, EquipmentSlot.OFFHAND);
@@ -115,21 +118,29 @@ public final class CompanionGearManager implements CompanionModule {
         return best;
     }
 
-    private static int bestMelee(CompanionPlayer self) {
+    private static int bestMelee(CompanionBlackboard board, CompanionPlayer self) {
+        LivingEntity opponent = board.combatTarget;
         Inventory inventory = self.getInventory();
         ItemStack current = inventory.getItem(inventory.selected);
-        double bestScore = meleeCandidate(current) ? meleeScore(current) : 0.0;
+        double bestScore = meleeCandidate(current) ? meleeScore(current, opponent) : 0.0;
         int best = -1;
         for (int i = 0; i < MAIN_SLOTS; i++) {
             ItemStack stack = inventory.getItem(i);
             if (stack.getCount() != 1 || !meleeCandidate(stack)) continue;
-            double score = meleeScore(stack);
+            double score = meleeScore(stack, opponent);
             if (score > bestScore + 0.001) {
                 best = i;
                 bestScore = score;
             }
         }
         return best;
+    }
+
+    private static double meleeScore(ItemStack stack, LivingEntity opponent) {
+        double score = meleeScore(stack);
+        if (opponent != null && (opponent.isBlocking() && stack.getItem() instanceof AxeItem
+                || !opponent.isBlocking() && stack.getItem() instanceof SwordItem)) score += 10000.0;
+        return score;
     }
 
     private static int bestOffhand(CompanionPlayer self) {
@@ -222,6 +233,7 @@ public final class CompanionGearManager implements CompanionModule {
         inventory.setItem(source, outgoing);
         inventory.setChanged();
         equipmentChanges.put(slot, copyStack(inventory.getItem(target)));
+        if (slot == EquipmentSlot.MAINHAND) CompanionPickupController.resetBareHandAttack(self);
     }
 
     private static void tickPickup(CompanionBlackboard board, CompanionPlayer self) {

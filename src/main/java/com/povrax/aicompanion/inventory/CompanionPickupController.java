@@ -5,7 +5,9 @@ import com.povrax.aicompanion.core.CompanionBlackboard;
 import com.povrax.aicompanion.core.CompanionPlayer;
 import com.povrax.aicompanion.navigation.FollowModule;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +22,7 @@ public final class CompanionPickupController {
     public static final int COMMITMENT_TICKS = 35;
     public static final double CHAIN_RADIUS = 5.0;
     public static final double PLAYER_LEASH = 14.0;
+    public static final double LOOT_SPRINT_DISTANCE = 3.5;
 
     private CompanionPickupController() {
     }
@@ -37,26 +40,38 @@ public final class CompanionPickupController {
             drop = nearestDrop(self, CHAIN_RADIUS);
             if (drop != null) state.startLootSweep(drop.getUUID(), COMMITMENT_TICKS);
         }
-        if (drop == null) return;
+        if (drop == null) {
+            FollowModule.clearInputs(self);
+            return;
+        }
         double distance = self.distanceTo(drop);
         lookAt(self, drop);
         if (distance <= TOUCH_DISTANCE) {
             FollowModule.clearInputs(self);
-            if (drop.isAlive()) drop.playerTouch(self);
+            if (drop.isAlive()) { drop.playerTouch(self); resetBareHandAttack(self); }
             state.lootSweepTicks = 0;
             state.lootTargetId = null;
             return;
         }
-        FollowModule.walk(self, false, true, 1.0F);
+        boolean sprint = sprintForDistance(distance);
+        FollowModule.walk(self, sprint, sprint, throttleForDistance(distance));
     }
 
-    /** Full-speed movement is intentional; distance no longer introduces a damper. */
+    /** Full throttle is retained; sprint and jump are distance-gated. */
     public static float throttleForDistance(double distance) {
         return 1.0F;
     }
 
     public static boolean sprintForDistance(double distance) {
-        return true;
+        return distance > LOOT_SPRINT_DISTANCE;
+    }
+
+    static void resetBareHandAttack(CompanionPlayer self) {
+        if (self.getItemBySlot(EquipmentSlot.MAINHAND).isEmpty()) {
+            var attackSpeed = self.getAttribute(Attributes.ATTACK_SPEED);
+            if (attackSpeed != null) attackSpeed.setBaseValue(4.0);
+        }
+        self.resetAttackStrengthTicker();
     }
 
     public static boolean idleFlags(boolean combat, boolean sitting, boolean airSurfacing, boolean hostile) {
