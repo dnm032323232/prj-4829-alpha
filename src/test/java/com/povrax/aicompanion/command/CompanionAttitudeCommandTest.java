@@ -43,7 +43,8 @@ public class CompanionAttitudeCommandTest {
         CompanionCommand.register(dispatcher);
         for (String command : List.of("companion sit", "companion stand @a", "companion follow @p",
                 "companion sit @r", "companion follow \"Alex\"", "companion attack @a @e",
-                "companion attack @p @n", "companion attack @r @s")) {
+                "companion attack @p @n", "companion attack @r @s",
+                "companion Alex jumpsprint true", "companion @a jumpsprint false")) {
             ParseResults<CommandSourceStack> result = dispatcher.parse(command, null);
             assertFalse(command + " was not fully parsed", result.getReader().canRead());
         }
