@@ -88,7 +88,7 @@ public class FollowModule implements CompanionModule {
             }
             TerrainMoveControl.branch("routeEmpty"); CompanionDebugEvents.transition("follow-route", "exhausted", "reason=route-end");
             FollowTunnelController.update(self, null);
-            clearInputs(self); resetStuck(); return;
+            if (FollowRouteState.shouldContinueRouteEnd(Math.hypot(target.getX() - self.getX(), target.getZ() - self.getZ()), board.followDistance)) { face(self, target.position().subtract(self.position())); walk(self, false, true); updateStuck(self); return; } clearInputs(self); resetStuck(); return;
         }
         BlockPos next = route.get(nodeIndex); boolean risingNodeHold = FollowRouteState.shouldHoldRisingNode(self.getY(), next.getY()); FollowTunnelController.update(self, next);
         Vec3 nextDelta = next.getBottomCenter().subtract(self.position()); double nextRise = TerrainMoveControl.surfaceRise(self, next);

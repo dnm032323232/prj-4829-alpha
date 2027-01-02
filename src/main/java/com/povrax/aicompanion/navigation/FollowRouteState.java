@@ -115,6 +115,8 @@ final class FollowRouteState {
                 && (!horizontalCollision || stairOrSlab);
     }
 
+    static boolean shouldContinueRouteEnd(double targetDistance, double followDistance) { return Double.isFinite(targetDistance) && Double.isFinite(followDistance) && targetDistance > followDistance + FollowTraversal.NEAR_TARGET_MARGIN; }
+
     static boolean shouldHoldRisingNode(double selfY, double nextY) {
         return selfY < nextY - 0.15;
     }
