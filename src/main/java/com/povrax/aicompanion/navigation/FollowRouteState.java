@@ -102,10 +102,17 @@ final class FollowRouteState {
 
     static boolean shouldContinuousSprint(double targetDistance, double yawError, double rise,
                                           boolean grounded, boolean inWater, boolean horizontalCollision) {
-        return grounded && !inWater && !horizontalCollision && Double.isFinite(targetDistance)
-                && Double.isFinite(yawError) && Double.isFinite(rise) && targetDistance > CONTINUOUS_SPRINT_DISTANCE
+        return shouldContinuousSprint(targetDistance, yawError, rise, grounded, inWater, horizontalCollision, false);
+    }
+
+    static boolean shouldContinuousSprint(double targetDistance, double yawError, double rise,
+                                          boolean grounded, boolean inWater, boolean horizontalCollision,
+                                          boolean stairOrSlab) {
+        return grounded && !inWater && Double.isFinite(targetDistance) && Double.isFinite(yawError)
+                && Double.isFinite(rise) && targetDistance > CONTINUOUS_SPRINT_DISTANCE
                 && Math.abs(yawError) <= FollowSteering.SHARP_TURN_DEGREES
-                && rise >= 0.0 && rise <= CONTINUOUS_SPRINT_RISE;
+                && rise >= 0.0 && rise <= CONTINUOUS_SPRINT_RISE
+                && (!horizontalCollision || stairOrSlab && rise <= CONTINUOUS_SPRINT_RISE);
     }
 
     static boolean shouldHoldRisingNode(double selfY, double nextY) {
@@ -149,7 +156,7 @@ final class FollowRouteState {
         if (nodeIndex < 0 || nodeIndex >= routeSize || travelDir == null || toCurrent == null) return false;
         double distance = toCurrent.horizontalDistance();
         if (distance <= PASSED_RADIUS) return true;
-        if (distance >= PASSED_NODE_DISTANCE || travelDir.horizontalDistanceSqr() < 1.0E-6) return false;
+        if (travelDir.horizontalDistanceSqr() < 1.0E-6) return false;
         return new Vec3(travelDir.x, 0.0, travelDir.z).dot(new Vec3(toCurrent.x, 0.0, toCurrent.z)) <= 0.0;
     }
 
