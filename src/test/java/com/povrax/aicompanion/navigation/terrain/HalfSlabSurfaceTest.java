@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.phys.shapes.VoxelShapes;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -24,15 +24,15 @@ public class HalfSlabSurfaceTest {
     @Test
     public void surfaceHeightComesFromTheCollisionShapeMaximum() {
         BlockPos pos = new BlockPos(4, 64, -2);
-        VoxelShape bottom = VoxelShapes.box(0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
-        VoxelShape top = VoxelShapes.box(0.0, 0.5, 0.0, 1.0, 1.0, 1.0);
-        VoxelShape full = VoxelShapes.box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
-        VoxelShape stairLike = VoxelShapes.box(0.0, 0.0, 0.0, 1.0, 0.75, 1.0);
+        VoxelShape bottom = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
+        VoxelShape top = Shapes.box(0.0, 0.5, 0.0, 1.0, 1.0, 1.0);
+        VoxelShape full = Shapes.box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0);
+        VoxelShape stairLike = Shapes.box(0.0, 0.0, 0.0, 1.0, 0.75, 1.0);
         assertEquals(64.5, TerrainContext.surfaceY(pos, bottom), 0.0);
         assertEquals(65.0, TerrainContext.surfaceY(pos, top), 0.0);
         assertEquals(65.0, TerrainContext.surfaceY(pos, full), 0.0);
         assertEquals(64.75, TerrainContext.surfaceY(pos, stairLike), 0.0);
-        assertEquals(64.0, TerrainContext.surfaceY(pos, VoxelShapes.empty()), 0.0);
+        assertEquals(64.0, TerrainContext.surfaceY(pos, Shapes.empty()), 0.0);
     }
 
     @Test
