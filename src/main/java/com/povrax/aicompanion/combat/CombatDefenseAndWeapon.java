@@ -24,6 +24,7 @@ public final class CombatDefenseAndWeapon {
     private int counterTicks;
     private int shieldHoldTicks;
     private boolean shieldRaised;
+    private final CombatShieldPolicy shieldPolicy = new CombatShieldPolicy();
 
     public record WeaponStats(double damage, double speed, double reach) {
     }
@@ -61,6 +62,11 @@ public final class CombatDefenseAndWeapon {
 
     public static boolean cooldownReady(float attackStrengthScale) {
         return attackStrengthScale >= 1.0F;
+    }
+
+    /** Combat attacks use the approved 0.90 counter-strike threshold, not the legacy full-bar gate. */
+    public static boolean attackCooldownReady(float attackStrengthScale) {
+        return attackStrengthScale >= CombatShieldPolicy.COUNTER_COOLDOWN;
     }
 
     public static double attackReach(double reach) {
@@ -103,14 +109,14 @@ public final class CombatDefenseAndWeapon {
 
     /** Attacks are locked until both the 25-degree facing gate and vanilla LOS pass. */
     public static boolean facingAndLineOfSight(CompanionPlayer self, LivingEntity target) {
-        return self != null && target != null && target.isAlive() && Math.abs(yawDelta(self, target)) <= 25.0F
+        return self != null && target != null && target.isAlive() && Math.abs(yawDelta(self, target)) <= 35.0F
                 && self.hasLineOfSight(target);
     }
 
     /** Attack only with a full cooldown, facing/LOS, and the universal reach window. */
     public static boolean canAttack(CompanionPlayer self, LivingEntity target) {
         if (self == null || target == null || target == self || !target.isAlive() || self.isDying()) return false;
-        if (!cooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
+        if (!attackCooldownReady(self.getAttackStrengthScale(0.5F)) || !meleeAllowed(isConsumingFood(self))) return false;
         if (self.isUsingItem() && self.getUseItem().getItem() instanceof ShieldItem) return false;
         return facingAndLineOfSight(self, target) && inAttackRange(attackDistance(self, target), inspect(self).reach());
     }
@@ -143,10 +149,15 @@ public final class CombatDefenseAndWeapon {
         return null;
     }
 
+    public static boolean shouldPreRaise(CompanionPlayer self, LivingEntity attacker) {
+        if (self == null || attacker == null || !attacker.isAlive() || shieldHand(self) == null) return false;
+        boolean enemySignal = CombatShieldPolicy.isEnemyWindup(attacker, self.position());
+        boolean playerReady = attacker instanceof Player && attackReady(attacker);
+        return CombatShieldPolicy.shouldPreRaise(self.getAttackStrengthScale(0.5F), attackDistance(self, attacker), enemySignal, playerReady);
+    }
+
     public static boolean shouldRaiseShield(CompanionPlayer self, LivingEntity attacker) {
-        return attacker != null && attacker.isAlive()
-                && shieldStrikeInRange(attackDistance(self, attacker), shieldHand(self) != null,
-                attackReady(attacker) || incomingAttack(attacker));
+        return shouldPreRaise(self, attacker);
     }
 
     /** A ready-to-not-ready transition opens the roughly one-second counter window. */
@@ -154,42 +165,31 @@ public final class CombatDefenseAndWeapon {
         return wasReady && !ready ? SHIELD_COOLDOWN_TICKS : Math.max(0, current);
     }
 
-    /** Track the attacker transition and hold a raised shield for the minimum policy window. */
+    /** Track the attacker transition while the policy owns warmup and counter-strike lowering. */
     public void tick(CompanionPlayer self, LivingEntity attacker) {
         if (self == null) return;
         if (attacker == null || !attacker.isAlive()) {
             trackedAttacker = null; trackedReady = false; counterTicks = 0; shieldHoldTicks = 0; shieldRaised = false;
-            lowerShield(self);
-            return;
+            shieldPolicy.reset(); lowerShield(self); return;
         }
-        boolean ready = attackReady(attacker);
-        UUID id = attacker.getUUID();
+        boolean ready = attackReady(attacker); UUID id = attacker.getUUID();
         if (!id.equals(trackedAttacker)) {
-            trackedAttacker = id; trackedReady = ready; counterTicks = 0;
+            trackedAttacker = id; trackedReady = ready; counterTicks = 0; shieldPolicy.reset(); lowerShield(self);
         } else {
             counterTicks = nextCounterTicks(trackedReady, ready, counterTicks); trackedReady = ready;
         }
         if (counterTicks > 0) counterTicks--;
-        boolean raised = shieldRaised || isShieldRaised(self);
-        if (shieldRaised && !isShieldRaised(self)) {
-            shieldRaised = false; shieldHoldTicks = 0; lowerShield(self); return;
-        }
-        if (raised) {
-            if (!shieldRaised) { shieldRaised = true; shieldHoldTicks = 1; } else shieldHoldTicks++;
-            InteractionHand hand = shieldHand(self);
-            boolean requested = hand != null && shouldRaiseShield(self, attacker);
-            if (hand != null && shouldHoldShield(shieldHoldTicks, false, requested) && !isConsumingFood(self)) {
-                if (!self.isUsingItem()) self.startUsingItem(hand);
-                return;
-            }
-            shieldRaised = false; shieldHoldTicks = 0; lowerShield(self); return;
-        }
-        shieldHoldTicks = 0;
+        float ownStrength = self.getAttackStrengthScale(0.5F);
+        boolean preRaise = shouldPreRaise(self, attacker);
+        boolean aligned = CombatShieldPolicy.isAligned(self.getLookAngle(), attacker.getEyePosition().subtract(self.getEyePosition()));
+        boolean request = shieldPolicy.tick(id, preRaise, aligned, ownStrength, counterWindow());
         InteractionHand hand = shieldHand(self);
-        if (counterTicks > 0) { lowerShield(self); return; }
-        if (hand != null && !self.isUsingItem() && shouldRaiseShield(self, attacker) && !isConsumingFood(self)) {
-            self.startUsingItem(hand); shieldRaised = true; shieldHoldTicks = 1;
-        } else lowerShield(self);
+        if (request && hand != null && !isConsumingFood(self)) {
+            if (!isShieldRaised(self)) self.startUsingItem(hand);
+            shieldRaised = true; shieldHoldTicks = shieldPolicy.warmupTicks(); return;
+        }
+        shieldRaised = shieldPolicy.isActive(); shieldHoldTicks = shieldPolicy.warmupTicks();
+        if (!shieldRaised) lowerShield(self);
     }
 
     public boolean counterWindow() {
